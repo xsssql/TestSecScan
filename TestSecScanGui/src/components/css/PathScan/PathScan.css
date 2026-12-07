@@ -1,0 +1,383 @@
+.directory-scanner {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #f8f9fa;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+    position: relative;
+}
+
+/* 导航 */
+.main-navigation {
+    background: #ffffff;
+    border-bottom: 1px solid #e9ecef;
+    padding: 4px 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    flex-shrink: 0;
+}
+.nav-tabs-wrapper { display: flex; gap: 4px; }
+.nav-tab {
+    display: flex; align-items: center; gap: 4px; padding: 6px 10px;
+    border: 1px solid #dee2e6; border-radius: 4px; font-weight: 500;
+    font-size: 12px; cursor: pointer; transition: all 0.15s;
+    background: #ffffff; color: #495057;
+}
+.nav-tab:hover { background: #f8f9fa; border-color: #adb5bd; }
+.nav-tab.active { background: #4a80f0; color: white; border-color: #4a80f0; }
+
+/* 💡 新增：正在编辑模板的横幅提示栏样式 */
+.editing-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #e6f0fa;
+    border: 1px dashed #4a80f0;
+    border-radius: 4px;
+    padding: 5px 10px;
+    margin-bottom: 2px;
+}
+.editing-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #004085;
+}
+.pulse-dot {
+    width: 6px; height: 6px; background-color: #4a80f0;
+    border-radius: 50%; display: inline-block;
+    animation: pulse 1.6s infinite ease-in-out;
+}
+@keyframes pulse {
+    0% { transform: scale(0.9); opacity: 0.6; }
+    50% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(0.9); opacity: 0.6; }
+}
+.category-tag {
+    background: #4a80f0; color: white; padding: 1px 4px;
+    border-radius: 3px; font-size: 10px; font-weight: bold;
+}
+.btn-exit-edit {
+    background: #ffffff; border: 1px solid #c3e6cb; color: #155724;
+    font-size: 11px; padding: 2px 8px; border-radius: 3px; cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-exit-edit:hover { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+
+/* 主要布局 */
+.main-content { flex: 1; overflow: hidden; padding: 6px; }
+.task-panel, .settings-panel { height: 100%; display: flex; flex-direction: column; gap: 4px; }
+.search-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: #ffffff; border: 1px solid #dee2e6; border-radius: 4px; }
+.search-select { padding: 3px 6px; border: 1px solid #dee2e6; border-radius: 4px; font-size: 12px; height: 30px; }
+.search-input {
+    flex: 1;
+    padding: 3px 8px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-size: 12px;
+    height: 30px;
+
+    /* 💡 增加这一行，让鼠标滑过、点击时的变化有柔和的动画效果 */
+    transition: all 0.2s ease-in-out;
+}
+
+/* 鼠标悬停时（未点击）边框变成深一点的灰色或淡蓝色，体验更高级 */
+.search-input:hover {
+    border-color: #c0c4cc;
+}
+.search-input:focus {
+    border-color: #409eff; /* 亮蓝色边框（这里使用的是类似 ElementUI 的标准亮蓝） */
+    outline: none;         /* 💡 极其重要：必须清除浏览器自带或全局的土黄色轮廓线 */
+
+    /* 完美的亮蓝色发光阴影效果（利用 shadow 实现发光） */
+    box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.2);
+
+    /* 可选：平滑的动画过渡效果，让发光更柔和 */
+    transition: border-color 0.2s cubic-bezier(0.645, 0.045, 0.355, 1),
+    box-shadow 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+/* 基础通用控制按钮 */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 0 10px; height: 30px; border: 1px solid #dee2e6; border-radius: 4px;
+    font-weight: 500; font-size: 12px; cursor: pointer; transition: all 0.15s ease;
+    background: #ffffff; color: #495057;
+}
+.btn:hover { background: #f8f9fa; border-color: #b9b9b9; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.btn-primary { color: #4a80f0; border-color: #4a80f0; }
+.btn.btn-primary:hover { background: #4a80f0; color: white; }
+.btn.btn-success { color: #28a745; border-color: #28a745; }
+.btn.btn-success:hover { background: #28a745; color: white; }
+.btn.btn-warning { color: #d48800; border-color: #d48800; }
+.btn.btn-warning:hover { background: #d48800; color: white; }
+
+/* 表格样式 */
+.table-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+/* overflow:auto 必须留在容器上：表头是 `position: sticky`，需要这个滚动容器才贴得住。
+   高度由 flex: 1 吃满剩余空间（2026-09-20）——此前模板里内联写死 height: 400px 会覆盖
+   本行 flex，窗口变高时容器不长、每页又只有 10 行 → 列表下半部分一片空白。 */
+.table-container { background: #ffffff; border: 1px solid #dee2e6; border-radius: 4px; flex: 1; overflow: auto; }
+.data-table { table-layout: fixed; width: 100%; border-collapse: collapse; }
+/* 表头/行高必须显式写 line-height（2026-09-20）：行高若由字体默认行距决定，会随字体与系统
+   设置浮动，而「每页显示几行」是按行高算出来的（见 utils/pathScanPaging.ts 的镜像常量），
+   浮动几 px 就会少显示一行。改这里的 padding/line-height 必须同步那两个常量。 */
+.table-header th {
+    padding: 8px 8px; font-weight: 600; font-size: 12px; text-align: left; line-height: 18px;
+    position: sticky; top: 0; z-index: 10; background: #f1f3f5;
+    border-bottom: 1px solid #dee2e6; border-right: 1px solid #dee2e6; color: #495057;
+}
+.checkbox-column { width: 65px !important; }
+.checkbox-wrapper { display: flex; align-items: center; gap: 4px; }
+.table-row:hover { background-color: #f8f9fa; }
+.table-row.row-selected { background-color: #e6f2ff; }
+.table-row.is-editing { background-color: #f0f7ff; border-left: 3px solid #4a80f0; }
+.edit-badge { background: #4a80f0; color: white; font-size: 9px; padding: 1px 4px; border-radius: 3px; margin-left: 6px; }
+/* 行高 33px = padding(7+7) + line-height(18) + border-bottom(1)（2026-09-20 由 5px 调高到 7px，
+   用户要求"表格行数据高度稍微再高一点"）；与 DIR_TABLE_ROW_H 镜像。 */
+.table-body td { padding: 7px 8px; line-height: 18px; border-bottom: 1px solid #eaeded; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.checkbox-cell { display: flex; align-items: center; gap: 6px; }
+.row-number { color: #868e96; font-size: 11px; }
+.status-badge { padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+.status-badge.enable { background: #e6f4ea; color: #137333; }
+.status-badge.disable { background: #fce8e6; color: #c5221f; }
+/* 「本地 / 云端」来源胶囊（2026-10-11 新增）：云端=已存在于云端字典商店，本地=仅本机。
+   用户明确要求：**本地不要用灰色**。两色都走低饱和彩色底 + 同色描边，和「Enable/Disable」
+   状态胶囊（绿/红）在色相上错开，避免同一行里两个「绿胶囊」撞在一起。 */
+.source-badge {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    border: 1px solid transparent;
+}
+.source-badge.local { background: #f0ebfd; color: #6b46c1; border-color: #ded1fa; }
+.source-badge.cloud { background: #e7f1ff; color: #1a73e8; border-color: #cfe1ff; }
+
+/* 🗳️ 满足要求的精美精细蓝色分页组件系统 */
+.pagination-section {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 8px; background: #ffffff; border: 1px solid #dee2e6;
+    border-top: none; border-radius: 0 0 4px 4px;
+}
+.pagination-info { font-size: 11px; color: #6c757d; }
+.pagination-controls { display: flex; align-items: center; gap: 3px; }
+
+/* 分页按钮微调 */
+.btn-pagination {
+    padding: 0 8px; height: 28px; font-size: 11px; min-width: 42px;
+    border: 1px solid #dcdfe6; color: #606266; background: #fff;
+    border-radius: 3px; cursor: pointer; transition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+/* 鼠标滑过时的高亮蓝色 */
+.btn-pagination:not(:disabled):hover {
+    color: #4a80f0; border-color: #b3d8ff; background-color: #ecf5ff;
+}
+/* 选中激活时的精美深蓝实体样式效果 */
+.btn-pagination.active {
+    color: #ffffff !important; background: #4a80f0 !important;
+    border-color: #4a80f0 !important; font-weight: 600;
+    box-shadow: 0 2px 4px rgba(0, 102, 204, 0.2);
+}
+.page-size-select { padding: 2px; border: 1px solid #dee2e6; border-radius: 4px; font-size: 11px; height: 23px; margin-left: 4px;}
+.page-numbers { display: flex; gap: 3px; }
+
+/* 卡片设置 */
+.settings-card { background: #ffffff; border: 1px solid #dee2e6; border-radius: 4px; margin-bottom: 6px; }
+.card-header { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: #f8f9fa; border-bottom: 1px solid #dee2e6; }
+.card-title { margin: 0; font-size: 12px; font-weight: 600; color: #495057; }
+.card-body { padding: 6px 10px; }
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.form-group-horizontal { display: flex; align-items: center; gap: 6px; }
+.form-label { font-size: 12px; color: #495057; min-width: 60px; text-align: right; }
+/* 1. 基础样式优化：加入 transition 过渡，让动画更丝滑 */
+.form-input, .form-select {
+    height: 30px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-size: 12px;
+    padding: 0 8px; /* 💡 补充内边距，防止文字紧贴左侧边框 */
+    box-sizing: border-box; /* 💡 确保 padding 不会撑大 30px 的总高度 */
+    background-color: #ffffff;
+    color: #333333;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+/* 2. 鼠标悬停（Hover）状态：给用户一个可交互的微弱视觉反馈 */
+.form-input:hover, .form-select:hover {
+    border-color: #b9bfc6; /* 悬停时边框稍微变深 */
+}
+
+/* 3. 鼠标点击聚焦（Focus）状态：彻底干掉土黄色，强行纠正为亮蓝色发光 */
+.form-input:focus, .form-select:focus {
+    border-color: #409eff; /* 亮蓝色主边框 */
+    outline: none;         /* ❌ 必须干掉浏览器或全局样式自带的土黄色 outline 轮廓 */
+
+    /* 现代感的亮蓝色发光阴影效果（0.2 透明度，柔和不刺眼） */
+    box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.2);
+}
+.checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 4px; }
+.checkbox-item { display: flex; align-items: center;  height: 30px;gap: 6px; font-size: 12px; cursor: pointer; }
+
+/* 右键弹出菜单及模态框框架 */
+.context-menu {
+    position: fixed;
+    background: #ffffff;
+    border: 1px solid #dcdfe6;
+    box-shadow: 0 3px 9px rgba(0,0,0,0.12);
+    border-radius: 4px;
+    z-index: 9999;
+    padding: 4px 0;
+    min-width: 150px;
+}
+
+.context-menu-item:hover {
+    background-color: #1677ff;
+    color: #ffffff;
+}
+/* 专属高亮项：默认是精美蓝色字 */
+.context-menu-item.primary {
+    color: #4a80f0;
+    font-weight: 500;
+}
+
+/* 修复后的加粗项：默认改成深蓝色字（#0056b3）或者深色字（#333），这样不悬浮也能看清  3a5af6*/
+.context-menu-item.font-semibold {
+    font-weight: 600;
+    color: #3a5af6;
+}
+.font-semibold:hover {
+    color: #ffffff;
+}
+
+
+/* 危险操作项（删除） */
+.context-menu-item.danger {
+    color: #c5221f;
+    border-top: 1px solid #efefef; /* 优雅的灰度分割线 */
+    margin-top: 4px;
+    padding-top: 8px;
+}
+/* 危险项特殊的悬浮效果：红底红字（如果你希望它也是蓝底白字，可以删掉下面这三行） */
+.context-menu-item.danger:hover {
+    background-color: #fdf2f2 !important;
+    color: #c5221f !important;
+}
+
+.modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 10000; }
+.modal-content { background: #ffffff; border-radius: 6px; width: 380px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); display: flex; flex-direction: column; }
+.modal-header { padding: 8px 12px; border-bottom: 1px solid #dee2e6; display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; }
+.modal-title { margin: 0; font-size: 12px; font-weight: 600; }
+.modal-close-btn { background: none; border: none; font-size: 18px; cursor: pointer; color: #999; }
+.modal-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.modal-form-group { display: flex; align-items: center; gap: 8px; }
+.modal-label { font-size: 12px; width: 60px; text-align: right; }
+.modal-input { flex: 1; }
+.modal-info-box { background: #f1f3f5; padding: 6px 8px; border-radius: 4px; font-size: 11px; color: #666; line-height: 1.4; }
+.modal-footer { padding: 8px 12px; border-top: 1px solid #dee2e6; display: flex; justify-content: flex-end; gap: 6px; }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #f1f3f4; }
+::-webkit-scrollbar-thumb { background: #dee2e6; border-radius: 3px; }
+
+.context-menu-item.primary {
+    color: #518bf4;
+}
+
+.context-menu-item.danger {
+    color: #e5484d;
+}
+
+.context-menu-item.font-semibold {
+    font-weight: 600;
+}
+/* 右键主菜单基础样式 */
+.context-menu {
+    position: fixed;
+    background: #ffffff;
+    border: 1px solid #cccccc;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 2999;
+    padding: 4px 0;
+    border-radius: 4px;
+    min-width: 160px;
+}
+
+/* 💡 二级菜单容器核心逻辑 */
+.has-submenu {
+    display: flex;
+    justify-content: space-between; /* 让文字和箭头两头对齐 */
+    /* ★ 必须 relative（2026-10-11 修复）：`.submenu` 是 absolute，若最近定位祖先是
+       整个 `.context-menu`（position: fixed），`top: 0` 就会把二级菜单钉到**菜单最顶部**，
+       而不是对齐当前这一项 —— 用户实测「二级菜单太靠窗口顶部，鼠标还没经过就消失了」
+       （鼠标从父项往上找菜单，中途离开父项 → hover 断开 → 菜单被隐藏）。
+       加上 relative 后 `top:0/left:100%` 才真正相对本项，二级菜单紧贴父项右侧、同高对齐。 */
+    position: relative;
+}
+
+.submenu-arrow {
+    font-size: 9px;
+    color: #999;
+    margin-left: auto;
+}
+
+/* 默认隐藏二级菜单 */
+.submenu {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 100%; /* 紧贴主菜单右侧弹出 */
+    background: #ffffff;
+    border: 1px solid #cccccc;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    padding: 4px 0;
+    border-radius: 4px;
+    min-width: 160px;
+    z-index: 3000;
+}
+
+/* 💡 当鼠标悬浮在父级项上时，展现二级菜单 */
+.has-submenu:hover .submenu {
+    display: block;
+}
+
+/* 装饰用分割线 */
+.dropdown-divider {
+    height: 1px;
+    margin: 4px 0;
+    background-color: #e5e5e5;
+}
+/* 置灰菜单项（如「分享选中项」在未勾选任何字典时）：
+   仅做视觉提示，点击仍会走到处理函数并给出明确提示，故不禁用 pointer-events */
+.context-menu-item.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.context-menu-item.disabled:hover {
+    background: transparent;
+}
+.text-primary-link {
+    font-weight: bold;
+    color: #0056b3 !important;
+}
+.menu-icon {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    flex-shrink: 0;
+}
+.context-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #333;
+    cursor: pointer;
+    transition: all .18s;
+}

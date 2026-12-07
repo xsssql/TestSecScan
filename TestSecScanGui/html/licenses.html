@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>开源许可清单</title>
+<!--
+  开源许可清单查看页（2026-09-17 新增）
+
+  由 GUI「关于 → 开源许可清单」菜单打开（electron/eleMain/licenseWindow.ts）。
+  数据来自同目录 licenses.data.js —— 由 scripts/gen-licenses.mjs **构建期**扫描生成，
+  覆盖：前端(GUI/Electron 运行时) / 控制器 / 扫描节点 / AiAgent(含 tsaudit.wasm 的 tree-sitter) /
+  漏洞服务(TestSecVulnService) / Go 标准库。
+
+  设计约束：
+   1. 纯静态、零外部依赖（不引 CDN）——打包后以 file:// 加载，离线可用；
+   2. 数据用 <script src> 而非 fetch：file:// 下 fetch 会被 CORS 拦掉，脚本标签不会；
+   3. 所有文本（组件名/许可正文）一律走 textContent 写入，不拼 innerHTML
+      ——许可正文里可能含 `<` `&` 等字符，拼 HTML 会破坏渲染；
+   4. 双语：按 ?lang=cn|en 切换（由菜单按当前软件语言拼 URL）。
+-->
+<style>
+  :root {
+    --fg: #1f2329;
+    --fg-dim: #5c6570;
+    --fg-mute: #8a9199;
+    --bg: #ffffff;
+    --bg-alt: #f7f8fa;
+    --bg-head: #eef1f5;
+    --bg-pre: #fbfbfc;
+    --border: #dfe3e8;
+    --accent: #4a80f0;
+    --accent-soft: #eaf1fe;
+    --accent-strong: #2b5fd0;
+    --warn: #b26a00;
+  }
+  /* 夜间模式（2026-09-27）：?theme=dark 初始化，主进程在 nativeTheme 变化时
+     经 window.__setLicenseTheme('dark'|'light') 实时切换（见 licenseWindow.ts） */
+  html.dark {
+    --fg: #d9e2ef;
+    --fg-dim: #a9b8cf;
+    --fg-mute: #7189a8;
+    --bg: #0d1424;
+    --bg-alt: #101a2e;
+    --bg-head: #16203a;
+    --bg-pre: #0a0f1a;
+    --border: #1b2436;
+    --accent: #38bdf8;
+    --accent-soft: #0c2233;
+    --accent-strong: #7dd3fc;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 13px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    border-bottom: 1px solid var(--border); padding: 14px 20px 10px;
+  }
+  h1 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+  .meta { color: var(--fg-mute); font-size: 12px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  input[type=search] {
+    flex: 1 1 260px; min-width: 200px; padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 6px; font-size: 13px; outline: none;
+    background: var(--bg); color: var(--fg);
+  }
+  input[type=search]:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  select {
+    padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; background: var(--bg); color: var(--fg);
+  }
+  label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--fg-dim); cursor: pointer; }
+  .count { color: var(--fg-mute); font-size: 12px; margin-left: auto; }
+  main { padding: 6px 20px 40px; }
+  section { margin-top: 22px; }
+  section > h2 {
+    font-size: 14px; margin: 0 0 2px; padding-bottom: 6px;
+    border-bottom: 2px solid var(--accent-soft);
+  }
+  .note { color: var(--fg-mute); font-size: 12px; margin: 4px 0 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th {
+    background: var(--bg-head); color: var(--fg-dim); font-weight: 600;
+    font-size: 12px; position: sticky; top: 104px;
+  }
+  tbody tr:hover { background: var(--bg-alt); }
+  td.name { word-break: break-all; }
+  td.ver { white-space: nowrap; color: var(--fg-dim); }
+  td.lic { white-space: nowrap; }
+  .badge {
+    display: inline-block; padding: 1px 7px; border-radius: 10px;
+    background: var(--accent-soft); color: var(--accent-strong); font-size: 11px;
+  }
+  .badge.dev { background: var(--bg-head); color: var(--fg-dim); }
+  .sub { display: block; color: var(--fg-mute); font-size: 11px; margin-top: 2px; }
+  a { color: var(--accent); text-decoration: none; word-break: break-all; }
+  a:hover { text-decoration: underline; }
+  .lic-block { margin-top: 10px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .lic-block > summary {
+    cursor: pointer; padding: 8px 12px; background: var(--bg-alt);
+    font-weight: 600; font-size: 13px;
+  }
+  .lic-block pre {
+    margin: 0; padding: 12px; max-height: 340px; overflow: auto;
+    background: var(--bg-pre); font: 12px/1.55 Consolas, "Courier New", monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .empty { color: var(--fg-mute); padding: 14px 0; }
+  .footnote {
+    margin-top: 26px; padding: 12px 14px; background: var(--bg-alt);
+    border-left: 3px solid var(--accent); border-radius: 4px; color: var(--fg-dim); font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">开源许可清单</h1>
+  <div class="meta" id="meta"></div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="搜索组件 / 版本 / 许可">
+    <select id="group"></select>
+    <label class="chk"><input type="checkbox" id="prodOnly"> 仅显示随产品分发</label>
+    <span class="count" id="count"></span>
+  </div>
+</header>
+<main>
+  <div id="groups"></div>
+  <section id="licSection">
+    <h2 id="licTitle">许可正文</h2>
+    <p class="note" id="licNote"></p>
+    <div id="licenses"></div>
+  </section>
+  <div class="footnote" id="footnote"></div>
+</main>
+
+<script src="licenses.data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.__LICENSE_DATA__ || { groups: [], licenses: [], totals: {} };
+  var LANG = (new URLSearchParams(location.search).get('lang') || 'cn').toLowerCase();
+  var EN = LANG === 'en';
+
+  // 夜间模式（2026-09-27）：?theme=dark 初始化；窗口已打开时主进程在
+  // nativeTheme 变化回调里调 window.__setLicenseTheme(mode) 实时跟随。
+  function applyLicenseTheme(mode) {
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+  }
+  applyLicenseTheme((new URLSearchParams(location.search).get('theme') || 'light').toLowerCase());
+  window.__setLicenseTheme = applyLicenseTheme;
+
+  var T = EN ? {
+    title: 'Open Source License Notices',
+    search: 'Search component / version / license',
+    allGroups: 'All components',
+    prodOnly: 'Shipped with the product only',
+    colName: 'Component', colVer: 'Version', colLic: 'License', colHome: 'Homepage',
+    licTitle: 'License texts',
+    licNote: 'Full texts of the licenses found in this manifest (deduplicated by content).',
+    none: 'No matching components.',
+    count: function (shown, total) { return shown + ' / ' + total + ' components shown'; },
+    generated: 'Generated', appVersion: 'GUI version', prodTag: 'shipped', devTag: 'build-time',
+    footnote: 'This manifest is generated at build time by TestSecScanGui/scripts/gen-licenses.mjs ' +
+      '(npm + go list -m all). Chromium/Node.js full third-party notices ship with Electron as ' +
+      'node_modules/electron/dist/LICENSES.chromium.html. To regenerate: npm run licenses:gen',
+    scope: 'Covers frontend (GUI/Electron), controller, scan node, AI agent (incl. tsaudit.wasm tree-sitter), vuln service and the Go standard library.'
+  } : {
+    title: '开源许可清单',
+    search: '搜索组件 / 版本 / 许可',
+    allGroups: '全部组件',
+    prodOnly: '仅显示随产品分发',
+    colName: '组件', colVer: '版本', colLic: '许可', colHome: '项目地址',
+    licTitle: '许可正文',
+    licNote: '下列为本清单中出现过的许可完整正文（按内容去重）。',
+    none: '没有匹配的组件。',
+    count: function (shown, total) { return '显示 ' + shown + ' / 共 ' + total + ' 项'; },
+    generated: '生成时间', appVersion: 'GUI 版本', prodTag: '随产品分发', devTag: '构建期',
+    footnote: '本清单由 TestSecScanGui/scripts/gen-licenses.mjs 在**构建期**扫描生成（npm 依赖 + go list -m all）。' +
+      'Chromium / Node.js 的完整第三方许可正文随 Electron 分发，见 node_modules/electron/dist/LICENSES.chromium.html。' +
+      '重新生成：npm run licenses:gen',
+    scope: '覆盖：前端（GUI/Electron）、控制器、扫描节点、AI 渗透代理（含 tsaudit.wasm 内的 tree-sitter）、漏洞服务、Go 标准库。'
+  };
+
+  document.documentElement.lang = EN ? 'en' : 'zh-CN';
+  document.title = T.title;
+  document.getElementById('title').textContent = T.title;
+  document.getElementById('q').placeholder = T.search;
+  document.getElementById('licTitle').textContent = T.licTitle;
+  document.getElementById('licNote').textContent = T.licNote;
+  document.getElementById('footnote').textContent = T.footnote;
+  var label = document.querySelector('label.chk');
+  label.lastChild.nodeValue = ' ' + T.prodOnly;
+  document.getElementById('meta').textContent =
+    T.generated + ': ' + (D.generated || '-') +
+    '   ·   ' + T.appVersion + ': ' + (D.appVersion || '-') +
+    '   ·   ' + (D.totals ? D.totals.entries : 0) + (EN ? ' components / ' : ' 项 / ') +
+    (D.licenses ? D.licenses.length : 0) + (EN ? ' license texts' : ' 份许可正文') +
+    '   ·   ' + T.scope;
+
+  // ── 分组下拉 ──
+  var groupSel = document.getElementById('group');
+  var allOpt = document.createElement('option');
+  allOpt.value = ''; allOpt.textContent = T.allGroups;
+  groupSel.appendChild(allOpt);
+  D.groups.forEach(function (g) {
+    var o = document.createElement('option');
+    o.value = g.id; o.textContent = (g.name && g.name[EN ? 'en' : 'cn']) || g.id;
+    groupSel.appendChild(o);
+  });
+
+  // ── 渲染（按筛选条件重绘组件表） ──
+  var groupsEl = document.getElementById('groups');
+  var countEl = document.getElementById('count');
+  var qEl = document.getElementById('q');
+  var prodEl = document.getElementById('prodOnly');
+
+  function render() {
+    var kw = (qEl.value || '').trim().toLowerCase();
+    var onlyProd = prodEl.checked;
+    var gid = groupSel.value;
+    groupsEl.textContent = '';
+    var shown = 0, total = 0;
+
+    D.groups.forEach(function (g) {
+      if (gid && g.id !== gid) return;
+      var rows = (g.entries || []).filter(function (e) {
+        if (onlyProd && !e.prod) return false;
+        if (!kw) return true;
+        return (e.name + ' ' + (e.version || '') + ' ' + (e.license || '')).toLowerCase().indexOf(kw) >= 0;
+      });
+      total += (g.entries || []).length;
+      if (!rows.length) return;
+      shown += rows.length;
+
+      var sec = document.createElement('section');
+      var h2 = document.createElement('h2');
+      h2.textContent = ((g.name && g.name[EN ? 'en' : 'cn']) || g.id) + '（' + rows.length + '）';
+      sec.appendChild(h2);
+      if (g.note) {
+        var p = document.createElement('p');
+        p.className = 'note';
+        p.textContent = g.note[EN ? 'en' : 'cn'] || '';
+        sec.appendChild(p);
+      }
+
+      var table = document.createElement('table');
+      var thead = document.createElement('thead');
+      var htr = document.createElement('tr');
+      [T.colName, T.colVer, T.colLic, T.colHome].forEach(function (t) {
+        var th = document.createElement('th'); th.textContent = t; htr.appendChild(th);
+      });
+      thead.appendChild(htr); table.appendChild(thead);
+
+      var tbody = document.createElement('tbody');
+      rows.forEach(function (e) {
+        var tr = document.createElement('tr');
+
+        var tdName = document.createElement('td');
+        tdName.className = 'name';
+        tdName.textContent = e.name;
+        var tag = document.createElement('span');
+        tag.className = 'badge' + (e.prod ? '' : ' dev');
+        tag.textContent = e.prod ? T.prodTag : T.devTag;
+        tdName.appendChild(document.createTextNode(' '));
+        tdName.appendChild(tag);
+        if (e.note) {
+          var sub = document.createElement('span');
+          sub.className = 'sub';
+          sub.textContent = e.note[EN ? 'en' : 'cn'] || '';
+          tdName.appendChild(sub);
+        }
+        tr.appendChild(tdName);
+
+        var tdVer = document.createElement('td');
+        tdVer.className = 'ver'; tdVer.textContent = e.version || '-';
+        tr.appendChild(tdVer);
+
+        var tdLic = document.createElement('td');
+        tdLic.className = 'lic';
+        var licId = (e.license || '').trim();
+        var a = document.createElement('a');
+        a.href = '#lic-' + encodeURIComponent(licId);
+        a.textContent = licId || '-';
+        tdLic.appendChild(a);
+        tr.appendChild(tdLic);
+
+        var tdHome = document.createElement('td');
+        if (e.url) {
+          var link = document.createElement('a');
+          link.href = e.url; link.textContent = e.url; link.target = '_blank'; link.rel = 'noreferrer';
+          tdHome.appendChild(link);
+        } else { tdHome.textContent = '-'; }
+        tr.appendChild(tdHome);
+
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      sec.appendChild(table);
+      groupsEl.appendChild(sec);
+    });
+
+    if (!shown) {
+      var empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = T.none;
+      groupsEl.appendChild(empty);
+    }
+    countEl.textContent = T.count(shown, total);
+  }
+
+  // ── 许可正文（按内容去重，可折叠） ──
+  var licEl = document.getElementById('licenses');
+  (D.licenses || []).forEach(function (l) {
+    var det = document.createElement('details');
+    det.className = 'lic-block';
+    det.id = 'lic-' + l.id;
+    var sum = document.createElement('summary');
+    sum.textContent = l.id + (l.text ? '（' + l.text.length + (EN ? ' chars' : ' 字符') + '）' : '');
+    det.appendChild(sum);
+    var pre = document.createElement('pre');
+    pre.textContent = l.text || '';
+    det.appendChild(pre);
+    licEl.appendChild(det);
+  });
+  if (!(D.licenses || []).length) {
+    var none = document.createElement('p');
+    none.className = 'empty';
+    none.textContent = T.none;
+    licEl.appendChild(none);
+  }
+
+  qEl.addEventListener('input', render);
+  prodEl.addEventListener('change', render);
+  groupSel.addEventListener('change', render);
+  render();
+
+  // 锚点跳转时自动展开对应许可正文（2026-09-17）：
+  // 表格「许可」列是 `#lic-<标识>` 锚点链接，而许可正文是折叠的 <details>——
+  // 不展开的话点过去只看到一行标题，看起来像"点了没反应/正文丢了"。
+  function openLicenseFromHash() {
+    var h = decodeURIComponent(location.hash || '');
+    if (h.indexOf('#lic-') !== 0) return;
+    var el = document.getElementById(h.slice(1));
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+  window.addEventListener('hashchange', openLicenseFromHash);
+  openLicenseFromHash();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+/* ============================================================================
+   反连平台公共紧凑样式（2026-10-10）
+   ============================================================================
+   用户需求：「反连平台里面的按钮、输入框、表格、tab 都感觉特别大，尤其是高度比较高，
+   需要重新优化，布局更紧凑些」。
+
+   本文件只放**四个面板（DNSLog / ICMP / TCP / UDP）里逐字相同**的那几条规则：
+   `.btn*`、`.temp-domain-box`、`.mono`、以及"截断长文本 + 气球提示"的结构类。
+   带面板前缀的规则（`.dnslog-*` / `.icmp-*` / `.tcp-*` / `.udp-*`）留在各自组件里。
+
+   引入方式必须是 `<style src="…" scoped>`（**不能** `<style scoped>@import …`：
+   @import 的内容不参与 scoped 转换 ⇒ :deep() 会原样残留、整条规则被浏览器丢弃）。
+   ============================================================================ */
+
+/* 等宽（域名 / 命令 / IP） */
+.mono { font-family: Consolas, 'Courier New', monospace; }
+
+/* ---- 按钮：高度从 31px 压到 24px（3+3 padding + 12px 字 + 边框） ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  height: 30px;
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: #2563eb; color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn-ghost { background: #fff; border-color: #2563eb; color: #2563eb; }
+.btn-ghost:hover:not(:disabled) { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
+.btn-danger { background: #fee2e2; color: #dc2626; }
+.btn-danger:hover:not(:disabled) { background: #dc2626; color: #fff; }
+/* 行内小按钮：表格里的「复制 / 注销」用它，压到 20px，避免把行撑高 */
+.btn-sm { padding: 1px 7px; font-size: 11.5px; border-radius: 4px; }
+
+/* ---- 临时域名 / 监听地址条：单行不换行，超长交给省略号 + 气球提示 ---- */
+.temp-domain-box {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  height:  30px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+.temp-domain-box .mono { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- 气球提示（TipBubble）在报文/命令行里的尺寸约束 ----
+   TipBubble 的根 span 自带 `display:inline-flex` 与 `flex-shrink:0`；命令行 / 域名条是 flex 布局，
+   不覆盖它的话长文本会把「复制」按钮挤出容器（而不是出现省略号）。
+   这里用「父选择器 + 子元素」提高特异性（0,2,0 > 组件自身的 0,1,0），不依赖样式加载顺序。 */
+.tcp-cmd > .cmd-tip,
+.udp-cmd > .cmd-tip,
+.icmp-cmd > .cmd-tip,
+.temp-domain-box > .cmd-tip {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-shrink: 1;
+  display: flex;
+}
+.cmd-tip > .mono { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 表格单元格 / 动作行里的气球触发器：铺满可用宽度，让省略号有依据。
+   用「面板 + 类」两段选择器（0,2,0）压过 TipBubble 自身的 `.tip-bubble-trigger`（0,1,0），
+   不依赖两个 scoped 样式表的加载顺序。 */
+.dnslog-panel .cell-tip,
+.icmp-panel .cell-tip,
+.tcp-panel .cell-tip,
+.udp-panel .cell-tip {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+}
+/* 动作行里的 `> *` 一律不可收缩，这里单独把提示触发器放回来（长提示要能出省略号） */
+.tcp-actions > .cell-tip,
+.udp-actions > .cell-tip { flex-shrink: 1; }
+.cell-tip > .clamped { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

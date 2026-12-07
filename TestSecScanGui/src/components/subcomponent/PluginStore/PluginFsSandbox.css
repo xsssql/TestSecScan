@@ -1,0 +1,371 @@
+/* ============================================================
+   PluginFsSandbox.css —— 「插件商店 > 设置 > 插件目录沙箱」（2026-10-12）
+   ------------------------------------------------------------
+   版式决定（都是用户明确要求的，别改回去）：
+
+   ① **铺满窗口**：根容器 `height:100%` + 纵向 flex，把表格卡片设为 `flex:1; min-height:0`，
+      表格自己滚 —— 条目多时头部/工具条/分页条始终固定可见，不会整页被顶下去。
+      `min-height:0` 是必须的：flex 子项默认 min-height:auto，不给它 0 就压不下去。
+   ② **路径单字段 + 平台胶囊**：不再横排三列路径（读起来要左右对齐很累），
+      一条=一个路径，平台用可点的胶囊标签区分（点击即切换该平台是否适用）。
+   ③ **所有勾选框都是开关**：统一走 BruteSwitch.css 的 `.bf-switch`（表格里用 `.sm`）。
+   ④ **第一列是"启用开关"**（2026-10-12 第二轮，用户要求）：勾上=该条目"需要"的权限全开，
+      取消=全关；表头那一个是"全部条目"的同款开关。原来的多选勾选已移除 ——
+      行级操作改走右键菜单（编辑 / 删除 / 一键启用关闭所有条目）。
+   ⑤ **列表只读 + 编辑走对话框**（2026-10-12 第二轮，用户要求）：路径字段不再用输入框，
+      插件id / 类型 / 路径一律只读文本（长文本进气球提示），改动只在「编辑」对话框里做。
+   ⑥ **登记来源端胶囊**：GUI / 控制器 / 扫描节点 / AiAgent 四色区分，**刻意规避灰色**
+      （灰色与"未标注"的占位态撞色）。
+   ⑦ **不需要的权限置灰**：`.bf-switch.is-needoff` —— 与"暂时不可用"的 disabled 区分开
+      （后者是 .45 透明，这里是去饱和 + 更淡）。
+   ============================================================ */
+
+.pfs-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+}
+
+.pfs-spacer { flex: 1; }
+.pfs-muted { color: #94a3b8; }
+
+/* ---- 头部 ---- */
+.pfs-head { display: flex; align-items: flex-start; gap: 12px; flex-shrink: 0; }
+.pfs-head-l { flex: 1; min-width: 0; }
+/* 标题 + ⓘ 气球提示同行（2026-10-12 用户要求）：页面说明文案改由 HintIcon 的悬浮气泡承载，
+   不再常驻一整段文字占掉首屏；`.pfs-desc` 已随之移除。 */
+.pfs-title { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: #0f172a; }
+.pfs-head-r { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ---- 卡片（总开关） ---- */
+.pfs-card {
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+.pfs-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.pfs-card-title { font-weight: 600; color: #0f172a; }
+/* `.pfs-card-hint` 已移除：总开关说明改由标题旁的 HintIcon 气泡承载 */
+.pfs-master-grid { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+
+/* ---- 统计条 ---- */
+.pfs-stats {
+  display: flex; align-items: center; gap: 18px; flex-shrink: 0;
+  padding: 7px 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+  font-size: 12px; color: #64748b;
+}
+.pfs-stat b { color: #0f172a; font-size: 14px; margin-right: 4px; }
+/* 统计项里的提示气泡：图标紧贴文案（TipBubble 根 span 是 inline-flex + flex-shrink:0，
+   靠这里的 margin 拉出间距，别去动组件内部的间距） */
+.pfs-stat > .tip-bubble-trigger { margin-left: 5px; }
+.pfs-dirty { margin-left: auto; color: #b45309; font-weight: 600; }
+
+/* ---- 登记失败提示（统计条内，红色） ---- */
+.pfs-regfail { color: #b91c1c; }
+.pfs-regfail-text { display: inline-flex; align-items: center; font-weight: 600; cursor: help; }
+.pfs-regfail-text b { color: #b91c1c; }
+.pfs-regfail:hover { color: #991b1b; }
+/* 点「N 条登记失败」= 复制明细（2026-10-12 用户要求）：cursor 从 help 改成 pointer，
+   hover 加下划线，让"可点击"这件事本身可见（气泡里另有一句 common.clickToCopy 兜底）。
+   必须放在 .pfs-regfail-text 之后 —— 同特异性下后者写 cursor:help，靠顺序覆盖。 */
+.pfs-regfail-copy { cursor: pointer; }
+.pfs-regfail-copy:hover { text-decoration: underline; }
+html[data-tss-base='dark'] .pfs-regfail,
+html[data-tss-base='dark'] .pfs-regfail-text b { color: #f87171; }
+
+/* ---- 工具条 ---- */
+.pfs-toolbar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+.pfs-search { flex: 1; min-width: 200px; }
+
+/* ---- 按钮 ---- */
+.pfs-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  padding: 6px 12px; border: 1px solid #d1d5db; border-radius: 6px;
+  background: #fff; color: #4b5563; cursor: pointer; font-size: 12px;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.pfs-btn:hover:not(:disabled) { border-color: #2563eb; color: #2563eb; }
+.pfs-btn:disabled { opacity: .5; cursor: not-allowed; }
+.pfs-btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+.pfs-btn-primary:hover:not(:disabled) { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+.pfs-btn-danger { color: #b91c1c; }
+.pfs-btn-danger:hover:not(:disabled) { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
+.pfs-btn-sm { padding: 4px 9px; font-size: 12px; }
+
+/* 图标：纯 CSS 画，避免为一个设置页引入整套图标库 */
+.pfs-ico { width: 12px; height: 12px; flex-shrink: 0; position: relative; opacity: .85; }
+.pfs-ico-refresh::before {
+  content: ''; position: absolute; inset: 0; border: 1.5px solid currentColor;
+  border-radius: 50%; border-right-color: transparent; transform: rotate(-25deg);
+}
+.pfs-ico-save::before {
+  content: ''; position: absolute; left: 1px; top: 1px; width: 10px; height: 10px;
+  border: 1.5px solid currentColor; border-radius: 2px;
+}
+.pfs-ico-save::after {
+  content: ''; position: absolute; left: 3px; bottom: 0; width: 7px; height: 4px;
+  border: 1.5px solid currentColor; border-top: none; border-radius: 0 0 2px 2px;
+}
+.pfs-ico-add::before, .pfs-ico-add::after {
+  content: ''; position: absolute; background: currentColor; border-radius: 1px;
+}
+.pfs-ico-add::before { left: 0; top: 5px; width: 12px; height: 1.5px; }
+.pfs-ico-add::after { left: 5px; top: 0; width: 1.5px; height: 12px; }
+
+/* ---- 输入 ---- */
+.pfs-input {
+  width: 100%; box-sizing: border-box;
+  padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px;
+  background: #fff; color: #334155; font-size: 12px; font-family: inherit;
+}
+.pfs-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+.pfs-select { width: auto; min-width: 88px; cursor: pointer; }
+.pfs-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.pfs-textarea { resize: vertical; min-height: 52px; line-height: 1.5; }
+
+/* ---- 表格卡片（铺满剩余高度） ---- */
+.pfs-table-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.pfs-table-wrap { flex: 1; min-height: 0; overflow: auto; }
+
+.pfs-table {
+  width: 100%;
+  /* 列宽必须可截断 ⇒ 用 fixed（table-layout:auto 下 td 的 max-width 无效） */
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.pfs-table thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: #f1f5f9; color: #475569; font-weight: 600;
+  text-align: left; padding: 7px 8px; border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+.pfs-table tbody td {
+  padding: 5px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle;
+}
+.pfs-table tbody tr:hover { background: #f8fafc; }
+/* 四个权限位全关的行：身份文本压暗，一眼看出"登记了但没放行" */
+.pfs-row-off .pfs-cell-main { color: #94a3b8; }
+
+.pfs-col-enable { width: 52px; text-align: center; }
+.pfs-col-plugin-id { width: 172px; }
+.pfs-col-plugin { width: 132px; }
+.pfs-col-kind { width: 62px; }
+.pfs-col-path { width: auto; }
+.pfs-col-plat { width: 158px; }
+.pfs-col-host { width: 92px; text-align: center; }
+.pfs-col-perm { width: 44px; text-align: center; }
+.pfs-col-op { width: 96px; text-align: center; }
+
+/* ---- 只读单元格文本（列表不再用输入框：插件id / 类型 / 路径） ---- */
+.pfs-cell-main {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+.pfs-cell-sub {
+  display: block; font-size: 11px; color: #94a3b8;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pfs-cell-text { display: block; color: #475569; }
+
+/* 气球触发器的根 span 是 inline-flex + flex-shrink:0，放进固定宽单元格必须显式撑满，
+   否则会把单元格撑破（TipBubble 的固有行为，不是本页的 bug） */
+.pfs-col-plugin-id :deep(.tip-bubble-trigger),
+.pfs-col-path :deep(.tip-bubble-trigger) { display: block; width: 100%; min-width: 0; }
+
+/* 用途说明：单元格内截断，全文在悬浮气泡里 */
+.pfs-reason { margin-top: 3px; min-width: 0; }
+.pfs-reason :deep(.tip-bubble-trigger) { display: block; width: 100%; min-width: 0; }
+.pfs-reason-text {
+  display: block; font-size: 11px; color: #94a3b8;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pfs-plugin-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- 平台胶囊 ---- */
+.pfs-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.pfs-pill {
+  padding: 2px 8px; border-radius: 10px; cursor: pointer;
+  border: 1px solid #dbe3ee; background: #f8fafc; color: #94a3b8;
+  font-size: 11px; line-height: 1.5; transition: all .15s ease;
+}
+.pfs-pill:hover { border-color: #2563eb; color: #2563eb; }
+.pfs-pill.is-on { color: #fff; border-color: transparent; }
+.pfs-pill-windows.is-on { background: #0ea5e9; }
+.pfs-pill-linux.is-on { background: #f59e0b; }
+.pfs-pill-darwin.is-on { background: #64748b; }
+.pfs-pill-note { margin-top: 3px; font-size: 11px; color: #94a3b8; }
+
+/* ---- 登记来源端胶囊（2026-10-12 第二轮）----
+   四端各一色，刻意避开灰色（灰色留给"未标注"占位态）。
+   用 CSS 变量传色：同一个色值既要给只读胶囊（常亮），也要给对话框里的可选胶囊（选中才亮）。 */
+.pfs-host-gui { --pfs-host-c: #2563eb; }
+.pfs-host-controller { --pfs-host-c: #7c3aed; }
+.pfs-host-scan { --pfs-host-c: #0d9488; }
+.pfs-host-aiagent { --pfs-host-c: #db2777; }
+.pfs-host-pill {
+  display: inline-block; padding: 1px 8px; border-radius: 10px;
+  font-size: 11px; white-space: nowrap; color: #fff;
+  background: var(--pfs-host-c, #64748b);
+}
+/* 对话框里的可选胶囊：未选中是空心态，选中才填色 */
+.pfs-pill.pfs-host-opt { background: #f8fafc; border: 1px solid #dbe3ee; color: #94a3b8; }
+.pfs-pill.pfs-host-opt.is-on { background: var(--pfs-host-c, #64748b); border-color: transparent; color: #fff; }
+.pfs-pill.pfs-host-opt:disabled { cursor: not-allowed; opacity: .55; }
+
+/* ---- 徽章 / 链接 ---- */
+.pfs-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 10px;
+  font-size: 11px; white-space: nowrap;
+}
+.pfs-badge-plugin { background: #ede9fe; color: #6d28d9; }
+.pfs-badge-manual { background: #e2e8f0; color: #475569; }
+.pfs-link {
+  border: none; background: none; color: #2563eb; cursor: pointer;
+  font-size: 12px; padding: 0; font-family: inherit;
+}
+.pfs-link:hover { color: #dc2626; text-decoration: underline; }
+.pfs-link + .pfs-link { margin-left: 8px; }
+.pfs-link-danger { color: #dc2626; }
+.pfs-link-danger:hover { color: #b91c1c; }
+
+/* ---- 「不需要的权限」置灰 ----
+   与"功能不可用"的 disabled（.45 透明）刻意区分：这里是**去饱和 + 更淡**，
+   语义是"该行为用不到这项权限"，不是"暂时点不了"。 */
+.bf-switch.is-needoff { cursor: not-allowed; }
+.bf-switch.is-needoff .bf-switch-track { filter: grayscale(1); opacity: .35; }
+.bf-switch.is-needoff:hover .bf-switch-track { border-color: #b4c0cf; }
+
+/* ---- 空态 ---- */
+.pfs-empty { padding: 46px 16px; text-align: center; }
+.pfs-empty-main { color: #94a3b8; font-size: 13px; }
+.pfs-empty-sub { margin-top: 6px; color: #b6c2d1; font-size: 12px; line-height: 1.6; }
+
+/* ---- 分页 ---- */
+.pfs-pager {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  padding: 7px 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+  font-size: 12px; color: #64748b;
+}
+.pfs-pager-info b { color: #0f172a; }
+.pfs-pager-size { min-width: 92px; }
+.pfs-pager-num { padding: 0 4px; color: #334155; font-variant-numeric: tabular-nums; }
+
+/* ---- 底部说明 ---- */
+/* 只留一个 ⓘ 图标，说明全文在气泡里（2026-10-12：长文本一律走气球提示） */
+/* ---- 页脚 ----
+   `.pfs-foot` 已废弃（2026-10-12）：那条 Foot.Tip 气泡按用户要求挪到统计条
+   「N 条手工登记」后面了，避免常驻一整行只放一个图标。 */
+
+/* ============================================================
+   行右键菜单（含二级子菜单）
+   ------------------------------------------------------------
+   ★ `.submenu` 是 `absolute; top:0; left:100%` ⇒ 父项 `.has-submenu` **必须** position:relative，
+     否则子菜单会挂到最近的定位祖先（本页是整页容器）上，飞到屏幕角落去。
+   ★ 菜单用 `position: fixed`：表格容器是 `overflow:auto`，用 absolute 会被裁掉。
+   ============================================================ */
+.pfs-menu-mask { position: fixed; inset: 0; z-index: 2998; }
+.pfs-menu {
+  position: fixed; z-index: 2999; min-width: 190px;
+  padding: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 7px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
+}
+.pfs-menu-item {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 6px 10px; border-radius: 5px;
+  font-size: 12px; color: #334155; cursor: pointer; white-space: nowrap;
+}
+.pfs-menu-item:hover { background: #f1f5f9; }
+.pfs-menu-item.has-submenu { position: relative; }
+.pfs-menu-arrow { font-size: 9px; color: #94a3b8; }
+.pfs-submenu {
+  display: none;
+  position: absolute; top: 0; left: 100%; min-width: 118px;
+  padding: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 7px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
+}
+.pfs-menu-item.has-submenu:hover > .pfs-submenu { display: block; }
+.pfs-menu-sep { height: 1px; margin: 4px 2px; background: #e2e8f0; }
+.pfs-menu-danger { color: #b91c1c; }
+.pfs-menu-danger:hover { background: #fef2f2; }
+
+/* ============================================================
+   编辑对话框（列表只读 ⇒ 所有字段改动都在这里做，含「保存」）
+   ============================================================ */
+.pfs-modal-mask {
+  position: fixed; inset: 0; z-index: 3100;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .45);
+}
+.pfs-modal {
+  width: 560px; max-width: calc(100vw - 40px);
+  background: #fff; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 16px 48px rgba(15, 23, 42, .3);
+}
+.pfs-modal-head { padding: 12px 16px; font-weight: 600; color: #0f172a; border-bottom: 1px solid #e2e8f0; }
+.pfs-modal-body {
+  padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px;
+}
+.pfs-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pfs-field-wide { grid-column: 1 / -1; }
+.pfs-field > label { font-size: 12px; color: #64748b; }
+.pfs-field-note { font-size: 11px; color: #94a3b8; line-height: 1.5; }
+.pfs-modal-foot {
+  padding: 10px 16px; display: flex; justify-content: flex-end; gap: 8px;
+  border-top: 1px solid #e2e8f0; background: #f8fafc;
+}
+
+/* ============================================================
+   暗色基底：本页有白卡片/白表格/白菜单/白对话框，必须整套换底
+   ============================================================ */
+html[data-tss-base='dark'] .pfs-root { background: #0f172a; color: #cbd5e1; }
+html[data-tss-base='dark'] .pfs-title { color: #e8eef7; }
+html[data-tss-base='dark'] .pfs-card,
+html[data-tss-base='dark'] .pfs-stats,
+html[data-tss-base='dark'] .pfs-table-card,
+html[data-tss-base='dark'] .pfs-pager { background: #1b2437; border-color: #2b3550; }
+html[data-tss-base='dark'] .pfs-card-title,
+html[data-tss-base='dark'] .pfs-stat b,
+html[data-tss-base='dark'] .pfs-pager-info b,
+html[data-tss-base='dark'] .pfs-pager-num { color: #e8eef7; }
+html[data-tss-base='dark'] .pfs-stats { color: #8fa0b8; }
+html[data-tss-base='dark'] .pfs-table thead th { background: #243049; color: #a8b6cc; border-bottom-color: #2b3550; }
+html[data-tss-base='dark'] .pfs-table tbody td { border-bottom-color: #232e45; }
+html[data-tss-base='dark'] .pfs-table tbody tr:hover { background: #202a40; }
+html[data-tss-base='dark'] .pfs-input { background: #131c2e; border-color: #35425e; color: #cbd5e1; }
+html[data-tss-base='dark'] .pfs-btn { background: #1b2437; border-color: #35425e; color: #cbd5e1; }
+html[data-tss-base='dark'] .pfs-btn:hover:not(:disabled) { border-color: #60a5fa; color: #60a5fa; }
+html[data-tss-base='dark'] .pfs-pill { background: #131c2e; border-color: #35425e; color: #7f8ea6; }
+html[data-tss-base='dark'] .pfs-pill.pfs-host-opt { background: #131c2e; border-color: #35425e; }
+html[data-tss-base='dark'] .pfs-badge-manual { background: #2b3550; color: #cbd5e1; }
+html[data-tss-base='dark'] .pfs-cell-text { color: #a8b6cc; }
+html[data-tss-base='dark'] .pfs-row-off .pfs-cell-main { color: #5d6b82; }
+html[data-tss-base='dark'] .pfs-menu,
+html[data-tss-base='dark'] .pfs-submenu { background: #1b2437; border-color: #2b3550; }
+html[data-tss-base='dark'] .pfs-menu-item { color: #cbd5e1; }
+html[data-tss-base='dark'] .pfs-menu-item:hover { background: #243049; }
+html[data-tss-base='dark'] .pfs-menu-sep { background: #2b3550; }
+html[data-tss-base='dark'] .pfs-menu-danger { color: #f87171; }
+html[data-tss-base='dark'] .pfs-menu-danger:hover { background: #2a1a1a; }
+html[data-tss-base='dark'] .pfs-modal { background: #1b2437; }
+html[data-tss-base='dark'] .pfs-modal-head { color: #e8eef7; border-bottom-color: #2b3550; }
+html[data-tss-base='dark'] .pfs-modal-foot { background: #16203a; border-top-color: #2b3550; }
+html[data-tss-base='dark'] .bf-switch.is-needoff:hover .bf-switch-track { border-color: #46587a; }

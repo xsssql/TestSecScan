@@ -1,0 +1,445 @@
+/* ── 1. 全局低阻尼、轻量化滚动条 ── */
+::-webkit-scrollbar {
+    width: 5px !important;
+    height: 5px !important;
+}
+::-webkit-scrollbar-track {
+    background: transparent !important;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25) !important;
+    border-radius: 10px !important;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(74, 128, 240, 0.4) !important;
+}
+
+.newTask-vuln-list-panel-fill { flex: 1; display: flex; flex-direction: column; gap: 8px; overflow: hidden; background: transparent; }
+
+.newTask-filter-section { margin-bottom: 4px; }
+.newTask-search-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px 10px; width: 100%; box-sizing: border-box; }
+.newTask-search-input { flex: 1; max-width: 280px; padding: 6px 10px; border: 1.5px solid #cbd5e1; border-radius: 5px; font-size: 12.5px; outline: none; }
+.newTask-search-input:focus { border-color: #4a80f0; }
+.newTask-search-input-full { flex: 1 !important; max-width: none !important; }
+.newTask-selection-summary { font-size: 12px; color: #64748b; margin-left: 6px; }
+.newTask-active-name { font-weight: 600; color: #4a80f0; }
+
+.newTask-switcher-group { display: flex; gap: 2px; margin-left: auto; background: #f1f5f9; padding: 2px; border-radius: 5px; }
+.newTask-switch-btn { background: transparent; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; color: #64748b; display: flex; align-items: center; }
+.newTask-switch-active { background: #ffffff; color: #4a80f0; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+.newTask-beautiful-level-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px; /* 胶囊圆角 */
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    letter-spacing: 0.3px;
+    border: 1px solid transparent;
+}
+/* 严重 */
+.beautiful-level-critical {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-color: #fee2e2;
+}
+/* 高危 */
+.beautiful-level-high {
+    background-color: #fff7ed;
+    color: #c2410c;
+    border-color: #ffedd5;
+}
+/* 中危 */
+.beautiful-level-medium {
+    background-color: #fefce8;
+    color: #854d0e;
+    border-color: #fef08a;
+}
+/* 低危 */
+.beautiful-level-low {
+    background-color: #f0fdf4;
+    color: #166534;
+    border-color: #dcfce7;
+}
+/* 右键菜单装饰扩展 */
+.newTask-menu-splitter {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 4px 0;
+}
+.newTask-menu-danger {
+    color: #ef4444 !important;
+    font-weight: 500;
+}
+.newTask-menu-danger:hover {
+    background: #fdf2f2 !important;
+}
+/* 顶部信息徽章补充 */
+.newTask-total-badge {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: normal;
+    margin-left: 8px;
+    background: rgba(255,255,255,0.6);
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+/* ── 2. 容器高度防护：留足顶部上浮呼吸深度 ── */
+.newTask-card-scroller {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 4px 10px 4px;
+}
+.newTask-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+/* ── 3. 卡片容器：固定高度框架，不被未知长文本破坏物理形变 ── */
+.newTask-card-item {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 145px; /* 固定高 */
+    box-sizing: border-box;
+    transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+    z-index: 1;
+    overflow: hidden; /* 核心：永远在内部，超出即裁剪 */
+}
+.newTask-card-item::before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 4px; transition: background 0.2s; }
+.newTask-level-critical::before { background: #c0392b; }
+.newTask-level-high::before     { background: #e67e22; }
+.newTask-level-medium::before   { background: #f39c12; }
+.newTask-level-low::before      { background: #27ae60; }
+
+.newTask-card-item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    z-index: 3;
+}
+
+/* ── 4. 极致上浮控温：-10px 浮空并获取绝对高空渲染树所有权 ── */
+.newTask-card-selected {
+    border-color: #4a80f0 !important;
+    transform: translateY(-10px) !important;
+    box-shadow: 0 16px 32px rgba(74, 128, 240, 0.28) !important;
+    z-index: 10 !important; /* 彻底浮于顶层 */
+}
+.newTask-card-selected-mask {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, rgba(74, 128, 240, 0.04) 0%, rgba(74, 128, 240, 0.01) 100%);
+    border: 1.5px solid #4a80f0; border-radius: 7px; pointer-events: none; z-index: 5;
+}
+.newTask-mask-corner-tag {
+    position: absolute; right: 4px; top: 4px; background: #4a80f0; color: #fff;
+    font-size: 9px; font-weight: bold; padding: 1px 4px; border-radius: 3px; scale: 0.85;
+}
+
+.newTask-card-header { display: flex; align-items: flex-start; gap: 10px; }
+.newTask-card-icon-box { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 6px; flex-shrink: 0; }
+.newTask-icon-critical { background: #fdf2f2; color: #c0392b; }
+.newTask-icon-high     { background: #fff7ed; color: #e67e22; }
+.newTask-icon-medium   { background: #fefce8; color: #f39c12; }
+.newTask-icon-low      { background: #f0fdf4; color: #27ae60; }
+
+.newTask-card-header-main { flex: 1; min-width: 0; }
+.newTask-card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.newTask-card-title { font-size: 13px; font-weight: 600; color: #1e293b; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.newTask-nature-badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: 500; }
+
+.newTask-static   { background-color: rgba(139, 92, 246, 0.08); color: #7c3aed; border: 1px solid rgba(139, 92, 246, 0.15); }
+
+.newTask-dynamic { background-color: rgba(14, 165, 233, 0.08); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.15); }
+
+.newTask-card-body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+/* 长文本截断：锁定行高与行数，多出文字变成省略号，绝不撑爆卡片布局 */
+.newTask-card-desc {
+    font-size: 12px; color: #64748b; line-height: 16px; margin: 0;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; height: 32px; text-overflow: ellipsis; word-break: break-all;
+}
+
+.newTask-card-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+/*.newTask-type-tag { font-size: 11px; background: #f1f5f9; color: #475569; padding: 1px 5px; border-radius: 4px; }*/
+.newTask-type-tag {
+    font-size: 11px;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 3px 8px;
+    border-radius: 4px;
+
+    /* 锁定最大宽度为 6 个中文字符的空间 */
+    max-width: 82px;            /* 6个字(66px) + 左右padding(16px) */
+
+    /* 开启标准单行文本溢出裁切显示省略号... */
+    overflow: hidden;           /* 溢出部分隐藏 */
+    text-overflow: ellipsis;    /* 溢出时显示省略号 */
+
+    white-space: nowrap;        /* 保持不换行 */
+    flex-shrink: 0;             /* 坚决不被 flex 挤压变形 */
+    display: inline-block;      /* 确保 max-width 和 text-overflow 在所有布局下稳定生效 */
+}
+.newTask-count-capsule { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: #64748b; background: #fafafa; padding: 1px 5px; border-radius: 4px; border: 1px solid #e2e8f0; }
+
+.newTask-badge-level { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: bold; color: #ffffff; text-align: center; }
+.newTask-badge-critical { background: #c0392b; }
+.newTask-badge-high     { background: #e67e22; }
+.newTask-badge-medium   { background: #f39c12; }
+.newTask-badge-low      { background: #27ae60; }
+
+.newTask-card-hover-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    /* 核心：下方 padding 留足 38px，把文字区挡在按钮上方，绝对不会挤压按钮 */
+    padding: 10px 12px 38px 12px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease-in-out;
+    border-radius: 8px;
+    z-index: 15;
+}
+/* ── 鼠标经过宿主时，强行唤醒悬浮面板 ── */
+.newTask-card-item:hover .newTask-card-hover-panel {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+.newTask-hover-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+}
+.newTask-hover-title { font-size: 12.5px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; border-bottom: 1px solid #f1f5f9; padding-bottom: 2px; }
+.newTask-hover-row { display: flex; font-size: 11px; align-items: flex-start; }
+.newTask-hover-label { color: #94a3b8; width: 55px; flex-shrink: 0; }
+.newTask-hover-val { color: #334155; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.newTask-text-mono { font-family: monospace; background: #f1f5f9; padding: 0 3px; border-radius: 3px; }
+
+/* 面板内部完整描述展示区：自带精致迷你滚动条，内容再长也只在内部消化 */
+.newTask-hover-desc-row { flex: 1; min-height: 0; margin-top: 2px; }
+.newTask-hover-desc-text {
+    color: #64748b;
+    font-size: 11px;
+    max-height: 28px; /* 严格限制高度 */
+    overflow-y: auto;
+    word-break: break-all;
+    line-height: 14px;
+    padding-right: 2px;
+}
+.newTask-hover-footer {
+    position: absolute;
+    bottom: 8px; /* 距离底边 8px，永远不会掉出去 */
+    left: 12px;
+    right: 12px;
+    margin-top: 0;
+    z-index: 20;
+}
+.newTask-hover-btn {
+    width: 100%;
+    background: #4a80f0;
+    color: white;
+    border: none;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 0;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+.newTask-hover-btn:hover {
+    background: #356ce4;
+}
+
+/* 列表表格 */
+.newTask-table-container { flex: 1; min-height: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; overflow: auto; position: relative; }
+.newTask-data-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.newTask-table-header { background: #f8fafc; position: sticky; top: 0; z-index: 15; }
+.newTask-table-header th { padding: 8px 8px; font-weight: 600; font-size: 12px; text-align: left; border-right: 1px solid #e2e8f0; border-bottom: 2px solid #cbd5e1; color: #475569; }
+.newTask-table-body tr { cursor: pointer; }
+.newTask-table-row:hover { background-color: #f8faff !important; }
+.newTask-row-active, .newTask-row-checked { background-color: #edf3ff !important; }
+.newTask-table-body td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 自绘单选器 */
+.newTask-radio-wrapper { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative; width: 15px; height: 15px; }
+.newTask-radio-wrapper input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.newTask-radio-core { width: 14px; height: 14px; border: 1.5px solid #cbd5e1; border-radius: 50%; background: #ffffff; display: inline-block; transition: all 0.2s; position: relative; }
+.newTask-radio-wrapper input[type="radio"]:checked + .newTask-radio-core { border-color: #4a80f0; box-shadow: 0 0 0 3px rgba(74, 128, 240, 0.15); }
+.newTask-radio-wrapper input[type="radio"]:checked + .newTask-radio-core::after { content: ''; position: absolute; width: 6px; height: 6px; background: #4a80f0; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.newTask-radio-wrapper:hover .newTask-radio-core { border-color: #4a80f0; }
+
+.newTask-btn-eye-icon { background: transparent; border: none; padding: 4px; cursor: pointer; color: #64748b; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.2s; }
+.newTask-btn-eye-icon:hover { color: #4a80f0; background: #f1f5f9; }
+
+/* 模态框层 */
+.newTask-modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.35); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 999; }
+.newTask-modal-box { background: #ffffff; border-radius: 8px; width: 940px; max-width: 95%; display: flex; flex-direction: column; padding: 12px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #e2e8f0; transition: all 0.2s ease-out; }
+.newTask-modal-maximized { width: 100vw !important; height: 100vh !important; max-width: 100% !important; border-radius: 0px !important; padding: 14px !important; }
+.newTask-modal-body { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; flex: 1; min-height: 0; }
+
+.newTask-modal-table-height { flex: 1; min-height: 380px; max-height: 480px; }
+.newTask-modal-table-max-height { flex: 1; min-height: 0; }
+
+/* 提示行 */
+.newTask-modal-alert-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; border-radius: 5px; border: 1px solid transparent; }
+.newTask-alert-left { display: flex; align-items: center; gap: 6px; }
+.newTask-alert-icon { margin-right: 1px; opacity: 0.85; }
+.newTask-alert-text { font-size: 11.5px; font-weight: 500; }
+.newTask-highlight-name { font-weight: 600; padding: 1px 4px; border-radius: 3px; margin-left: 2px; }
+
+.newTask-modal-window-actions { display: flex; align-items: center; gap: 10px; color: inherit; }
+.newTask-window-btn { background: transparent; border: none; cursor: pointer; color: inherit; padding: 2px; opacity: 0.6; display: flex; align-items: center; justify-content: center; }
+.newTask-window-btn:hover { opacity: 1; }
+
+.newTask-bar-critical { background: #fdf2f2; border-color: #fee2e2; color: #991b1b; }
+.newTask-bar-critical .newTask-highlight-name { background: #fca5a5; color: #7f1d1d; }
+.newTask-bar-high     { background: #fff7ed; border-color: #ffedd5; color: #c2410c; }
+.newTask-bar-high .newTask-highlight-name { background: #fed7aa; color: #7c2d12; }
+.newTask-bar-medium   { background: #fefce8; border-color: #fef08a; color: #854d0e; }
+.newTask-bar-medium .newTask-highlight-name { background: #fef08a; color: #713f12; }
+.newTask-bar-low      { background: #f0fdf4; border-color: #dcfce7; color: #166534; }
+.newTask-bar-low .newTask-highlight-name { background: #bbf7d0; color: #14532d; }
+
+.newTask-pulse-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+.newTask-pulse-critical { background: #ef4444; }
+.newTask-pulse-high     { background: #f97316; }
+.newTask-pulse-medium   { background: #eab308; }
+.newTask-pulse-low      { background: #22c55e; }
+
+.newTask-alert-close { background: transparent; border: none; font-size: 16px; cursor: pointer; color: inherit; opacity: 0.6; padding: 0; line-height: 1; }
+.newTask-alert-close:hover { opacity: 1; }
+
+.newTask-drag-th { position: relative; }
+.newTask-th-box { display: flex; align-items: center; justify-content: space-between; }
+.newTask-resizer { position: absolute; right: 0; top: 0; width: 4px; height: 100%; cursor: col-resize; }
+.newTask-resizer:hover { background: #4a80f0; }
+
+.newTask-selected-counter { font-size: 11px !important; color: #64748b; font-weight: 500; letter-spacing: 0.2px; background: #f8fafc; padding: 2px 6px; border-radius: 4px; border: 1px solid #e2e8f0; }
+.newTask-checkbox { width: 13px; height: 13px; accent-color: #4a80f0; cursor: pointer; }
+.newTask-code { font-family: monospace; background: #f1f5f9; padding: 2px 4px; border-radius: 4px; font-size: 11px; }
+.newTask-status-on { color: #10b981; font-weight: 600; }
+.newTask-status-off { color: #94a3b8; }
+.newTask-poc-counter { color: #64748b; font-size: 11.5px; }
+.newTask-verify-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; }
+.newTask-verify-dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; }
+
+.newTask-pagination { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px; background: #ffffff; }
+.newTask-page-info { font-size: 11.5px; color: #64748b; }
+
+.newTask-btn { display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; border: 1.5px solid #cbd5e1; border-radius: 4px; font-size: 12px; cursor: pointer; background: transparent; color: #334155; }
+.newTask-btn:hover:not(:disabled) { background: #f8fafc; }
+.newTask-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.newTask-btn-primary { color: #4a80f0; border-color: #4a80f0; }
+.newTask-btn-primary:hover { background: #4a80f0 !important; color: white; }
+
+.newTask-modal-footer { display: flex; justify-content: flex-end; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: auto; }
+.newTask-context-menu { position: fixed; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); padding: 4px 0; z-index: 1000; }
+.newTask-menu-item { padding: 5px 12px; font-size: 11.5px; color: #334155; cursor: pointer; }
+.newTask-menu-item:hover { background: #f1f5f9; color: #4a80f0; }
+
+.newTask-text-bold { font-weight: 600; }
+.newTask-text-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 精致的小型化左上角芯片图标样式 */
+.newTask-card-bg-watermark {
+    width: 32px; height: 32px; flex-shrink: 0; opacity: 0.9;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
+    transition: all 0.25s ease;
+}
+.vuln-tpl-card-item:hover .newTask-card-bg-watermark {
+    transform: scale(1.05); filter: drop-shadow(0 4px 8px rgba(14, 165, 233, 0.25));
+}
+/* 🚀 赋予 SVG 无限旋转生命力的动画类 */
+.animate-spin {
+    animation: newTaskSpin 1s linear infinite !important;
+    display: inline-block;
+}
+
+@keyframes newTaskSpin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 禁用状态的按钮微调 */
+.newTask-btn-disabled {
+    opacity: 0.6;
+    background-color: #f1f5f9 !important;
+    color: #94a3b8 !important;
+}
+.newTask-card-count-capsule-row {
+    display: flex;
+    align-items: center;
+    justify-content: center; /* 让子元素（四个胶囊）在整行中水平居中 */
+    gap: 6px;               /* 稍微加大一点胶囊间的间距，视觉更舒展 */
+    margin-top: auto;       /* 依然死死吸附在卡片最底部 */
+    padding-top: 6px;       /* 稍微加一点顶部内边距，拉开与上方标签的距离 */
+    border-top: 1px dashed #f1f5f9;
+    width: 100%;            /* 确保撑满卡片宽度，以便居中计算准确 */
+    box-sizing: border-box;
+}
+/* 核心：高显度微型数字芯片 */
+.newTask-stat-capsule {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    min-width: 16px;        /* 保证个位数和两位数都有良好的包裹感 */
+    font-family: Consolas, Monaco, monospace;
+}
+
+/* 直接复用并微调你原有的四色漏洞级别安全色 */
+.newTask-cap-critical { background: #c0392b; }
+.newTask-cap-high     { background: #ef5176; }
+.newTask-cap-medium   { background: #f39c12; }
+.newTask-cap-low      { background: #27ae60; }
+
+/* 鼠标悬停在数字上时的小反馈（可选） */
+.newTask-stat-capsule:hover {
+    filter: brightness(1.1);
+    cursor: help;
+}
+/* 正常状态下，鼠标悬停变色 */
+.newTask-context-menu-list li:hover {
+    background: #f1f5f9;
+}
+
+/* 🌟 只读状态下，禁用整个菜单的鼠标事件，且整体半透明置灰，悬停自然不会变色 */
+.is-readonly {
+    opacity: 0.5;
+    pointer-events: none; /* 核心：让鼠标事件完全穿透，无法点击、无法 hover */
+    cursor: not-allowed;
+}

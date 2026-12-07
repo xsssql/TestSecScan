@@ -1,0 +1,1188 @@
+.task-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #fdfdfd; /* 更明亮干净的底色 */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #2c3e50;
+    -webkit-font-smoothing: antialiased;
+}
+
+.main-content {
+    flex: 1;
+    overflow: hidden;
+    padding: 10px; /* 略微收紧外边距 */
+}
+
+.task-panel {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.table-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.table-card .card-body {
+    flex: 1;
+    overflow: hidden;
+    padding: 0;
+}
+
+/* ── 工具栏（搜索 + 过滤 + 排序）── */
+.toolbar-section {
+    flex-shrink: 0;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    overflow: hidden;
+}
+
+.search-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.filter-row {
+    display: flex;
+    flex-direction: column; /* 改为纵向排列 */
+    align-items: stretch;   /* 宽度撑满 */
+    padding: 8px 10px;      /* 稍微调整内边距 */
+    gap: 8px;               /* 两行之间的间距 */
+    background: #fafafa;
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0; /* 允许 Flex 子项收缩 */
+    flex: 1;      /* 让它们可以自由伸缩但受限 */
+}
+
+.filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filter-checks {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap !important; /* 强制覆盖掉你原有的 wrap，绝对不换行 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+/* 单个标签也要支持截断（防止因内部文字过长撑开） */
+.filter-check-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    font-size: 11px;
+    color: #475569;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    background: #ffffff;
+    user-select: none;
+
+    /* 新增：单行截断属性 */
+    flex-shrink: 0; /* 保证内部标签本身不会被极度压扁 */
+    max-width: 120px; /* 限制单个标签最大宽度，防止单个长文本撑爆 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* 确保标签内的文字超出也显示 ... */
+.filter-check-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.filter-check-item:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+.filter-check-item--active,
+.filter-check-item:has(input:checked) {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}
+.filter-check-item input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+    accent-color: #3b82f6;
+    cursor: pointer;
+    margin: 0;
+}
+.check-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.filter-divider {
+    display: none; /* 上下排布后不再需要左右分割线 */
+}
+
+.sort-select {
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 11px;
+    color: #475569;
+    background: #ffffff;
+}
+
+.sort-select:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0,123,255,.2);
+}
+
+.sort-order-btn {
+    width: 24px;
+    height: 24px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+}
+.sort-order-btn:hover { background: #f1f5f9; }
+
+/* ── 搜索控件 ── */
+.search-type-select {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 12px;
+    background: #f8fafc;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-width: 90px;
+}
+
+.search-type-select:focus, .search-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+    background: #ffffff;
+}
+
+.search-input {
+    flex: 1;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #334155;
+    transition: all 0.15s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0,123,255,.25);
+}
+
+.search-input::placeholder { color: #9ca3af; }
+
+.search-btn, .clear-btn {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+}
+.search-btn {
+    background: #3b82f6;
+    color: #ffffff;
+    border-color: #3b82f6;
+}
+.search-btn:hover { background: #2563eb; border-color: #2563eb; }
+.clear-btn:hover { background: #f1f5f9; border-color: #94a3b8; color: #1e293b; }
+
+/* ── 卡片 ── */
+.settings-card {
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,.08);
+    overflow: hidden;
+}
+
+.settings-card:hover { box-shadow: 0 4px 8px rgba(0,0,0,.12); }
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.card-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #495057;
+    flex: 1;
+}
+
+.result-count {
+    font-size: 13px;
+    color: #6c757d;
+    margin-left: auto;
+}
+
+.card-body { padding: 16px; }
+
+/* ── 表格 ── */
+.table-wrapper {
+    height: 100%;
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    overflow: auto;
+}
+
+.data-table-small {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.data-table-small th,
+.data-table-small td {
+    padding: 6px 8px;
+    text-align: left;
+    border-bottom: 1px solid #f1f3f4;
+    font-size: 12px;
+}
+
+.data-table-small th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.data-table-small tbody tr:hover { background: #f8f9fa; }
+.data-table-small tbody tr.row-selected { background: #e3f2fd; }
+
+/* ── 列设置按钮 ── */
+.column-settings-btn {
+    background: none;
+    border: none;
+    color: #6c757d;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 3px;
+    transition: all 0.2s ease;
+}
+
+.column-settings-btn:hover { background: #f8f9fa; color: #495057; }
+
+/* ── 字段值样式 ── */
+.task-name { font-weight: 500; color: #495057; }
+
+.target-ip {
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+    color: #6c757d;
+}
+
+/* 2026-09-11 单元格超长文字省略号 + 点击复制：
+   表格 table-layout:fixed，td 及其内直接子元素统一 nowrap+ellipsis，
+   文字超过列宽（含拖拽调整后的宽度）用 … 代替，不再撑爆/覆盖相邻列。
+   点击单元格复制完整内容（td 级 cell-copyable 挂 @click，含 TaskName/TaskRemark/
+   ScanDomain/时间/计数等全部文本列）。 */
+.cell-ellipsis {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    cursor: copy;
+}
+.cell-ellipsis:hover { color: #2563eb; }
+/* td 兜底防溢出：任何列的文字都不会溢出到相邻列 */
+.data-table-small td { overflow: hidden; }
+.data-table-small td > * { max-width: 100%; }
+/* 可复制列：鼠标手势 + 悬浮浅底提示可点击 */
+.data-table-small td.cell-copyable { cursor: copy; }
+.data-table-small td.cell-copyable:hover { background: #f8fbff; }
+
+/* 任务类型 */
+.task-type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 12px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #475569;
+
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 80px;
+    flex-shrink: 1;
+}
+
+.task-type-scheduled {  background-color: rgba(14, 165, 233, 0.08); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.15); }
+
+/* 主机任务类别胶囊（2026-10-24）：橙色系，与任务类型徽章并排显示 */
+.task-type-host {
+    background-color: rgba(253, 126, 20, 0.1);
+    color: #d97706;
+    border: 1px solid rgba(253, 126, 20, 0.2);
+}
+
+/* Web 任务类别胶囊（2026-10-28）：蓝色系——扫描类型单列后 web/host 都有胶囊（原 web 任务无胶囊） */
+.task-type-web {
+    background-color: rgba(13, 110, 253, 0.08);
+    color: #0d6efd;
+    border: 1px solid rgba(13, 110, 253, 0.2);
+}
+
+.task-type-normal {
+    background-color: rgba(139, 92, 246, 0.08);
+    color: #7c3aed;
+    border: 1px solid rgba(139, 92, 246, 0.15);
+}
+
+
+/* 漏洞统计 */
+.vuln-stats {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.vuln-item { display: flex; gap: 2px; align-items: center; }
+
+.vuln-level-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* min-width 而非固定 width：中文是单字（危/高/中/低）正好 18px，但**其它语言的译文可能略长**
+       （英文取 C/H/M/L 仍是单字，但将来加语言/改译文时不该被裁掉）—— 用 min-width 保证单字不变形、
+       多字自动撑开，而不是把字挤没。 */
+    min-width: 18px;
+    height: 16px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: bold;
+    border: 1px solid;
+    background: #ffffff;
+}
+
+.vuln-count-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 16px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: bold;
+    color: #ffffff;
+    padding: 0 4px;
+}
+
+.vuln-critical { border-color: #A32D2D; color: #A32D2D; }
+.vuln-count-critical { background: #A32D2D; }
+
+.vuln-high       { border-color: #dc3545; color: #dc3545; }
+.vuln-count-high { background: #dc3545; }
+.vuln-medium       { border-color: #fd7e14; color: #fd7e14; }
+.vuln-count-medium { background: #fd7e14; }
+.vuln-low       { border-color: #28a745; color: #28a745; }
+.vuln-count-low { background: #28a745; }
+/* 信息级（2026-10-28）：主机扫描端口/指纹等资产信息派生条目。
+   蓝灰色系——是"发现的信息"而非风险，比低危绿更冷、与排除项灰徽章有区分度。 */
+.vuln-info       { border-color: #0dcaf0; color: #0aa2c0; }
+.vuln-count-info { background: #0dcaf0; }
+.no-vulns       { font-size: 11px; color: #6c757d; }
+
+/* 排除项/已闭环状态徽章（2026-09-17）：误报/忽略/已修复。
+   刻意用灰底弱化——它们是"扫到了但不算问题"的记录，与四级彩色徽章形成对比，
+   既让用户看到"这些被排除了"（否则会以为统计漏了），又不会误认为是活跃漏洞。 */
+.vuln-state-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 3px;
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+    background: #f1f3f5;
+    color: #6b7280;
+    border: 1px solid #e1e5e9;
+}
+.vuln-state-badge.state-false  { background: #fdf2f2; color: #b42318; border-color: #f5d0ce; }
+.vuln-state-badge.state-ignore { background: #f4f5f7; color: #5c6570; border-color: #dfe3e8; }
+.vuln-state-badge.state-fixed  { background: #eef6ff; color: #1c5fb8; border-color: #cfe3fb; }
+
+/* 漏洞总数 */
+.vuln-total-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 20px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 0 6px;
+}
+
+.has-vulns  { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
+.no-vulns-total { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
+
+.template-count { color: #6c757d; }
+
+/* 状态 */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.status-scanning  { background: #cfe2ff; color: #0d6efd; border: 1px solid #b6d4fe; }
+.status-completed { background: #d1e7dd; color: #198754; border: 1px solid #badbcc; }
+.status-paused    { background: #fff3cd; color: #664d03; border: 1px solid #ffecb5; }
+/* 系统暂停（执行时间段到点自动暂停，2026-11-02）：与人工暂停用不同色系，避免用户误以为要手动继续 */
+.status-paused-system { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+.status-suspended { background: #e7e3ff; color: #59359a; border: 1px solid #d3c9ff; }
+.status-stopped   { background: #f8d7da; color: #721c24; border: 1px solid #f5c2c7; }
+.status-waiting   { background: #e2e3e5; color: #41464b; border: 1px solid #d3d6d8; }
+
+/* 暂停/停止指令下发中（2026-10-21）：节点尚未确认，用虚线边框 + 呼吸动画区别
+   于已生效的 paused/stopped 实色徽章，避免用户误以为已经停稳。 */
+.status-pending-pause {
+  background: #fff8e1;
+  color: #8a6d3b;
+  border: 1px dashed #e0b252;
+  animation: pending-badge-breathe 1.6s ease-in-out infinite;
+}
+.status-pending-stop {
+  background: #fdeff0;
+  color: #8a2a33;
+  border: 1px dashed #e08a92;
+  animation: pending-badge-breathe 1.6s ease-in-out infinite;
+}
+@keyframes pending-badge-breathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.62; }
+}
+
+/* 「正在排队 / 指令下发中」的旋转图标（此前模板引用了 spin-icon 但没有动画定义） */
+.spin-icon { animation: status-spin 1s linear infinite; }
+@keyframes status-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* 排队中 */
+.status-queuing {
+  background: linear-gradient(135deg, #e7f1ff, #d0e2ff);
+  color: #0a58ca;
+  border: 1px solid #b6d4fe;
+  box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.05);
+}
+
+/* 错误 */
+.status-error {
+  background: linear-gradient(135deg, #fde2e4, #f8d7da);
+  color: #842029;
+  border: 1px solid #f5c2c7;
+  box-shadow: 0 0 6px rgba(220, 53, 69, 0.15);
+}
+
+/* 已取消 */
+.status-cancelled {
+  background: linear-gradient(135deg, #f1f3f5, #e2e3e5);
+  color: #6c757d;
+  border: 1px solid #d3d6d8;
+  opacity: 0.85;
+}
+
+/* 进度 */
+.progress-container { display: flex; align-items: center; gap: 6px; }
+.progress-bar       { flex: 1; height: 6px; background: #e9ecef; border-radius: 3px; overflow: hidden; }
+
+.progress-fill        { height: 100%; transition: width 0.3s ease; border-radius: 3px; position: relative; overflow: hidden; }
+/* 进行中（主状态） */
+.progress-scanning {
+  background: linear-gradient(90deg, #0d6efd, #3d8bfd);
+}
+
+/* 完成（成功态） */
+.progress-completed {
+  background: linear-gradient(90deg, #198754, #20c997);
+}
+
+/* 暂停（警告态） */
+.progress-paused {
+  background: linear-gradient(90deg, #ffc107, #ffcd39);
+}
+
+/* 挂起（目标异常，等待恢复探测） */
+.progress-suspended {
+  background: linear-gradient(90deg, #6f42c1, #9b7ae0);
+}
+
+/* 停止（强制终止 ≈ error弱化版） */
+.progress-stopped {
+  background: linear-gradient(90deg, #dc3545, #e35d6a);
+}
+
+/* 等待（静态） */
+.progress-waiting {
+  background: linear-gradient(90deg, #adb5bd, #ced4da);
+}
+
+/* 🆕 排队中（比 waiting 更“活跃”一点） */
+.progress-queuing {
+  background: linear-gradient(90deg, #6ea8fe, #9ec5fe);
+}
+
+/* 🆕 错误（更突出） */
+.progress-error {
+  background: linear-gradient(90deg, #b02a37, #dc3545);
+  box-shadow: 0 0 6px rgba(220, 53, 69, 0.4);
+}
+
+/* 🆕 已取消（弱化灰） */
+.progress-cancelled {
+  background: linear-gradient(90deg, #dee2e6, #e9ecef);
+  opacity: 0.8;
+}
+/* 条纹改到伪元素上做 transform 位移（2026-10-23，CPU 优化）：
+   原实现动画 background-position，浏览器每帧都要重绘整条进度条；任务列表里每个
+   扫描中/排队中的任务都有一条，几十条同时跑时（尤其 UOS 等无 GPU 加速的软件渲染环境）
+   是持续 CPU 的头部来源。transform 由合成器处理，不再逐帧重绘。 */
+@keyframes progress-stripes {
+  from { transform: translateX(-40px); }
+  to   { transform: translateX(0); }
+}
+
+.progress-scanning::after,
+.progress-queuing::after,
+.ai-fill-running::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.26) 0 10px,
+      transparent 10px 20px
+  );
+  animation: progress-stripes 1s linear infinite;
+}
+
+.progress-text { font-size: 11px; color: #6c757d; min-width: 35px; text-align: right; }
+
+.scan-time { font-size: 11px; color: #6c757d; }
+
+/* 当前生效并发（2026-10-21）：降级时显示「当前 / 配置」并标黄，便于一眼发现被降级 */
+.concurrency-cell {
+    font-size: 11px;
+    font-weight: 600;
+    color: #0f766e;
+    white-space: nowrap;
+}
+.concurrency-cell.concurrency-degraded {
+    color: #b45309;
+    background: #fffbeb;
+    border-radius: 4px;
+    padding: 1px 5px;
+}
+
+/* ── AI 渗透进度（2026-09-04 新增：TaskList 双进度条） ── */
+.ai-progress-container { display: flex; flex-direction: column; gap: 4px; }
+.ai-progress-empty { font-size: 12px; color: #adb5bd; }
+.ai-progress-row { display: flex; align-items: center; gap: 6px; }
+.ai-progress-bar { flex: 1; height: 6px; background: #e9ecef; border-radius: 3px; overflow: hidden; }
+.ai-progress-fill { height: 100%; transition: width 0.3s ease; border-radius: 3px; position: relative; overflow: hidden; }
+/* 条纹动画统一由上面的 ::after 规则提供（不再动画 background-position，见该处说明） */
+.ai-fill-running { background: linear-gradient(90deg, #6f42c1, #8c68cd); }
+.ai-fill-pending { background: linear-gradient(90deg, #adb5bd, #ced4da); }
+.ai-fill-done { background: linear-gradient(90deg, #198754, #20c997); }
+.ai-fill-failed { background: linear-gradient(90deg, #b02a37, #dc3545); }
+.ai-fill-outside_window { background: linear-gradient(90deg, #dee2e6, #e9ecef); }
+.ai-fill-paused { background: linear-gradient(90deg, #ffc107, #ffcd39); }
+.ai-fill-stopped, .ai-fill-refused { background: linear-gradient(90deg, #dee2e6, #e9ecef); opacity: 0.8; }
+.ai-progress-text { font-size: 11px; color: #6c757d; min-width: 35px; text-align: right; }
+.ai-progress-status { font-size: 10px; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.ai-status-running { background: #6f42c1; color: #fff; }
+.ai-status-pending { background: #e9ecef; color: #495057; }
+.ai-status-done { background: #d1e7dd; color: #0f5132; }
+.ai-status-failed { background: #f8d7da; color: #842029; }
+.ai-status-outside_window { background: #fff3cd; color: #664d03; }
+.ai-status-paused { background: #fff3cd; color: #664d03; }
+.ai-status-stopped, .ai-status-refused { background: #e9ecef; color: #6c757d; }
+/* queued（控制器准入排队，2026-09-11 新增状态） */
+.ai-fill-queued { background: linear-gradient(90deg, #adb5bd, #ced4da); }
+.ai-status-queued { background: #fff3cd; color: #664d03; }
+
+/* ── AI 状态列（2026-09-12 新增：任务级 AI 链路状态徽标，与扫描「进度」列区分两条链路） ── */
+.ai-status-cell { display: flex; align-items: center; }
+.ai-status-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+  white-space: nowrap; line-height: 1.6;
+}
+.ai-none { background: #f1f5f9; color: #94a3b8; }
+.ai-st-running { background: #ede9fe; color: #6d28d9; }
+.ai-st-queued, .ai-st-pending, .ai-st-paused, .ai-st-outside_window { background: #fef3c7; color: #b45309; }
+.ai-st-done, .ai-st-completed { background: #dcfce7; color: #16a34a; }
+.ai-st-failed, .ai-st-stopped, .ai-st-refused { background: #fee2e2; color: #dc2626; }
+
+/* ── 操作按钮 ── */
+.task-actions { display: flex; gap: 4px; align-items: center; }
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid #6c757d;
+    border-radius: 3px;
+    background: transparent;
+    color: #6c757d;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.action-btn:hover                    { background: #6c757d; color: white; }
+.action-btn.btn-primary              { border-color: #0d6efd; color: #0d6efd; }
+.action-btn.btn-primary:hover        { background: #0d6efd; color: white; }
+.action-btn.btn-success              { border-color: #198754; color: #198754; }
+.action-btn.btn-success:hover        { background: #198754; color: white; }
+.action-btn.btn-warning              { border-color: #d48800; color: #d48800; }
+.action-btn.btn-warning:hover        { background: #d48800; color: white; }
+.action-btn.btn-danger               { border-color: #922b21; color: #c0392b; }
+.action-btn.btn-danger:hover         { background: #dc3545; color: white; border-color: #dc3545; }
+
+/* ── 右键菜单 ── */
+.context-menu {
+    position: fixed;
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.15);
+    padding: 4px 0;
+    min-width: 180px;
+    z-index: 9999;
+    animation: contextMenuFadeIn 0.15s ease;
+}
+
+@keyframes contextMenuFadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.context-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    font-size: 13px;
+    color: #495057;
+}
+
+.context-menu-item:hover { background: #f8f9fa; }
+
+.menu-icon  { width: 18px; display: flex; justify-content: center; flex-shrink: 0; color: #6c757d; }
+.menu-text  { flex: 1; }
+
+.context-menu-divider { height: 1px; background: #e9ecef; margin: 4px 0; }
+
+/* ── 分页 ── */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px; /* 极窄Padding */
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    height: 34px; /* 严格限高 */
+    box-sizing: border-box;
+}
+
+.pagination-info {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 500;
+}
+.pagination-info strong {
+    color: #334155;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    padding: 0 2px;
+}
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.page-size-selector {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #64748b;
+}
+/* 统一为所有的过滤/分页下拉框添加小箭头 */
+.page-size-selector select,
+.sort-select,
+.search-type-select {
+    -webkit-appearance: none;   /* 彻底清除系统自带的默认阴影和坏掉的箭头 */
+    -moz-appearance: none;
+    appearance: none;
+
+    /* 注入一个基于 SVG Base64 的现代感灰色小下箭头 */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center; /* 靠右居中 */
+    background-size: 10px;                  /* 箭头大小 */
+
+    /* 留出右侧空间，防止文字和新箭头重叠 */
+    padding-right: 24px !important;
+    cursor: pointer;
+}
+.page-size-selector select {
+    height: 22px;
+    padding: 0 24px 0 6px !important; /* 强制覆盖 */
+}
+.page-size-selector select:focus { border-color: #3b82f6; }
+.page-navigation {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.page-navigation .btn {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.02);
+}
+.page-navigation .btn:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+.page-navigation .btn:disabled {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #cbd5e1;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+.page-info {
+    font-size: 11px;
+    color: #475569;
+    font-weight: 500;
+    padding: 0 4px;
+}
+
+/* ── 通用表单 ── */
+.form-group    { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.form-label    { font-size: 12px; font-weight: 600; color: #495057; }
+
+.form-input, .form-select {
+    padding: 8px 12px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-size: 13px;
+    transition: border-color 0.2s ease;
+    background: #ffffff;
+}
+
+.form-input:focus, .form-select:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0,123,255,.25);
+}
+
+/* ── 按钮 ── */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #ffffff;
+    color: #495057;
+    white-space: nowrap;
+}
+
+.btn:hover                  { background: #f8f9fa; }
+.btn:disabled               { opacity: 0.6; cursor: not-allowed; }
+.btn.btn-primary {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    color: #ffffff;
+    font-size: 12px;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+.btn.btn-primary:hover { background: #2563eb; }
+.btn.btn-success            { background: #28a745; color: white; border-color: #28a745; }
+.btn.btn-success:hover      { background: #218838; border-color: #218838; }
+.btn.btn-warning            { background: #ffc107; color: #212529; border-color: #ffc107; }
+.btn.btn-warning:hover      { background: #e0a800; border-color: #e0a800; }
+.btn.btn-danger {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #ffffff;
+    font-size: 12px;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+.btn.btn-danger:hover { background: #dc2626; }
+.btn.btn-secondary {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    font-size: 12px;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+.btn.btn-secondary:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+
+/* ── 复选框组 ── */
+.checkbox-group-vertical { display: flex; flex-direction: column; gap: 8px; }
+
+.checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 13px;
+}
+
+.checkbox-option:hover { background: #e9ecef; }
+.checkbox-option input[type="checkbox"] { width: 16px; height: 16px; accent-color: #007bff; }
+
+/* ── 模态框 ── */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.3); /* 磨砂半透明蒙版 */
+    backdrop-filter: blur(1px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+}
+
+.modal-container {
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px; /* 压低Padding */
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    height: 40px; /* 固定矮标题栏 */
+    box-sizing: border-box;
+}
+
+.modal-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: 16px;
+    cursor: pointer;
+    width: 22px; height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.15s;
+}
+
+.modal-close:hover { background: #e2e8f0; color: #475569; }
+
+.modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+}
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 14px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* ── 响应式 ── */
+@media (max-width: 768px) {
+    .main-content   { padding: 8px; }
+    .filter-row     { flex-direction: column; align-items: flex-start; }
+    .filter-divider { display: none; }
+    .search-bar     { flex-wrap: wrap; }
+    .pagination-container { flex-direction: column; align-items: stretch; }
+    .task-actions   { flex-wrap: wrap; }
+}
+
+/* ── 滚动条 ── */
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: #f1f3f4; }
+::-webkit-scrollbar-thumb  { background: #dee2e6; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #adb5bd; }
+
+/* ─── 漏洞徽章：实体色背景 + 浅色文字 ─── */
+.vuln-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    margin-right: 4px;
+}
+.vuln-badge-critical { background: #A32D2D; color: #F7C1C1; }
+.vuln-badge-high     { background: #854F0B; color: #FAC775; }
+.vuln-badge-medium   { background: #185FA5; color: #B5D4F4; }
+.vuln-badge-low      { background: #3B6D11; color: #C0DD97; }
+
+
+
+
+/* ─── 操作提示列 ─── */
+.actions-hint {
+    font-size: 11px;
+    color: var(--bs-secondary);
+    opacity: 0.5;
+}
+
+/* ─── 右键菜单：危险项 ─── */
+.context-menu-item--danger { color: #dc3545; }
+.context-menu-item--danger:hover { background: #fff5f5; }
+
+/* ─── 右键菜单：置灰项（任务日志下载中，2026-09-22）─── */
+.context-menu-item--disabled,
+.context-menu-item--disabled:hover {
+    color: #adb5bd;
+    background: transparent;
+    cursor: not-allowed;
+}
+.context-menu-item--disabled .menu-icon { color: #ced4da; }
+.menu-badge-danger {
+    margin-left: auto;
+    font-size: 11px;
+    background: #dc3545;
+    color: white;
+    padding: 1px 6px;
+    border-radius: 10px;
+}
+
+/* ─── 删除确认模态框 ─── */
+.modal-container--danger { border-top: 2px solid #dc3545; }
+.modal-title--danger { color: #dc3545; display: flex; align-items: center; gap: 6px; }
+.delete-confirm-desc { font-size: 13px; margin-bottom: 8px; line-height: 1.6; }
+.delete-confirm-hint { font-size: 12px; color: var(--bs-secondary); margin-bottom: 10px; }
+.delete-keyword {
+    font-family: monospace;
+    background: #fff0f0;
+    color: #dc3545;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+.delete-confirm-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+.delete-confirm-input:focus { outline: none; border-color: #dc3545; box-shadow: 0 0 0 2px rgba(220,53,69,0.15); }
+.btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ─── 列设置模态框：紧凑多列网格 ─── */
+.modal-container--compact { max-width: 380px; }
+.btn-xs { padding: 2px 8px; font-size: 11px; }
+.column-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+.column-grid-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border: 0.5px solid var(--bs-border-color);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    user-select: none;
+    transition: background 0.1s;
+}
+.column-grid-item:hover { background: var(--bs-light); }
+.column-grid-item--checked {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    color: #2563eb;
+}
+.column-grid-item input[type="checkbox"] { width: 12px; height: 12px; flex-shrink: 0; }
+
+/* ─── 列宽拖动手柄 ─── */
+.col-resize-handle {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 18px;
+    cursor: col-resize;
+    border-right: 2px solid var(--bs-border-color);
+    z-index: 1;
+}
+.col-resize-handle:hover,
+.col-resize-handle:active { border-right-color: #378ADD; }
+
+/* ─── 已选中提示 ─── */
+.selected-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #185FA5;
+    margin-left: 8px;
+}
+.clear-select-btn {
+    background: none;
+    border: none;
+    font-size: 11px;
+    color: var(--bs-secondary);
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+}
+/* ─── 减少动态（2026-10-23）─────────────────────────────────────────────
+   尊重系统「减少动画」偏好：低配机/UOS 用户可在系统设置里开启后，
+   任务列表的装饰性动效全部静止，功能与状态展示不受影响。 */
+@media (prefers-reduced-motion: reduce) {
+    .progress-scanning::after,
+    .progress-queuing::after,
+    .ai-fill-running::after,
+    .spin-icon,
+    .status-pending-pause,
+    .status-pending-stop {
+        animation: none !important;
+    }
+}

@@ -1,0 +1,122 @@
+/* ============================================================
+   BruteSwitch.css —— 爆破列表统一的「开关（Switch）」样式（2026-10-08，用户需求）
+   ------------------------------------------------------------
+   用户原话："爆破列表里面的所有勾选框都需要美化，能美化为开关的那种样式最好美化为开关的样式"。
+
+   用法（原生 checkbox 保留，仅把它藏起来，靠兄弟节点画外观）：
+
+     <label class="bf-switch" :title="提示">
+       <input type="checkbox" v-model="x" />
+       <span class="bf-switch-track"></span>
+       <span class="bf-switch-label">文案（$t 键）</span>
+     </label>
+
+   三条设计决定（都是踩过的坑，别改回去）：
+
+   ① **不用 `display:none` 藏原生框**：那样连键盘焦点一起丢掉（Tab 不到、屏幕阅读器读不到）。
+      这里用 1px + `opacity:0` 的"隐形可聚焦"写法，`:focus-visible` 时给轨道描边。
+      点击仍然生效 —— 原生 checkbox 在 `<label>` 内部，点标签就是点它。
+   ② **`flex-shrink:0`**：开关被压扁会看起来像坏了（3.5xx 插件页 `nowrap` 重叠事故同源）。
+      窄容器下要让**文字**省略，而不是让开关变形。
+   ③ 尺寸写死 `34×18`（`.sm` 为 `28×16`），滑块位移由公式推出：
+      `34 - 2(边框) - 2(左右 1px) - 14(滑块) = 16`；`.sm`：`28 - 2 - 2 - 12 = 12`。
+      **改尺寸必须同步改 translateX**，否则滑块会飞出轨道（或停不到头）。
+
+   本文件被 4 个页签以 `scoped` 方式各自引入（与 BrutePayloadTab.css 被两个页签共用同一手法）。
+   ============================================================ */
+
+.bf-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  /* 定位上下文：把 1px 隐形 input 关在本标签内（否则它会挂到最近的定位祖先上） */
+  position: relative;
+  font-size: 12px;
+  color: var(--tss-fg-dim);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* 隐形但**可聚焦**的原生控件（键盘/无障碍保留，外观全部由轨道画） */
+.bf-switch > input[type='checkbox'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bf-switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+  background: #cbd5e1;
+  border: 1px solid #b4c0cf;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.bf-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .28);
+  transition: transform .18s ease;
+}
+
+.bf-switch > input[type='checkbox']:checked + .bf-switch-track {
+  background: var(--tss-primary, #2563eb);
+  border-color: var(--tss-primary, #2563eb);
+}
+.bf-switch > input[type='checkbox']:checked + .bf-switch-track::after {
+  transform: translateX(16px);
+}
+
+.bf-switch:hover .bf-switch-track { border-color: var(--tss-primary, #2563eb); }
+.bf-switch > input[type='checkbox']:focus-visible + .bf-switch-track {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .28);
+}
+.bf-switch > input[type='checkbox']:disabled + .bf-switch-track { opacity: .45; }
+.bf-switch:has(> input[type='checkbox']:disabled) { cursor: default; }
+
+/* 标签文字：窄容器里省略号，绝不挤压开关本身 */
+.bf-switch-label {
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* ── 紧凑变体：密集表格单元格（行高 22px / 列宽 48px 级别）里用 ── */
+.bf-switch.sm { gap: 4px; }
+.bf-switch.sm .bf-switch-track { width: 28px; height: 16px; border-radius: 8px; }
+.bf-switch.sm .bf-switch-track::after { width: 12px; height: 12px; }
+.bf-switch.sm > input[type='checkbox']:checked + .bf-switch-track::after { transform: translateX(12px); }
+
+/* ── 只读提示（不是开关、也不该看起来可点）：给开关加 .is-static 后鼠标不变手型 ── */
+.bf-switch.is-static { cursor: default; }
+
+/* ── 只读标记（结果表「命中」列）：是"是/否"的展示件，不是能点的开关 ──
+   通用 disabled 压暗是 .45（语义 = 功能不可用），对密集表格里的命中标记太淡；
+   这里提亮到 .7：既与可交互开关分得开（不可点），又保证勾中态一眼可辨。 */
+.bf-switch.is-readonly { cursor: default; }
+.bf-switch.is-readonly > input[type='checkbox']:disabled + .bf-switch-track { opacity: .7; }
+
+/* ── 暗色基底：未选态的浅灰轨道在深底上过亮，压深一档 ── */
+html[data-tss-base='dark'] .bf-switch-track {
+  background: #33415c;
+  border-color: #46587a;
+}
+html[data-tss-base='dark'] .bf-switch-track::after {
+  background: #e8eef7;
+}

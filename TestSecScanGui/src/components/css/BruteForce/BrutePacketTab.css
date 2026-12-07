@@ -1,0 +1,362 @@
+/* 文件名: BruteForce/BrutePacketTab.css
+   说明: 爆破列表 ① 数据包页签样式（工具栏 + 报文编辑器 + 变量面板）。
+   注：CodeMirror 的 DOM 由编辑器自行创建（没有 scoped 的 data-v 标记），因此这里
+   统一用 :deep(...) 命中，与 HlightHttpEditor.css 同一手法。 */
+
+.bfp-root { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
+
+/* ══════════ 工具栏 ══════════ */
+.bfp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--tss-panel);
+  border-bottom: 1px solid var(--tss-border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.bfp-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--tss-border);
+  border-radius: 4px;
+  background: var(--tss-panel);
+  color: var(--tss-fg);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.bfp-btn:hover:not(:disabled) { background: var(--tss-hover); border-color: var(--tss-primary); color: var(--tss-primary); }
+.bfp-btn:disabled { opacity: .5; cursor: not-allowed; }
+.bfp-btn.primary { background: var(--tss-primary); border-color: var(--tss-primary); color: #fff; }
+/* 3.527：主按钮 hover 必须显式保持主色背景 —— 通用 .bfp-btn:hover 的浅色背景（--tss-hover）
+   优先级更高会把主色盖掉，只剩 brightness + 白字 → 白字浅底看不清（用户反馈） */
+.bfp-btn.primary:hover:not(:disabled) { background: var(--tss-primary); filter: brightness(1.08); color: #fff; }
+
+.bfp-https {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border: 1px solid var(--tss-border); border-radius: 4px;
+  font-size: 12px; color: var(--tss-fg-dim); cursor: pointer; user-select: none;
+}
+.bfp-https.on { color: #389e0d; border-color: #389e0d; font-weight: 600; }
+
+/* Host 域名标签（3.523）：显示本步骤报文解析出的域名[:端口]，双击就地编辑（域名+端口同一输入框） */
+.bfp-host-tag {
+  display: inline-flex; align-items: center;
+  max-width: 260px; padding: 3px 10px;
+  border: 1px solid var(--tss-primary); border-radius: 11px;
+  font-size: 12px; font-weight: 600; color: var(--tss-primary);
+  cursor: text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bfp-host-input {
+  width: 100%; min-width: 120px; border: none; outline: none; background: transparent;
+  font: inherit; color: inherit; padding: 0;
+}
+
+.bfp-hint { font-size: 12px; color: var(--tss-fg-dim); margin-left: auto; }
+
+/* 二进制包徽章（2026-10-09）：提示本步报文按 latin1「字节透明」直显、发送逐字节还原 */
+.bfp-bin-badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 10px;
+  border: 1px solid var(--tss-warn, #d29922); color: var(--tss-warn, #d29922);
+  font-size: 11px; font-weight: 600; letter-spacing: .3px;
+  cursor: help; white-space: nowrap;
+}
+.bfp-sel { font-size: 12px; color: var(--tss-primary); font-weight: 600; }
+
+/* ══════════ 执行栏（2026-10-06，3.498：扫描节点/爆破模式从右侧卡片上移到报文上方） ══════════ */
+.bfp-runbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--tss-panel);
+  border-bottom: 1px solid var(--tss-border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.bfp-runbar-label { font-size: 12px; color: var(--tss-fg-dim); white-space: nowrap; }
+.bfp-runbar .bfp-input { flex: 0 1 auto; }
+.bfp-runbar-node { min-width: 220px; }
+.bfp-runbar-mode { min-width: 170px; }
+.bfp-runbar-delim { min-width: 80px; max-width: 120px; }
+/* 多节点自动分布（2026-10-30 压测并入）：最多节点数小数字框 */
+.bfp-runbar-maxnodes { min-width: 64px; max-width: 84px; }
+
+/* ══════════ 报文编辑器右键菜单（2026-10-06，3.498：设为变量 / 清空变量） ══════════
+   fixed 定位（坐标来自 contextmenu 事件的 clientX/Y），主题色走 --tss-* 变量。 */
+.bfp-ctx {
+  position: fixed;
+  z-index: 9999;
+  min-width: 150px;
+  padding: 4px;
+  background: var(--tss-panel);
+  border: 1px solid var(--tss-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
+}
+.bfp-ctx-item {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  color: var(--tss-fg);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bfp-ctx-item:hover { background: var(--tss-hover); color: var(--tss-primary); }
+.bfp-ctx-item.is-disabled { opacity: .45; cursor: not-allowed; }
+.bfp-ctx-item.is-disabled:hover { background: transparent; color: var(--tss-fg); }
+.bfp-ctx-sep { height: 1px; background: var(--tss-border); margin: 3px 0; }
+/* 「插入变量」分组：标题行（不可点）+ 缩进子项（等宽字体，便于照抄进报文） */
+.bfp-ctx-head {
+  padding: 4px 12px 2px;
+  font-size: 11.5px;
+  color: var(--tss-fg-dim);
+  white-space: nowrap;
+}
+.bfp-ctx-subitem {
+  padding-left: 22px;
+  font-family: Consolas, Menlo, monospace;
+}
+
+/* ══════════ 主体：编辑器 + 变量面板 ══════════ */
+.bfp-main { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+.bfp-editor-wrap {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  padding: 8px; overflow: hidden;
+}
+.bfp-editor-host {
+  flex: 1; min-height: 0;
+  border: 1px solid var(--tss-border);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--tss-code-bg);
+  position: relative;
+}
+.bfp-editor-host textarea { width: 100%; height: 100%; border: none; outline: none; resize: none; }
+
+/* ══════════ 右侧面板：执行卡片 ══════════ */
+.bfp-run {
+  border-bottom: 1px solid var(--tss-border);
+  padding: 6px 8px 8px;
+  display: flex; flex-direction: column; gap: 5px;
+  flex-shrink: 0;
+  background: var(--tss-panel);
+}
+.bfp-run-row { display: flex; align-items: center; gap: 6px; }
+.bfp-run-row label { font-size: 11.5px; color: var(--tss-fg-dim); min-width: 62px; }
+.bfp-input {
+  flex: 1; min-width: 0;
+  border: 1px solid var(--tss-border); border-radius: 4px;
+  background: var(--tss-code-bg); color: var(--tss-fg);
+  font-size: 12px; padding: 2px 5px; outline: none;
+}
+.bfp-input:focus { border-color: var(--tss-primary); }
+.bfp-run-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.bfp-run-actions .bfp-btn { flex: 1; justify-content: center; }
+.bfp-run-plan { font-size: 11.5px; color: var(--tss-fg-dim); }
+.bfp-run-plan b { color: var(--tss-fg); }
+.bfp-run-err { color: #cf1322; font-weight: 600; }
+.bfp-run-hint { font-size: 11px; color: var(--tss-fg-dim); line-height: 1.6; }
+/* 「压力测试」模式开关样式（2026-10-30）已随开关删除（2026-10-31 用户需求）：压测模式
+   由②Payload 设置「启用压力测试」总开关唯一控制。 */
+
+.bfp-vars-ops {
+  display: flex; gap: 6px; padding: 6px 8px;
+  border-bottom: 1px solid var(--tss-border); flex-shrink: 0;
+}
+.bfp-vars-ops .bfp-btn { flex: 1; justify-content: center; }
+
+/* ══════════ 变量面板 ══════════ */
+.bfp-vars {
+  width: 300px; min-width: 240px; max-width: 420px;
+  border-left: 1px solid var(--tss-border);
+  background: var(--tss-panel);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.bfp-vars-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-bottom: 1px solid var(--tss-border);
+  font-size: 12.5px; font-weight: 600; color: var(--tss-fg);
+  flex-shrink: 0;
+}
+.bfp-vars-list { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
+.bfp-var-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 6px; border: 1px solid var(--tss-border); border-radius: 4px;
+  margin-bottom: 6px; background: var(--tss-card);
+}
+.bfp-var-name {
+  flex: 1; min-width: 0;
+  border: 1px solid transparent; background: transparent;
+  color: var(--tss-fg); font-size: 12.5px; font-weight: 600;
+  padding: 2px 4px; border-radius: 3px;
+}
+.bfp-var-name:hover { border-color: var(--tss-border); }
+.bfp-var-name:focus { outline: none; border-color: var(--tss-primary); background: var(--tss-code-bg); }
+.bfp-var-src {
+  font-size: 11.5px; color: var(--tss-fg-dim);
+  max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bfp-var-src.unbound { color: #d48806; }
+.bfp-var-del {
+  border: none; background: transparent; color: var(--tss-fg-dim);
+  cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px; border-radius: 3px;
+}
+.bfp-var-del:hover { color: #cf1322; background: var(--tss-hover); }
+.bfp-vars-empty { font-size: 12px; color: var(--tss-fg-dim); padding: 10px; line-height: 1.7; }
+.bfp-vars-foot {
+  padding: 6px 10px; border-top: 1px solid var(--tss-border);
+  font-size: 11.5px; color: var(--tss-fg-dim); line-height: 1.6; flex-shrink: 0;
+}
+
+/* ══════════ CodeMirror 变量高亮（token 由 overlay 着色） ══════════
+   注意：CodeMirror 5 的 overlay 返回的样式名会被自动加 `cm-` 前缀
+   （写 'bf-var-token' 实际渲染成 class="cm-overlay cm-bf-var-token"），
+   两个选择器都写上，避免前缀规则变化时静默失去高亮。 */
+:deep(.cm-bf-var-token), :deep(.bf-var-token) {
+  background: rgba(255, 193, 7, .30) !important;
+  border-bottom: 2px solid #f9a825;
+  border-radius: 2px;
+  color: inherit !important;
+  font-weight: 600;
+}
+:deep(.cm-bf-var-token-invalid), :deep(.bf-var-token-invalid) {
+  background: rgba(207, 19, 34, .18) !important;
+  border-bottom: 2px solid #cf1322;
+}
+
+/* ══════════ 步骤条（3.506 链式） ══════════ */
+.bfp-stepper {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--tss-border);
+  background: var(--tss-bg-soft, transparent);
+}
+.bfp-step-btn {
+  border: 1px solid var(--tss-border); background: transparent; color: var(--tss-fg);
+  padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.bfp-step-btn:hover { border-color: var(--tss-primary, #4c8dff); }
+.bfp-step-btn.active {
+  background: var(--tss-primary, #4c8dff); border-color: var(--tss-primary, #4c8dff);
+  color: #fff; font-weight: 600;
+}
+.bfp-step-flag {
+  font-size: 10px; padding: 0 4px; border-radius: 3px;
+  background: rgba(255, 193, 7, .25); border: 1px solid rgba(255, 193, 7, .5);
+}
+.bfp-step-flag.judge { background: rgba(82, 196, 26, .2); border-color: rgba(82, 196, 26, .5); }
+.bfp-step-btn.active .bfp-step-flag { color: #fff; background: rgba(255,255,255,.25); border-color: rgba(255,255,255,.5); }
+.bfp-step-opt {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--tss-fg-dim); cursor: pointer; white-space: nowrap;
+}
+.bfp-step-stop { width: 200px; font-size: 12px; padding: 2px 6px; }
+.bfp-step-sp { flex: 1; }
+
+/* ══════════ 本步响应（试跑） ══════════ */
+.bfp-resp {
+  flex-shrink: 0; /* margin 由分割条 .bfp-resp-divider 的 4px 上下距提供（3.529） */
+  max-height: 34%; display: flex; flex-direction: column;
+  border: 1px solid var(--tss-border); border-radius: 4px; overflow: hidden;
+}
+/* 试跑响应区上下分割条（3.529）：请求编辑器 ↔ 响应内容 之间拖动调高；
+   响应区可拖到 0 收起（无最小限制），编辑器侧保留 120px 下限 */
+.bfp-resp-divider {
+  flex-shrink: 0;
+  height: 5px; margin: 4px 0;
+  border-radius: 3px;
+  cursor: ns-resize;
+  background: var(--tss-border);
+  transition: background 0.15s ease;
+}
+.bfp-resp-divider:hover { background: var(--tss-primary, #4a80f0); }
+.bfp-resp-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 3px 8px; font-size: 11.5px; color: var(--tss-fg-dim);
+  background: var(--tss-bg-soft, rgba(127,127,127,.06));
+  border-bottom: 1px solid var(--tss-border); flex-shrink: 0;
+}
+.bfp-resp-status { color: var(--tss-fg); font-weight: 600; }
+.bfp-resp-err { color: #cf1322; }
+.bfp-resp-stop { color: #d48806; font-weight: 600; }
+.bfp-resp-text {
+  flex: 1; min-height: 60px; resize: none; border: 0; outline: none;
+  font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; line-height: 1.5;
+  padding: 6px 8px; background: transparent; color: var(--tss-fg);
+  white-space: pre; overflow: auto;
+}
+.bfp-resp-extracts {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  padding: 3px 8px; font-size: 11px; flex-shrink: 0;
+  border-top: 1px dashed var(--tss-border);
+}
+.bfp-resp-extract {
+  font-family: ui-monospace, Consolas, monospace;
+  background: rgba(82, 196, 26, .12); border: 1px solid rgba(82, 196, 26, .4);
+  border-radius: 3px; padding: 0 5px; color: var(--tss-fg);
+}
+
+/* ══════════ 提取器面板（右侧） ══════════ */
+.bfp-ex-item {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 6px 10px; border-bottom: 1px solid var(--tss-border);
+}
+.bfp-ex-item .bfp-var-name { width: 130px; }
+.bfp-ex-from { width: 90px; font-size: 12px; padding: 2px 4px; }
+.bfp-ex-regex {
+  width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+  padding: 2px 6px;
+}
+.bfp-ex-val {
+  font-family: ui-monospace, Consolas, monospace; font-size: 11px;
+  color: var(--tss-fg-dim); word-break: break-all;
+}
+
+/* ══════════ 本步响应（试跑）—— 3.507 换 BrutePacketView 后的容器适配 ══════════ */
+.bfp-resp { max-height: 44%; }
+.bfp-resp-view { flex: 1; min-height: 0; }
+/* ══════════ 试跑按钮强化（3.509：primary + 图标 + 加大） ══════════ */
+.bfp-dryrun {
+  margin-left: 10px;
+  padding: 6px 16px;
+  font-weight: 600;
+  font-size: 12.5px;
+  box-shadow: 0 0 0 1px rgba(255, 193, 7, .0);
+  animation: bfp-dryrun-pulse 2.4s ease-in-out infinite;
+}
+@keyframes bfp-dryrun-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(76, 141, 255, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(76, 141, 255, .25); }
+}
+.bfp-dryrun:disabled { animation: none; }
+
+/* ══════════ 变量气泡预览（3.516） ══════════ */
+.bfp-hover {
+  position: fixed;
+  z-index: 9998;
+  max-width: 420px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--tss-panel);
+  border: 1px solid var(--tss-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--tss-fg);
+  pointer-events: none;
+}
+.bfp-hover-name {
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-weight: 600;
+  color: var(--tss-primary);
+  margin-bottom: 2px;
+}
+.bfp-hover-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bfp-hover-k { color: var(--tss-fg-dim); }

@@ -1,0 +1,60 @@
+{
+  "_note": "AI 设置页（AiAgentSettings）13 条长提示（`<TipDot tip=\"…\">`）。这类长提示此前一直没进词表 —— 用户实测反馈的主要就是它们。",
+  "_common": {},
+  "服务商组：一个「组」= 一套服务商接入配置（组名/Base URL/协议/Key/代理/温度），组内可放多个模型。任务默认使用「默认组 + 默认模型」，不同任务或同一会话可在历史任务聊天框里单独切换，互不影响。可新增多个组（如 DeepSeek 直连 / 中转站 / 本地 Ollama 各一组）。": {
+    "key": "AiSet.Tip.0",
+    "en": "Provider group: one \"group\" = one provider connection (group name / Base URL / protocol / Key / proxy / temperature), and it can hold several models. Tasks use the \"default group + default model\" by default; different tasks — or the same session — can switch individually in the task-history chat box without affecting each other. You can add several groups (e.g. one each for DeepSeek direct / a relay / a local Ollama)."
+  },
+  "协议格式：选择该服务商使用的 API 协议。不同协议的请求路径、鉴权头、流式事件都不同——Chat Completions 用 {base}/chat/completions + Bearer；Anthropic 用 {base}/v1/messages + x-api-key；Responses 用 {base}/responses + Bearer。留空默认按 OpenAI Chat Completions 处理。": {
+    "key": "AiSet.Tip.1",
+    "en": "Protocol format: which API protocol this provider uses. Protocols differ in request path, auth header and streaming events — Chat Completions uses {base}/chat/completions + Bearer; Anthropic uses {base}/v1/messages + x-api-key; Responses uses {base}/responses + Bearer. Empty is treated as OpenAI Chat Completions."
+  },
+  "回答随机性（原「温度」参数）：数值越低回答越固定、越能稳定复现；越高越发散、越有创造性。渗透测试建议 0.1~0.3——同一目标反复测结果一致、便于复现；0=尽量每次给同样的答案；大于 1 容易跑偏、甚至编造不存在的漏洞，不建议。": {
+    "key": "AiSet.Tip.2",
+    "en": "Response randomness (the former \"temperature\"): lower values make answers more stable and reproducible, higher values make them more varied and creative. For pentesting 0.1-0.3 is recommended — repeated runs against the same target give consistent, reproducible results; 0 means \"answer the same way every time\"; values above 1 tend to drift and may even invent non-existent vulnerabilities, so they are not recommended."
+  },
+  "单次回复上限（token）：模型一轮最多输出多少内容（不含输入）。0=使用服务商默认值；Anthropic 协议必填，留空程序按 4096 兜底。设太小会导致回答被截断、工具参数写不完整。": {
+    "key": "AiSet.Tip.3",
+    "en": "Max tokens per reply: how much a model may output in one turn (excluding input). 0 = use the provider default; required for the Anthropic protocol, and an empty value falls back to 4096. Setting it too low truncates answers and leaves tool arguments incomplete."
+  },
+  "组内模型：同一个服务商组下可配置多个模型（如 deepseek-chat / deepseek-reasoner），默认模型用于未指定模型的会话。运行中的会话可在历史任务聊天框按会话切换「组 + 模型」，仅对该会话生效。": {
+    "key": "AiSet.Tip.4",
+    "en": "Models in the group: one provider group can hold several models (e.g. deepseek-chat / deepseek-reasoner); the default model is used by sessions that do not specify one. A running session can switch \"group + model\" per session in the task-history chat box, affecting only that session."
+  },
+  "留空使用默认": {
+    "key": "AiSet.Tip.5",
+    "en": "Empty = use the default"
+  },
+  "单次操作超时：单个浏览器动作（导航/点击/截图等）的最长等待时间，不是浏览器总寿命。UA：留空用浏览器默认；自定义可模拟特定客户端减少 WAF 拦截。": {
+    "key": "AiSet.Tip.6",
+    "en": "Single-operation timeout: the longest wait for one browser action (navigate / click / screenshot …), not the browser's total lifetime. UA: empty uses the browser default; a custom value can imitate a specific client to reduce WAF blocking."
+  },
+  "最大轮数：单个阶段最多几轮「思考→调用工具」循环，防止无限空转烧 token。单阶段超时：代码审计（粗筛 + 自动构建 POC 验证）与 AI 渗透（ReAct 循环）是两段独立阶段，本值是**每段**的最长运行时间（不是整条会话的总和），超过该阶段强制结束。实测 50 条候选的审计自动验证约需 15 分钟，故默认 3600 秒；调小可能导致审计或渗透被提前截断（表现为「任务总超时」、过程里只有提示没有工具调用）。": {
+    "key": "AiSet.Tip.7",
+    "en": "Max rounds: how many \"think → call tool\" cycles a single stage may run, preventing endless spinning that burns tokens. Stage timeout: code audit (coarse filtering + automatic POC build/verify) and AI pentest (ReAct loop) are two independent stages, and this value is the maximum runtime of each stage (not the sum for the whole session) — once exceeded the stage is forced to end. In practice an audit auto-verifying 50 candidates takes about 15 minutes, hence the 3600-second default; lowering it may cut an audit or pentest short (seen as a \"task total timeout\" with only hints and no tool calls in the transcript)."
+  },
+  "代码审计自动构建 POC 上限：每轮审计最多自动验证多少条发现。填 0 = **无上限**（符合等级、去重后的候选全部自动构建 POC）；正数 = 最多该条数；留空/负数 = 默认 50。只统计「去重后」的发现——同一处代码的多个检测变体（如「直接调用」/「污点可达」）会先合并成一条，不重复占用名额。注意：数值越大，LLM 调用次数与耗时越高（单条调用上限见右侧那项）；候选已按「最低等级」过滤，所以条数天然有界。最低等级：只有不低于该等级的发现才进入自动验证（默认高危及以上）；中低危发现仍可在「代码审计结果」里手动点「AI 验证」。": {
+    "key": "AiSet.Tip.8",
+    "en": "Code-audit auto POC build cap: how many findings each audit round may verify automatically. 0 = no cap (every candidate that matches the severity filter and survives deduplication gets a POC built); a positive number = that many at most; empty/negative = the default 50. Only deduplicated findings count — several detection variants of the same code location (e.g. \"direct call\" / \"taint reachable\") are merged into one entry first and do not take up separate slots. Note: the larger the value, the more LLM calls and time it costs (the per-finding call cap is the item on the right); candidates are already filtered by \"minimum severity\", so the count is naturally bounded. Minimum severity: only findings at or above this level enter automatic verification (default: high and above); medium/low findings can still be verified manually via \"AI verify\" in the code audit results."
+  },
+  "代码审计单条发现最多允许的 LLM 调用次数（1~15，默认 3），手动「AI 验证」与上面的自动验证共用此上限。构成：1 次源码级判定（必做）+ 判定为 confirmed 后每轮 POC 尝试 2 次（构造 POC + 判定结果）。所以 1=只做源码判定不做 POC；3=1 轮 POC 尝试；5=2 轮、7=3 轮……轮数越多越可能验证成功，但 LLM 成本更高。轮数另有 5 轮硬上限。": {
+    "key": "AiSet.Tip.9",
+    "en": "Code audit: the maximum number of LLM calls allowed per finding (1-15, default 3); manual \"AI verify\" shares this cap with the automatic verification above. Composition: 1 source-level judgement (always) + 2 calls per POC attempt once judged confirmed (build POC + judge result). So 1 = source judgement only, no POC; 3 = one POC attempt; 5 = two rounds, 7 = three rounds, and so on. More rounds give a better chance of verifying successfully but cost more; there is a hard cap of 5 rounds."
+  },
+  "① 代码审计最大对话轮数：只对「代码审计会话」（任务级且勾选了代码审计）生效，普通渗透/漏洞验证仍用上面的「最大轮数」。默认 100（远大于普通会话的 25）；填 0 = 不限制（仍受「总超时」与「Token 预算/任务」兜底）；填正数 = 该轮数；留空/负数 = 沿用上面的「渗透测试最大轮数」。代码审计要逐条核验几十上百条发现，轮数太小会中途耗尽而失败（失败时报告会自动汇总已完成内容并写明原因）。② 单缺陷分析轮数：单条发现最多做几轮「构造 POC → 判定」（每轮 2 次 LLM 调用，源码判定不计入）。默认 2 轮；填 0 = 不限制（受「审计单条 LLM 调用上限」约束）；正数 = 最多几轮，硬上限 5。": {
+    "key": "AiSet.Tip.10",
+    "en": "① Code-audit max dialogue rounds: applies only to \"code audit sessions\" (task-level with code audit enabled); plain pentest/vulnerability verification still uses the \"max pentest rounds\" above. Default 100 (far above the 25 of an ordinary session); 0 = unlimited (still bounded by \"total timeout\" and \"token budget per task\"); a positive number = that many rounds; empty/negative = inherit the \"max pentest rounds\" above. A code audit must check dozens to hundreds of findings one by one, so too few rounds will exhaust midway and fail (on failure the report automatically summarises what was completed and states the reason). ② Rounds per finding: how many \"build POC → judge\" rounds a single finding may run (each round = 2 LLM calls; source judgement is not counted). Default 2; 0 = unlimited (bounded by the per-call cap above); a positive number = that many rounds, hard cap 5."
+  },
+  "开启后，扫描节点上报漏洞时控制器按「最低等级 + 名称白名单」判定是否自动创建 AI 分析任务；关闭则只保留手动右键「AI 分析」。任务级「AI 渗透分析」勾选是另一条独立开关。": {
+    "key": "AiSet.Tip.11",
+    "en": "When enabled, the controller decides from \"minimum severity + name whitelist\" whether to automatically create an AI analysis task when a scan node reports a vulnerability; when disabled only the manual right-click \"AI analysis\" remains. The task-level \"AI pentest analysis\" checkbox is a separate switch."
+  },
+  "逗号分隔，留空=不过滤（如 SQL注入,XSS,命令执行）": {
+    "key": "AiSet.Tip.12",
+    "en": "Comma-separated; empty = no filtering (e.g. \"SQL injection,XSS\")"
+  },
+  "仅「无人值守默认」模式生效": {
+    "key": "AiSet.Hint.UnattendedOnly",
+    "en": "Applies only in \"Unattended default\" mode"
+  }
+}

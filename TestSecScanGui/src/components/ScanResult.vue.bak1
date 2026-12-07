@@ -1,0 +1,371 @@
+<template>
+  <div class="container" ref="container">
+    <div
+        class="left-pane"
+        :style="{ width: leftWidth }"
+    >
+      <!-- 左侧内容 -->
+      <ul class="list-group tree" style="height:100%;">
+        <li class="list-group-item root-menu" style="height:100%;">
+        <span @click="ScanResultTreeFrameOpenShrink('ScanRoot')">
+          <img :src="Tree_icon_root" class="node-icon" />
+          <i :class="isExpanded('ScanRoot') ? 'fas fa-minus-circle' : 'fas fa-plus-circle'"></i>
+          {{ $t('WebScanResult.WenScanResultRoot') }}
+        </span>
+
+
+          <!-- 二级菜单 -->
+          <ul v-if="isExpanded('ScanRoot')" class="list-group ml-4 second-menu last">
+            <li class="list-group-item second-menu  last" style="padding-bottom: 0px;padding-right: 0px;">
+          <span @click="ScanResultTreeFrameOpenShrink('ScanResultMenu2')">
+            <img :src="Tree_icon_folder" class="node-icon" />
+            <i class="fas fa-folder"></i> {{ $t('Tree_Menu.Tree_Menu_TestTestSummary') }}
+          </span><!--测试汇总-->
+              <!-- 三级菜单 -->
+              <ul v-if="isExpanded('ScanResultMenu2')" class="list-group ml-4">
+                <li class="list-group-item third-menu last" @click="selectTab(2)" style="margin-top: 2px;">
+                  <img :src="Tree_icon_fun" alt="图标" class="node-icon" />
+                  <i class="fas fa-folder"></i> {{ $t('Tree_Menu.Tree_Menu_scanResults') }}
+                </li><!--扫描结果-->
+              </ul>
+            </li>
+
+
+
+
+
+            <!-- 动态插件树形菜单创建 -->
+            <!-- 动态插件树形菜单 -->
+            <!--  <li class="list-group-item second-menu" v-for="(plugin, index) in plugins" :key="index">
+                <span @click="toggleNode(plugin)">
+                    <img :src="Tree_icon_folder" class="node-icon" />
+                    <i class="fas fa-folder"></i> {{ plugin }}
+                </span>
+                    &lt;!&ndash; 插件对应的三级菜单 &ndash;&gt;
+                    <ul v-if="isExpanded(plugin)" class="list-group ml-4">
+                      <li class="list-group-item third-menu last" @click="selectTab(index + indexTab + 1)">
+                        <img :src="Tree_icon_fun" class="node-icon" />
+                        <i class="fas fa-folder"></i> 插件选项卡
+                      </li>
+                    </ul>
+                  </li>-->
+            <!-- 动态插件树形菜单 -->
+<!--
+                        <li class="list-group-item second-menu last" >
+                    <span @click="ScanResultTreeFrameOpenShrink('Dynamic_Plugins')">
+                      <img :src="Tree_icon_folder" class="node-icon" />
+                      <i class="fas fa-folder"></i> 动态插件
+                    </span>
+                          <ul v-if="isExpanded('Dynamic_Plugins')" class="list-group ml-4">
+                            <li
+                                class="list-group-item third-menu"
+                                v-for="(plugin, index) in plugins"
+                                :key="index"
+                                :class="{ last: index === plugins.length - 1 }"
+                                @click="selectTab(index + 4)"
+                                style="margin-top: 2px;"
+                            >
+                              <img v-if="plugin.icon" :src="plugin.icon" class="node-icon" /> &lt;!&ndash; 保护性检查 &ndash;&gt;
+                              <i class="fas fa-folder"></i>{{ plugin.name }}
+                            </li>
+                          </ul>
+                        </li>
+-->
+
+
+          </ul>
+        </li>
+      </ul>
+      <!--      <p>左侧内容</p>-->
+    </div>
+    <div
+        class="divider"
+        @mousedown="startDrag"
+    ></div>
+    <div
+        class="right-pane"
+        :style="{ width: rightWidth }"
+    >
+      <!-- 右侧内容 -->
+      <p>右侧内容</p>
+    </div>
+  </div>
+</template>
+
+<script>
+import Tree_icon_root from "@/img/Tree_icon_root.png";
+import Tree_icon_folder from "@/img/Tree_icon_folder.png";
+import Tree_icon_fun from "@/img/Tree_icon_fun.png";
+
+export default {
+  data() {
+    return {
+      ScanNodeStatesMenu: { ScanRoot: true, ScanResultMenu2: true, ScanResultMenu3: true,  ScanResultMenu4: true, ScanResultMenu5: true},
+      leftWidth: '30%', // 左侧宽度
+      isDragging: false, // 是否正在拖动
+      initialX: 0, // 拖动开始时的X坐标
+      Tree_icon_root,
+      Tree_icon_folder,
+      Tree_icon_fun,
+      indexTab:3,
+      plugins: [],  // 用于存储动态插件
+    };
+  },
+  props: {
+    ScanNodeStatesMenu: Object,
+    selectedTab: Number,
+  },
+  computed: {
+    rightWidth() {
+      // 右侧宽度为100%减去左侧宽度和分割条宽度
+      return `calc(100% - ${this.leftWidth} - 5px)`; // 5px 是分割条的宽度
+    },
+  },
+  methods: {
+    ScanResultTreeFrameOpenShrink(node) {//扫描结果树形框收缩和展开
+      this.ScanNodeStatesMenu[node] = !this.ScanNodeStatesMenu[node];
+    },
+    startDrag(event) {
+      this.isDragging = true;
+      this.initialX = event.clientX;
+      document.addEventListener('mousemove', this.onDrag);
+      document.addEventListener('mouseup', this.stopDrag);
+
+    },
+    onDrag(event) {
+      if (!this.isDragging) return;
+      const deltaX = event.clientX - this.initialX; // 计算拖动距离
+      this.initialX = event.clientX; // 更新初始X坐标
+
+      // 更新左侧宽度，确保不超过100%或小于0
+      const newWidth = Math.min(Math.max(parseFloat(this.leftWidth) + deltaX / this.$refs.container.clientWidth * 100, 0), 100);
+      this.leftWidth = `${newWidth}%`;
+    },
+    stopDrag() {
+      this.isDragging = false;
+      document.removeEventListener('mousemove', this.onDrag);
+      document.removeEventListener('mouseup', this.stopDrag);
+    },
+ /*   ScanResulttoggleNode(node) {
+      this.$emit('ScanResulttoggleNode', node);
+    },*/
+    isExpanded(node) {
+      return this.ScanNodeStatesMenu[node];
+    },
+    selectTab(index) {
+      this.$emit('selectTab', index);
+    },
+  },
+  async mounted() {
+    this.tcpListener = (data) => {
+      console.log('树形框打印收到TCP数据:', data);
+    };
+    window.api.onReceive(this.tcpListener);
+
+    // 默认展开三级菜单
+    this.$emit('ScanResulttoggleNode', 'ScanResultMenu2'); // 展开任务菜单
+    this.$emit('ScanResulttoggleNode', 'ScanResultMenu3'); // 展开任务菜单
+    this.$emit('ScanResulttoggleNode', 'ScanResultMenu4'); // 展开任务菜单
+    this.$emit('ScanResulttoggleNode', 'ScanResultMenu5'); // 展开任务菜单
+    // 获取动态插件
+    // this.plugins = await window.api.getPluginsDirectories();
+    // 获取动态插件
+    try {
+      const pluginDirectories = await window.api.getPluginsDirectories();
+      const plugins = await Promise.all(pluginDirectories.map(async (pluginDir) => {
+        try {
+          const data = await window.api.readFile(`plugins/${pluginDir}/plugconf.json`);
+          var config = JSON.parse(data);
+          config.icon = "plugins/testPlu/"+config.icon;
+          return { id: pluginDir, name: config.name, icon: config.icon };  // 返回包含id和name的对象
+        } catch (error) {
+          console.error(`读取插件配置文件错误: plugins/${pluginDir}`, error);
+          return null;
+        }
+      }));
+
+      this.plugins = plugins.filter(plugin => plugin);  // 过滤掉null值
+    } catch (error) {
+      console.error('获取插件目录错误:', error);
+    }
+
+   // this.$emit('toggleNode', 'Dynamic_Plugins'); // 默认展开动态插件
+
+
+  }
+
+};
+</script>
+
+<style scoped>
+.container {
+  display: flex;
+  height: 100%;
+}
+
+.left-pane {
+  background-color: #f0f0f0; /* 左侧背景颜色 */
+}
+
+.right-pane {
+  background-color: #e0e0e0; /* 右侧背景颜色 */
+}
+
+.divider {
+  width: 5px; /* 分割条宽度 */
+  cursor: ew-resize; /* 鼠标光标样式 */
+  background-color: #d397fa; /* 分割条背景颜色 */
+}
+.tree {
+  min-width: 300px;
+  padding-left: 0px;
+  list-style-type: none;
+  position: relative;
+}
+
+/* 树形连接线的样式 */
+.tree li {
+  position: relative;
+}
+
+/* 用伪元素生成树形框的连接线 */
+.tree li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10px;
+  width: 10px;
+  height: 100%;
+  border-left: 1px solid #000; /* 竖线 */
+}
+
+/* 连接横线的伪元素 */
+.tree li::after {
+  content: '';
+  position: absolute;
+  top: 60%;
+  left: 10px;
+  /*  width: 10px;*/
+  height: 1px;
+  border-top: 1px solid #000; /* 横线 */
+}
+
+/* 根菜单处理 */
+.tree > li:first-child::before,
+.tree > li:last-child::before {
+  height: 0%;
+  top: 100%;
+  width:1px;
+}
+
+/* 最后一个子菜单去掉竖线，只显示横折线 */
+.tree li.last::before {
+  height: 60%;
+
+}
+
+/* 二级菜单样式 */
+
+.second-menu .node-icon {
+  margin-left: 20px;
+  width: 24px;
+  height: 24px;
+}
+/* 处理横折线 */
+.second-menu:last-child::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  left: 10px;
+  height: 1px;
+  border-top: 1px solid #000; /* 横线 */
+}
+/* 三级菜单样式 */
+.third-menu {
+  padding-left: 0px;
+  margin-bottom: 0px;
+  margin-right: 10px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.third-menu .node-icon {
+  margin-left: 40px;
+  width: 24px;
+  height: 24px;
+}
+
+/* 三、四级菜单的竖线 */
+.third-menu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 30px;
+  width: 10px;
+  height: 100%;
+  border-left: 1px solid #000;
+}
+
+/* 处理三级菜单最后一个子项 */
+.third-menu.last::before {
+  height: 60%;
+}
+
+/* 根菜单样式 */
+.root-menu {
+  padding: 10px;
+  margin-bottom: 10px;
+  background-color: white;
+}
+
+.root-menu > span {
+  display: inline-block;
+  border: 1px solid #8b8d8f;
+  padding: 8px;
+  border-radius: 4px; /* 添加圆角 */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* 添加阴影 */
+  cursor: pointer;
+  width: 100%;
+  height: 40px;
+}
+
+.root-menu > span:hover {
+  background-color: #f0f8ff; /* 悬停时背景变浅 */
+}
+/* 鼠标悬停时的背景色 */
+.root-menu:hover {
+  background-color: #007bff;
+}
+
+.root-menu .node-icon {
+  width: 24px;
+  height: 24px;
+}
+
+
+
+/* 鼠标悬停在二级和三级菜单时显示手形 */
+.second-menu > span, .third-menu {
+  cursor: pointer;
+}
+.root-menu .list-group-item {
+  color: black;
+}
+.root-menu .list-group-item::after {
+  width: 10px;
+}
+.root-menu .list-group-item:hover {
+  background-color: #feffff;
+}
+
+.root-menu .list-group-item .list-group-item {
+  color: #fd0000;
+}
+
+.root-menu .list-group-item .list-group-item:hover {
+  background-color: #25AEFE;
+}
+.list-group-item:hover {
+  background-color: #fffefe;/*#f0f0f0*/
+}
+</style>

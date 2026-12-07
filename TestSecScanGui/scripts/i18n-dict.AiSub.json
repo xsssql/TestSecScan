@@ -1,0 +1,828 @@
+{
+  "_note": "AI 渗透子面板：设置页 / 会话聊天框 / 提示词组 / 技能库。已过 i18n-safety 体检。键族 AiSet.* / AiChat.* / AiPrompt.* / AiSkill.*。",
+  "_common": {},
+  "AI 设置": {
+    "key": "AiSet.Title",
+    "en": "AI settings"
+  },
+  "LLM 服务商（OpenAI 兼容 /v1/chat/completions，支持多组多模型）": {
+    "key": "AiSet.Section.Providers",
+    "en": "LLM providers (OpenAI-compatible /v1/chat/completions; multiple groups and models supported)"
+  },
+  "服务商组": {
+    "key": "AiSet.Field.ProviderGroup",
+    "en": "Provider group"
+  },
+  "＋ 新增组": {
+    "key": "AiSet.Action.AddGroup",
+    "en": "+ New group"
+  },
+  "＋ 添加模型": {
+    "key": "AiSet.Action.AddModel",
+    "en": "+ Add model"
+  },
+  "删除组": {
+    "key": "AiSet.Action.DeleteGroup",
+    "en": "Delete group"
+  },
+  "删除模型": {
+    "key": "AiSet.Action.DeleteModel",
+    "en": "Delete model"
+  },
+  "设为默认组": {
+    "key": "AiSet.Action.SetDefaultGroup",
+    "en": "Set as default group"
+  },
+  "设为默认": {
+    "key": "AiSet.Action.SetDefault",
+    "en": "Set as default"
+  },
+  "默认服务商": {
+    "key": "AiSet.Field.DefaultProvider",
+    "en": "Default provider"
+  },
+  "模型": {
+    "key": "AiSet.Field.Model",
+    "en": "Model"
+  },
+  "模型名": {
+    "key": "AiSet.Field.ModelName",
+    "en": "Model name"
+  },
+  "保存模型名": {
+    "key": "AiSet.Action.SaveModelName",
+    "en": "Save model name"
+  },
+  "协议格式": {
+    "key": "AiSet.Field.Protocol",
+    "en": "Protocol format"
+  },
+  "API 代理": {
+    "key": "AiSet.Field.ApiProxy",
+    "en": "API proxy"
+  },
+  "http/socks5://host:port，留空直连": {
+    "key": "AiSet.Ph.ApiProxy",
+    "en": "http/socks5://host:port; empty means direct connection"
+  },
+  "OpenAI Chat Completions（默认，兼容 DeepSeek/通义/Kimi/Ollama/中转站）": {
+    "key": "AiSet.Protocol.OpenAiChat",
+    "en": "OpenAI Chat Completions (default; compatible with DeepSeek / Qwen / Kimi / Ollama / relays)"
+  },
+  "OpenAI Responses API（GPT-5 等新接口）": {
+    "key": "AiSet.Protocol.OpenAiResponses",
+    "en": "OpenAI Responses API (newer interfaces such as GPT-5)"
+  },
+  "Anthropic Messages API（Claude / 兼容 Claude 的网关）": {
+    "key": "AiSet.Protocol.Anthropic",
+    "en": "Anthropic Messages API (Claude / Claude-compatible gateways)"
+  },
+  "如 DeepSeek / 通义 / Kimi / Ollama": {
+    "key": "AiSet.Ph.ProviderExample",
+    "en": "e.g. DeepSeek / Qwen / Kimi / Ollama"
+  },
+  "组名：仅用于在界面下拉里区分不同服务商接入，可任意填写（如「DeepSeek 直连」「内网中转」）。不影响请求本身。": {
+    "key": "AiSet.Hint.GroupName",
+    "en": "Group name: only used to tell provider connections apart in the dropdown; anything works (e.g. \"DeepSeek direct\", \"intranet relay\"). It does not affect the requests."
+  },
+  "API Base URL：服务商的 API 根地址（不含 /chat/completions、/v1/messages、/responses 等端点后缀，程序按协议格式自动拼接）。示例：https://api.deepseek.com/v1": {
+    "key": "AiSet.Hint.BaseUrl",
+    "en": "API Base URL: the provider's API root (without endpoint suffixes such as /chat/completions, /v1/messages or /responses — the app appends them per protocol). Example: https://api.deepseek.com/v1"
+  },
+  "API Key：服务商密钥。OpenAI 系按 Authorization: Bearer 发送；Anthropic 按 x-api-key 发送。仅保存在控制器本地，不下发给扫描节点。": {
+    "key": "AiSet.Hint.ApiKey",
+    "en": "API Key: the provider key. OpenAI-style providers get Authorization: Bearer; Anthropic gets x-api-key. It is stored only on the controller and never sent to scan nodes."
+  },
+  "API 代理：AiAgent 访问 LLM API 的出网代理（与目标站代理分离）。支持 http/https/socks5；留空直连。内网部署调外部 LLM 时常用。": {
+    "key": "AiSet.Hint.ApiProxy",
+    "en": "API proxy: the outbound proxy AiAgent uses to reach the LLM API (separate from the target-site proxy). http/https/socks5 supported; empty means direct. Commonly needed when an intranet deployment calls an external LLM."
+  },
+  "模型名：要精确填写服务商文档里的模型标识（如 deepseek-chat、qwen-plus、gpt-4o、claude-3-5-sonnet-latest），写错会返回模型不存在。修改后需点「保存模型名」才生效（避免边输入边改绑定导致模型丢失）。": {
+    "key": "AiSet.Hint.ModelName",
+    "en": "Model name: use the exact identifier from the provider docs (e.g. deepseek-chat, qwen-plus, gpt-4o, claude-3-5-sonnet-latest); a typo returns \"model not found\". Click \"Save model name\" to apply — this avoids losing bindings while typing."
+  },
+  "「默认组 + 默认模型」为任务默认（其它会话沿用）；会话运行中可在历史任务聊天框里按会话单独切换组/模型。DeepSeek/通义/Kimi/中转站/Ollama 等兼容服务均支持。": {
+    "key": "AiSet.Hint.DefaultCombo",
+    "en": "\"Default group + default model\" is the task default (other sessions inherit it). While a session runs you can switch group/model per session in the task-history chat box. Compatible services such as DeepSeek / Qwen / Kimi / relays / Ollama are all supported."
+  },
+  "每组至少保留一个模型": {
+    "key": "AiSet.Alert.KeepOneModel",
+    "en": "Each group keeps at least one model"
+  },
+  "组内模型名必须唯一": {
+    "key": "AiSet.Alert.ModelNameUnique",
+    "en": "Model names must be unique within a group"
+  },
+  "模型名不能为空": {
+    "key": "AiSet.Alert.ModelNameRequired",
+    "en": "Model name cannot be empty"
+  },
+  "模型名重复": {
+    "key": "AiSet.Alert.ModelNameDuplicate",
+    "en": "Duplicate model name"
+  },
+  "至少保留一个服务商组": {
+    "key": "AiSet.Alert.KeepOneGroup",
+    "en": "Keep at least one provider group"
+  },
+  "AI 配置已更新并推送到在线 AiAgent": {
+    "key": "AiSet.Alert.ConfigPushed",
+    "en": "AI configuration updated and pushed to online AiAgents"
+  },
+  "默认沙盒模式": {
+    "key": "AiSet.Field.SandboxMode",
+    "en": "Default sandbox mode"
+  },
+  "默认沙盒模式作用于所有新会话（运行中的会话可在历史任务底部聊天框按会话单独切换，不互相影响）。": {
+    "key": "AiSet.Hint.SandboxMode",
+    "en": "The default sandbox mode applies to all new sessions (running sessions can be switched per session from the chat box at the bottom of task history, without affecting each other)."
+  },
+  "沙盒模式决定 AI 的写操作（POST/点击/JS 执行等）如何处理：安全模式=逐次人工确认（无人值守时直接拒绝）；完全访问=自动放行但留痕；无人值守默认=有人看时确认、没人看时按「无人值守策略」走。运行中的会话可在聊天框按会话单独切换。": {
+    "key": "AiSet.Hint.SandboxExplain",
+    "en": "The sandbox mode decides how AI write operations (POST, clicks, JS execution, …) are handled: Safe = confirm each time (rejected outright when unattended); Full access = auto-allow but logged; Unattended default = confirm when someone is watching, otherwise follow the unattended policy. Running sessions can be switched individually from the chat box."
+  },
+  "安全模式": {
+    "key": "AiSet.Sandbox.Safe",
+    "en": "Safe mode"
+  },
+  "完全访问": {
+    "key": "AiSet.Sandbox.Full",
+    "en": "Full access"
+  },
+  "无人值守默认": {
+    "key": "AiSet.Sandbox.Unattended",
+    "en": "Unattended default"
+  },
+  "只读模式": {
+    "key": "AiSet.Sandbox.ReadOnly",
+    "en": "Read-only mode"
+  },
+  "安全模式：危险动作需人工确认；无人值守任务直接拒绝（默认最安全）": {
+    "key": "AiSet.Sandbox.SafeDesc",
+    "en": "Safe mode: dangerous actions need manual confirmation; unattended tasks are rejected outright (safest by default)"
+  },
+  "完全访问：危险动作自动放行留痕（适合靶标/全自动）": {
+    "key": "AiSet.Sandbox.FullDesc",
+    "en": "Full access: dangerous actions are auto-allowed and logged (suits lab targets / full automation)"
+  },
+  "无人值守默认：有人值守时确认；无人值守按下方策略处理": {
+    "key": "AiSet.Sandbox.UnattendedDesc",
+    "en": "Unattended default: confirm when someone is watching; otherwise follow the policy below"
+  },
+  "按任务属性自动裁决": {
+    "key": "AiSet.Sandbox.AutoByTask",
+    "en": "Decided automatically from task attributes"
+  },
+  "危险动作需人工确认": {
+    "key": "AiSet.Sandbox.NeedConfirm",
+    "en": "Dangerous actions need manual confirmation"
+  },
+  "危险动作自动放行并留痕": {
+    "key": "AiSet.Sandbox.AutoAllowLogged",
+    "en": "Dangerous actions auto-allowed and logged"
+  },
+  "仅允许只读操作": {
+    "key": "AiSet.Sandbox.ReadOnlyOnly",
+    "en": "Read-only operations only"
+  },
+  "无人值守策略": {
+    "key": "AiSet.Field.UnattendedPolicy",
+    "en": "Unattended policy"
+  },
+  "无人值守策略：仅当默认沙盒模式选「无人值守默认」且任务无人值守（定时任务/AiAgent 主动拉取）时生效。deny=拒绝执行危险工具并让 AI 换只读路径（默认最安全）；allow=自动放行并留痕（适合靶标环境全自动跑）；skip=跳过该工具，AI 继续其它步骤。有人值守时该策略不生效，危险动作仍走人工确认。": {
+    "key": "AiSet.Hint.UnattendedPolicy",
+    "en": "Unattended policy: applies only when the default sandbox mode is \"Unattended default\" and the task is unattended (scheduled task / AiAgent pulling work). deny = refuse the dangerous tool and steer the AI to a read-only path (safest by default); allow = auto-allow and log (good for fully automated runs in a lab); skip = skip that tool and let the AI continue with other steps. When someone is watching, this policy does not apply and dangerous actions still need confirmation."
+  },
+  "deny：拒绝危险工具，引导 AI 换安全路径（默认最安全）": {
+    "key": "AiSet.Policy.DenyDesc",
+    "en": "deny: refuse the dangerous tool and steer the AI to a safe path (safest by default)"
+  },
+  "allow：自动放行并留痕（定时任务需要全自动时选）": {
+    "key": "AiSet.Policy.AllowDesc",
+    "en": "allow: auto-allow and log (pick this when a scheduled task must run fully automatically)"
+  },
+  "skip：跳过该工具，AI 继续其它步骤": {
+    "key": "AiSet.Policy.SkipDesc",
+    "en": "skip: skip the tool and let the AI continue with other steps"
+  },
+  "确认超时(秒)": {
+    "key": "AiSet.Field.ConfirmTimeout",
+    "en": "Confirmation timeout (s)"
+  },
+  "危险动作确认弹窗的等待时间：超时按「拒绝」处理，AI 会换安全路径或收尾。默认 120 秒。": {
+    "key": "AiSet.Hint.ConfirmTimeout",
+    "en": "How long the dangerous-action confirmation dialog waits: on timeout it counts as \"deny\", and the AI switches to a safe path or wraps up. Default 120 s."
+  },
+  "浏览器自动化（chromedp）": {
+    "key": "AiSet.Section.Browser",
+    "en": "Browser automation (chromedp)"
+  },
+  "无头模式": {
+    "key": "AiSet.Field.Headless",
+    "en": "Headless mode"
+  },
+  "无头模式：勾选=后台运行（无可见窗口，适合服务器/DMZ）；取消=有头模式，本机可见 Chrome 窗口，能直接看 AI 操作过程。浏览器会一直保持到整个 AI 任务结束才关闭（多标签页共享）。": {
+    "key": "AiSet.Hint.Headless",
+    "en": "Headless: checked = run in the background (no visible window; suits servers / DMZ). Unchecked = headed mode, a Chrome window is visible locally so you can watch the AI work. The browser stays open until the whole AI task finishes (tabs are shared)."
+  },
+  "本机部署可关闭有头模式，直观看到 AI 操作浏览器": {
+    "key": "AiSet.Hint.HeadlessLocal",
+    "en": "On a local deployment you can turn off headless mode to watch the AI drive the browser"
+  },
+  "Chrome/Edge 路径": {
+    "key": "AiSet.Field.BrowserPath",
+    "en": "Chrome/Edge path"
+  },
+  "Chrome/Edge 路径：留空时程序自动探测（Windows 注册表 / 常见安装目录）。如自动探测失败或需指定特定浏览器，填入可执行文件绝对路径。": {
+    "key": "AiSet.Hint.BrowserPath",
+    "en": "Chrome/Edge path: leave empty to auto-detect (Windows registry / common install locations). If detection fails or you need a specific browser, enter the absolute path to the executable."
+  },
+  "留空自动探测（Windows 注册表 / 常见安装路径）": {
+    "key": "AiSet.Ph.BrowserPath",
+    "en": "Empty = auto-detect (Windows registry / common install paths)"
+  },
+  "Agent 运行限制（防失控兜底）": {
+    "key": "AiSet.Section.Limits",
+    "en": "Agent run limits (runaway protection)"
+  },
+  "渗透测试最大轮数": {
+    "key": "AiSet.Field.MaxPentestRounds",
+    "en": "Max pentest rounds"
+  },
+  "代码审计最大对话轮数": {
+    "key": "AiSet.Field.MaxAuditRounds",
+    "en": "Max code-audit dialogue rounds"
+  },
+  "单缺陷分析轮数": {
+    "key": "AiSet.Field.MaxRoundsPerFinding",
+    "en": "Rounds per finding"
+  },
+  "单次回复上限": {
+    "key": "AiSet.Field.MaxReplyTokens",
+    "en": "Max tokens per reply"
+  },
+  "单阶段超时(秒)": {
+    "key": "AiSet.Field.StageTimeout",
+    "en": "Stage timeout (s)"
+  },
+  "单次操作超时(秒)": {
+    "key": "AiSet.Field.OpTimeout",
+    "en": "Operation timeout (s)"
+  },
+  "并发任务上限": {
+    "key": "AiSet.Field.MaxConcurrentTasks",
+    "en": "Max concurrent tasks"
+  },
+  "Token 预算/任务": {
+    "key": "AiSet.Field.TokenBudget",
+    "en": "Token budget / task"
+  },
+  "回答随机性": {
+    "key": "AiSet.Field.Temperature",
+    "en": "Response randomness"
+  },
+  "LLM 重试次数": {
+    "key": "AiSet.Field.LlmRetries",
+    "en": "LLM retry count"
+  },
+  "重试间隔(秒)": {
+    "key": "AiSet.Field.RetryInterval",
+    "en": "Retry interval (s)"
+  },
+  "审计单条 LLM 调用上限": {
+    "key": "AiSet.Field.AuditLlmCallLimit",
+    "en": "Per-call LLM limit for audits"
+  },
+  "一键构建 POC 单次上限": {
+    "key": "AiSet.Field.PocBuildLimit",
+    "en": "One-click POC build limit per run"
+  },
+  "代码审计自动构建POC上限": {
+    "key": "AiSet.Field.AuditPocBuildLimit",
+    "en": "Auto POC build limit for code audits"
+  },
+  "默认 10；0=不重试": {
+    "key": "AiSet.Hint.Default10NoRetry",
+    "en": "Default 10; 0 = no retry"
+  },
+  "默认 100；0=不限制": {
+    "key": "AiSet.Hint.Default100Unlimited",
+    "en": "Default 100; 0 = unlimited"
+  },
+  "默认 120": {
+    "key": "AiSet.Hint.Default120",
+    "en": "Default 120"
+  },
+  "默认 2；0=不限制": {
+    "key": "AiSet.Hint.Default2Unlimited",
+    "en": "Default 2; 0 = unlimited"
+  },
+  "默认 3": {
+    "key": "AiSet.Hint.Default3",
+    "en": "Default 3"
+  },
+  "默认 300；0=不限制": {
+    "key": "AiSet.Hint.Default300Unlimited",
+    "en": "Default 300; 0 = unlimited"
+  },
+  "默认 50；0=无上限": {
+    "key": "AiSet.Hint.Default50NoCap",
+    "en": "Default 50; 0 = no cap"
+  },
+  "默认 6；0=立即重试": {
+    "key": "AiSet.Hint.Default6Immediate",
+    "en": "Default 6; 0 = retry immediately"
+  },
+  "0=默认": {
+    "key": "AiSet.Hint.ZeroIsDefault",
+    "en": "0 = default"
+  },
+  "0=不限制；可用 w 表示万（如 5000w）": {
+    "key": "AiSet.Hint.ZeroUnlimitedW",
+    "en": "0 = unlimited; you can use w for ten-thousands (e.g. 5000w)"
+  },
+  "可填数字（50000000）或带单位（5000w = 5000 万）；填 0 表示不限制": {
+    "key": "AiSet.Hint.TokenBudgetFormat",
+    "en": "Enter a number (50000000) or a value with a unit (5000w = 50 million); 0 means unlimited"
+  },
+  "占位符 0 = 默认值": {
+    "key": "AiSet.Hint.PlaceholderZeroDefault",
+    "en": "A placeholder of 0 means the default value"
+  },
+  "Token 预算格式不正确": {
+    "key": "AiSet.Alert.TokenBudgetFormat",
+    "en": "Invalid token budget format"
+  },
+  "当前：不限制（不做 token 熔断，仍受单阶段超时约束）": {
+    "key": "AiSet.Label.TokenUnlimited",
+    "en": "Current: unlimited (no token circuit-breaker, still bounded by the stage timeout)"
+  },
+  "读取中…（若节点离线或上下文已释放，将一直为空）": {
+    "key": "AiSet.Label.ReadingMayStayEmpty",
+    "en": "Reading… (stays empty if the node is offline or the context has been released)"
+  },
+  "LLM 调用失败（限流、5xx、网络、以及服务商返回的业务错误如「请求暂时未能完成，请稍后重试」）时的重试策略：默认失败后再重试 10 次、每次间隔 6 秒。0=不重试 / 0=不等待。鉴权与配置类确定性错误（401/403/404、baseUrl 或模型名为空等）**不重试**（重试无意义）。重试期间可以在会话里切换到其它模型（下一次重试立即生效），也可以点「停止」终止重试。": {
+    "key": "AiSet.Hint.LlmRetry",
+    "en": "Retry policy for failed LLM calls (rate limits, 5xx, network, and provider business errors such as \"request could not be completed, try again later\"): by default retry 10 times with a 6-second gap. 0 = no retry / 0 = no wait. Deterministic auth/config errors (401/403/404, empty baseUrl or model name, …) are **not** retried (pointless). During retries you can switch to another model in the session (the next attempt uses it immediately) or click \"Stop\" to abort."
+  },
+  "漏洞自动触发条件（控制器 SaveScanVuln 后判定）": {
+    "key": "AiSet.Section.AutoTrigger",
+    "en": "Automatic vulnerability trigger conditions (evaluated after the controller's SaveScanVuln)"
+  },
+  "开启自动触发": {
+    "key": "AiSet.Field.AutoTrigger",
+    "en": "Enable auto trigger"
+  },
+  "发现符合等级/名称条件的漏洞自动送 AI 分析": {
+    "key": "AiSet.Hint.AutoTrigger",
+    "en": "Findings matching the severity/name conditions are sent to AI analysis automatically"
+  },
+  "最低等级": {
+    "key": "AiSet.Field.MinLevel",
+    "en": "Minimum severity"
+  },
+  "最低漏洞等级": {
+    "key": "AiSet.Field.MinVulnLevel",
+    "en": "Minimum vulnerability severity"
+  },
+  "仅严重": {
+    "key": "AiSet.Level.CriticalOnly",
+    "en": "Critical only"
+  },
+  "严重(4) 及以上": {
+    "key": "AiSet.Level.CriticalUp",
+    "en": "Critical (4) and above"
+  },
+  "高危(3) 及以上": {
+    "key": "AiSet.Level.HighUp",
+    "en": "High (3) and above"
+  },
+  "中危(2) 及以上": {
+    "key": "AiSet.Level.MediumUp",
+    "en": "Medium (2) and above"
+  },
+  "低危(1) 及以上": {
+    "key": "AiSet.Level.LowUp",
+    "en": "Low (1) and above"
+  },
+  "高危及以上（默认）": {
+    "key": "AiSet.Level.HighUpDefault",
+    "en": "High and above (default)"
+  },
+  "只对不低于该等级的漏洞自动触发 AI 分析；等级越高触发越少，避免低危漏洞也消耗 LLM 额度。": {
+    "key": "AiSet.Hint.MinLevel",
+    "en": "Only vulnerabilities at or above this severity trigger AI analysis automatically; a higher threshold triggers less often, so low-risk findings do not burn LLM quota."
+  },
+  "名称白名单": {
+    "key": "AiSet.Field.NameWhitelist",
+    "en": "Name whitelist"
+  },
+  "仅对名称包含白名单关键词的漏洞自动触发（逗号分隔，不区分大小写）；留空=不按名称过滤。可与最低等级同时生效（需两者都满足）。": {
+    "key": "AiSet.Hint.NameWhitelist",
+    "en": "Auto-trigger only for vulnerabilities whose name contains a whitelist keyword (comma-separated, case-insensitive); empty = no name filtering. Works together with the minimum severity (both must match)."
+  },
+  "自动构建代码审计 POC": {
+    "key": "AiSet.Field.AutoBuildAuditPoc",
+    "en": "Auto-build code-audit POCs"
+  },
+  "粗筛后自动判定并真实发送 POC，验证成功的发现自动进扫描结果": {
+    "key": "AiSet.Hint.AutoBuildAuditPoc",
+    "en": "After coarse filtering, POCs are judged and really sent automatically; findings that verify successfully enter the scan results"
+  },
+  "开启后：任务级代码审计粗筛完成时，自动对高等级发现执行「AI 源码判定 → 构造 POC → 真实发送 → 抓取请求/响应 → 判定」，验证成功（POC 实测可利用）的发现会自动进入「扫描结果」并附带可复现报文，无需手动逐条点「AI 验证」。关闭后只保留手动验证（在「代码审计结果」面板逐条操作）。": {
+    "key": "AiSet.Hint.AutoBuildAuditPocDetail",
+    "en": "When enabled: as soon as the task-level code audit finishes coarse filtering, high-severity findings automatically go through \"AI source judgement → build POC → really send → capture request/response → judge\". Findings that verify successfully (exploitable in practice) enter the scan results with a reproducible packet, with no need to click \"AI verify\" one by one. When disabled only manual verification remains (per finding in the code audit result panel)."
+  },
+  "「代码审计结果」右键「未验证一键AI构建POC」单次最多提交多少条发现（默认 300；填 0 = 不限制）。一键的范围是「当前筛选下的全部未验证发现」（按整轮次取数，不受结果列表分页限制），大审计包下可能是上万条，而每条要 2 次 LLM 调用（构造 POC + 判定），故默认封顶以防一次点击产生巨额费用与长时间占用 AiAgent。超出部分按等级从高到低保留前 N 条，其余不提交并在回执里说明截断条数。注意：无论上限怎么设，一次性提交超过 300 条都会先弹二次确认框。": {
+    "key": "AiSet.Hint.PocBuildLimitDetail",
+    "en": "How many findings a single \"unverified · one-click AI POC build\" submit sends from the code audit result context menu (default 300; 0 = unlimited). The one-click scope is \"every unverified finding under the current filters\" (fetched per whole round, not limited by result-list pagination) — a large audit package can mean tens of thousands, and each finding costs 2 LLM calls (build POC + judge), so the default cap prevents one click from creating a huge bill and a long AiAgent occupancy. The excess is kept by descending severity up to N, the rest is not submitted and the truncation count is reported in the reply. Note: whatever the cap, submitting more than 300 at once always shows a second confirmation dialog."
+  },
+  "对话历史": {
+    "key": "AiChat.Title.History",
+    "en": "Conversation history"
+  },
+  "会话统计": {
+    "key": "AiChat.Title.Stats",
+    "en": "Session statistics"
+  },
+  "查看会话统计：上下文占用、工具调用、消息与发现数量、技能与系统提示占用": {
+    "key": "AiChat.Hint.Stats",
+    "en": "View session statistics: context usage, tool calls, message and finding counts, skill and system-prompt usage"
+  },
+  "上下文占用": {
+    "key": "AiChat.Field.ContextUsage",
+    "en": "Context usage"
+  },
+  "占用构成": {
+    "key": "AiChat.Field.UsageBreakdown",
+    "en": "Usage breakdown"
+  },
+  "剩余/其他": {
+    "key": "AiChat.Field.RemainingOther",
+    "en": "Remaining / other"
+  },
+  "技能": {
+    "key": "AiChat.Field.Skills",
+    "en": "Skills"
+  },
+  "系统提示": {
+    "key": "AiChat.Field.SystemPrompt",
+    "en": "System prompt"
+  },
+  "工具返回": {
+    "key": "AiChat.Field.ToolReturn",
+    "en": "Tool return"
+  },
+  "历史消息": {
+    "key": "AiChat.Field.HistoryMessages",
+    "en": "History messages"
+  },
+  "发送消息条数": {
+    "key": "AiChat.Field.MessagesSent",
+    "en": "Messages sent"
+  },
+  "调用工具次数": {
+    "key": "AiChat.Field.ToolCalls",
+    "en": "Tool calls"
+  },
+  "发现漏洞数量": {
+    "key": "AiChat.Field.FindingsFound",
+    "en": "Vulnerabilities found"
+  },
+  "AI 回复轮数": {
+    "key": "AiChat.Field.ReplyRounds",
+    "en": "AI reply rounds"
+  },
+  "审计候选": {
+    "key": "AiChat.Field.AuditCandidates",
+    "en": "Audit candidates"
+  },
+  "全量工具": {
+    "key": "AiChat.Field.AllTools",
+    "en": "All tools"
+  },
+  "按模型估算": {
+    "key": "AiChat.Label.EstimatedByModel",
+    "en": "Estimated from the model"
+  },
+  "未识别模型，按默认 128K 估算": {
+    "key": "AiChat.Label.UnknownModel128k",
+    "en": "Unrecognized model; estimated at the default 128K"
+  },
+  "剩余/其它": {
+    "key": "AiChat.Label.RemainingOthers",
+    "en": "Remaining / others"
+  },
+  "项": {
+    "key": "AiChat.Label.Items",
+    "en": " items"
+  },
+  "条": {
+    "key": "AiChat.Label.Count",
+    "en": "item(s)"
+  },
+  "未选择任务": {
+    "key": "AiChat.Empty.NoTask",
+    "en": "No task selected"
+  },
+  "点击左侧任务后可引导 AI": {
+    "key": "AiChat.Empty.PickTaskToGuide",
+    "en": "Pick a task on the left to guide the AI"
+  },
+  "启用继续对话": {
+    "key": "AiChat.Action.EnableContinue",
+    "en": "Enable continue conversation"
+  },
+  "恢复该会话的对话上下文，继续向 AI 追问或引导（人工对话不计入最大轮数）": {
+    "key": "AiChat.Hint.EnableContinue",
+    "en": "Restore this session's context to keep asking or guiding the AI (manual turns do not count toward the round limit)"
+  },
+  "会话已结束，可启用后继续追问（保留原有上下文）": {
+    "key": "AiChat.Hint.SessionEnded",
+    "en": "The session has ended; enable continue conversation to keep asking (the existing context is preserved)"
+  },
+  "已启用继续对话 — 发送第一条提示即开始（人工对话不计入最大轮数）": {
+    "key": "AiChat.Hint.ContinueEnabled",
+    "en": "Continue conversation enabled — sending the first prompt starts it (manual turns do not count toward the round limit)"
+  },
+  "会话已结束，请先点上方「启用继续对话」": {
+    "key": "AiChat.Alert.EnableContinueFirst",
+    "en": "The session has ended; click \"Enable continue conversation\" above first"
+  },
+  "会话上下文已释放，请重新发起任务": {
+    "key": "AiChat.Alert.ContextReleased",
+    "en": "The session context has been released; start the task again"
+  },
+  "输入继续对话的内容（如：继续深入测试 / 刚才那个注入再验证一次），Ctrl+Enter 发送": {
+    "key": "AiChat.Ph.Continue",
+    "en": "Type what to continue with (e.g. \"keep testing deeper\" / \"re-verify that injection\"), Ctrl+Enter to send"
+  },
+  "输入引导提示（如：继续深入测试 / 重点关注认证），Ctrl+Enter 发送": {
+    "key": "AiChat.Ph.Guide",
+    "en": "Enter a guiding prompt (e.g. \"keep testing deeper\" / \"focus on authentication\"), Ctrl+Enter to send"
+  },
+  "发送 (Ctrl+Enter)": {
+    "key": "AiChat.Action.Send",
+    "en": "Send (Ctrl+Enter)"
+  },
+  "发送失败：": {
+    "key": "AiChat.Alert.SendFailedColon",
+    "en": "Send failed: "
+  },
+  "投递失败": {
+    "key": "AiChat.Alert.DeliverFailed",
+    "en": "Delivery failed"
+  },
+  "控制器拒绝了该请求": {
+    "key": "AiChat.Alert.ControllerRejected",
+    "en": "The controller rejected the request"
+  },
+  "模型切换失败": {
+    "key": "AiChat.Alert.ModelSwitchFailed",
+    "en": "Model switch failed"
+  },
+  "模型切换失败：": {
+    "key": "AiChat.Alert.ModelSwitchFailedColon",
+    "en": "Model switch failed: "
+  },
+  "模型切换请求被拒绝": {
+    "key": "AiChat.Alert.ModelSwitchRejected",
+    "en": "Model switch request rejected"
+  },
+  "启用继续对话失败：": {
+    "key": "AiChat.Alert.EnableContinueFailed",
+    "en": "Failed to enable continue conversation: "
+  },
+  "引导提示未送达 AI：": {
+    "key": "AiChat.Alert.GuideNotDelivered",
+    "en": "The guiding prompt did not reach the AI: "
+  },
+  "思考过程开关未送达：": {
+    "key": "AiChat.Alert.ThinkingToggleNotDelivered",
+    "en": "The thinking toggle did not reach the AI: "
+  },
+  "思考过程显示已关闭：": {
+    "key": "AiChat.Alert.ThinkingOff",
+    "en": "Thinking display turned off: "
+  },
+  "思考过程显示已开启：": {
+    "key": "AiChat.Alert.ThinkingOn",
+    "en": "Thinking display turned on: "
+  },
+  "思考 关": {
+    "key": "AiChat.Label.ThinkingOff",
+    "en": "Thinking off"
+  },
+  "思考 开": {
+    "key": "AiChat.Label.ThinkingOn",
+    "en": "Thinking on"
+  },
+  "思考过程：已关闭（点击开启）——关闭后不再显示思考过程，仅影响界面展示，不影响模型推理": {
+    "key": "AiChat.Hint.ThinkingOff",
+    "en": "Thinking: off (click to enable) — the thinking process is hidden; this only affects the UI, not the model's reasoning"
+  },
+  "思考过程：已开启（点击关闭）——推理模型的思考会实时显示在「实时思考」气泡里": {
+    "key": "AiChat.Hint.ThinkingOn",
+    "en": "Thinking: on (click to disable) — a reasoning model's thinking appears live in the \"live thinking\" bubble"
+  },
+  "推理模型的思考将实时显示在「实时思考」气泡里": {
+    "key": "AiChat.Hint.ReasoningLive",
+    "en": "A reasoning model's thinking appears live in the \"live thinking\" bubble"
+  },
+  "(值忽略)": {
+    "key": "AiChat.Label.ValueIgnored",
+    "en": "(value ignored)"
+  },
+  "含续聊与引导提示": {
+    "key": "AiChat.Label.IncludesFollowUp",
+    "en": "Includes follow-up and guiding prompts"
+  },
+  "默认组 · 默认模型": {
+    "key": "AiChat.Label.DefaultGroupModel",
+    "en": "Default group · default model"
+  },
+  "恢复默认（默认组 · 默认模型）": {
+    "key": "AiChat.Action.RestoreDefaultModel",
+    "en": "Restore default (default group · default model)"
+  },
+  "‹ 上一页": {
+    "key": "common.prevPageArrow",
+    "en": "‹ Previous"
+  },
+  "下一页 ›": {
+    "key": "common.nextPageArrow",
+    "en": "Next ›"
+  },
+  "« 首页": {
+    "key": "common.firstPageArrow",
+    "en": "« First"
+  },
+  "末页 »": {
+    "key": "common.lastPageArrow",
+    "en": "Last »"
+  },
+  "排序": {
+    "key": "common.sort",
+    "en": "Sort"
+  },
+  "提示词组": {
+    "key": "AiPrompt.Title",
+    "en": "Prompt groups"
+  },
+  "新提示词组": {
+    "key": "AiPrompt.Action.New",
+    "en": "New prompt group"
+  },
+  "提示词组已更新": {
+    "key": "AiPrompt.Alert.Updated",
+    "en": "Prompt groups updated"
+  },
+  "提示词正文": {
+    "key": "AiPrompt.Field.Body",
+    "en": "Prompt body"
+  },
+  "该组命中时注入给 AI 的指令内容…": {
+    "key": "AiPrompt.Ph.Body",
+    "en": "The instructions injected into the AI when this group matches…"
+  },
+  "匹配规则（任一命中即注入本组正文；全部删空 = 默认组，无命中时使用）": {
+    "key": "AiPrompt.Hint.MatchRules",
+    "en": "Match rules (injected into this group's body when any rule matches; remove them all to make this the default group, used when nothing else matches)"
+  },
+  "加规则": {
+    "key": "AiPrompt.Action.AddRule",
+    "en": "Add rule"
+  },
+  "条件组全部命中(分号AND组内OR)": {
+    "key": "AiPrompt.Label.CondAll",
+    "en": "All condition groups matched (semicolon = AND, comma = OR)"
+  },
+  "请求/返回/URL任一包含": {
+    "key": "AiPrompt.Match.Anywhere",
+    "en": "Request / response / URL contains"
+  },
+  "请求包包含": {
+    "key": "AiPrompt.Match.RequestContains",
+    "en": "Request packet contains"
+  },
+  "返回包包含": {
+    "key": "AiPrompt.Match.ResponseContains",
+    "en": "Response packet contains"
+  },
+  "URL包含": {
+    "key": "AiPrompt.Match.UrlContains",
+    "en": "URL contains"
+  },
+  "任何任务固定注入": {
+    "key": "AiPrompt.Match.Always",
+    "en": "Always inject for every task"
+  },
+  "漏洞名称包含": {
+    "key": "AiPrompt.Match.VulnNameContains",
+    "en": "Vulnerability name contains"
+  },
+  "带代码审计包": {
+    "key": "AiPrompt.Match.HasAuditPackage",
+    "en": "Has a code audit package"
+  },
+  "漏洞模板ID": {
+    "key": "AiPrompt.Field.VulnTemplateId",
+    "en": "Vulnerability template ID"
+  },
+  "无匹配的提示词组": {
+    "key": "AiPrompt.Empty.NoMatch",
+    "en": "No matching prompt group"
+  },
+  "← 从左侧选择一个提示词组编辑": {
+    "key": "AiPrompt.Empty.PickOne",
+    "en": "← Select a prompt group on the left to edit"
+  },
+  "分词搜索：如 sql 注入 / 审计 污点（空格分隔 AND 匹配）": {
+    "key": "AiPrompt.Ph.Search",
+    "en": "Keyword search, e.g. \"sql injection\" / \"audit taint\" (space-separated, AND)"
+  },
+  "覆盖内置": {
+    "key": "AiPrompt.Label.Override",
+    "en": "Overrides built-in"
+  },
+  "已内置场景提示词库（登录/验证码/找回密码/注册/SSRF-URL参数/文件上传/管理后台/API文档/技术栈 php·jsp·aspx·node·python·go/授权·非授权 等数百组，按请求包/返回包关键词自动匹配）。下方列表为全量展示，内置组可直接编辑——编辑后生成本地覆盖（徽标变为「覆盖内置」）并优先生效；点击「保存全部」落盘。": {
+    "key": "AiPrompt.Hint.Builtin",
+    "en": "A built-in scenario prompt library ships with the app (login / CAPTCHA / password reset / signup / SSRF-URL params / file upload / admin panel / API docs / tech stacks php·jsp·aspx·node·python·go / authorized·unauthorized and hundreds more, matched automatically on request/response keywords). The list below shows everything; built-in groups are editable — editing creates a local override (the badge switches to \"overrides built-in\") that takes precedence. Click \"Save all\" to persist."
+  },
+  "技能库": {
+    "key": "AiSkill.Title",
+    "en": "Skill library"
+  },
+  "新技能": {
+    "key": "AiSkill.Action.New",
+    "en": "New skill"
+  },
+  "技能库已更新": {
+    "key": "AiSkill.Alert.Updated",
+    "en": "Skill library updated"
+  },
+  "技能名": {
+    "key": "AiSkill.Field.Name",
+    "en": "Skill name"
+  },
+  "技能正文": {
+    "key": "AiSkill.Field.Body",
+    "en": "Skill body"
+  },
+  "技能定义": {
+    "key": "AiSkill.Field.Definition",
+    "en": "Skill definition"
+  },
+  "技能提示词内容：注入给 AI 的操作规范/技巧/注意事项…": {
+    "key": "AiSkill.Ph.Body",
+    "en": "Skill prompt content: operating rules / tips / caveats injected into the AI…"
+  },
+  "绑定工具": {
+    "key": "AiSkill.Field.BoundTools",
+    "en": "Bound tools"
+  },
+  "纯提示词技能（不绑定工具）": {
+    "key": "AiSkill.Label.PromptOnly",
+    "en": "Prompt-only skill (no tools bound)"
+  },
+  "未绑定任何工具（纯提示词技能）": {
+    "key": "AiSkill.Label.NoToolsBound",
+    "en": "No tools bound (prompt-only skill)"
+  },
+  "启用的技能绑定工具并集 = 任务工具白名单（未在白名单内的工具 AI 无法调用）": {
+    "key": "AiSkill.Hint.ToolWhitelist",
+    "en": "The union of the enabled skills' bound tools = the task's tool whitelist (the AI cannot call tools outside it)"
+  },
+  "输入工具名后回车添加（可从下方内置工具点击）": {
+    "key": "AiSkill.Ph.AddTool",
+    "en": "Type a tool name and press Enter to add it (or click a built-in tool below)"
+  },
+  "无匹配的技能": {
+    "key": "AiSkill.Empty.NoMatch",
+    "en": "No matching skill"
+  },
+  "← 从左侧选择一个技能编辑": {
+    "key": "AiSkill.Empty.PickOne",
+    "en": "← Select a skill on the left to edit"
+  },
+  "分词搜索：如 浏览器 / http / 审计（空格分隔 AND 匹配）": {
+    "key": "AiSkill.Ph.Search",
+    "en": "Keyword search, e.g. browser / http / audit (space-separated, AND)"
+  },
+  "用户": {
+    "key": "AiSkill.Label.User",
+    "en": "User"
+  },
+  "未限定技能（全部工具可用）": {
+    "key": "AiChat.Label.SkillsUnrestricted",
+    "en": "No skill restriction (all tools available)"
+  },
+  "如：login,登录;php 或 kw:注入;resp:php（分号=且，逗号=或，前缀 kw/req/resp/url）": {
+    "key": "AiPrompt.Ph.RuleValue",
+    "en": "e.g. login,登录;php or kw:injection;resp:php (semicolon = AND, comma = OR, prefixes kw/req/resp/url)"
+  },
+  "关键字（逗号分隔=任一命中）": {
+    "key": "AiPrompt.Ph.KeywordRule",
+    "en": "Keywords (comma-separated = any match)"
+  }
+}

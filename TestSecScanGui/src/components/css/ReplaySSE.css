@@ -1,0 +1,897 @@
+/**
+ * 文件名: ReplaySSE.css
+ * 说明: SSE (Server-Sent Events) 事件流子组件的专用样式
+ * 包含: 连接配置区、事件表格、主动发送区、原始内容弹窗、KV表格等
+ * 从 ReplayModule.vue 中拆分出来，所有类名保持不变
+ */
+
+/* ══════════ SSE 面板根容器 ══════════ */
+.sse-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* ══ SSE 配置区 ══ */
+.sse-config-area { flex-shrink: 0; }
+.sse-conn-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+.ws-headers-scroll-body {
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+/* SSE URL 输入框 */
+.sse-url-input {
+  flex: 1;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #1e293b;
+  outline: none;
+  background: #f8fafc;
+  transition: border-color .15s;
+}
+.sse-url-input:focus { border-color: #f59e0b; background: #fff; }
+
+/* SSE 方法选择器 */
+.sse-method-select-wrap { flex-shrink: 0; }
+.sse-method-select {
+  border: 1px solid #e2e8f0; border-radius: 6px;
+  padding: 4px 6px; font-size: 12.5px; color: #374151;
+  background: #f8fafc; outline: none; cursor: pointer;
+  font-weight: 600;
+}
+
+/* ══ 连接状态指示器（复用 WS 样式） ══ */
+.ws-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.ws-status-dot::before {
+  content: '';
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-connected    { background: #d1fae5; color: #065f46; }
+.dot-connected::before    { background: #10b981; box-shadow: 0 0 0 2px #a7f3d0; }
+.dot-connecting   { background: #fef3c7; color: #92400e; }
+.dot-connecting::before   { background: #f59e0b; animation: pulse-dot 1s infinite; }
+.dot-disconnected { background: #f1f5f9; color: #94a3b8; }
+.dot-disconnected::before { background: #cbd5e1; }
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; } 50% { opacity: .3; }
+}
+
+/* ══ 连接/断开按钮 ══ */
+.btn-ws-connect {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 14px; border: none; border-radius: 7px;
+  background: #4f46e5; color: #fff;
+  font-size: 12.5px; cursor: pointer;
+  transition: background .15s;
+  white-space: nowrap;
+}
+.btn-ws-connect:hover    { background: #4338ca; }
+.btn-sse-connect         { background: #d97706; }
+.btn-sse-connect:hover   { background: #b45309; }
+.btn-ws-connecting {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 14px; border: none; border-radius: 7px;
+  background: #e0e7ff; color: #4f46e5;
+  font-size: 12.5px; cursor: not-allowed;
+}
+.btn-ws-disconnect {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 14px; border: none; border-radius: 7px;
+  background: #fee2e2; color: #dc2626;
+  font-size: 12.5px; cursor: pointer;
+  transition: background .15s;
+}
+.btn-ws-disconnect:hover { background: #fca5a5; }
+.conn-dot-anim {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #4f46e5;
+  animation: pulse-dot .8s infinite;
+}
+
+/* ══ 折叠配置 Tab ══ */
+.ws-collapse-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.ws-collapse-tab {
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .12s;
+  margin-bottom: -1px;
+}
+.ws-collapse-tab.active { color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 500; }
+.ws-collapse-tab:hover:not(.active) { color: #374151; background: #f1f5f9; }
+
+/* ══ KV Header 表格 ══ */
+.ws-headers-panel { padding: 10px 14px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+.kv-table { width: 100%; }
+.kv-header-row { display: flex; gap: 6px; margin-bottom: 4px; }
+.kv-th { flex: 1; font-size: 11px; color: #94a3b8; font-weight: 600; padding: 0 4px; }
+.kv-th-action { flex: 0 0 24px; }
+.kv-row { display: flex; gap: 6px; margin-bottom: 4px; align-items: center; }
+.kv-input {
+  flex: 1; border: 1px solid #e2e8f0; border-radius: 5px;
+  padding: 4px 8px; font-size: 12px; color: #374151;
+  outline: none; background: #f8fafc;
+  transition: border-color .12s;
+}
+.kv-input:focus { border-color: #a5b4fc; background: #fff; }
+.kv-del-btn {
+  width: 22px; height: 22px; border: none; border-radius: 4px;
+  background: transparent; color: #94a3b8; cursor: pointer;
+  font-size: 12px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.kv-del-btn:hover { background: #fee2e2; color: #dc2626; }
+.kv-add-btn {
+  margin-top: 4px; padding: 4px 10px; border: 1px dashed #cbd5e1;
+  border-radius: 5px; background: transparent; color: #64748b;
+  font-size: 12px; cursor: pointer; width: 100%;
+  transition: all .12s;
+}
+.kv-add-btn:hover { border-color: #6366f1; color: #4f46e5; background: #f5f3ff; }
+
+/* ══ SSE Body 面板 ══ */
+.sse-body-panel {
+  padding: 10px 14px; background: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+}
+.sse-body-format-bar {
+  display: flex; gap: 12px; margin-bottom: 8px;
+}
+.sse-body-textarea {
+  width: 100%; height: 80px; resize: vertical;
+  border: 1px solid #fde68a; border-radius: 6px;
+  padding: 7px 10px; font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  outline: none; background: #fff; color: #374151;
+  box-sizing: border-box;
+}
+.sse-body-textarea:focus { border-color: #f59e0b; }
+.sse-body-footer {
+  margin-top: 6px; font-size: 11.5px; color: #92400e;
+}
+
+/* ══ 选项面板 ══ */
+.sse-options-panel {
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #374151;
+}
+
+/* ══ 事件流容器 ══ */
+.sse-events-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* 固定工具栏 */
+.sse-fixed-toolbar {
+  flex-shrink: 0;
+  background: #f1f5f9 !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* 滚动区 */
+.sse-events-wrap {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* ══ SSE 事件表格 ══ */
+.sse-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.sse-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 12px;
+  border-bottom: 2px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+}
+.sse-th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  border-bottom: 1.5px solid #e2e8f0;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  text-align: left;
+  white-space: nowrap;
+  z-index: 1;
+}
+.sse-tr {
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.sse-tr:hover { background: #f1f5ff; }
+.sse-tr-binary { background: #fffbeb; }
+.sse-tr-selected { background: #e0e7ff !important; }
+.sse-tr-sent { background: #f0f9ff; }
+.sse-tr-sent:hover { background: #e0f2fe; }
+.sse-td {
+  padding: 10px 12px;
+  vertical-align: top;
+  color: #374151;
+  border-bottom: 1px solid #f1f5f9;
+}
+.sse-col-idx   { width: 40px;  color: #94a3b8; font-variant-numeric: tabular-nums; }
+.sse-col-ts    { width: 88px;  color: #94a3b8; font-size: 11px; white-space: nowrap; }
+.sse-col-event { width: 100px; }
+.sse-col-data  { }
+.sse-col-size  { width: 70px;  color: #94a3b8; font-size: 11px; white-space: nowrap; }
+
+/* 事件类型徽章 */
+.sse-event-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sse-data-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: #1e293b;
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* 超长事件/超多事件的截断提示（2026-10-21） */
+.sse-list-more {
+  padding: 6px 10px;
+  background: #f8fafc;
+  text-align: center;
+}
+.sse-large-data {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sse-large-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #64748b;
+  font-size: 11px;
+}
+.sse-fullview {
+  height: 300px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.sse-binary-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;  color: #f59e0b;
+}
+
+/* ══ 工具栏（复用 WS 样式名） ══ */
+.ws-msg-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.ws-toolbar-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border: 1px solid #e2e8f0; border-radius: 5px;
+  background: #fff; color: #374151; font-size: 12px;
+  cursor: pointer; transition: all .12s;
+}
+.ws-toolbar-btn:hover  { background: #f1f5f9; border-color: #cbd5e1; }
+.ws-toolbar-btn.active { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.ws-msg-count { font-size: 11.5px; color: #94a3b8; margin-left: 4px; }
+
+/* 内嵌搜索框 */
+.ws-inline-search {
+  display: flex; align-items: center; gap: 5px;
+  border: 1px solid #e2e8f0; border-radius: 6px;
+  padding: 3px 8px; background: #fff;
+  transition: border-color .12s;
+  margin-left: auto;
+}
+.ws-inline-search:focus-within { border-color: #6366f1; }
+.ws-search-input {
+  border: none; outline: none; font-size: 12px;
+  color: #1e293b; background: transparent;
+  width: 140px;
+}
+.ws-search-input::placeholder { color: #94a3b8; }
+.ws-search-clear {
+  border: none; background: transparent; color: #94a3b8;
+  cursor: pointer; font-size: 12px; padding: 0 2px;
+}
+.ws-search-clear:hover { color: #dc2626; }
+
+/* Hex 展开按钮 */
+.ws-hex-expand-btn {
+  padding: 1px 7px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 11px;
+  color: #64748b;
+  cursor: pointer;
+  transition: all .12s;
+}
+.ws-hex-expand-btn:hover {
+  border-color: #f59e0b;
+  color: #92400e;
+  background: #fffbeb;
+}
+
+/* ══ 底部发送区 ══ */
+.ws-send-area {
+  border-top: 1.5px solid #e2e8f0;
+  background: #fff;
+  flex-shrink: 0;
+  flex-direction: column;
+  padding: 0;
+  display: flex;
+}
+.sse-send-area {
+  border-top: 1.5px solid #e2e8f0;
+  background: #fafafa;
+  flex-shrink: 0;
+}
+.ws-send-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+.ws-send-type-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.ws-send-input {
+  flex: 1;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  resize: none;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #1e293b;
+  background: #fff;
+  outline: none;
+  min-height: 56px;
+  max-height: 120px;
+}
+.ws-send-input:focus { border-color: #6366f1; }
+.ws-send-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+}
+.ws-send-hint-small {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-right: auto;
+}
+.ws-send-btn { padding: 5px 14px; }
+
+/* 发送按钮 */
+.btn-send {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 16px; border-radius: 5px;
+  background: transparent; border: 1.5px solid #28a745;
+  color: #28a745; font-family: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer; flex-shrink: 0; transition: all .15s; white-space: nowrap;
+  height: 32px; box-sizing: border-box;
+}
+.btn-send:hover:not(:disabled) { background: #28a745; color: #fff; }
+.btn-send:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ══ 选项 checkbox 统一样式 ══ */
+.ws-option-check {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; color: #374151;
+  cursor: pointer; white-space: nowrap;
+  user-select: none;
+}
+.ws-option-check input[type="checkbox"] {
+  width: 13px; height: 13px; cursor: pointer;
+  accent-color: #4f46e5;
+}
+
+/* ══ 原始内容查看弹窗 ══ */
+.sse-raw-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.sse-raw-modal {
+  background: #fff;
+  border-radius: 10px;
+  width: min(720px, 90vw);
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 60px rgba(0,0,0,.18);
+}
+.sse-raw-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #f8fafc;
+  border-bottom: 1.5px solid #e2e8f0;
+  font-size: 12.5px;
+  color: #374151;
+  flex-shrink: 0;
+}
+.sse-raw-modal-body {
+  flex: 1;
+  overflow: auto;
+  padding: 14px 16px;
+  margin: 0;
+  font-size: 12.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #1e293b;
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: #fff;
+  line-height: 1.6;
+}
+.sse-detail-close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: #94a3b8;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.sse-detail-close:hover { background: #fee2e2; color: #dc2626; }
+
+/* 请求头模式切换按钮 */
+.kv-mode-btn {
+  padding: 3px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 12px;
+  color: #64748b;
+  cursor: pointer;
+  transition: all .12s;
+}
+.kv-mode-btn.active {
+  background: #ede9fe;
+  border-color: #a5b4fc;
+  color: #4f46e5;
+  font-weight: 500;
+}
+.kv-mode-btn:hover:not(.active) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+/* 示例提示区 */
+.ws-demo-hint { padding: 16px; }
+.ws-demo-box {
+  border: 1px dashed #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+  background: #f8fafc;
+}
+.ws-demo-title {
+  font-size: 12px; color: #94a3b8;
+  margin: 0 0 10px;
+  font-weight: 500;
+}
+
+/* 搜索高亮 mark */
+mark.search-hl {
+  background: #fef08a;
+  color: #1e293b;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* 综合面板 */
+.ws-bottom-combined-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-top: 2px solid #e2e8f0;
+  flex-shrink: 0;
+}
+/* 高度调节按钮 (手柄) */
+.panel-resizer {
+  position: absolute;
+  top: -3px; left: 0; right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  z-index: 20;
+  transition: background 0.2s;
+}
+.panel-resizer:hover { background: rgba(99, 102, 241, 0.4); }
+/* 选择夹样式 */
+.ws-bottom-tabs {
+  display: flex;
+  background: #f8fafc;
+  padding: 0 12px;
+  border-bottom: 1px solid #f1f5f9;
+  gap: 4px;
+}
+.ws-bottom-tab {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.ws-bottom-tab.active {
+  color: #4f46e5;
+  border-bottom-color: #4f46e5;
+  font-weight: 600;
+}
+.tab-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  background: #f59e0b;
+  border-radius: 50%;
+  margin-left: 4px;
+}
+.ws-bottom-content {
+  flex: 1;
+  overflow: hidden; /* 由子容器处理内部滚动 */
+  display: flex;
+}
+.sse-detail-view {
+  flex: 1;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+}
+.ws-bottom-tabs button {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.sse-detail-container {
+  flex: 1;
+  overflow: auto;
+  font-family: 'JetBrains Mono', monospace;
+  background: #fafafa;
+}
+.sse-empty-state {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; color: #94a3b8; font-size: 12px;
+}
+/* 修正发送框宽度与布局 */
+.ws-send-area {
+  width: 100%;
+  height: 100%;
+}
+.ws-send-input {
+  width: 100%;
+  box-sizing: border-box; /* 确保 padding 不撑破宽度 */
+  display: block;
+  flex: 1;
+  padding: 12px;
+  background: #fff;
+  border: none !important;
+  resize: none;
+}
+
+/* 纵向滚动条全局美化 (针对 Chrome/Edge/Safari) */
+.sse-events-wrap::-webkit-scrollbar,
+.sse-detail-container::-webkit-scrollbar,
+.ws-send-input::-webkit-scrollbar,
+.sse-body-textarea::-webkit-scrollbar {
+  width: 6px; /* 较细的宽度 */
+}
+
+.sse-events-wrap::-webkit-scrollbar-track,
+.sse-detail-container::-webkit-scrollbar-track,
+.ws-send-input::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sse-events-wrap::-webkit-scrollbar-thumb,
+.sse-detail-container::-webkit-scrollbar-thumb,
+.ws-send-input::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1; /* 现代浅灰色 */
+  border: 1px solid transparent; /* 增加透明间距感 */
+}
+
+.sse-events-wrap::-webkit-scrollbar-thumb:hover,
+.sse-detail-container::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8; /* 悬停颜色加深 */
+}
+
+/* 兼容 Firefox */
+.sse-events-wrap, .sse-detail-container, .ws-send-input {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.ws-bottom-tabs button.active {
+  color: #6366f1;
+  border-bottom-color: #6366f1;
+  font-weight: bold;
+}
+
+/* 详情区 */
+.sse-detail-view {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sse-detail-container {
+  flex: 1;
+  overflow: auto; /* 这里触发滚动条 */
+  background: #fafafa;
+}
+
+/* ══════════ 纵向滚动条美化 ══════════ */
+.sse-events-wrap::-webkit-scrollbar,
+.sse-detail-container::-webkit-scrollbar,
+.ws-send-input::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sse-events-wrap::-webkit-scrollbar-thumb,
+.sse-detail-container::-webkit-scrollbar-thumb,
+.ws-send-input::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 10px;
+}
+
+.sse-events-wrap::-webkit-scrollbar-thumb:hover,
+.sse-detail-container::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.sse-events-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 发送框自适应宽度 */
+.ws-send-input {
+  width: 100%;
+  box-sizing: border-box; /* 解决宽度不占满的问题 */
+  border: 1px solid #f1f5f9;
+}
+
+/* ReplaySSE.css 补充 */
+
+/* 强制让高亮区域占据全部宽度并显示滚动条 */
+.sse-detail-container {
+  flex: 1;
+  overflow: auto;
+  background: #1e1e1e; /* 通常高亮编辑器背景较深 */
+  color: #d4d4d4;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* 纵向滚动条美化 */
+.sse-detail-container::-webkit-scrollbar {
+  width: 8px;
+}
+.sse-detail-container::-webkit-scrollbar-thumb {
+  background: #4b5563;
+  border-radius: 4px;
+}
+.sse-detail-container::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+.sse-detail-container::-webkit-scrollbar-track {
+  background: #2d2d2d;
+}
+
+/* 高亮块的基础样式 */
+.http-highlight-block {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+/* ReplaySSE.css */
+.sse-detail-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-main); /* 保持背景色一致 */
+}
+
+.detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.sse-detail-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 深度选择器，确保 CodeMirror 撑满 */
+.sse-detail-container :deep(.CodeMirror) {
+  height: 100% !important;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+/* ══════════════════════════════════════════
+   SSE 请求头面板 — 折叠控制栏 + 滚动条美化
+   ══════════════════════════════════════════ */
+
+/* 折叠控制栏 */
+.ws-headers-collapse-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 4px;
+  margin-bottom: 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--color-text-secondary, #94a3b8);
+  font-size: 12px;
+  transition: background 0.15s;
+}
+.ws-headers-collapse-bar:hover {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+/* 折叠箭头动画 */
+.ws-headers-collapse-arrow {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+  color: var(--color-text-secondary, #94a3b8);
+}
+.ws-headers-collapse-arrow.arrow-collapsed {
+  transform: rotate(-90deg);
+}
+
+/* 折叠标签文字 */
+.ws-headers-collapse-label {
+  flex: 1;
+  font-size: 12px;
+}
+
+/* 条数徽章 */
+.ws-headers-collapse-count {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--color-text-secondary, #94a3b8);
+}
+
+/* 可滚动内容区：最大高度限制，防止撑开整个面板 */
+.ws-headers-scroll-body {
+  max-height: 200px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ── 美化滚动条（Webkit/Blink，Electron 均支持） ── */
+.ws-headers-scroll-body::-webkit-scrollbar {
+  width: 4px;
+}
+.ws-headers-scroll-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ws-headers-scroll-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 2px;
+}
+.ws-headers-scroll-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
+}
+
+/* ── 展开/收起过渡动画 ── */
+.ws-headers-slide-enter-active,
+.ws-headers-slide-leave-active {
+  transition: max-height 0.22s ease, opacity 0.18s ease;
+  overflow: hidden;
+}
+.ws-headers-slide-enter-from,
+.ws-headers-slide-leave-to {
+  max-height: 0;
+  opacity: 0;
+}
+.ws-headers-slide-enter-to,
+.ws-headers-slide-leave-from {
+  max-height: 300px;
+  opacity: 1;
+}

@@ -1,0 +1,1295 @@
+/* ============================================================================
+   CodeAuditResultPanel.css —— 代码审计结果查看面板（2026-08-30 方案二重构）
+   视觉对齐 ScanResult：白底左树 + 可拖拽分割条 + 按钮式页签，靛蓝主色
+   ============================================================================ */
+
+.car-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: #f1f5f9;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* ---- 顶部工具条：置信度 / 审计轮次 / 对比（级别与状态过滤用左树上方 FilterBar） ---- */
+.car-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+}
+
+.car-select {
+    padding: 6px 8px;
+    font-size: 12px;
+    border: 1px solid #d7dee8;
+    border-radius: 8px;
+    background: #fff;
+    color: #1e293b;
+    outline: none;
+}
+
+.car-spacer { flex: 1; }
+
+.car-total {
+    font-size: 12px;
+    color: #4f46e5;
+    background: #eef2ff;
+    padding: 3px 10px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+/* ---- 主区 ---- */
+.car-main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+
+/* ---- 左侧：任务>漏洞>文件 树 ---- */
+.car-left {
+    height: 100%;
+    background: #fff;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 260px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.car-filetree {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 6px;
+}
+
+.car-tree-node {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 13px;
+    color: #1e293b;
+    border-radius: 7px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s;
+}
+
+.car-tree-node:hover { background: #f1f5f9; }
+.car-tree-node.task-root {
+    font-weight: 600;
+    background: #eef2ff;
+    color: #4338ca;
+    margin-bottom: 4px;
+    padding: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+.car-tree-node.vuln { font-weight: 500; }
+.car-tree-node.file { padding-left: 34px; }
+.car-tree-node.file.active {
+    background: #eef2ff;
+    color: #4338ca;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 #6366f1;
+}
+.car-caret { font-size: 10px; color: #94a3b8; width: 10px; flex-shrink: 0; }
+.car-vulnname,
+.car-filename {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.car-count {
+    font-size: 11px;
+    color: #4f46e5;
+    background: #eef2ff;
+    padding: 1px 7px;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+/* 漏洞层图标（按规则名关键字识别，配色与 AiAgentPanel 的 icon-vuln-* 一致） */
+.car-rule-ico { width: 15px; height: 15px; flex-shrink: 0; color: #64748b; }
+.icon-vuln-cve { color: #b91c1c; }
+.icon-vuln-rce { color: #dc2626; }
+.icon-vuln-xss { color: #ea580c; }
+.icon-vuln-sql { color: #2563eb; }
+.icon-vuln-ssrf { color: #0891b2; }
+.icon-vuln-upload { color: #7c3aed; }
+.icon-vuln-auth { color: #ca8a04; }
+.icon-vuln-info { color: #0f766e; }
+.icon-vuln-generic { color: #64748b; }
+
+/* 文件层语言徽标（圆角文件框 + 语言缩写，配色按语言区分） */
+.car-lang-ico { width: 18px; height: 18px; flex-shrink: 0; }
+.ico-php { color: #7b7fb5; }
+.ico-java { color: #e76f00; }
+.ico-js { color: #c9a227; }
+.ico-ts { color: #3178c6; }
+.ico-python { color: #3776ab; }
+.ico-go { color: #00a3c4; }
+.ico-csharp { color: #68217a; }
+.ico-cpp { color: #5b8fc9; }
+.ico-ruby { color: #cc342d; }
+.ico-html { color: #e34f26; }
+.ico-css { color: #2965f1; }
+.ico-sql { color: #00758f; }
+.ico-shell { color: #4eaa25; }
+.ico-config { color: #8b8b8b; }
+.ico-generic { color: #94a3b8; }
+
+/* 当前文件的发现列表 */
+.car-findinglist {
+    flex-shrink: 0;
+    max-height: 45%;
+    overflow-y: auto;
+    border-top: 1px solid #e2e8f0;
+    padding: 6px 6px 8px;
+    background: #fff;
+}
+
+.car-list-title {
+    font-size: 12px;
+    color: #94a3b8;
+    padding: 2px 6px 6px;
+}
+
+.car-finding-item {
+    padding: 6px 8px;
+    border: 1px solid #eef2f6;
+    border-left: 3px solid #cbd5e1;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.car-finding-item:hover { background: #f8fafc; }
+.car-finding-item.active { background: #eef2ff; border-color: #c7d2fe; }
+.car-finding-item.lv4 { border-left-color: #b91c1c; }
+.car-finding-item.lv3 { border-left-color: #c2410c; }
+.car-finding-item.lv2 { border-left-color: #a16207; }
+.car-finding-item.lv1 { border-left-color: #1d4ed8; }
+
+.car-finding-line1 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.car-finding-name {
+    flex: 1;
+    font-size: 12px;
+    color: #1e293b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.car-finding-line-no { font-size: 11px; color: #94a3b8; font-family: Consolas, monospace; }
+
+.car-finding-line2 {
+    display: flex;
+    gap: 8px;
+    margin-top: 3px;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.car-conf { color: #4f46e5; }
+
+.car-status { white-space: nowrap; }
+.car-status.st-pending { color: #a16207; }
+.car-status.st-confirmed { color: #b91c1c; }
+.car-status.st-false_positive { color: #64748b; }
+.car-status.st-ignored { color: #1d4ed8; }
+
+/* 等级徽标 */
+.car-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    font-size: 11px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #475569;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.car-badge.lv4 { background: #fee2e2; color: #b91c1c; }
+.car-badge.lv3 { background: #ffedd5; color: #c2410c; }
+.car-badge.lv2 { background: #fef9c3; color: #a16207; }
+.car-badge.lv1 { background: #dbeafe; color: #1d4ed8; }
+.car-badge.big { font-size: 13px; padding: 3px 12px; font-weight: 600; }
+
+/* ---- 分割条（对齐 ScanResult） ---- */
+.resize-divider {
+    width: 5px;
+    height: 100%;
+    background: #e2e8f0;
+    cursor: col-resize;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+    position: relative;
+}
+.resize-divider:hover { background: #6366f1; }
+.resize-divider:active { background: #4f46e5; }
+.divider-line {
+    width: 2px;
+    height: 32px;
+    background: #94a3b8;
+    border-radius: 1px;
+    transition: all 0.2s;
+}
+.resize-divider:hover .divider-line {
+    background: #fff;
+    height: 48px;
+}
+
+/* ---- 右侧面板 ---- */
+.car-right {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #fff;
+    overflow: hidden;
+}
+
+/* 按钮式页签（对齐 ScanResult .main-tab-btn） */
+.car-main-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+}
+.car-tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.car-tab-btn:hover { background: #f1f5f9; color: #475569; }
+.car-tab-btn.active {
+    background: #fff;
+    color: #6366f1;
+    border-color: #c7d2fe;
+    box-shadow: 0 1px 3px rgba(99, 102, 241, 0.1);
+}
+
+/* 空状态 */
+.car-empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+/* ---- 页签一：高亮代码块 ---- */
+.car-code-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.car-hitheader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e9f0;
+    cursor: pointer;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+
+.car-hitheader-name { font-size: 13px; font-weight: 600; color: #1e293b; }
+.car-hitheader-meta { font-size: 12px; color: #64748b; font-family: Consolas, monospace; }
+
+.car-code {
+    flex: 1;
+    min-height: 120px;
+    overflow: auto;
+    background: #0f172a;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+/* 代码查看器已改为内部虚拟滚动：外层不滚动，避免双滚动条/16px 溢出 */
+.car-code-v { overflow: hidden; }
+
+/* 行由 VirtualCodeViewer 子组件渲染：scoped 样式必须 :deep 才能命中子组件内部节点 */
+:deep(.car-codeline) {
+    display: flex;
+    white-space: pre;
+}
+
+:deep(.car-codeline:hover) { background: rgba(99, 102, 241, 0.08); }
+
+/* 命中行：2026-09-13 起改为"温和的行级底色 + 左侧竖条"，让行内的金黄关键字 <mark> 更突出
+   （此前深靛底色会把关键字高亮压住，用户反馈"看到的是整行选中而不是关键字高亮"） */
+:deep(.car-codeline.hit) {
+    background: rgba(99, 102, 241, 0.16);
+    box-shadow: inset 3px 0 0 #6366f1;
+}
+
+/* 多行命中（EndLine > Line）的其余行：淡一档，保持整体区间可见 */
+:deep(.car-codeline.hit-range) {
+    background: rgba(79, 70, 229, 0.16);
+    box-shadow: inset 3px 0 0 rgba(99, 102, 241, 0.5);
+}
+
+/* 污点路径行底色（source 琥珀 / propagate 天蓝 / sink 紫），与胶囊同色系 */
+:deep(.car-codeline.t-src) { background: rgba(245, 158, 11, 0.14); box-shadow: inset 3px 0 0 #f59e0b; }
+:deep(.car-codeline.t-prop) { background: rgba(56, 189, 248, 0.12); box-shadow: inset 3px 0 0 #0ea5e9; }
+:deep(.car-codeline.t-sink) { background: rgba(139, 92, 246, 0.18); box-shadow: inset 3px 0 0 #8b5cf6; }
+:deep(.car-codeline.hit.t-sink), :deep(.car-codeline.hit.t-prop), :deep(.car-codeline.hit.t-src) { background: rgba(99, 102, 241, 0.34); }
+
+/* 污点胶囊（行内标注"污点经过哪些地方"）：跨文件步骤带 文件名 › 函数名 */
+.car-taint-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: center;
+    flex-shrink: 0;
+    margin: 0 8px 0 6px;
+    padding: 0 8px;
+    height: 17px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: 'Microsoft YaHei', Consolas, monospace;
+    line-height: 17px;
+    white-space: nowrap;
+    cursor: default;
+    border: 1px solid transparent;
+}
+.car-taint-chip .car-taint-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+.car-taint-chip.tc-source { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+.car-taint-chip.tc-propagate { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+.car-taint-chip.tc-sink { background: #ede9fe; color: #6d28d9; border-color: #c4b5fd; }
+
+:deep(.car-lineno) {
+    flex-shrink: 0;
+    width: 52px;
+    padding: 0 8px;
+    text-align: right;
+    color: #475569;
+    background: rgba(255, 255, 255, 0.03);
+    user-select: none;
+}
+
+:deep(.car-linetext) {
+    flex: 1;
+    padding: 0 10px;
+    color: #e2e8f0;
+    white-space: pre;
+}
+
+/* 代码 token 配色。注意：这些 span 由 highlightLine() 经 v-html 注入，不带 scoped 的
+   data-v 属性 → 必须用 :deep() 才能命中（此前直接写 .tok-kw 导致"代码高亮完全失效"）。 */
+:deep(.tok-comment) { color: #7c8aa5; font-style: italic; }
+:deep(.tok-string) { color: #86efac; }
+:deep(.tok-kw) { color: #93c5fd; font-weight: 600; }
+:deep(.tok-num) { color: #fca5a5; }
+/* 2026-09-13 新增：CodeMirror runMode 的多语言 token（html/php/js/java/python/go/sql/css/xml…） */
+:deep(.tok-tag) { color: #7dd3fc; }          /* HTML/XML 标签名 */
+:deep(.tok-attr) { color: #fcd34d; }         /* 标签属性名 */
+:deep(.tok-def) { color: #c4b5fd; }          /* 函数/类定义、类型限定名 */
+:deep(.tok-var) { color: #e2e8f0; }          /* 变量 */
+:deep(.tok-prop) { color: #a5f3fc; }         /* 属性（对象键/CSS 属性） */
+:deep(.tok-builtin) { color: #f0abfc; }      /* 内置对象/函数 */
+:deep(.tok-meta) { color: #94a3b8; }         /* 元信息（如 php 的 <?php ?>） */
+:deep(.tok-op) { color: #cbd5e1; }           /* 运算符/标点 */
+:deep(.tok-bracket) { color: #e2e8f0; }      /* 括号 */
+:deep(.tok-err) { color: #fecaca; text-decoration: underline wavy #ef4444; }
+:deep(.tok-ok) { color: #34d399; font-weight: 600; }   /* HTTP 2xx 状态码 */
+/* 命中关键字叠加高亮（规则匹配到的代码片段）：金黄选区 + 深色字，暗色代码块上足够醒目 */
+:deep(.tok-hit) {
+    background: #fbbf24;
+    color: #1f2937;
+    border-radius: 3px;
+    padding: 0 1px;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55);
+    font-weight: 600;
+}
+
+/* ---- 页签二：漏洞详情 ---- */
+.car-detail-page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+}
+
+.car-detail-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 18px 18px;
+}
+
+.car-detail-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.car-detail-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.car-detail-meta {
+    font-size: 12px;
+    color: #64748b;
+    font-family: Consolas, monospace;
+}
+
+.car-kv {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #1e293b;
+    line-height: 1.6;
+}
+
+.car-k {
+    flex-shrink: 0;
+    width: 86px;
+    color: #94a3b8;
+    font-size: 12px;
+    padding-top: 1px;
+}
+
+.car-levelbtns {
+    display: flex;
+    gap: 4px;
+}
+
+/* 通用按钮 */
+.car-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    color: #334155;
+    background: #fff;
+    border: 1px solid #d7dee8;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+}
+
+.car-btn:hover:not(:disabled) { border-color: #4f46e5; color: #4f46e5; }
+.car-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.car-btn.on { color: #fff; background: #4f46e5; border-color: #4f46e5; }
+.car-btn.sm { padding: 3px 10px; font-size: 11px; }
+.car-btn-ok.on { background: #15803d; border-color: #15803d; }
+
+.car-pre {
+    margin: 0;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border: 1px solid #eef2f6;
+    border-radius: 6px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 160px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.car-fixwrap { flex: 1; min-width: 0; }
+.car-fixops { margin-top: 6px; }
+
+.car-fixcode {
+    margin-top: 6px;
+    max-height: 300px;
+    overflow: auto;
+    font-size: 12px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: none;
+}
+
+.car-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.car-actions .car-k { width: auto; }
+
+.car-sep { width: 10px; }
+
+.car-empty {
+    padding: 16px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* 树空状态（区分：加载中 / 未启用代码审计 / 无发现 / 被过滤） */
+.car-tree-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 18px;
+    text-align: center;
+    color: #cbd5e1;
+}
+
+.car-tree-empty-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.car-tree-empty-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.7;
+}
+
+/* ---- 树右键菜单 ---- */
+.car-ctxmenu {
+    position: fixed;
+    z-index: 3000;
+    min-width: 200px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    box-shadow: 0 10px 32px rgba(15, 23, 42, 0.18);
+    font-size: 13px;
+    color: #1e293b;
+}
+
+.car-ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.car-ctx-item:hover { background: #eef2ff; color: #4338ca; }
+/* 无待构建项时置灰：保留条目（用户能看到"有这功能"）但不可点、有 tooltip 说明原因 */
+.car-ctx-item.disabled { color: #cbd5e1; cursor: not-allowed; }
+.car-ctx-item.disabled:hover { background: transparent; color: #cbd5e1; }
+
+.car-ctx-icon {
+    width: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
+}
+.car-ctx-icon.ok { color: #15803d; }
+.car-ctx-icon.poc { color: #7c3aed; }   /* AI构建POC：与「标记」类动作区分开 */
+
+/* 右键菜单底部说明（提示词可配置的入口指引） */
+.car-ctx-hint {
+    padding: 3px 10px 6px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #94a3b8;
+    white-space: normal;
+    max-width: 260px;
+}
+
+.car-ctx-title {
+    padding: 5px 10px 3px;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.car-ctx-divider {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 4px 6px;
+}
+
+/* ---- 滚动条 ---- */
+.car-filetree::-webkit-scrollbar,
+.car-findinglist::-webkit-scrollbar,
+.car-code::-webkit-scrollbar,
+.car-detail-body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.car-filetree::-webkit-scrollbar-thumb,
+.car-findinglist::-webkit-scrollbar-thumb,
+.car-code::-webkit-scrollbar-thumb,
+.car-detail-body::-webkit-scrollbar-thumb {
+    background: #c7d2fe;
+    border-radius: 8px;
+}
+
+.car-filetree::-webkit-scrollbar-thumb:hover,
+.car-code::-webkit-scrollbar-thumb:hover,
+.car-findinglist::-webkit-scrollbar-thumb:hover,
+.car-detail-body::-webkit-scrollbar-thumb:hover {
+    background: #a5b4fc;
+}
+
+.car-code::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); }
+
+/* ---- 污点路径可视化 + 源行标记 + 对比标记 ---- */
+.car-taintpath {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.car-step {
+    padding: 3px 10px;
+    font-size: 12px;
+    border-radius: 12px;
+    white-space: nowrap;
+    font-family: Consolas, Monaco, monospace;
+}
+
+.car-step.source {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.car-step.propagate {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+}
+
+.car-step.sink {
+    background: #ede9fe;
+    color: #6d28d9;
+    border: 1px solid #ddd6fe;
+}
+
+.car-step-arrow {
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+/* 污点行高亮已前移为 .car-codeline.t-src/.t-prop/.t-sink（2026-09-13） */
+
+.car-tag-new {
+    font-size: 10px;
+    color: #fff;
+    background: #16a34a;
+    padding: 1px 6px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.car-tag-fixed {
+    font-size: 11px;
+    color: #15803d;
+    background: #dcfce7;
+    padding: 1px 8px;
+    border-radius: 8px;
+}
+
+/* ===== AI 构建 POC 结果（2026-09-13）=====
+   高亮数据包展示框：请求蓝调、响应绿调，等宽字体 + 可滚动，与「重放/扫描结果」报文观感一致 */
+.car-kv-block { align-items: flex-start; }
+.car-poc { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.car-poc-empty {
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px dashed #dbe2ea;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #94a3b8;
+}
+.car-poc-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.car-poc-tag {
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.car-poc-tag.ok { background: #dcfce7; color: #16a34a; }
+.car-poc-tag.fail { background: #fee2e2; color: #dc2626; }
+.car-poc-meta { font-size: 12px; color: #475569; }
+.car-poc-url {
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #1d4ed8;
+}
+.car-poc-pushed {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    color: #0958d9;
+    background: #e6f0ff;
+    border: 1px solid #bae0ff;
+}
+.car-poc-err {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #fff7e6;
+    border: 1px solid #ffd591;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #ad6800;
+}
+.car-poc-block { display: flex; flex-direction: column; gap: 4px; }
+.car-poc-blocktitle { font-size: 11.5px; font-weight: 700; color: #64748b; letter-spacing: .3px; }
+.car-poc-pre {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 240px;
+    overflow-y: auto;
+}
+.car-poc-req {
+    background: #f0f7ff;
+    border: 1px solid #bae0ff;
+    border-left: 3px solid #4a80f0;
+    color: #0f2b5b;
+}
+.car-poc-resp {
+    background: #f2fbf5;
+    border: 1px solid #b7ebc6;
+    border-left: 3px solid #22a04a;
+    color: #0f3320;
+}
+
+.car-compare-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #475569;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* ── AI 判定标签 / 去重合并（2026-09-13） ───────────────────────────────── */
+.car-verdict {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  font-size: 11px; font-weight: 600; line-height: 1.7;
+  padding: 0 8px; border-radius: 999px; white-space: nowrap;
+}
+/* 前置圆点：让 AI 判定标签在树里更醒目、可一眼扫读（颜色随判定类别） */
+.car-verdict::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; margin-right: 4px; flex-shrink: 0;
+}
+.car-verdict.big { font-size: 12px; padding: 1px 10px; }
+.car-verdict.v-fp      { background: #e2e8f0; color: #475569; }   /* AI 判定误报 */
+.car-verdict.v-poc     { background: #dcfce7; color: #15803d; }   /* AI 构建 POC 成功 */
+.car-verdict.v-conf    { background: #fee2e2; color: #b91c1c; }   /* AI 判定为漏洞 */
+.car-verdict.v-pocfail { background: #fef3c7; color: #b45309; }   /* AI 验证未成功 */
+.car-verdict.v-ign     { background: #dbeafe; color: #1d4ed8; }   /* 已忽略 */
+.car-verdict.v-err     { background: #fef2f2; color: #b91c1c; border: 1px dashed #fca5a5; } /* AI 判定错误（验证未执行完） */
+.car-verdict-note { margin-left: 8px; font-size: 12px; color: #64748b; }
+
+/* ── 聚合节点的 AI 判定分布（2026-09-16） ────────────────────────────────────
+   二级（漏洞名）/三级（文件）节点不再显示单一判定标签，改为"每类各多少条"：
+   一个「POC成功 1」配一个「验证未成功 9」，客观反映组内存并的多种结论。
+   配色沿用上方 .car-verdict 同一套（同语义同色，跨页签观感一致）；字号比 .car-verdict
+   小一档——一个节点可能挂多个 chip，需给文件/漏洞名留出宽度（.car-vulnname 是 flex:1 + 省略号）。 */
+/* 面板可拖窄到 260px，行内固定元素（缩进/图标/等级徽标/条数）约 150px，
+   两个 chip 约 124px 已接近该上限。此处用 flex:0 1 auto + min-width:0 + overflow:hidden
+   让 chips **作为最后一道防线可被压缩**：极窄时截断尾部 chip，而不是把后面的
+   条数徽标挤出可视区（.car-count 是 flex-shrink:0，被挤出就彻底看不见了）。
+   正常 380px 默认宽度下不会触发该压缩。 */
+.car-vdist {
+  display: inline-flex; align-items: center; gap: 3px;
+  flex: 0 1 auto; min-width: 0; overflow: hidden;
+}
+.car-vdist-chip {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 10px; font-weight: 600; line-height: 1.7;
+  padding: 0 5px; border-radius: 999px; white-space: nowrap;
+  background: #f1f5f9; color: #64748b;   /* 默认灰底：未知类别也有观感 */
+}
+/* 条数加粗放大一档：一行里"哪类多少条"才是主信息，类别名只是前缀 */
+.car-vdist-chip b { font-size: 11px; font-weight: 700; }
+.car-vdist-chip.v-poc     { background: #dcfce7; color: #15803d; }
+.car-vdist-chip.v-pocfail { background: #fef3c7; color: #b45309; }
+.car-vdist-chip.v-fp      { background: #e2e8f0; color: #475569; }
+.car-vdist-chip.v-conf    { background: #fee2e2; color: #b91c1c; }
+.car-vdist-chip.v-err     { background: #fef2f2; color: #b91c1c; }
+.car-vdist-chip.v-ign     { background: #dbeafe; color: #1d4ed8; }
+.car-vdist-chip.v-pending { background: #f1f5f9; color: #64748b; }
+/* `+N` 折叠 chip：中性色 + 虚线边，视觉上明确是"还有更多"而非某一类判定 */
+.car-vdist-chip.more {
+  background: #fff; color: #94a3b8; border: 1px dashed #cbd5e1; padding: 0 5px;
+}
+
+/* 去重合并标记（同一处代码的多条同类命中） */
+.car-merged {
+  flex: 0 0 auto; margin-left: 6px; font-size: 11px; font-weight: 700;
+  color: #7c3aed; background: #ede9fe; border-radius: 999px; padding: 0 6px; line-height: 1.7;
+}
+
+/* 右键菜单：当前范围 AI 判定提示 + 等级图标配色 */
+.car-ctx-verdict { margin-left: 6px; font-size: 11px; font-weight: 600; color: #7c3aed; }
+.car-ctx-icon.lv4 { color: #b91c1c; } .car-ctx-icon.lv3 { color: #ea580c; }
+.car-ctx-icon.lv2 { color: #ca8a04; } .car-ctx-icon.lv1 { color: #0891b2; }
+
+/* ═══ 页签三：AI 审计结果（2026-09-13） ═══════════════════════════════════ */
+/* 页签按钮上的判定圆点 */
+.car-tab-btn .car-tab-dot {
+  width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; display: inline-block;
+}
+.car-tab-btn .car-tab-dot.v-poc { background: #16a34a; }
+.car-tab-btn .car-tab-dot.v-fp { background: #64748b; }
+.car-tab-btn .car-tab-dot.v-conf { background: #b91c1c; }
+.car-tab-btn .car-tab-dot.v-err { background: #dc2626; }
+.car-tab-btn .car-tab-dot.v-pocfail { background: #d97706; }
+.car-tab-btn .car-tab-dot.v-ign { background: #1d4ed8; }
+
+.car-verdict.v-pending { background: #f1f5f9; color: #64748b; }
+
+.car-airesult-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
+.car-airesult-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 20px; }
+
+.car-aihead {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #eef2f7;
+}
+.car-aihead .car-aiconf { font-size: 12px; color: #475569; background: #f1f5f9; border-radius: 999px; padding: 1px 9px; }
+.car-aihead .car-aisrc { font-size: 12px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.car-aifields { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.car-aifield { display: flex; gap: 10px; align-items: flex-start; }
+.car-aifield-k {
+  flex: 0 0 84px; font-size: 12.5px; font-weight: 600; color: #64748b; padding-top: 5px; text-align: right;
+}
+.car-aifield-v {
+  flex: 1; min-width: 0; font-size: 13px; line-height: 1.75; color: #1e293b;
+  background: #f8fafc; border: 1px solid #eef2f7; border-radius: 8px; padding: 6px 10px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.car-aifield-v.fp-yes { background: #f1f5f9; border-color: #e2e8f0; color: #475569; }
+.car-aifield-v.fp-no { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+.car-aipoc { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; background: #fbfdff; }
+.car-aipoc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.car-aipoc-tag {
+  font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
+}
+.car-aipoc-tag.ok { background: #dcfce7; color: #15803d; }
+.car-aipoc-tag.fail { background: #fef3c7; color: #b45309; }
+.car-aipoc-tag.none { background: #f1f5f9; color: #94a3b8; }
+.car-aipoc-meta { font-size: 12px; color: #475569; font-family: Consolas, Monaco, monospace; }
+.car-aipoc-url { max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.car-aipoc-err { font-size: 12.5px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; white-space: pre-wrap; }
+.car-aipoc-empty { font-size: 12.5px; line-height: 1.8; color: #94a3b8; background: #f8fafc; border: 1px dashed #e2e8f0; border-radius: 8px; padding: 9px 11px; }
+/* 跨代码位置的跳转按钮（2026-09-17）：左侧 chip「POC成功 N」可能属于**另一处代码**
+   （同一文件/节点下有多个去重组），空态里给一个直达按钮，用户不必自己翻条目。
+   显式 inline-block：`<button>` 默认虽为 inline-block，但空态容器内若被其它规则改成
+   block 会把按钮拉成整行宽，"一个按钮占满一行"看起来像横幅而不是可点项。 */
+.car-poc-jump { display: inline-block; margin-top: 8px; }
+
+/* 报文来源标注（2026-09-16）：报文取自同组另一条命中时显示。
+   用户反馈的困惑是"标签说 POC 成功，报文却没看到"——该行标签取的是**整组**最强判定，
+   报文可能来自组内另一个检测变体（同一处代码），此处把来源明说，避免"报文对不上"。 */
+.car-pkt-srcnote {
+  font-size: 12px; line-height: 1.7; color: #92400e;
+  background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+  padding: 7px 10px; margin-bottom: 6px;
+}
+.car-pkt-srcnote b { color: #78350f; }
+
+/* 协议徽标 + TCP/UDP hex 提示（2026-09-16）：tcp/udp 型 POC 的报文是 hex 原始数据，
+   与 HTTP 报文语义不同，需在报文头部标协议、在报文底部说明"这是 TCP/UDP 对应的 POC 数据"。 */
+.car-pkt-proto {
+  flex-shrink: 0; padding: 1px 7px; border-radius: 5px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+  color: #fff; background: #2563eb; font-family: Consolas, Monaco, monospace;
+}
+.car-pkt-raw-hint {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px;
+  margin: 8px 0 0; padding: 7px 12px; border-radius: 8px;
+  background: #eef6ff; border: 1px solid #bfdbfe;
+}
+.car-pkt-raw-hint .cprh-tag {
+  flex-shrink: 0; padding: 1px 7px; border-radius: 5px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+  color: #fff; background: #2563eb;
+}
+.car-pkt-raw-hint .cprh-main { font-size: 12.5px; font-weight: 600; color: #1e40af; }
+.car-pkt-raw-hint .cprh-sub { flex-basis: 100%; font-size: 12px; line-height: 1.7; color: #64748b; }
+
+/* 危险操作「未发送」提示（2026-09-16）：琥珀色与"危险/需人工确认"语义一致，
+   与 TCP/UDP 的蓝色协议提示区分开。 */
+.car-pkt-dry-hint {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px;
+  margin: 0 0 8px; padding: 7px 12px; border-radius: 8px;
+  background: #fffbeb; border: 1px solid #fde68a;
+}
+.car-pkt-dry-hint .cpdh-tag {
+  flex-shrink: 0; padding: 1px 7px; border-radius: 5px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+  color: #fff; background: #d97706;
+}
+.car-pkt-dry-hint .cpdh-main { font-size: 12.5px; font-weight: 600; color: #b45309; }
+.car-pkt-dry-hint .cpdh-sub { flex-basis: 100%; font-size: 12px; line-height: 1.7; color: #64748b; }
+
+/* 验证报文（请求/响应）：暗色代码块 + 行号 + HTTP 语法着色（tok-* 复用全局 :deep 规则） */
+.car-pkt { margin-bottom: 10px; }
+.car-pkt-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+.car-pkt-dot { width: 7px; height: 7px; border-radius: 50%; }
+.car-pkt-dot.req { background: #6366f1; }
+.car-pkt-dot.resp { background: #10b981; }
+.car-pkt-sub { font-weight: 400; font-size: 11.5px; color: #94a3b8; }
+.car-pkt-body {
+  background: #1e2433; border-radius: 8px; padding: 8px 0; max-height: 320px; overflow: auto;
+  font-family: Consolas, Monaco, 'Courier New', monospace; font-size: 12.5px; line-height: 1.65;
+}
+/* 报文框内是虚拟滚动查看器：外层不再滚动，滚动条交给查看器（避免双滚动条/16px 溢出） */
+.car-pkt-body-vlist { overflow: hidden; }
+/* 报文行现在由 VirtualPacketViewer 子组件渲染：scoped 样式默认只到子组件根节点，
+   行内部的节点必须用 :deep 才能命中（否则行号配色、hover、选中文字全丢）。 */
+:deep(.car-pkt-line) { display: flex; white-space: pre; }
+:deep(.car-pkt-line:hover) { background: rgba(99, 102, 241, 0.12); }
+:deep(.car-pkt-no) {
+  flex: 0 0 40px; text-align: right; padding-right: 10px; color: #55607a;
+  user-select: none; border-right: 1px solid #2c3448; margin-right: 10px;
+}
+:deep(.car-pkt-text) { flex: 1; min-width: 0; color: #e2e8f0; }
+
+/* ═══ 漏洞详情重构：卡片分区 + 等级双击下拉（2026-09-13） ═══════════════════ */
+.car-dhead { border: 1px solid #e6ebf3; border-radius: 10px; padding: 12px 14px; background: linear-gradient(180deg,#fbfdff,#f6f9fd); margin-bottom: 14px; }
+.car-dhead-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.car-dhead-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+.car-dhead-sub { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: #64748b; }
+.car-dhead-file { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Consolas, Monaco, monospace; }
+.car-dhead-ln { font-family: Consolas, Monaco, monospace; color: #7c3aed; font-weight: 600; }
+.car-dhead-hint { margin-left: auto; color: #a8b3c4; }
+
+/* 等级徽标：双击出现下拉 */
+.car-level-badge {
+  cursor: pointer; user-select: none; font-size: 12px; font-weight: 700; color: #fff;
+  border-radius: 6px; padding: 2px 10px; line-height: 1.7; box-shadow: 0 1px 2px rgba(0,0,0,.12);
+}
+.car-level-badge.lv4 { background: #dc2626; } .car-level-badge.lv3 { background: #ea580c; }
+.car-level-badge.lv2 { background: #ca8a04; } .car-level-badge.lv1 { background: #0891b2; }
+.car-level-badge:hover { filter: brightness(1.08); }
+.car-level-select {
+  font-size: 12.5px; padding: 2px 6px; border-radius: 6px; border: 1px solid #93c5fd;
+  background: #eff6ff; color: #1e293b; outline: none;
+}
+
+/* 分区 */
+.car-dsec { border: 1px solid #eef2f7; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: #fff; }
+.car-dsec-title { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #475569; margin-bottom: 8px; }
+.car-dsec-title::before { content: ''; width: 3px; height: 13px; border-radius: 2px; background: #6366f1; }
+.car-dsec-body { font-size: 13px; line-height: 1.8; color: #1e293b; white-space: pre-wrap; word-break: break-word; }
+.car-dsec-pre { max-height: 260px; overflow: auto; }
+.car-dsec-note { margin-top: 8px; font-size: 12px; line-height: 1.7; color: #64748b; }
+.car-dsub { margin-left: 6px; font-size: 11.5px; color: #94a3b8; }
+
+/* 基本信息网格 */
+.car-dgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+.car-dcell { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 12.5px; }
+.car-dk { flex: 0 0 62px; color: #94a3b8; }
+.car-dv { min-width: 0; color: #1e293b; word-break: break-all; }
+.car-dv.mono { font-family: Consolas, Monaco, monospace; color: #7c3aed; }
+/* 跨两列的网格单元（长路径类字段用，2026-09-16） */
+.car-dcell-wide { grid-column: 1 / -1; }
+
+/* 小按钮（区块标题右侧） */
+.car-mini {
+  font-size: 11.5px; padding: 1px 8px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #dbe3ee; background: #f8fafc; color: #475569; transition: all .15s;
+}
+.car-mini:hover { border-color: #93c5fd; color: #1d4ed8; background: #eff6ff; }
+.car-mini:disabled { opacity: .6; cursor: default; }
+.car-mini-r { margin-left: auto; }
+
+/* AI 修复建议块 */
+.car-dfixai { margin-top: 10px; border-top: 1px dashed #e6ebf3; padding-top: 9px; }
+.car-dfixai-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+
+/* ═══ AI 审计结果：子页签 + 多报文切换（2026-09-13） ═══════════════════════ */
+.car-subtabs {
+  display: flex; align-items: center; gap: 6px; padding: 8px 16px 0; border-bottom: 1px solid #eef2f7;
+  background: #fff; flex: 0 0 auto;
+}
+.car-subtab {
+  font-size: 12.5px; padding: 5px 12px; border-radius: 8px 8px 0 0; cursor: pointer;
+  border: 1px solid transparent; border-bottom: none; background: transparent; color: #64748b;
+}
+.car-subtab:hover { color: #1d4ed8; background: #f8fafc; }
+.car-subtab.active { color: #1d4ed8; font-weight: 700; background: #eff6ff; border-color: #dbeafe; }
+/* Hex 按钮（与重放同款的小号加粗标签） */
+.car-subtab.car-hex-btn { font-size: 11px; font-weight: 700; letter-spacing: .3px; }
+/* 报文 Hex 视图：HexEditor 自身行虚拟滚动，这里只负责铺满暗色容器 */
+.car-pkt-hex { height: 100%; border-radius: 8px; overflow: hidden; }
+.car-subtab-n {
+  margin-left: 5px; font-size: 10.5px; font-weight: 700; color: #fff; background: #6366f1;
+  border-radius: 999px; padding: 0 5px;
+}
+.car-pktswitch { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding-bottom: 4px; }
+.car-pktnav {
+  width: 24px; height: 24px; border-radius: 6px; cursor: pointer; line-height: 1;
+  border: 1px solid #dbe3ee; background: #fff; color: #475569; font-size: 14px;
+}
+.car-pktnav:hover:not(:disabled) { border-color: #93c5fd; color: #1d4ed8; background: #eff6ff; }
+.car-pktnav:disabled { opacity: .4; cursor: default; }
+.car-pktnav-txt { font-size: 12px; color: #64748b; min-width: 34px; text-align: center; }
+.car-pkt-title-txt { font-size: 12.5px; font-weight: 600; color: #334155; }
+.car-pkt-body-lg { max-height: none; }
+
+/* 报文子页签：数据包高亮框**铺满可用高度**（2026-09-16 用户诉求）。
+   与「基本信息」的区别：基本信息是长短不定的文字，需要整页滚动；
+   而报文框本身才是这一屏的主内容，高度应稳定吃满剩余空间、由框内自己滚动——
+   否则短报文会缩成一个小框（大片留白），长报文则把整页撑高变成"网页滚动"，
+   两种情况框高都在跳，切报文时视线要重新找位置。
+   实现：body 改 flex 列 + overflow:hidden（不再整页滚动），报文框 flex:1 吃满剩余高度。 */
+.car-airesult-body-pkt {
+  display: flex; flex-direction: column; overflow: hidden;
+}
+/* 顶部信息栏/错误行按内容高，不参与拉伸（否则会被报文框挤扁） */
+.car-airesult-body-pkt .car-aipoc-head,
+.car-airesult-body-pkt .car-aipoc-err { flex: 0 0 auto; }
+.car-airesult-body-pkt .car-pkt-body {
+  flex: 1;
+  /* min-height:0 是 flex 子项能收缩的前提，缺了它 overflow:auto 不生效（框会被内容撑高而不是内部滚动） */
+  min-height: 0;
+  /* 覆盖基类的 max-height:320px——铺满模式下高度由 flex 决定，不再由数值封顶 */
+  max-height: none;
+}
+
+/* ============================================================
+   污点路径分析页签（2026-09-14）
+   上方代码查看器 + 下方多路径思维图；胶囊右侧注释道
+   ============================================================ */
+/* 胶囊注释道：多路径可达时同一行可挂多个胶囊，统一收在右侧（不裁剪，避免胶囊被隐藏） */
+.car-taint-lane {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+}
+
+.car-tp-page { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+.car-tp-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+}
+.car-tp-title { font-size: 13px; font-weight: 700; color: #1e293b; }
+.car-tp-stat { font-size: 11.5px; color: #64748b; }
+.car-tp-paths {
+  font-size: 11.5px; font-weight: 600; color: #6d28d9;
+  background: #ede9fe; border: 1px solid #c4b5fd; border-radius: 999px; padding: 1px 8px;
+}
+.car-tp-legend { display: inline-flex; align-items: center; gap: 8px; margin-left: 4px; }
+.car-tp-lg { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: #475569; }
+.car-tp-lg i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.car-tp-lg.k-source i { background: #f59e0b; }
+.car-tp-lg.k-propagate i { background: #0ea5e9; }
+.car-tp-lg.k-sink i { background: #8b5cf6; }
+.car-tp-hint { font-size: 11px; color: #94a3b8; margin-left: auto; }
+
+.car-tp-empty { padding: 40px 24px; text-align: center; }
+.car-tp-empty-title { font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 8px; }
+.car-tp-empty-sub { font-size: 12.5px; color: #64748b; line-height: 1.8; max-width: 640px; margin: 0 auto; }
+
+/* 代码块：高度改由**内联样式**控（tpCodeStyle，见 utils/caTaintLayout.ts 的比例钳制），
+   故这里去掉固定 height:38%——否则内联样式与类样式同时存在会让拖拽"看起来没反应"。
+   min-height 保留为兜底（比例算出极小值时的最后一道防线）。
+   flex:0 0 auto 表示不参与伸缩：高度完全由自身样式决定，不抢思维图的空间。 */
+.car-tp-code { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 90px; }
+.car-tp-code-head {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+  background: #eef2f7; border-bottom: 1px solid #dbe3ee;
+}
+.car-tp-code-ico {
+  flex-shrink: 0; font-size: 10.5px; font-weight: 700; color: #fff;
+  background: #64748b; border-radius: 4px; padding: 1px 6px;
+}
+.car-tp-code-path { font-size: 12px; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.car-tp-code-ln { font-size: 11.5px; color: #1d4ed8; font-weight: 600; }
+.car-tp-code-tip { font-size: 11.5px; color: #64748b; margin-left: auto; }
+.car-tp-code-tip.err { color: #b91c1c; }
+.car-tp-code-body {
+  flex: 1; overflow: auto; background: #0f172a;
+  font-family: Consolas, Monaco, monospace; font-size: 12.5px; line-height: 1.55;
+}
+.car-tp-code-empty { padding: 18px 14px; color: #64748b; font-size: 12.5px; font-family: 'Microsoft YaHei', sans-serif; }
+:deep(.car-tp-codeline) { display: flex; white-space: pre; }
+:deep(.car-tp-codeline:hover) { background: rgba(99, 102, 241, 0.08); }
+:deep(.car-tp-codeline.focus) { background: rgba(99, 102, 241, 0.28); box-shadow: inset 3px 0 0 #6366f1; }
+
+/* ── 水平分隔条（2026-09-16 用户要求）：拖拽调整「代码块 ↔ 思维图」高度 ────────
+   与左侧竖分隔条 .resize-divider 同一交互语言（细条 + 悬停变色 + 中间把手），
+   只是方向不同（row-resize / 横向把手），保证两个分隔条观感一致。 */
+.car-tp-divider {
+  flex: 0 0 auto; height: 6px; background: #e2e8f0; cursor: row-resize;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .2s; position: relative; z-index: 2;
+}
+.car-tp-divider:hover, .car-tp-divider:active { background: #6366f1; }
+.car-tp-divider-grip {
+  width: 36px; height: 2px; border-radius: 1px; background: #94a3b8; transition: all .2s;
+}
+.car-tp-divider:hover .car-tp-divider-grip { background: #fff; width: 52px; height: 3px; }
+
+/* ── 思维图容器 + 标题栏（折叠/展开，2026-09-16 用户要求） ────────────────── */
+.car-tp-graph-wrap {
+  display: flex; flex-direction: column; flex: 1; min-height: 0;
+}
+/* 折叠态：只留标题栏（不许再占剩余空间），空间自动让给代码块 */
+.car-tp-graph-wrap.collapsed { flex: 0 0 auto; }
+.car-tp-graph-bar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 5px 12px; border-top: 1px solid #eef2f7; border-bottom: 1px solid #eef2f7;
+  background: #f8fafc; cursor: pointer; user-select: none;
+}
+.car-tp-graph-bar:hover { background: #f1f5f9; }
+.car-tp-bar-caret { font-size: 10px; color: #64748b; width: 10px; }
+.car-tp-bar-title { font-size: 12.5px; font-weight: 700; color: #334155; }
+.car-tp-bar-stat { font-size: 11.5px; color: #64748b; }
+.car-tp-bar-hint { font-size: 11px; color: #94a3b8; margin-left: auto; }
+.car-tp-bar-btn { margin-left: auto; }
+/* 标题栏里已有「重置视图」时，提示不再抢 margin-left:auto（否则两处都靠右会挤在一起） */
+.car-tp-bar-btn ~ .car-tp-bar-hint { margin-left: 0; }
+
+.car-tp-graph {
+  position: relative; flex: 1; min-height: 120px; overflow: hidden; cursor: grab;
+  background:
+    linear-gradient(0deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px) 0 0 / 22px 22px,
+    #fbfdff;
+}
+.car-tp-graph:active { cursor: grabbing; }
+.car-tp-svg { transform-origin: 0 0; }
+.car-tp-edge { fill: none; stroke: #94a3b8; stroke-width: 1.6; }
+.car-tp-edge.to-sink { stroke: #8b5cf6; stroke-width: 2; }
+.car-tp-node { cursor: pointer; }
+.car-tp-node rect { fill: #fff; stroke: #cbd5e1; stroke-width: 1.4; transition: filter .12s ease, stroke-width .12s ease; }
+.car-tp-node.k-source rect { stroke: #f59e0b; fill: #fffbeb; }
+.car-tp-node.k-propagate rect { stroke: #0ea5e9; fill: #f0f9ff; }
+.car-tp-node.k-sink rect { stroke: #8b5cf6; fill: #f5f3ff; }
+.car-tp-node.cross rect { stroke-dasharray: 5 3; }
+.car-tp-node:hover rect { filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.18)); }
+.car-tp-node.sel rect { stroke-width: 2.6; filter: drop-shadow(0 3px 10px rgba(29, 78, 216, 0.35)); }
+.car-tp-nlabel { font-size: 12px; font-weight: 600; fill: #1e293b; font-family: Consolas, 'Microsoft YaHei', monospace; }
+.car-tp-nsub { font-size: 10.5px; fill: #64748b; font-family: 'Microsoft YaHei', sans-serif; }
+.car-tp-badge { font-size: 9.5px; font-weight: 700; fill: #94a3b8; letter-spacing: .5px; }
+.car-tp-trunc {
+  position: absolute; right: 10px; bottom: 8px; font-size: 11px; color: #92400e;
+  background: #fef3c7; border: 1px solid #fcd34d; border-radius: 6px; padding: 2px 8px;
+}
+
+/* ===== 结果树虚拟滚动（2026-09-14）=====
+   行高必须固定：virtualList.TREE_ROW_H（28px）与这里的 height 必须一致，
+   否则滚动条长度与真实内容错位（滚到底部看不到最后几行 / 出现空白尾巴）。
+   高度 28 = 原 padding(6+6) + 13px 字体的行高，视觉密度与虚拟化前一致。 */
+.car-vlist { position: relative; overflow: hidden; }
+.car-vlist-inner { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+.car-tree-node.car-vrow { height: 28px; box-sizing: border-box; }
+
+/* POC 报文右键菜单（3.538）：发送到重放/爆破列表，fixed 跟随鼠标 */
+.car-ctx {
+  position: fixed;
+  z-index: 9999;
+  min-width: 150px;
+  padding: 4px;
+  background: var(--tss-panel, #fff);
+  border: 1px solid var(--tss-border, #d8dee9);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
+}
+.car-ctx-item {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  color: var(--tss-fg, #1f2937);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.car-ctx-item:hover { background: var(--tss-hover, #eef2ff); color: var(--tss-primary, #2563eb); }
+.car-ctx-item.muted { color: var(--tss-fg-dim, #9ca3af); }
+/* 禁用态（3.567）：只读渲染视图里的撤销/剪切/粘贴 */
+.car-ctx-item.disabled { color: #cbd5e1; cursor: not-allowed; }
+.car-ctx-item.disabled:hover { background: transparent; color: #cbd5e1; }
+/* 行尾快捷键提示（3.567）：是**按键标识**不是自然语言 ⇒ 不进语言包，一律 Windows 口径 */
+.car-ctx-key {
+  margin-left: 12px; float: right;
+  font-family: Consolas, Monaco, monospace; font-size: 11px;
+  color: var(--tss-fg-dim, #9ca3af);
+}
+.car-ctx-item:hover .car-ctx-key { color: var(--tss-primary, #2563eb); opacity: .8; }
+.car-ctx-sep { height: 1px; margin: 4px 6px; background: var(--tss-border, #e5e7eb); }

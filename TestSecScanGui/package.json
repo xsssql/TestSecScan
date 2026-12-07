@@ -1,0 +1,234 @@
+{
+  "name": "TestSecScan",
+  "version": "1.0.0",
+  "main": "dist-electron/main.js",
+  "packageManager": "pnpm@11.22.0",
+  "description": "Test Sec Scan",
+  "author": "TestSec",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && electron-builder",
+    "test": "node --experimental-strip-types --experimental-loader ./tests/esmTsResolveHook.mjs --test --test-timeout=180000 --test-force-exit \"tests/*.test.ts\"",
+    "test:upgrade": "node --experimental-strip-types --experimental-loader ./tests/esmTsResolveHook.mjs --test --test-timeout=180000 \"tests/*{pdate,pgrade,elfPush,nstaller}*.test.ts\"",
+    "licenses:gen": "node scripts/gen-licenses.mjs",
+    "i18n:gen": "node scripts/i18n-gen.mjs",
+    "i18n:check": "node scripts/i18n-gen.mjs --check",
+    "i18n:todo": "node scripts/i18n-gen.mjs --todo",
+    "i18n:report": "node scripts/i18n-report.mjs",
+    "i18n:plan": "node scripts/i18n-plan.mjs",
+    "i18n:safety": "node scripts/i18n-safety.mjs",
+    "i18n:promote": "node scripts/i18n-promote.mjs"
+  },
+  "devDependencies": {
+    "@intlify/message-compiler": "^10.0.8",
+    "@types/node": "^25.6.2",
+    "@vitejs/plugin-vue": "^6.0.7",
+    "@vue/compiler-sfc": "3.5.34",
+    "@vue/tsconfig": "^0.9.1",
+    "electron": "42.11.13",
+    "electron-builder": "^26.15.3",
+    "fs-extra": "^11.2.0",
+    "typescript": "5.7.3",
+    "vite": "^8.3.8",
+    "vite-plugin-electron": "^1.0.4",
+    "vite-plugin-electron-renderer": "^1.0.0",
+    "vue-tsc": "^3.2.8"
+  },
+  "dependencies": {
+    "@codemirror/basic-setup": "^0.20.0",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.9",
+    "@codemirror/lang-javascript": "^6.2.4",
+    "@codemirror/language": "^6.11.3",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.38.2",
+    "@element-plus/icons-vue": "^2.3.2",
+    "@zxing/library": "^0.23.0",
+    "axios": "^1.20.0",
+    "bwip-js": "^4.11.2",
+    "chardet": "^2.1.1",
+    "codemirror": "^5.65.20",
+    "element-plus": "^2.14.5",
+    "font-list": "^2.0.2",
+    "http-proxy-agent": "^5.0.0",
+    "https-proxy-agent": "^5.0.1",
+    "iconv-lite": "^0.7.2",
+    "jschardet": "^3.1.4",
+    "marked": "^18.0.11",
+    "mitt": "^3.0.1",
+    "qrcode": "^1.5.4",
+    "vue": "3.5.34",
+    "vue-i18n": "^10.0.4",
+    "ws": "^8.21.1",
+    "yaml": "^2.8.1"
+  },
+  "build": {
+    "extraResources": [
+      {
+        "from": "go_backend",
+        "to": "go_backend",
+        "filter": [
+          "**/*",
+          "dist/bundle.js"
+        ]
+      },
+      {
+        "from": "components-stage",
+        "to": "components",
+        "filter": [
+          "**/*",
+          "!TestSecScanUpdater",
+          "!TestSecScanUpdater.exe"
+        ]
+      },
+      {
+        "from": "dist-electron/libs",
+        "to": "libs"
+      },
+      {
+        "from": "plugins",
+        "to": "plugins",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "plugins-sdk",
+        "to": "plugins-sdk",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "pkg-stage/GuiConfig",
+        "to": "GuiConfig",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "files": [
+      "electron/**/*",
+      "html/**/*",
+      "src/**/*",
+      "!src/dist/**",
+      "main.js",
+      "dist/**/*",
+      "dist-electron/*",
+      "!GuiConfig/**",
+      "GuiConfig/language/**"
+    ],
+    "appId": "com.go.TestSecScan.app",
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "ia32",
+            "x64"
+          ]
+        },
+        {
+          "target": "dir",
+          "arch": [
+            "ia32",
+            "x64"
+          ]
+        }
+      ],
+      "asar": true,
+      "icon": "src/img/icon2.ico",
+      "extraFiles": [
+        {
+          "from": "components-stage/Controller",
+          "to": "Controller",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "components-stage/ScanNode",
+          "to": "ScanNode",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "components-stage/AiAgent",
+          "to": "AiAgent",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "components-stage/TestSecScanUpdater.exe",
+          "to": "TestSecScanUpdater.exe"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "icon": "src/img/icon2.ico",
+      "executableName": "testsecscan",
+      "extraFiles": [
+        {
+          "from": "build/linux",
+          "to": ".",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "components-stage/Controller",
+          "to": "Controller",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "components-stage/ScanNode",
+          "to": "ScanNode",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "components-stage/AiAgent",
+          "to": "AiAgent",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "components-stage/TestSecScanUpdater",
+          "to": "TestSecScanUpdater"
+        }
+      ]
+    },
+    "mac": {
+      "category": "public.app-category.utilities",
+      "extraFiles": [
+        {
+          "from": "components-stage/TestSecScanUpdater",
+          "to": "MacOS/TestSecScanUpdater"
+        }
+      ]
+    },
+    "directories": {
+      "output": "dist_electron",
+      "buildResources": "build"
+    }
+  }
+}

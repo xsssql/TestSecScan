@@ -1,0 +1,345 @@
+/*请求返回数据包高亮样式 HlightHttpEditor.css */
+
+/* 🔧 强制设置代码区域的左边距 */
+/* sizer 不能有多余 padding */
+:deep(.CodeMirror-sizer) {
+    margin-left: 50px !important;
+    padding-left: 4px !important;
+    padding-bottom: 0 !important;   /* ← 去掉默认底部 padding */
+    min-height: 0 !important;
+}
+:deep(.CodeMirror-gutters) {
+    position: absolute !important;
+    left: 0 !important;
+    width: 50px !important;
+    z-index: 3 !important;
+    /* 高度跟随内容，不限制 */
+    min-height: 100%;
+}
+
+:deep(.CodeMirror-gutter) {
+    min-width: 30px !important;
+}
+
+
+/*.editor-wrapper { border:1px solid #ddd; border-radius:4px; overflow:hidden }*/
+/* 外层 wrapper 不设固定高度，让父容器控制 */
+.editor-wrapper {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    overflow: hidden;
+    /* 关键：改用 flex 列布局，让 CodeMirror 撑满 */
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+/* CodeMirror 根容器撑满 wrapper */
+:deep(.CodeMirror) {
+    flex: 1;
+    min-height: 0;
+    height: 100% !important;
+    /* 去掉 position: absolute; inset: 0; */
+    position: relative;
+    line-height: 1.5;
+    font-size: 13px;
+}
+/*:deep(.CodeMirror){ height:100% !important }*/
+/* scroll 容器：不能用 height:100%，要用 min-height:0 配合 flex */
+:deep(.CodeMirror-scroll) {
+    height: 100% !important;
+    min-height: 0 !important;
+    /* 修复底部被截断：滚动条高度补偿 */
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+    overflow: auto !important;
+    /* 关键：去掉 CodeMirror 默认给 scroll 加的底部空间 */
+    box-sizing: border-box !important;
+
+}
+/*:deep(.CodeMirror-scroll){ height:100% !important; overflow:auto !important }*/
+/* 修复 scrollbar-filler 占用底部空间 */
+:deep(.CodeMirror-scrollbar-filler) {
+    display: none !important;
+}
+:deep(.http-method-highlight){ background:#d73a49 !important;color:white !important;font-weight:bold;padding:1px 4px;border-radius:3px }
+:deep(.json-key-highlight){ color:#0066cc !important;font-weight:bold }
+:deep(.json-value-highlight){ color:#22863a !important }
+:deep(.cookie-param-highlight),:deep(.post-param-highlight){ color:#0066cc !important;font-weight:bold }
+:deep(.cookie-value-highlight),:deep(.post-value-highlight){ color:#d73a49 !important }
+:deep(.html-tag-highlight){ color:#6f42c1 !important;font-weight:bold }
+:deep(.html-attr-highlight){ color:#d73a49 !important;font-weight:bold }
+:deep(.html-attr-value-highlight){ color:#22863a !important }
+
+.http-editor-container { font-family: Arial, sans-serif; margin-bottom: 20px; }
+.header h3 { margin:0 0 10px 0; font-size:16px; }
+.controls { margin-bottom:6px; }
+.controls button, .controls select, .controls input { margin-right:5px; }
+.message { margin-top:6px; padding:4px 6px; border-radius:4px; font-size:14px; }
+.message.success { background:#e6ffed; color:#2f8132; }
+.message.error { background:#ffe6e6; color:#c00; }
+/* 滚动条整体 */
+:deep(.CodeMirror-scroll::-webkit-scrollbar) {
+    width: 8px;  /* 纵向滚动条宽度 */
+    height: 8px; /* 横向滚动条高度 */
+}
+/*  滚动条轨道 (背景) */
+:deep(.CodeMirror-scroll::-webkit-scrollbar-track) {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 10px;
+}
+/* 滚动滑块 (滑块) */
+:deep(.CodeMirror-scroll::-webkit-scrollbar-thumb) {
+    background: #555; /* 滑块颜色，建议根据主题色调整 */
+    border-radius: 10px;
+    border: 2px solid transparent; /* 增加边距让滑块看起来更瘦 */
+    background-clip: content-box;
+}
+
+/* 滑块悬停效果 */
+:deep(.CodeMirror-scroll::-webkit-scrollbar-thumb:hover) {
+    background: #888;
+    background-clip: content-box;
+}
+
+/*  修复滚动条交汇处的空白方块 */
+:deep(.CodeMirror-scrollbar-filler),
+:deep(.CodeMirror-gutter-filler) {
+    background: transparent !important;
+}
+
+/* 修改 SimpleScrollbars 的样式 */
+:deep(.CodeMirror-simplescroll-vertical),
+:deep(.CodeMirror-simplescroll-horizontal) {
+    background: transparent !important;
+}
+
+:deep(.CodeMirror-simplescroll-vertical div),
+:deep(.CodeMirror-simplescroll-horizontal div) {
+    background: #555 !important; /* 滑块颜色 */
+    border-radius: 4px !important;
+    opacity: 0.7;
+}
+
+:deep(.CodeMirror-simplescroll-vertical div:hover) {
+    opacity: 1;
+}
+
+/* 🚀 加上 .editor-inner 强制提升优先级 */
+
+.editor-inner :deep(.http-method-highlight) {
+    background: #d73a49 !important;
+    color: #ffffff !important;
+    font-weight: bold !important;
+    padding: 1px 4px !important;
+    border-radius: 3px !important;
+    display: inline-block !important; /* 确保背景色能撑开 */
+}
+
+.editor-inner :deep(.json-key-highlight) {
+    color: #0066cc !important;
+    font-weight: bold !important;
+}
+
+.editor-inner :deep(.json-value-highlight) {
+    color: #22863a !important;
+}
+
+/* Cookie 和 Post 参数统一 */
+.editor-inner :deep(.cookie-param-highlight),
+.editor-inner :deep(.post-param-highlight) {
+    color: #0066cc !important;
+    font-weight: bold !important;
+}
+
+.editor-inner :deep(.cookie-value-highlight),
+.editor-inner :deep(.post-value-highlight) {
+    color: #d73a49 !important;
+}
+
+/* ── 自动对比：差异片段金黄胶囊（2026-10-26）─────────────────────────────
+   与 POST 关键字高亮同款「胶囊」形态（圆角 + 内边距 + 加粗），颜色改为金黄色系。
+   这里不用 inline-block：整行/跨行差异被 CodeMirror 拆成多段 span 时，inline-block
+   会把每一段撑成块，破坏换行；用 box-decoration-break: clone 让每段各自带圆角。 */
+.editor-inner :deep(.replay-diff-hl) {
+    background: linear-gradient(180deg, #ffe082 0%, #ffc107 100%) !important;
+    color: #4e342e !important;
+    font-weight: 700 !important;
+    padding: 1px 3px !important;
+    margin: 0 1px !important;
+    border-radius: 5px !important;
+    box-shadow: 0 0 0 1px #f9a825 inset !important;
+    box-decoration-break: clone !important;
+    -webkit-box-decoration-break: clone !important;
+}
+
+/* --- 对比包差异高亮（2026-10-26，3.832）---
+   与「自动对比 / 录制」的金黄（.replay-diff-hl）区分：跨数据包的「对比包」差异
+   用蓝青色系胶囊，两种高亮同屏出现时一眼可分。
+   两个选择器分别命中：主报文编辑器（.editor-inner 作用域）与
+   「仅请求 / 仅响应」并排对比覆盖层（.cmp-pair-overlay 作用域）。 */
+.editor-inner :deep(.replay-cmp-diff-hl),
+.cmp-pair-overlay :deep(.replay-cmp-diff-hl) {
+    background: linear-gradient(180deg, #90caf9 0%, #42a5f5 100%) !important;
+    color: #0d253f !important;
+    font-weight: 700 !important;
+    padding: 1px 3px !important;
+    margin: 0 1px !important;
+    border-radius: 5px !important;
+    box-shadow: 0 0 0 1px #1e88e5 inset !important;
+    box-decoration-break: clone !important;
+    -webkit-box-decoration-break: clone !important;
+}
+
+/* --- 搜索面板：亮白色风格美化 --- */
+
+/* 1. 确保定位基准 */
+:deep(.CodeMirror), .CodeMirror {
+    position: relative !important;
+}
+
+/* 2. 搜索面板：白色背景、浅灰色边框、柔和阴影 */
+:deep(.cm-custom-search-panel), .cm-custom-search-panel {
+    position: absolute !important;
+    top: 10px !important;
+    right: 20px !important;
+    left: auto !important;
+    transform: none !important;
+
+    display: flex;
+    align-items: center;
+    background: #ffffff !important; /* 纯白背景 */
+    border: 1px solid #d0d7de !important; /* 浅灰色边距，类似 GitHub */
+    border-radius: 6px !important;
+    padding: 6px 12px !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1) !important; /* 更加柔和的阴影 */
+    z-index: 5000 !important;
+    gap: 10px;
+    color: #24292f !important; /* 深灰色文字 */
+}
+
+/* 调整输入框右内边距，给 0/0 留出空间 */
+:deep(.search-input) {
+    padding-right: 45px !important; /* 增加右侧间距 */
+}
+
+/* 输入框：亮白背景、淡色内边框 */
+:deep(.search-input), .search-input {
+    background: #f6f8fa !important; /* 极浅灰背景 */
+    border: 1px solid #d0d7de !important;
+    color: #24292f !important;
+    padding: 5px 10px !important;
+    font-size: 13px !important;
+    width: 180px !important;
+    outline: none !important;
+    border-radius: 4px !important;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* 输入框聚焦时蓝框 */
+:deep(.search-input:focus) {
+    border-color: #0969da !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.1) !important;
+}
+
+/* 搜索结果统计文字 (0/0) */
+:deep(.search-count) {
+    position: absolute;
+    right: 10px;
+    font-size: 11px;
+    color: #6e7781 !important;
+    pointer-events: none; /* 防止点击计数文字导致无法聚焦输入框 */
+    user-select: none;
+}
+
+/* 按钮样式：浅色风格 */
+:deep(.search-btn) {
+    background: transparent !important;
+    border: none !important;
+    color: #57606a !important; /* 中灰色图标 */
+    cursor: pointer !important;
+    padding: 4px 8px !important;
+    font-size: 14px !important;
+    border-radius: 4px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 按钮悬停状态：淡灰色背景 */
+:deep(.search-btn:hover) {
+    color: #24292f !important;
+    background: #f3f4f6 !important;
+}
+
+/* 关闭按钮特殊处理（可选：红色提示） */
+:deep(.search-btn.close:hover) {
+    color: #cf222e !important;
+    background: #ffebe9 !important;
+}
+
+/* 搜索高亮颜色（编辑器内的选区） */
+.cm-searching {
+    background-color: rgba(255, 225, 0, 0.4) !important; /* 亮黄色高亮 */
+}
+/* 确保按钮容器也是水平排列 */
+:deep(.search-ops) {
+    display: flex !important;
+    flex-direction: row !important; /* 强制水平 */
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+/* 确保输入框和计数器的包装层也是水平的 */
+:deep(.search-input-wrapper) {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+/* JSON 键名 - 蓝色 */
+:deep(.json-key-highlight) {
+    color: #0066cc !important;
+    font-weight: bold !important;
+}
+/* JSON 字符串值 - 绿色 */
+:deep(.json-value-highlight) {
+    color: #3c881b !important;
+}
+/* JSON 布尔值 true/false - 蓝紫色 */
+:deep(.json-bool-highlight) {
+    color: #0222fd !important;
+    font-weight: 500;
+}
+/* JSON 数字值 - 红色 */
+:deep(.json-number-highlight) {
+    color: #ff2525 !important;
+}
+
+/* JSON null 值 - 灰色 */
+:deep(.json-null-highlight) {
+    color: #569cd6 !important;
+}
+
+/* HTTP 方法 - 红色胶囊效果 */
+:deep(.http-method-highlight) {
+    background: #d73a49 !important;
+    color: #ffffff !important;
+    padding: 1px 6px !important;
+    border-radius: 4px !important;
+    font-weight: 700;
+}
+/* HTTP 协议头名称 - 浅蓝色 */
+:deep(.http-header-highlight) {
+    color: #c10afb !important;
+    font-weight: 500;
+}
+/* URL 参数名 - 蓝色 */
+:deep(.url-param-highlight) {
+    color: #569cd6 !important;
+}
+
+/* URL 参数值 - 绿色 */
+:deep(.url-value-highlight) {
+    color: #6a9955 !important;
+}

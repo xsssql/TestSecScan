@@ -1,0 +1,2035 @@
+/* 文件名 ScanSetting.css 设置页面主容器
+   说明：本文件已移除对 bootstrap.min.css 的依赖，所有用到的 Bootstrap 类
+   （btn / form-control / form-select / badge / alert / table / row|col-md-* /
+   form-check|form-switch / input-group / progress 等）均已在本文件内自行实现，
+   视觉效果、配色与原 Bootstrap 版本保持一致。
+   类名本身未改动，方便不改模板直接替换 CSS 文件。 */
+
+/* ============================================================================
+   状态 / 模式胶囊（2026-09-19）
+   ----------------------------------------------------------------------------
+   ⚠️ 为什么放在这里而不是 ScanSetting.vue 的 `<style>` 块里：
+   该 SFC 用的是 `<style src="@/components/css/ScanSetting.css" scoped>`，
+   而 **Vue 会忽略 `<style src=...>` 里的内联内容** —— 之前写在里面的
+   `.mode-pill` / `.enroll-status` / `.hint-info` 等规则**全部没有生效**（实测：胶囊与提示图标的
+   border-radius 均为 0、背景透明）。要加样式请写进本文件（或另开一个 `<style scoped>` 块）。
+   ============================================================================ */
+
+/* 开放注册「当前状态」胶囊：开放中=橙（圆点呼吸）/ 已关闭=灰 / 未启用 v2=灰 */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.status-pill .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-pill-open { color: #e6a23c; border-color: #e6a23c55; background: #e6a23c1a; }
+.status-pill-closed { color: #909399; border-color: #90939955; background: #9093991a; }
+.status-pill-off { color: #909399; border-color: #90939955; background: #9093991a; }
+/* 免注册口令窗口：风险等级高于口令模式（谁能连到端口谁就能拿到证书），用红色并可呼吸 */
+.status-pill-danger { color: #f56c6c; border-color: #f56c6c55; background: #f56c6c1a; }
+.status-pill-danger .status-dot {
+    animation: status-pulse 1.2s ease-in-out infinite;
+}
+
+/* 开放中：圆点呼吸，提示"正在等新节点注册" */
+.status-pill-open .status-dot {
+    animation: status-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes status-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .25; }
+}
+
+/* 开放注册口令输入框：限宽，别让它横跨整张卡片（复制按钮要紧挨着它） */
+.enroll-token-input {
+    max-width: 420px;
+}
+
+/* 开放注册面板（2026-11-10）：这一行现在有三个部分（允许新节点注册 / 免注册口令注册 /
+   口令 + 复制 + 重新生成），窄窗口下必须允许换行——否则 .settings-input-group 的
+   overflow:hidden 会把口令框整块裁掉，看起来像"没有注册口令这一项"。 */
+.settings-input-group--wrap {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 6px;
+}
+
+/* 同身份冲突待确认（2026-11-10）：换机器后旧机器还在线，新机器被 409 拒。
+   这一条必须**显眼但不刺眼**——它是"有人在门外等着"，不是错误。
+   配色跟开放注册面板一致（橙），左侧加一条竖线让它和上面的开关行区分开。 */
+.enroll-conflict {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--bs-border-color, #dee2e6);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.enroll-conflict-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-left: 3px solid #e6a23c;
+    background: #e6a23c14;
+    border-radius: 2px;
+}
+
+.enroll-conflict-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    word-break: break-all;
+}
+
+/* 传输模式胶囊：v1 灰 / v1+v2 橙 / v2 绿 / 待重启 蓝 */
+.mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.mode-pill .mode-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.mode-pill-v1 { color: #909399; border-color: #90939955; background: #9093991a; }
+.mode-pill-mixed { color: #e6a23c; border-color: #e6a23c55; background: #e6a23c1a; }
+.mode-pill-v2 { color: #67c23a; border-color: #67c23a55; background: #67c23a1a; }
+.mode-pill-pending { color: #409eff; border-color: #409eff55; background: #409eff1a; }
+
+
+/* ==================== 基础重置（替代 Bootstrap 的部分 reset） ==================== */
+.settings-main-container,
+.settings-main-container * {
+    box-sizing: border-box;
+}
+
+.settings-main-container button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.settings-main-container input,
+.settings-main-container select,
+.settings-main-container textarea,
+.settings-main-container button {
+    font-family: inherit;
+    color: inherit;
+}
+
+.settings-main-container ul {
+    margin: 0;
+    padding: 0;
+}
+
+.settings-main-container h6,
+.settings-main-container h5,
+.settings-main-container p {
+    margin: 0;
+}
+
+/* ==================== 设置页面主容器 ==================== */
+.settings-main-container {
+    display: flex;
+    height: 100%;
+    gap: 10px;
+    width: 100%;
+    font-size: 13px;
+    color: #212529;
+}
+
+/* 夺回滚动权（2026-10-19，同 UpdateCenter / McpConfigPanel / ApiAuthSetting 的做法）。
+   App.vue 的 `.app-content-panel > *`（scoped 后特异性同为 0-2-0、且后注入）声明了
+   `max-width:100%; overflow:hidden` —— 窗口过小时它把设置面板超出部分**整块裁掉**，
+   `.settings-main-container` 自己的 overflow 声明被压过（实测：760px 窗口下
+   scrollWidth 468 > clientWidth 404，64px 内容永远看不到、也没有滚动条）。
+   这里以 0-3-0 的祖先+类选择器压回去：窄到连侧边栏都放不下时，整体出横向滚动条。 */
+.app-content-panel > .settings-main-container {
+    overflow: auto;
+}
+
+/* 设置页面侧边栏 */
+.settings-sidebar {
+    width: 160px;
+    min-width: 160px; /* 关键：提高最小宽度限制，确保按钮文字不缩成一团 */
+    background-color: #f8f9fa;
+    padding: 10px 8px; /* 增加一点内边距 */
+    height: 100%;
+    border-right: 1px solid #dee2e6;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0; /* 绝对禁止被内容区挤压 */
+    /* 2026-10-19：窗口**矮**的时候（7 个 tab 按钮约需 300px 高）按钮会被容器裁掉、
+       且没有任何滚动条 —— 实测 800×420 的窗口看不到最后两个 tab。加纵向滚动兜底。 */
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    padding: 0.25rem 0.6rem;
+    height: 28px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+}
+
+/* 左侧按钮内部文字对齐优化 */
+.settings-sidebar .btn {
+    text-align: left; /* 侧边栏按钮文字左对齐通常更美观 */
+    /* 2026-11-07：英文模式下按钮文案明显更长（如 "Runtime configuration" /
+       "Special settings"），固定 32px 高 + nowrap + 省略号会把文字截成 "Runtime…"。
+       改为允许换行、按钮随内容增高（中文 2~4 字仍是单行 32px，外观不变）。
+       高度交给 min-height，纵向滚动条由 .settings-sidebar 的 overflow-y 兜底。 */
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: break-word;
+    min-height: 32px; /* 原固定高：侧边栏按钮可以比输入框稍微高一点，方便点击 */
+    height: auto;
+    line-height: 20px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+/* 设置页面内容区 */
+.settings-content {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    /* 2026-10-19（用户反馈"窗口过小时很多内容超出窗口边界看不到"）：
+       原来是 overflow-x: hidden —— 窄窗口下宽内容被**静默裁掉**、连滚动条都没有，
+       用户根本够不着（实测：760px 宽的窗口里设置面板被裁掉 60+ px，保存按钮都在裁掉的那一侧）。
+       改成 auto：宁可出横向滚动条，也不能让内容消失。 */
+    overflow-x: auto;
+}
+
+/* 常驻操作栏（2026-10-19 新增）：保存/撤销配置吸附在每个 tab 顶部。
+   为什么吸附：设置页内容很长，操作栏若跟着滚动，"用户改完往上找按钮"依然找不到。 */
+.settings-action-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    background: #fff;
+    border: 1px solid #e3e6ea;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.settings-action-bar-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.settings-action-bar-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: 0 0 auto;
+}
+
+/* 有未保存修改 = 橙色提醒；与控制器一致 = 灰绿（不抢视觉焦点） */
+.settings-action-bar-status.is-dirty { color: #d97706; }
+.settings-action-bar-status.is-synced { color: #6b7280; }
+
+.settings-action-bar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+/* 外部工具环境：输入框 + 「使用探测值」按钮同行（2026-10-19） */
+.settings-path-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.settings-path-row .form-control {
+    min-width: 0;
+}
+
+.settings-path-use {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* 设置页面标签面板 */
+.settings-tab-pane {
+    width: 100%;
+    min-height: 0;
+    overflow: visible;
+}
+
+/* 设置页面卡片 */
+.settings-card {
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid #e3e6ea;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    margin-bottom: 10px;
+    overflow: visible;
+    box-sizing: border-box;
+}
+
+/* 设置页面卡片头部 */
+.settings-card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e3e6ea;
+    padding: 6px 10px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #495057;
+    border-radius: 5px 5px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 标题 + 右侧控件（按钮/胶囊/提示图标）的头部 —— 2026-09-19 修复「按钮和文字重叠」。
+   原因：`.settings-card-header` 是 nowrap + overflow:hidden，而标题原先多是**裸文本节点** ——
+   在 flex 容器里它会变成匿名 flex 项，既不能收缩也不能省略；右侧控件一变宽，
+   两个 flex 项就一起溢出容器，视觉上叠在一起。
+   这里让标题成为可收缩、可省略的独立项，右侧控件固定不压缩，并用 gap 保证永不相接。 */
+.settings-card-header--flex {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start; /* 不用 space-between：否则标题会被拉满、把提示图标推到最右边 */
+    gap: 10px;
+    text-overflow: clip; /* 省略交给标题子项自己处理 */
+}
+
+/* 标题按内容宽度，提示图标才能紧跟标题（用户反馈：「气球提示的图标都应该紧跟着标签」） */
+.settings-card-header-title {
+    flex: 0 1 auto;
+    min-width: 0; /* 关键：允许在 flex 容器里真正收缩，否则 nowrap 文本会把右侧顶出去 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 右侧控件区：靠 margin-left:auto 贴右（不收缩、不换行），元素之间留固定间距 */
+.settings-card-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+/* 设置页面卡片主体 */
+.settings-card-body {
+    padding: 8px 10px;
+    overflow: hidden;
+}
+
+/* 设置页面输入组 */
+.settings-input-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* 设置页面标签 */
+.settings-label {
+    min-width: 110px;
+    max-width: 140px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+    white-space: nowrap;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+}
+
+/* 标签 + 提示图标（2026-09-19 用户反馈：「气球提示的图标都应该紧跟着标签」）。
+   原来图标是 .settings-label 的**兄弟**项，而标签列是固定宽度（min-width:110px），
+   短标签（如「注册口令」）后面就会空出一大片才出现图标。这里把两者包成一个
+   行内 flex 组：图标紧贴标签文字；组本身仍占固定宽度，因此右侧控件依然对齐。 */
+.settings-label-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 110px;
+    max-width: 170px;
+    flex-shrink: 0;
+}
+
+/* 组内的标签改为可收缩（长标签省略号，图标始终可见） */
+.settings-label-group > .settings-label,
+.settings-label-group > .settings-label-fixed {
+    min-width: 0;
+    max-width: none;
+    flex: 0 1 auto;
+}
+
+/* 口令那组按内容宽度走，避免又空一大片 */
+.settings-label-group--token {
+    min-width: 0;
+}
+
+/* 设置页面输入框宽度 */
+.settings-input-width {
+    max-width: 180px;
+    min-width: 60px;
+    flex-shrink: 1;
+}
+
+/* ==================== 表单控件（替代 Bootstrap form-control / form-select） ==================== */
+.form-control, .form-select {
+    display: block;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    padding: 3px 8px;
+    height: 28px;
+    line-height: 1.4;
+    color: #212529;
+    background-color: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.form-control::placeholder {
+    color: #6c757d;
+    opacity: 1;
+}
+
+.form-control:focus,
+.form-select:focus {
+    outline: none;
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.18);
+}
+
+.form-control:disabled,
+.form-select:disabled,
+.form-control[disabled],
+.form-select[disabled] {
+    background-color: #e9ecef;
+    color: #6c757d;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+/* select 自定义箭头，替代浏览器默认/Bootstrap 的箭头图标 */
+.form-select {
+    padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23495057' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 12px 12px;
+    cursor: pointer;
+}
+
+.form-control-sm {
+    padding: 2px 6px;
+    height: 24px;
+    font-size: 12px;
+}
+
+textarea.form-control {
+    height: auto;
+    white-space: normal;
+}
+
+/* 行容器优化（替代 Bootstrap row / col-md-*） */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -8px;
+    overflow: hidden;
+    row-gap: 6px;
+}
+
+.col-md-6, .col-md-5, .col-md-3, .col-md-4, .col-md-2, .col-md-10 {
+    padding: 0 8px;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.col-md-6 { flex: 0 0 50%; max-width: 50%; }
+.col-md-5 { flex: 0 0 41.6667%; max-width: 41.6667%; }
+.col-md-4 { flex: 0 0 33.3333%; max-width: 33.3333%; }
+.col-md-3 { flex: 0 0 25%; max-width: 25%; }
+.col-md-2 { flex: 0 0 16.6667%; max-width: 16.6667%; }
+.col-md-10 { flex: 0 0 83.3333%; max-width: 83.3333%; }
+
+/* ==================== 表格（替代 Bootstrap table / table-sm） ==================== */
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.settings-table {
+    margin-bottom: 0;
+    table-layout: fixed;
+    width: 100%;
+    overflow: hidden;
+    font-size: 13px;
+}
+
+.settings-table th,
+.settings-table td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 5px 10px;
+    vertical-align: middle;
+    max-width: 0;
+    line-height: 1.4;
+    background-color: transparent !important;
+    border-bottom: 1px solid #e9ecef;
+}
+.settings-table th:first-child,
+.settings-table td:first-child {
+    max-width: 45px !important;
+    width: 45px !important;
+    overflow: visible !important; /* 允许勾选框及其 focus 阴影完整显示 */
+    text-align: center;           /* 居中对齐 */
+    padding: 5px 0 !important;    /* 稍微缩减内边距，给空间 */
+}
+/* 引擎节点管理表格（扫描节点/AI 引擎节点）：首列是 UUID 而非复选框——
+   覆盖上面的全局「首列 45px」规则，否则长 UUID 溢出漫延到相邻列造成整表错位
+   （2026-09-06 修复）；各列宽度由 <colgroup> 显式指定，放不下用 ... 省略 */
+.settings-table.engine-table th:first-child,
+.settings-table.engine-table td:first-child {
+    max-width: none !important;
+    width: auto !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis;
+    text-align: left;
+    padding: 5px 10px !important;
+}
+.settings-table th {
+    background-color: #f8f9fa;
+    border-top: none;
+    font-weight: 600;
+    color: #495057;
+}
+/*  让表格里的 form-check 容器完美居中，且不限高 */
+.settings-table .form-check {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: auto;
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+}
+/* 强化表格内美化勾选框的样式，使其与你之前的自制组件风格统一 */
+.settings-table .form-check-input {
+    margin: 0 !important;      /* 清除默认外边距 */
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 1px solid #adb5bd;
+    border-radius: 3px;
+    background-color: #fff;
+    transition: all 0.15s ease-in-out;
+}
+/* 表格响应式包装（细滚动条见下方滚动条美化区块） */
+.table-responsive {
+    overflow-x: auto;
+    overflow-y: visible;
+    border-radius: 4px;
+    max-width: 100%;
+}
+
+/* 默认白/黑名单域名表（高级设置）：域名条目可能很多，不加限制会把整个面板拉得过长。
+   限制容器高度、超出的行数纵向滚动，表头吸顶保持可见（2026-10-24 用户反馈）。 */
+.table-responsive.defdomain-table-scroll {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.table-responsive.defdomain-table-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: #f8f9fa;
+    box-shadow: inset 0 -1px 0 #dee2e6; /* 吸顶后补上被滚动裁掉的下边框线 */
+}
+
+/* 引擎节点表（扫描节点/AI 节点）：列多（9~10 列）且有"编辑/重启/停用"按钮，
+   窄窗口下让它保持最小可读宽度并交给 .table-responsive 横向滚动，
+   而不是把每列压成几个像素（2026-10-19 用户反馈"窗口小了很多内容看不到"）。 */
+.settings-table.engine-table {
+    min-width: 720px;
+}
+
+/* 设置页面文本域组 */
+.settings-textarea-group {
+    width: 100%;
+    overflow: hidden;
+}
+
+/* 设置页面文本域 */
+.settings-textarea {
+    width: 100%;
+    min-height: 90px;
+    max-height: 180px;
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    resize: none;
+    overflow: auto;
+}
+
+/* form-text / text-muted（替代 Bootstrap 辅助文本样式） */
+.form-text {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+}
+
+.text-muted {
+    color: #6c757d !important;
+}
+
+/* ==================== 状态徽章样式（替代 Bootstrap badge） ==================== */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75em;
+    font-weight: 600;
+    padding: 0.25em 0.55em;
+    border-radius: 4px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+}
+
+.bg-success { background-color: #198754 !important; }
+.bg-secondary { background-color: #6c757d !important; }
+.bg-warning { background-color: #ffc107 !important; color: #212529 !important; }
+.bg-info { background-color: #0dcaf0 !important; color: #212529 !important; }
+.bg-danger { background-color: #dc3545 !important; }
+.bg-primary { background-color: #0d6efd !important; }
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.75em;
+    padding: 0.25em 0.5em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 90px;
+}
+
+/* Token显示样式 */
+.token-display {
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 0.8em;
+    background-color: #f8f9fa;
+    padding: 2px 5px;
+    border-radius: 3px;
+    border: 1px solid #dee2e6;
+    max-width: 140px;
+    display: inline-block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ==================== 执行结果折叠样式 ==================== */
+.execution-result {
+    margin-top: 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    overflow: hidden;
+    background-color: #f8f9fa;
+}
+
+/* 折叠标题栏 */
+.execution-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    background-color: #e9ecef;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid #dee2e6;
+    transition: background-color 0.15s ease;
+}
+
+.execution-result-header:hover {
+    background-color: #dde1e7;
+}
+
+.execution-result-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #495057;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* 折叠箭头图标，通过 CSS rotate 实现展开/收起动画 */
+.execution-result-arrow {
+    font-size: 11px;
+    color: #6c757d;
+    transition: transform 0.2s ease;
+    display: inline-block;
+}
+
+.execution-result-arrow.is-open {
+    transform: rotate(180deg);
+}
+
+/* 折叠内容区 */
+.execution-result-body {
+    padding: 8px;
+    overflow: hidden;
+}
+
+.result-pre {
+    background-color: #343a40;
+    color: #ffffff;
+    padding: 8px 10px;
+    border-radius: 3px;
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    max-height: 260px;
+    overflow: auto;
+    white-space: pre-wrap;
+    margin: 0;
+}
+
+/* 权限树样式 */
+.permission-tree {
+    max-height: 320px;
+    overflow: auto;
+    padding: 6px;
+    border: 1px solid #dee2e6;
+    border-radius: 3px;
+    background-color: #f8f9fa;
+}
+
+.tree-node {
+    margin: 2px 0;
+    overflow: hidden;
+}
+
+.tree-node-content {
+    display: flex;
+    align-items: center;
+    padding: 3px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.tree-node-content label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.tree-node-content:hover {
+    background-color: #e9ecef;
+}
+
+.tree-children {
+    border-left: 2px solid #dee2e6;
+    margin-left: 8px;
+    padding-left: 8px;
+    overflow: hidden;
+}
+
+/* ==================== 复选框/单选框（替代 Bootstrap form-check / form-switch） ==================== */
+.form-check {
+    display: flex;
+    align-items: center;
+    min-height: 20px;
+    padding-left: 0;
+    margin-bottom: 0;
+}
+
+.form-check-inline {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.form-check-input {
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 0;
+    flex-shrink: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: #fff;
+    border: 1px solid #adb5bd;
+    border-radius: 3px;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    vertical-align: middle;
+}
+
+/* 单选按钮（radio）形态 */
+.form-check-input[type="radio"] {
+    border-radius: 50%;
+}
+
+.form-check-input[type="radio"]:checked::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #fff;
+}
+
+/* 复选框（checkbox）形态 */
+.form-check-input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    left: 4px;
+    width: 5px;
+    height: 9px;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(45deg);
+}
+
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.form-check-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.18);
+}
+
+.form-check-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+/* 开关（switch）样式 */
+.form-switch {
+    display: flex;
+    align-items: center;
+    padding-left: 0;
+}
+
+.form-switch .form-check-input {
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background-color: #ccc;
+    border: none;
+    position: relative;
+    transition: background-color 0.2s ease;
+}
+
+.form-switch .form-check-input::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: #fff;
+    transition: left 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.form-switch .form-check-input::after {
+    /* 开关样式下不需要勾选符号 */
+    content: none !important;
+}
+
+.form-switch .form-check-input:checked {
+    background-color: #0d6efd;
+}
+
+.form-switch .form-check-input:checked::before {
+    left: 18px;
+}
+
+/* form-label（添加 API Token 弹窗等地方使用） */
+.form-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+}
+
+/* 普通无类名的原生复选框（如表格中的 checkbox 列、权限树之外的勾选） */
+.settings-main-container input[type="checkbox"].form-check-input {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+}
+
+/* ==================== 模态框样式（纯 Vue 实现） ==================== */
+.modal {
+    display: block;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* 节点配置特定样式 */
+.mode-config-section,
+.database-config-section {
+    background-color: #f8f9fa;
+    padding: 10px;
+    border-radius: 4px;
+    border: 1px solid #e3e6ea;
+    margin-top: 8px;
+    overflow: hidden;
+}
+
+/* ==================== 输入组合样式（替代 Bootstrap input-group） ==================== */
+.input-group {
+    display: flex;
+    align-items: stretch;
+    max-width: 280px;
+    min-width: 120px;
+    flex-shrink: 1;
+    width: 100%;
+}
+
+.input-group > .form-control {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+    border-radius: 4px 0 0 4px;
+}
+
+.input-group > .form-control:only-child {
+    border-radius: 4px;
+}
+
+.input-group > .btn {
+    border-radius: 0;
+    border-left: none;
+}
+
+.input-group > .btn:last-child {
+    border-radius: 0 4px 4px 0;
+}
+
+.input-group > .form-control + .input-group-text {
+    border-radius: 0 4px 4px 0;
+}
+
+.input-group-text {
+    display: flex;
+    align-items: center;
+    background-color: #e9ecef;
+    border: 1px solid #ced4da;
+    border-left: none;
+    color: #6c757d;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    padding: 3px 8px;
+    height: 28px;
+    border-radius: 0 4px 4px 0;
+}
+
+/* ==================== 警告框样式（替代 Bootstrap alert） ==================== */
+.alert {
+    display: flex;
+    align-items: center;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    padding: 7px 12px;
+    overflow: hidden;
+}
+
+.alert-info {
+    background-color: #e7f3ff;
+    color: #004085;
+}
+
+.alert-success {
+    background-color: #d1edff;
+    color: #155724;
+}
+
+.alert-danger {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+/* 密码显示按钮样式 */
+.password-toggle-btn {
+    border-color: #ced4da;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 28px;          /* 与 input 等高 */
+    padding: 0 8px;
+    flex-shrink: 0;
+}
+
+.password-toggle-btn:hover {
+    background-color: #f8f9fa;
+    border-color: #adb5bd;
+    transform: scale(1.05);
+}
+
+.password-toggle-btn:active {
+    transform: scale(0.95);
+}
+
+.password-icon {
+    font-size: 13px;
+    color: #6c757d;
+    transition: color 0.2s ease;
+}
+
+.password-toggle-btn:hover .password-icon {
+    color: #495057;
+}
+
+/* ==================== 按钮（替代 Bootstrap btn 系列） ==================== */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    padding: 0.25rem 0.6rem;
+    height: 28px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+}
+.btn:disabled,
+.btn[disabled] {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+}
+
+/* 实心按钮 */
+.btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #fff !important;
+}
+.btn-primary:hover:not(:disabled) { background-color: #0b5ed7; border-color: #0a58ca; color: #fff !important; }
+
+.btn-secondary {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: #fff !important;
+}
+.btn-secondary:hover:not(:disabled) { background-color: #5c636a; border-color: #565e64; color: #fff !important; }
+
+.btn-success {
+    background-color: #198754;
+    border-color: #198754;
+    color: #fff !important;
+}
+.btn-success:hover:not(:disabled) { background-color: #157347; border-color: #146c43; color: #fff !important; }
+
+.btn-danger {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: #fff !important;
+}
+.btn-danger:hover:not(:disabled) { background-color: #bb2d3b; border-color: #b02a37; color: #fff !important; }
+
+.btn-warning {
+    background-color: #ffc107;
+    border-color: #ffc107;
+    color: #212529 !important;
+}
+.btn-warning:hover:not(:disabled) { background-color: #ffca2c; border-color: #ffc720; color: #212529 !important; }
+.btn-info {
+    background-color: #0dcaf0;
+    border-color: #0dcaf0;
+    color: #212529 !important;
+}
+.btn-info:hover:not(:disabled) { background-color: #31d2f2; border-color: #25cff2; color: #212529 !important; }
+/* 描边按钮 */
+.btn-outline-primary {
+    background-color: transparent;
+    border-color: #0d6efd;
+    color: #0d6efd !important;
+}
+.btn-outline-primary:hover:not(:disabled) { background-color: #0d6efd; color: #fff !important; }
+.btn-outline-secondary {
+    background-color: transparent;
+    border-color: #6c757d;
+    color: #6c757d !important;
+}
+.btn-outline-secondary:hover:not(:disabled) { background-color: #6c757d; color: #fff !important; }
+.btn-outline-success {
+    background-color: transparent;
+    border-color: #198754;
+    color: #198754 !important;
+}
+.btn-outline-success:hover:not(:disabled) { background-color: #198754; color: #fff !important; }
+.btn-outline-danger {
+    background-color: transparent;
+    border-color: #dc3545;
+    color: #dc3545 !important;
+}
+.btn-outline-danger:hover:not(:disabled) { background-color: #dc3545; color: #fff !important; }
+.btn-outline-warning {
+    background-color: transparent;
+    border-color: #ffc107;
+    color: #997404 !important; /* 描边状态下用深黄，保证可读性 */
+}
+.btn-outline-warning:hover:not(:disabled) { background-color: #ffc107; color: #212529 !important; }
+.btn-outline-info {
+    background-color: transparent;
+    border-color: #0dcaf0;
+    color: #087990 !important; /* 描边状态下用深青，保证可读性 */
+}
+.btn-outline-info:hover:not(:disabled) { background-color: #0dcaf0; color: #212529 !important; }
+/* 按钮组优化 */
+.d-flex.justify-content-end {
+    overflow: hidden;
+    gap: 8px;
+}
+.d-flex.justify-content-end .btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ==================== 进度条样式（替代 Bootstrap progress） ==================== */
+.progress {
+    display: flex;
+    background-color: #e9ecef;
+    border-radius: 3px;
+    overflow: hidden;
+    height: 16px;
+}
+
+.progress-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #0d6efd;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: width 0.3s ease;
+}
+
+/* 确保所有文本元素都不换行 */
+* {
+    word-wrap: normal;
+    word-break: keep-all;
+}
+
+/* 特殊元素的文本处理 */
+span, label, p, h1, h2, h3, h4, h5, h6 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 允许某些元素正常换行 */
+.settings-textarea,
+.result-pre,
+.alert,
+.form-text {
+    white-space: normal;
+}
+
+/* ==================== 执行结果：强制覆盖全局禁换行规则 ====================
+   * 选择器设置了 word-break:keep-all，会导致 pre 里内容挤成一行
+   需要在这里明确还原，优先级用具体类名保证覆盖成功               */
+.result-pre {
+    white-space: pre-wrap !important;  /* 保留换行符并自动折行 */
+    word-break: break-all !important;  /* 超长单行强制折行，防止横向撑破 */
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+}
+
+/* ==================== 固定并排布局样式 ==================== */
+.settings-row-fixed {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 8px;
+    align-items: center;
+    /* 2026-10-19：窄窗口下从"两列硬挤"改为自动换行（原来靠 .settings-content 的
+       overflow-x: hidden 裁掉右列，右列的控件在窄窗口里根本看不到）。 */
+    flex-wrap: wrap;
+}
+
+.settings-col-fixed {
+    flex: 1;
+    min-width: 0;
+}
+
+.settings-input-group-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.settings-label-fixed {
+    flex-shrink: 0;
+    min-width: 100px;
+    max-width: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.settings-select-fixed,
+.settings-input-fixed {
+    flex: 1;
+    min-width: 60px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+}
+
+/* ==================== 间距/布局工具类（替代 Bootstrap utilities） ==================== */
+.d-flex { display: flex; }
+.d-inline-block { display: inline-block; }
+.justify-content-between { justify-content: space-between; }
+.justify-content-end { justify-content: flex-end; }
+.align-items-center { align-items: center; }
+.gap-2 { gap: 8px; }
+.w-100 { width: 100%; }
+
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mt-3 { margin-top: 12px; }
+.me-1 { margin-right: 4px; }
+.me-2 { margin-right: 8px; }
+.ms-1 { margin-left: 4px; }
+.ms-2 { margin-left: 8px; }
+.ms-3 { margin-left: 12px; }
+
+/* ==================== 响应式设计 ==================== */
+@media (max-width: 1400px) {
+    .settings-sidebar {
+        width: 145px;
+        min-width: 90px;
+    }
+
+    .settings-label {
+        min-width: 95px;
+        max-width: 115px;
+        font-size: 12px;
+    }
+
+    .settings-input-width {
+        max-width: 165px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .settings-main-container {
+        gap: 8px;
+    }
+
+    /* 窄窗口下多列一律整行（2026-10-19 扩展：原来只处理 col-md-6，
+       而「常用功能」那行用的是 col-md-3/4/2、外部工具环境用 col-md-5/10，
+       窄窗口下它们被挤成一条条细缝，最后被 overflow:hidden 裁掉）。 */
+    .col-md-6,
+    .col-md-5,
+    .col-md-4,
+    .col-md-3,
+    .col-md-2 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .settings-sidebar {
+        width: 128px;
+    }
+
+    .settings-label {
+        min-width: 80px;
+        max-width: 100px;
+        font-size: 12px;
+    }
+
+    .settings-card-header {
+        font-size: 12px;
+        padding: 5px 9px;
+    }
+}
+
+@media (max-width: 992px) {
+    .settings-sidebar {
+        width: 108px;
+        padding: 6px;
+    }
+
+    .settings-sidebar .btn {
+        padding: 4px 7px;
+        font-size: 12px;
+    }
+
+    .settings-label {
+        min-width: 70px;
+        font-size: 12px;
+    }
+
+    .settings-input-width {
+        max-width: 140px;
+    }
+
+    .settings-table th,
+    .settings-table td {
+        padding: 4px 8px;
+        font-size: 12px;
+        background-color: transparent !important;
+    }
+
+    .btn-sm,
+    .settings-card-body .btn,
+    .settings-card-header .btn {
+        padding: 0.2rem 0.5rem;
+        font-size: 12px;
+        height: 26px;
+    }
+}
+
+@media (max-width: 768px) {
+    /* 1. 强制保持左右布局，不许上下堆叠 */
+    .settings-main-container {
+        flex-direction: row !important;
+        overflow-x: auto; /* 窗口太小时，整体允许横向滚动，而不是挤压按钮 */
+    }
+
+    /* 2. 锁定侧边栏为纵向排列，且宽度固定 */
+    .settings-sidebar {
+        width: 160px !important;
+        min-width: 160px !important;
+        flex-direction: column !important; /* 强制纵向 */
+        border-right: 1px solid #dee2e6;
+        border-bottom: none !important;
+        overflow-y: auto;
+    }
+
+    /* 3. 按钮保持宽度 */
+    .settings-sidebar .btn {
+        width: 100% !important;
+        margin-bottom: 8px !important;
+    }
+
+    /* 4. 右侧内容区域逻辑 */
+    .settings-content {
+        flex: 1;
+        /* 给内容区一个最小宽度，防止内容缩成一团。2026-10-19 由 300 降到 260：
+           160(侧边栏)+300+gap 在 760px 窗口里已经超出内容区宽度（实测被裁 64px），
+           降到 260 后绝大多数"窄但不算极小"的窗口不再需要横向滚动，
+           真到了极小窗口则由上面的 .app-content-panel > .settings-main-container
+           （overflow:auto）出横向滚动条，内容始终够得着。 */
+        min-width: 260px;
+    }
+
+}
+@media (max-width: 450px) {
+    /* 极小窗口下，如果不想看右边，可以给内容区设置隐藏或者更窄 */
+    .settings-content {
+        display: block;
+        /* 或者你可以让内容区最小宽度变大，让用户通过横向滚动条来切换视角 */
+    }
+}
+@media (max-width: 600px) {
+    .settings-sidebar .btn {
+        min-width: 70px;
+        font-size: 12px;
+    }
+
+    .settings-card-header {
+        font-size: 12px;
+        padding: 5px 9px;
+    }
+
+    .settings-card-body {
+        padding: 6px;
+    }
+
+    .settings-table th:nth-child(n+5),
+    .settings-table td:nth-child(n+5) {
+        display: none;
+        background-color: transparent !important;
+    }
+}
+
+/* ==================== 模态框样式（纯 Vue 实现） ==================== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal-dialog-custom {
+    width: 90%;
+    max-width: 740px;
+    max-height: 88vh;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-content-custom {
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+}
+
+.modal-header-custom {
+    padding: 13px 18px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.modal-title-custom {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.btn-close-custom {
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    transition: all 0.2s ease;
+}
+
+.btn-close-custom:hover {
+    background-color: #f3f4f6;
+    color: #1f2937;
+}
+
+.modal-body-custom {
+    padding: 16px 18px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+
+.modal-footer-custom {
+    padding: 11px 18px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* 权限树中的 label 样式覆盖 */
+.perm-label {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+@media (max-width: 320px) {
+    .settings-main-container {
+        gap: 4px;
+    }
+
+    .settings-sidebar {
+        width: 100%;
+        padding: 4px;
+    }
+
+    .settings-sidebar .btn {
+        min-width: 62px;
+        font-size: 11px;
+        padding: 3px 6px;
+    }
+
+    .settings-label {
+        font-size: 11px;
+        min-width: 48px;
+    }
+
+    .settings-card-header {
+        font-size: 11px;
+        padding: 4px 8px;
+    }
+
+    .settings-card-body {
+        padding: 4px;
+    }
+
+    .settings-table th:nth-child(n+4),
+    .settings-table td:nth-child(n+4) {
+        display: none;
+        background-color: transparent !important;
+    }
+
+    .btn-sm,
+    .settings-card-body .btn,
+    .settings-card-header .btn {
+        padding: 0.15rem 0.3rem;
+        font-size: 0.7rem;
+    }
+}
+
+/* ===== 匹配替换规则模态框公共样式 ===== */
+.rule-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.rule-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.rule-modal-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #495057;
+}
+
+.rule-modal-label-hint {
+    font-size: 11px;
+    font-weight: 400;
+    color: #6c757d;
+    margin-left: 4px;
+}
+
+.rule-modal-input-full {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.rule-modal-textarea {
+    resize: vertical;
+    min-height: 90px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+}
+
+.rule-modal-bottom-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+}
+
+.rule-modal-bottom-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+}
+
+/* 美化勾选框 */
+.rule-modal-checkbox-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    height: 38px;
+}
+
+.rule-modal-checkbox-wrap input[type="checkbox"] {
+    display: none;
+}
+
+.rule-modal-checkbox-box {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid #adb5bd;
+    border-radius: 4px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.rule-modal-checkbox-wrap:hover .rule-modal-checkbox-box {
+    border-color: #0d6efd;
+}
+
+.rule-modal-checkbox-wrap input[type="checkbox"]:checked + .rule-modal-checkbox-box {
+    background: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.rule-modal-checkbox-box svg {
+    display: none;
+    color: white;
+}
+
+.rule-modal-checkbox-wrap input[type="checkbox"]:checked + .rule-modal-checkbox-box svg {
+    display: block;
+}
+
+.rule-modal-checkbox-text {
+    font-size: 13px;
+    color: #495057;
+}
+
+/*引擎节点右键菜单*/
+.custom-context-menu {
+    position: fixed;
+    z-index: 9999;
+    background: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    min-width: 120px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #333;
+}
+
+.menu-list, .submenu {
+    list-style: none;
+    margin: 0;
+    padding: 5px 0;
+}
+
+.menu-item {
+    padding: 8px 15px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.menu-item:hover {
+    background-color: #f5f5f5;
+    color: #007bff;
+}
+
+/* 2026-09-06：菜单扁平化后的补充样式 */
+.menu-item.danger {
+    color: #dc3545;
+}
+
+.menu-item.danger:hover {
+    background-color: #fdecea;
+    color: #dc3545;
+}
+
+.menu-item.divider {
+    height: 1px;
+    padding: 0;
+    margin: 5px 0;
+    background: #eee;
+    cursor: default;
+    pointer-events: none;
+}
+
+/* 二级菜单逻辑 */
+.submenu {
+    display: none;
+    position: absolute;
+    left: 100%; /* 显示在右侧 */
+    top: 0;
+    background: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 2px 2px 10px rgba(0,0,0,0.15);
+    min-width: 160px;
+    border-radius: 4px;
+}
+
+.has-submenu:hover > .submenu {
+    display: block;
+}
+
+.arrow-right::after {
+    content: '▶';
+    font-size: 10px;
+    margin-left: 10px;
+    color: #ccc;
+}
+
+.submenu li {
+    padding: 8px 15px;
+    color: #333;
+}
+
+.submenu li:hover {
+    background-color: #f5f5f5;
+    color: #007bff;
+}
+
+/* 鼠标悬停在行上的效果 */
+.settings-table tbody tr:hover {
+    background-color: #f1f3f5 !important; /* 浅灰色背景 */
+    transition: background-color 0.15s ease;
+}
+/* 当右键菜单打开时，保持该行高亮 */
+.settings-table tbody tr.row-active {
+    background-color: #e7f3ff !important; /* 浅蓝色背景，表示选中 */
+}
+
+/* 增加手型经过效果，提示可交互 */
+.settings-table tbody tr {
+    height: 36px;
+}
+
+/* ====================================================================
+   细滚动条美化（横向 + 纵向）
+   作用范围：组件内所有可能出现滚动条的容器
+   - .settings-content        右侧内容区纵向滚动
+   - .table-responsive        表格容器横向滚动
+   - .settings-textarea       多行文本框纵向滚动
+   - .result-pre              执行结果纵向滚动
+   - .permission-tree         权限树纵向滚动
+   - .modal-body-custom       模态框内容纵向滚动
+   - .settings-sidebar        极窄屏下侧边栏纵向滚动
+   ==================================================================== */
+
+/* Firefox：用 scrollbar-width + scrollbar-color 实现细滚动条 */
+.settings-content,
+.table-responsive,
+.settings-textarea,
+.result-pre,
+.permission-tree,
+.modal-body-custom,
+.settings-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: #c1c8cf transparent;
+}
+
+/* Webkit 内核（Electron / Chrome / Edge）：自定义细滚动条 */
+.settings-content::-webkit-scrollbar,
+.table-responsive::-webkit-scrollbar,
+.settings-textarea::-webkit-scrollbar,
+.result-pre::-webkit-scrollbar,
+.permission-tree::-webkit-scrollbar,
+.modal-body-custom::-webkit-scrollbar,
+.settings-sidebar::-webkit-scrollbar {
+    width: 6px;   /* 纵向滚动条宽度 */
+    height: 6px;  /* 横向滚动条高度 */
+}
+
+.settings-content::-webkit-scrollbar-track,
+.table-responsive::-webkit-scrollbar-track,
+.settings-textarea::-webkit-scrollbar-track,
+.result-pre::-webkit-scrollbar-track,
+.permission-tree::-webkit-scrollbar-track,
+.modal-body-custom::-webkit-scrollbar-track,
+.settings-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.settings-content::-webkit-scrollbar-thumb,
+.table-responsive::-webkit-scrollbar-thumb,
+.settings-textarea::-webkit-scrollbar-thumb,
+.permission-tree::-webkit-scrollbar-thumb,
+.modal-body-custom::-webkit-scrollbar-thumb,
+.settings-sidebar::-webkit-scrollbar-thumb {
+    background-color: #c1c8cf;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+    transition: background-color 0.2s ease;
+}
+
+/* result-pre 背景是深色（#343a40），滚动条用浅色更协调 */
+.result-pre::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+    transition: background-color 0.2s ease;
+}
+
+.settings-content::-webkit-scrollbar-thumb:hover,
+.table-responsive::-webkit-scrollbar-thumb:hover,
+.settings-textarea::-webkit-scrollbar-thumb:hover,
+.permission-tree::-webkit-scrollbar-thumb:hover,
+.modal-body-custom::-webkit-scrollbar-thumb:hover,
+.settings-sidebar::-webkit-scrollbar-thumb:hover {
+    background-color: #a7afb8;
+}
+
+.result-pre::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+.settings-content::-webkit-scrollbar-corner,
+.table-responsive::-webkit-scrollbar-corner,
+.settings-textarea::-webkit-scrollbar-corner,
+.result-pre::-webkit-scrollbar-corner,
+.permission-tree::-webkit-scrollbar-corner,
+.modal-body-custom::-webkit-scrollbar-corner,
+.settings-sidebar::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* ==================== 原生 Select 聚焦美化 ==================== */
+/* 当 select 处于聚焦状态时，使其表现为可被 CSS 渲染的 list 状态，从而强行激活自定义滚动条 */
+.form-select:focus {
+    /* 调整高级渲染层级，防止被下面的卡片遮挡 */
+    position: relative;
+    z-index: 10;
+}
+
+/* 针对 Electron / Webkit 内核的强力注入 */
+.form-select option {
+    padding: 6px 10px;
+    background-color: #fff;
+    color: #212529;
+}
+
+/* 确保系统字体列表容器本身足够干净，当它作为常规节点渲染时使用你的美化滚动条 */
+.settings-select-fixed::-webkit-scrollbar {
+    width: 6px !important;
+    height: 6px !important;
+}
+
+.settings-select-fixed::-webkit-scrollbar-track {
+    background: #f1f3f5 !important;
+    border-radius: 4px;
+}
+
+.settings-select-fixed::-webkit-scrollbar-thumb {
+    background-color: #c1c8cf !important;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+}
+
+.settings-select-fixed::-webkit-scrollbar-thumb:hover {
+    background-color: #a8b2b9 !important;
+}
+/* 2026-09-05 引擎节点管理：窄窗口下表格单元格文字省略（...）+ 点击复制 */
+.settings-table .cell-ellipsis {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+}
+/* 2026-09-07 修复错位根因：cell-ellipsis 的 display:inline-block 是给单元格内行内元素（span）
+   设计的——直接用在 <td>/<th> 上会让单元格脱离表格布局（不再是 table-cell），
+   其后所有列整体向左偏移（此前引擎节点表偏移 1 列，给内存/任务等 td 追加后偏移 2 列）。
+   td/th 上的省略号由 .settings-table th/td 基础规则（overflow+ellipsis+nowrap）承担，
+   fixed 布局下列宽由 <colgroup> 决定，此处只纠正 display。 */
+.settings-table td.cell-ellipsis,
+.settings-table th.cell-ellipsis {
+    display: table-cell;
+    max-width: none;
+}
+.settings-table .cell-copy {
+    cursor: pointer;
+    border-bottom: 1px dashed transparent;
+}
+.settings-table .cell-copy:hover {
+    color: #0d6efd;
+    border-bottom-color: #0d6efd;
+}
+
+/* ===== 专项设置（2026-09-14）：代码审计引擎 + 依赖成分分析（SCA） ===== */
+/* 生效状态行：键名列宽固定，值随窗口换行，避免长漏洞库地址把卡片撑破 */
+.special-status-line {
+    font-size: 13px;
+    color: #495057;
+    line-height: 20px;
+    word-break: break-all;
+}
+.special-status-key {
+    color: #6c757d;
+}
+.special-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+/* SCA 离线库状态行（2026-10-24）：标签 + 状态文本 + 刷新/立即同步按钮同一行；
+   状态文本可能较长（含上次同步时间与错误原因），允许换行不撑破布局 */
+.sca-lib-status-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.sca-lib-status-text {
+    flex: 1 1 auto;
+    min-width: 200px;
+    font-size: 13px;
+    color: #495057;
+    word-break: break-all;
+}
+
+/* ===== 运行模式气球提示（2026-10-14）：编译产物对照 + 单机/分布式部署说明 ===== */
+/* 触发图标：与 HintIcon 的 .hint-icon-wrap 同款外观（本处走 TipBubble 富文本插槽，
+   故不能直接用 HintIcon 组件，样式在此复刻保持一致） */
+.run-mode-hint-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #9aa3ad;
+    border-radius: 50%;
+    transition: color .15s ease, background-color .15s ease;
+}
+.run-mode-hint:hover .run-mode-hint-icon,
+.run-mode-hint:focus-visible .run-mode-hint-icon {
+    color: #409eff;
+    background: #409eff1a;
+}
+/* 多行文案：语言包值里用 \n 分行，气泡本体是 white-space: normal，这里必须显式 pre-line */
+.run-mode-hint-text {
+    white-space: pre-line;
+}

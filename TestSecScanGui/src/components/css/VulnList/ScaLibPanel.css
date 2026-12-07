@@ -1,0 +1,577 @@
+/* ============================================================================
+   ScaLibPanel.css —— 「SCA 组件库」独立页样式（2026-10-24；2026-10-25 迁为左侧树
+   「任务列表」与「POC模板列表」之间的独立页 tab 8400，脱离 VulnList 容器）
+   与 VulnList 体系同视觉语言（浅色、圆角、徽标），但类名独立（scoped 隔离）。
+   ============================================================================ */
+
+.scalib-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 14px;
+  gap: 10px;
+  overflow: hidden;
+  /* 独立页自带浅灰底（原先继承 VulnList 容器的 #f8fafc，迁出后需自带） */
+  background: #f8fafc;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+/* ── 统计头 ── */
+.scalib-stat-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.scalib-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  min-width: 86px;
+}
+.scalib-stat-num {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.scalib-stat-label {
+  font-size: 11px;
+  color: #64748b;
+}
+.scalib-stat-disabled .scalib-stat-num { color: #b45309; }
+.scalib-stat-wide { flex: 1; min-width: 200px; align-items: flex-start; }
+.scalib-stat-sync-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+  word-break: break-all;
+}
+.scalib-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+}
+.scalib-sync-dot.is-syncing {
+  background: #f59e0b;
+  animation: scalib-pulse 1s infinite;
+}
+@keyframes scalib-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.scalib-stat-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+/* 全量按钮（2026-10-25 双按钮）：与增量按钮并排，弱化色防误触（全量下载 GB 级） */
+.scalib-btn-full { flex-shrink: 0; }
+
+/* ── 开关未开启提示条 ── */
+.scalib-off-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+}
+
+/* ── 工具行 ── */
+.scalib-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scalib-input {
+  padding: 5px 10px;
+  font-size: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  outline: none;
+}
+.scalib-input:focus { border-color: #3b82f6; }
+.scalib-input-search { flex: 0 1 260px; }
+.scalib-input-select { width: 140px; cursor: pointer; }
+
+/* ── 同步进度条（2026-10-29；2026-10-30 压缩为单行 + 科技蓝）──
+   一行：横条 + 百分比 + 已下载/总大小；阶段、已用时、心跳放 title 悬停。
+   颜色统一科技蓝渐变（青→蓝→靛）+ 柔光；全量只加深一档，不再用琥珀色。 */
+.scalib-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  min-height: 22px;
+  box-sizing: border-box;
+  background: linear-gradient(90deg, #f0f9ff 0%, #eff6ff 100%);
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+}
+.scalib-progress.is-full {
+  background: linear-gradient(90deg, #eff6ff 0%, #eef2ff 100%);
+  border-color: #a5b4fc;
+}
+.scalib-progress-track {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(59, 130, 246, 0.14);
+  box-shadow: inset 0 1px 2px rgba(37, 99, 235, 0.12);
+}
+.scalib-progress.is-full .scalib-progress-track {
+  background: rgba(79, 70, 229, 0.16);
+}
+.scalib-progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #22d3ee 0%, #3b82f6 52%, #6366f1 100%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+  transition: width 0.15s linear;
+  overflow: hidden;
+}
+.scalib-progress.is-full .scalib-progress-fill {
+  background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 52%, #4f46e5 100%);
+  box-shadow: 0 0 8px rgba(37, 99, 235, 0.5);
+}
+/* 轻柔流光：条在按真实进度增长的同时有一点"科技感"高光 */
+.scalib-progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
+  animation: scalib-shine 1.6s linear infinite;
+}
+@keyframes scalib-shine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.scalib-progress-fill.is-indeterminate {
+  width: 35%;
+  animation: scalib-indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes scalib-indeterminate {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+.scalib-progress-pct {
+  width: 36px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2563eb;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scalib-progress.is-full .scalib-progress-pct { color: #4f46e5; }
+.scalib-progress-size {
+  min-width: 122px;
+  text-align: right;
+  font-size: 11px;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── 表格（纵滚）── */
+.scalib-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+}
+.scalib-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  /* fixed 布局（2026-10-31）：th 显式 px 定宽后列宽精确可控（拖拽手柄），
+     且所有单元格单行省略号，长内容不再把行撑高 */
+  table-layout: fixed;
+}
+.scalib-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 列宽拖拽手柄：贴 th 右缘的窄条（sticky th 本身是定位上下文） */
+.scalib-col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  user-select: none;
+}
+.scalib-col-resizer:hover { background: rgba(59, 130, 246, 0.25); }
+.scalib-table tbody td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+  vertical-align: middle;
+  /* 单行省略（2026-10-31）：行高恒定，完整内容走 title 悬停与编辑弹窗 */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.scalib-row:hover { background: #f8fafc; }
+.scalib-row.is-disabled td { opacity: 0.55; }
+.scalib-empty {
+  text-align: center;
+  padding: 32px 0 !important;
+  color: #94a3b8;
+}
+.col-status { width: 64px; text-align: center; }
+.col-uuid { width: 92px; }
+.col-eco { width: 70px; }
+.col-id { width: 150px; }
+.col-cve { width: 120px; }
+.col-level { width: 76px; }
+.col-fixed { width: 100px; }
+.col-note { max-width: 140px; }
+.col-actions { width: 76px; }
+/* 单元格内联元素的省略配合：td 已单行裁剪，内层 span 不再自行换行/限宽 */
+.scalib-table td .scalib-mono { display: inline; word-break: normal; }
+.scalib-table td .scalib-comp-text,
+.scalib-table td .scalib-summary {
+  display: inline;
+  max-width: none;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: unset;
+  white-space: nowrap;
+}
+/* 最右列齿轮（列显隐入口）与勾选面板（2026-10-31） */
+.col-picker { padding: 2px 4px !important; }
+.scalib-col-gear {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.15s;
+}
+.scalib-col-gear:hover { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
+.scalib-col-picker {
+  position: fixed;
+  z-index: 3000;
+  min-width: 170px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.scalib-col-picker-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: #334155;
+  border-radius: 5px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.scalib-col-picker-label:hover { background: #eff6ff; color: #1d4ed8; }
+
+/* ── 徽标 / 标签 ── */
+.scalib-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  user-select: none;
+}
+.scalib-badge.is-enabled-badge {
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+}
+.scalib-badge.is-disabled-badge {
+  color: #9a3412;
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+}
+.scalib-eco-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}
+.scalib-mono {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  word-break: break-all;
+}
+.scalib-dim { color: #94a3b8; }
+.scalib-comp-text {
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-all;
+}
+.scalib-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #475569;
+  max-width: 320px;
+}
+
+/* ── 等级 ── */
+.scalib-level {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.scalib-level.lv-critical { color: #991b1b; background: #fee2e2; }
+.scalib-level.lv-high { color: #c2410c; background: #ffedd5; }
+.scalib-level.lv-medium { color: #a16207; background: #fef9c3; }
+.scalib-level.lv-low { color: #15803d; background: #dcfce7; }
+.scalib-level.lv-unknown { color: #64748b; background: #f1f5f9; }
+.scalib-override-star {
+  margin-left: 3px;
+  font-size: 10px;
+  color: #7c3aed;
+}
+
+/* ── 行操作 ── */
+.scalib-row-actions { display: flex; gap: 4px; }
+.scalib-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.scalib-btn-icon:hover { border-color: #3b82f6; color: #3b82f6; }
+.scalib-btn-icon.is-disable-btn:hover { border-color: #f59e0b; color: #f59e0b; }
+.scalib-btn-icon.is-enable-btn:hover { border-color: #10b981; color: #10b981; }
+
+/* ── 分页 ── */
+.scalib-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+.scalib-pager-info { margin-right: auto; }
+.scalib-pager-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.scalib-pager-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.scalib-pager-cur {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+}
+.scalib-pagesize { width: 70px; }
+
+/* ── 右键菜单 ── */
+.scalib-ctx-menu {
+  position: fixed;
+  z-index: 3000;
+  min-width: 180px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+.scalib-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: #334155;
+  border-radius: 5px;
+  cursor: pointer;
+  user-select: none;
+}
+.scalib-ctx-item:hover { background: #eff6ff; color: #1d4ed8; }
+.scalib-ctx-item.is-ctx-disabled { opacity: 0.4; pointer-events: none; }
+.scalib-ctx-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: #f1f5f9;
+}
+
+/* ── 编辑弹窗 ── */
+.scalib-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scalib-modal {
+  width: 520px;
+  max-width: 92vw;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 16px 48px rgba(15, 23, 42, 0.2);
+  overflow: hidden;
+}
+.scalib-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.scalib-modal-title { font-size: 14px; font-weight: 700; color: #0f172a; }
+.scalib-modal-close {
+  border: none;
+  background: none;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+}
+.scalib-modal-close:hover { color: #334155; }
+.scalib-modal-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.scalib-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #f1f5f9;
+}
+.scalib-edit-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.scalib-edit-summary {
+  font-size: 12px;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.scalib-edit-field { display: flex; flex-direction: column; gap: 4px; }
+.scalib-edit-label { font-size: 12px; font-weight: 600; color: #334155; }
+.scalib-edit-select { width: 200px; }
+.scalib-edit-hint { font-size: 11px; color: #94a3b8; }
+.scalib-edit-note { resize: vertical; min-height: 60px; font-family: inherit; }
+
+/* ── 复用 VulnList 体系按钮（非 scoped 可见性兜底：本面板内再声明一份轻量版）── */
+.vuln-list-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.vuln-list-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.vuln-list-btn-primary {
+  background: #3b82f6;
+  color: #fff;
+}
+.vuln-list-btn-primary:hover:not(:disabled) { background: #2563eb; }
+.vuln-list-btn-secondary {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #e2e8f0;
+}
+.vuln-list-btn-secondary:hover { background: #e2e8f0; }
+
+/* ── 2026-10-26 编辑弹窗重设计：条目全貌信息网格 + 原始 OSV 详情 ── */
+.scalib-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+}
+.scalib-edit-cell {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 6px 9px; border-radius: 6px;
+  background: #f8fafc; border: 1px solid #f1f5f9;
+  font-size: 12px; min-width: 0;
+}
+.scalib-edit-cell label { font-size: 10px; color: #94a3b8; }
+.scalib-edit-cell span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scalib-edit-cell-mine { background: #fffbeb; border-color: #fde68a; }
+.scalib-edit-cell-mine label { color: #b45309; }
+.scalib-edit-raw { display: flex; flex-direction: column; gap: 6px; }
+.scalib-raw-toggle { align-self: flex-start; padding: 4px 12px; font-size: 11px; }
+.scalib-raw-body {
+  border: 1px solid #f1f5f9; border-radius: 6px; background: #f8fafc;
+  max-height: 260px; overflow: auto;
+}
+.scalib-raw-pre {
+  margin: 0; padding: 8px 10px;
+  font-family: Consolas, Menlo, monospace; font-size: 11px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-all; color: #334155;
+}
+.scalib-raw-hint { padding: 8px 10px; font-size: 11px; color: #94a3b8; }
+.scalib-raw-err { color: #dc2626; }

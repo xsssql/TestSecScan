@@ -1,0 +1,298 @@
+/* ============================================================
+   SqlmapApi 检测插件 —— 页面样式（与 HTML 分离，2026-09-26 Vue3 重构）
+   设计：靛蓝主色 + 卡片分区 + 状态胶囊 + 响应式网格
+   ============================================================ */
+:root {
+  --sq-primary: #4f46e5;
+  --sq-primary-dark: #3730a3;
+  --sq-ok: #16a34a;
+  --sq-warn: #d97706;
+  --sq-err: #dc2626;
+  --sq-bg: #f4f6fb;
+  --sq-card: #ffffff;
+  --sq-border: #e5e7eb;
+  --sq-text: #1f2937;
+  --sq-muted: #6b7280;
+  --sq-faint: #9ca3af;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+[v-cloak] { display: none; }
+body {
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+  background: var(--sq-bg); color: var(--sq-text); font-size: 13px; min-height: 100vh;
+}
+
+/* ── 顶部标题栏 ── */
+.sq-hero {
+  background: linear-gradient(120deg, #312e81 0%, #4f46e5 55%, #6d28d9 100%);
+  color: #fff; padding: 18px 24px; display: flex; align-items: center; gap: 14px;
+}
+.sq-hero-icon {
+  width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.16);
+  display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800;
+  border: 1px solid rgba(255,255,255,.28); flex-shrink: 0;
+}
+.sq-hero-title { font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+.sq-hero-sub { font-size: 12px; opacity: .82; margin-top: 2px; }
+.sq-hero-status {
+  margin-left: auto; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.sq-plugin-state {
+  padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
+}
+.sq-plugin-state.on { background: rgba(74,222,128,.22); color: #dcfce7; border-color: rgba(74,222,128,.5); }
+.sq-plugin-state.off { background: rgba(148,163,184,.22); color: #e2e8f0; border-color: rgba(148,163,184,.5); }
+.sq-hero-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
+.sq-hero-status.on .dot { background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); animation: sqPulse 1.6s infinite; }
+.sq-hero-status.warn .dot { background: #fbbf24; }
+.sq-hero-status.err .dot { background: #fca5a5; box-shadow: 0 0 0 3px rgba(248,113,113,.25); }
+.sq-hero-status.off .dot { background: #94a3b8; }
+@keyframes sqPulse { 50% { box-shadow: 0 0 0 6px rgba(74,222,128,.12); } }
+.sq-hero-error {
+  margin-top: 4px; max-width: 760px; font-size: 11.5px; line-height: 1.4; color: #fecaca;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 程序运行状态条（2026-10-21）：正常/启动中/错误/已停止 + 错误详情 */
+.sq-proc-banner {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 14px; padding: 9px 12px; border-radius: 8px;
+  background: #f8fafc; border: 1px solid #eef0f4; font-size: 12px;
+}
+.sq-proc-label { color: var(--sq-muted); }
+.sq-proc-value { font-weight: 700; color: #334155; }
+.sq-proc-node { font-size: 11.5px; color: var(--sq-muted); }
+.sq-proc-error { flex: 1 1 100%; color: #dc2626; font-size: 11.5px; line-height: 1.4; word-break: break-all; }
+.sq-proc-banner.is-error { background: #fef2f2; border-color: #fecaca; }
+.sq-proc-banner.is-error .sq-proc-value { color: #b91c1c; }
+.sq-proc-banner.is-running { background: #f0fdf4; border-color: #bbf7d0; }
+.sq-proc-banner.is-running .sq-proc-value { color: #15803d; }
+.sq-proc-banner.is-starting { background: #fffbeb; border-color: #fde68a; }
+.sq-proc-banner.is-starting .sq-proc-value { color: #b45309; }
+.sq-proc-banner.is-stopped { background: #f8fafc; border-color: #e2e8f0; }
+.sq-proc-chip {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.sq-proc-chip.is-running { background: #dcfce7; color: #15803d; }
+.sq-proc-chip.is-starting { background: #fef3c7; color: #b45309; }
+.sq-proc-chip.is-error { background: #fee2e2; color: #b91c1c; }
+.sq-proc-chip.is-stopped { background: #f1f5f9; color: #64748b; }
+.sq-proc-chip.is-unknown { background: #f1f5f9; color: #94a3b8; }
+
+/* ── 布局容器 ── */
+.sq-wrap { padding: 16px 24px 28px; display: flex; flex-direction: column; gap: 14px; max-width: 1280px; margin: 0 auto; }
+.sq-card { background: var(--sq-card); border: 1px solid var(--sq-border); border-radius: 12px; overflow: hidden; }
+.sq-card-head { padding: 13px 18px; border-bottom: 1px solid #eef0f4; display: flex; align-items: center; gap: 8px; }
+.sq-card-title { font-size: 13.5px; font-weight: 700; color: #111827; }
+.sq-card-desc { font-size: 12px; color: var(--sq-muted); }
+.sq-ml-auto { margin-left: auto; }
+.sq-card-body { padding: 16px 18px 18px; }
+
+/* ── 表单 ── */
+.sq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 13px 18px; }
+.sq-field { display: flex; flex-direction: column; gap: 5px; }
+.sq-field label { font-size: 12px; font-weight: 600; color: #4b5563; }
+.sq-field .sq-hint { font-size: 11px; color: var(--sq-faint); }
+.sq-field input[type="text"], .sq-field input[type="number"], .sq-field select {
+  height: 32px; padding: 5px 10px; border: 1px solid #d1d5db; border-radius: 7px;
+  font-size: 12.5px; background: #fff; color: #111827; transition: border-color .12s, box-shadow .12s; width: 100%;
+}
+.sq-field input:focus, .sq-field select:focus {
+  outline: none; border-color: var(--sq-primary); box-shadow: 0 0 0 3px rgba(79,70,229,.13);
+}
+.sq-switch { display: flex; align-items: center; gap: 8px; height: 32px; }
+.sq-switch input { width: 16px; height: 16px; accent-color: var(--sq-primary); cursor: pointer; }
+.sq-state-chip { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.sq-state-chip.on { background: #dcfce7; color: #15803d; }
+.sq-state-chip.off { background: #f1f5f9; color: #64748b; }
+.sq-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed #eef0f4; }
+.sq-btn {
+  padding: 7px 22px; border-radius: 8px; border: 1px solid var(--sq-primary);
+  background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; transition: transform .1s, box-shadow .12s;
+}
+.sq-btn:hover { box-shadow: 0 4px 12px rgba(79,70,229,.3); }
+.sq-btn:active { transform: translateY(1px); }
+.sq-btn:disabled { opacity: .55; cursor: not-allowed; }
+.sq-msg { font-size: 12px; color: var(--sq-ok); }
+.sq-msg.err { color: var(--sq-err); }
+
+/* ── 运行状态区 ── */
+.sq-stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.sq-stat { background: #f8fafc; border: 1px solid #eef0f4; border-radius: 10px; padding: 12px 14px; }
+.sq-stat-num { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.sq-stat-num.c-run { color: var(--sq-primary); }
+.sq-stat-num.c-ok { color: var(--sq-ok); }
+.sq-stat-num.c-find { color: var(--sq-warn); }
+.sq-stat-label { font-size: 11.5px; color: var(--sq-muted); margin-top: 2px; }
+.sq-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sq-table th { text-align: left; font-size: 11.5px; color: var(--sq-faint); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid #eef0f4; }
+.sq-table td { padding: 8px 10px; border-bottom: 1px solid #f3f4f6; }
+.sq-table tr:last-child td { border-bottom: none; }
+.sq-table .sq-mono, .sq-mono { font-family: Consolas, Menlo, Monaco, monospace; font-size: 11.5px; }
+.sq-empty { color: var(--sq-faint); font-size: 12px; text-align: center; padding: 18px 0; }
+.sq-recent-block { margin-top: 10px; }
+.sq-recent-title { font-size: 11.5px; color: var(--sq-faint); margin-bottom: 4px; }
+.sq-task-item { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 12px; }
+.sq-task-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #cbd5e1; }
+.sq-task-dot.running { background: var(--sq-primary); }
+.sq-task-dot.succeeded { background: var(--sq-ok); }
+.sq-task-dot.failed { background: var(--sq-err); }
+.sq-task-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #374151; flex: 1 1 auto; }
+.sq-updated { font-size: 11px; color: var(--sq-faint); white-space: nowrap; }
+
+/* ── 说明折叠区 ── */
+.sq-details summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: #4b5563; padding: 12px 18px; user-select: none; }
+.sq-details summary:hover { color: var(--sq-primary); }
+.sq-details .sq-hint-body { padding: 0 18px 14px; font-size: 12px; color: var(--sq-muted); line-height: 1.9; }
+.sq-details code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+
+/* ── 暗色主题（宿主夜间模式跟随：body.dark，2026-09-26）── */
+body.dark { background: #05070d; color: #d9e2ef; }
+body.dark .sq-hero { background: linear-gradient(135deg, #060b16, #0a1a30); border-bottom-color: #131c30; }
+body.dark .sq-hero-title { color: #e2e8f0; }
+body.dark .sq-hero-sub { color: #8fa0b8; }
+body.dark .sq-hero-status { background: #101828; color: #8fa0b8; }
+body.dark .sq-hero-error { color: #fca5a5; }
+body.dark .sq-proc-banner { background: #0c1220; border-color: #1b2436; color: #c9d6e8; }
+body.dark .sq-proc-label, body.dark .sq-proc-node { color: #7189a8; }
+body.dark .sq-proc-value { color: #c9d6e8; }
+body.dark .sq-proc-banner.is-error { background: #2a1215; border-color: #5b2026; }
+body.dark .sq-proc-banner.is-error .sq-proc-value { color: #fca5a5; }
+body.dark .sq-proc-banner.is-running { background: #0c2018; border-color: #1d4b37; }
+body.dark .sq-proc-banner.is-running .sq-proc-value { color: #4ade80; }
+body.dark .sq-proc-banner.is-starting { background: #221b08; border-color: #4a3a1c; }
+body.dark .sq-proc-banner.is-starting .sq-proc-value { color: #fbbf24; }
+body.dark .sq-proc-chip.is-running { background: #062018; color: #34d399; }
+body.dark .sq-proc-chip.is-starting { background: #221b08; color: #fbbf24; }
+body.dark .sq-proc-chip.is-error { background: #2a1215; color: #fca5a5; }
+body.dark .sq-proc-chip.is-stopped, body.dark .sq-proc-chip.is-unknown { background: #16203a; color: #8fa0b8; }
+body.dark .sq-card { background: #101828; border-color: #1b2436; }
+body.dark .sq-card-head { border-bottom-color: #131c30; }
+body.dark .sq-card-title { color: #cbd5e1; }
+body.dark .sq-card-desc { color: #7189a8; }
+body.dark .sq-field label { color: #a9b8cf; }
+body.dark .sq-field input, body.dark .sq-field select {
+  background: #0a101d; border-color: #1c2942; color: #d9e2ef;
+}
+body.dark .sq-field input:focus, body.dark .sq-field select:focus { border-color: #0ea5e9; box-shadow: 0 0 0 2px rgba(14, 165, 233, .2); }
+body.dark .sq-field .sq-hint { color: #5b6b8c; }
+body.dark .sq-btn { background: #0284c7; border-color: #0284c7; color: #fff; }
+body.dark .sq-btn:hover { background: #0ea5e9; }
+body.dark .sq-table th { background: #0c1220; color: #b3c2d9; border-bottom-color: #1b2436; }
+body.dark .sq-table td { color: #c9d6e8; border-bottom-color: #131c30; }
+body.dark .sq-empty { color: #5b6b8c; }
+body.dark .sq-recent-title { color: #a9b8cf; }
+body.dark .sq-details summary { color: #7dd3fc; }
+body.dark .sq-hint-body { color: #a9b8cf; }
+
+/* ── 暗色补漏（2026-09-27 二轮夜间走查）────────────────────────
+   触发逻辑修复：宿主 theme.getMode 现返回真实明暗模式（base=dark 的
+   插件主题也返回 dark），body.dark 在「暗夜蓝」等插件主题下同样生效。 */
+body.dark .sq-stat { background: #0c1220; border-color: #1b2436; }
+body.dark .sq-state-chip.on { background: #062018; color: #34d399; }
+body.dark .sq-state-chip.off { background: #16203a; color: #8fa0b8; }
+body.dark .sq-task-dot { background: #3b4a6b; }
+body.dark .sq-task-url { color: #c9d6e8; }
+body.dark .sq-details code { background: #16203a; color: #7dd3fc; }
+body.dark .sq-field input, body.dark .sq-field select { border-color: #2f3d5c; }
+
+/* 正在检测/最近任务条目里的"任务/节点"元信息（2026-10-15：面板要显示归属任务） */
+.sq-task-meta { font-size: 11.5px; color: #64748b; margin-left: 8px; white-space: nowrap; }
+
+/* 开关：整块（含状态芯片）可点 —— 用户反馈"点芯片以为已启用、其实只有 16px 的 checkbox 生效" */
+.sq-switch { cursor: pointer; user-select: none; }
+/* 次级按钮（如「重新读取」） */
+.sq-btn-ghost { background: transparent; color: var(--sq-primary); border-color: var(--sq-primary); }
+.sq-btn-ghost:hover { background: rgba(79,70,229,.08); box-shadow: none; }
+
+/* ============================================================
+   运维工具栏 / 停止重启 / 最近任务表格（2026-10-22）
+   ============================================================ */
+.sq-status-head { flex-wrap: wrap; row-gap: 8px; }
+.sq-toolbar { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sq-toolbar .sq-updated { margin-right: 2px; }
+.sq-node-select {
+  height: 27px; max-width: 150px; padding: 2px 6px; border: 1px solid #d1d5db; border-radius: 7px;
+  font-size: 12px; background: #fff; color: #111827;
+}
+.sq-btn-sm { padding: 4px 12px; font-size: 12px; border-radius: 7px; }
+.sq-btn-xs { padding: 2px 9px; font-size: 11px; border-radius: 6px; line-height: 18px; }
+.sq-row-actions { white-space: nowrap; }
+.sq-row-actions .sq-btn + .sq-btn { margin-left: 6px; }
+.sq-btn-danger { background: linear-gradient(135deg, #dc2626, #b91c1c); border-color: #dc2626; }
+.sq-btn-danger:hover { box-shadow: 0 4px 12px rgba(220, 38, 38, .3); }
+.sq-btn-warn { background: linear-gradient(135deg, #d97706, #b45309); border-color: #d97706; }
+.sq-btn-warn:hover { box-shadow: 0 4px 12px rgba(217, 119, 6, .3); }
+.sq-ctl-msg {
+  margin: -4px 0 12px; padding: 7px 11px; border-radius: 8px; font-size: 12px;
+  background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; word-break: break-all;
+}
+.sq-ctl-msg.err { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+.sq-recent-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sq-recent-title { font-size: 12px; font-weight: 700; color: #4b5563; margin-bottom: 0; }
+.sq-count {
+  min-width: 20px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  line-height: 18px; text-align: center; background: #eef2ff; color: #4338ca;
+}
+.sq-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #eef0f4; border-radius: 9px; margin-bottom: 12px; }
+.sq-node-table-wrap { margin-top: 12px; margin-bottom: 4px; }
+.sq-node-table-wrap .sq-table { min-width: 980px; }
+.sq-task-table { min-width: 560px; }
+.sq-task-table th { background: #f8fafc; white-space: nowrap; }
+.sq-task-table td { vertical-align: middle; }
+.sq-task-table tbody tr:hover td { background: #fafbff; }
+.sq-url-cell { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #374151; }
+.sq-method {
+  display: inline-block; margin-right: 7px; padding: 0 6px; border-radius: 4px;
+  font-size: 10.5px; font-weight: 700; line-height: 17px; color: #4338ca; background: #eef2ff;
+  vertical-align: 1px;
+}
+.sq-status-chip {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.sq-status-chip.is-succeeded { background: #dcfce7; color: #15803d; }
+.sq-status-chip.is-failed { background: #fee2e2; color: #b91c1c; }
+.sq-status-chip.is-running { background: #e0e7ff; color: #4338ca; }
+.sq-status-chip.is-unknown { background: #f1f5f9; color: #94a3b8; }
+
+/* 确认框 */
+.sq-modal-mask {
+  position: fixed; inset: 0; z-index: 99; background: rgba(15, 23, 42, .45);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.sq-modal {
+  width: 100%; max-width: 460px; background: #fff; border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, .3); padding: 20px 22px 18px;
+}
+.sq-modal-title { font-size: 14px; font-weight: 700; color: #111827; }
+.sq-modal-body { margin-top: 10px; font-size: 12.5px; line-height: 1.75; color: #4b5563; }
+.sq-modal-actions { margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; }
+
+body.dark .sq-toolbar .sq-updated { color: #7189a8; }
+body.dark .sq-btn-danger { background: #b91c1c; border-color: #b91c1c; }
+body.dark .sq-btn-warn { background: #b45309; border-color: #b45309; }
+body.dark .sq-node-select { background: #0a101d; border-color: #1c2942; color: #d9e2ef; }
+body.dark .sq-btn-ghost { background: transparent; color: #7dd3fc; border-color: #0ea5e9; }
+body.dark .sq-btn-ghost:hover { background: rgba(14, 165, 233, .14); }
+body.dark .sq-ctl-msg { background: #0c2018; border-color: #1d4b37; color: #4ade80; }
+body.dark .sq-ctl-msg.err { background: #2a1215; border-color: #5b2026; color: #fca5a5; }
+body.dark .sq-recent-title { color: #a9b8cf; }
+body.dark .sq-count { background: #16203a; color: #93b4ff; }
+body.dark .sq-table-wrap { border-color: #1b2436; }
+body.dark .sq-task-table th { background: #0c1220; }
+body.dark .sq-task-table tbody tr:hover td { background: #131c30; }
+body.dark .sq-url-cell { color: #c9d6e8; }
+body.dark .sq-method { background: #16203a; color: #93b4ff; }
+body.dark .sq-status-chip.is-succeeded { background: #062018; color: #34d399; }
+body.dark .sq-status-chip.is-failed { background: #2a1215; color: #fca5a5; }
+body.dark .sq-status-chip.is-running { background: #16203a; color: #93b4ff; }
+body.dark .sq-status-chip.is-unknown { background: #16203a; color: #8fa0b8; }
+body.dark .sq-modal { background: #101828; border: 1px solid #1b2436; }
+body.dark .sq-modal-title { color: #e2e8f0; }
+body.dark .sq-modal-body { color: #a9b8cf; }

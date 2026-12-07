@@ -1,0 +1,232 @@
+/* 文件名: BruteForce/BruteResultTab.css
+   说明: 爆破列表 ③ 结果页签样式（进度条 + **虚表** + 请求/响应报文）。
+   结果行由虚拟滚动渲染（只画可视窗口的几十行），因此行样式是固定高度的 grid 行，不是 <table>。 */
+
+.bfr-root { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
+
+/* ══════════ 进度与统计 ══════════ */
+.bfr-top {
+  padding: 6px 10px; background: var(--tss-panel);
+  border-bottom: 1px solid var(--tss-border); flex-shrink: 0;
+}
+.bfr-top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.bfr-progress {
+  flex: 1; min-width: 160px; height: 12px; border-radius: 6px;
+  background: var(--tss-hover); overflow: hidden; position: relative;
+  border: 1px solid var(--tss-border);
+}
+.bfr-progress-fill {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, #2563eb, #0ea5e9);
+  transition: width .2s ease;
+}
+.bfr-progress-fill.done { background: linear-gradient(90deg, #389e0d, #52c41a); }
+.bfr-progress-text {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; color: var(--tss-fg);
+  text-shadow: 0 0 3px rgba(255,255,255,.6), 0 0 6px rgba(0,0,0,.25);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 多步链式任务胶囊（3.517）：进度条旁一眼可见；颜色用警示金，暗示"慢"属性 */
+.bfr-chain-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 9px; border-radius: 10px;
+  border: 1px solid #d48806; color: #d48806;
+  background: rgba(212, 136, 6, .08);
+  font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: help;
+}
+
+.bfr-stat { font-size: 12px; color: var(--tss-fg-dim); white-space: nowrap; }
+.bfr-stat b { color: var(--tss-fg); }
+.bfr-stat.ok b { color: #389e0d; }
+.bfr-stat.err b { color: #cf1322; }
+.bfr-stat.hit b { color: #d48806; }
+.bfr-stat.warn b { color: #d48806; }
+
+.bfr-toolbar { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.bfr-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border: 1px solid var(--tss-border); border-radius: 4px;
+  background: var(--tss-panel); color: var(--tss-fg); font-size: 12.5px; cursor: pointer;
+}
+.bfr-btn:hover:not(:disabled) { background: var(--tss-hover); color: var(--tss-primary); border-color: var(--tss-primary); }
+.bfr-btn:disabled { opacity: .5; cursor: not-allowed; }
+.bfr-btn.danger { color: #cf1322; }
+/* 工具条勾选项（仅命中/仅错误/跟随/去重导出）已统一为 .bf-switch 开关皮肤
+   （见 css/BruteForce/BruteSwitch.css，由本组件的 <style src> 引入） */
+.bfr-filter {
+  width: 160px; border: 1px solid var(--tss-border); border-radius: 3px;
+  background: var(--tss-code-bg); color: var(--tss-fg); font-size: 12px; padding: 2px 6px;
+}
+
+/* ══════════ 统计面板（按需展开；点胶囊筛选） ══════════ */
+.bfr-stats {
+  padding: 4px 10px 6px; background: var(--tss-panel);
+  border-bottom: 1px solid var(--tss-border); flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 4px;
+  max-height: 168px; overflow: auto;
+}
+.bfr-stats-busy { font-size: 12px; color: var(--tss-fg-dim); padding: 4px 0; }
+.bfr-stats-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bfr-stats-title { font-size: 11.5px; color: var(--tss-fg-dim); min-width: 62px; }
+.bfr-stats-note { font-size: 11.5px; color: var(--tss-fg-dim); }
+
+.bfr-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--tss-border); border-radius: 10px;
+  background: var(--tss-card); color: var(--tss-fg);
+  font-size: 11.5px; padding: 1px 8px; cursor: pointer;
+}
+.bfr-chip:hover { border-color: var(--tss-primary); color: var(--tss-primary); }
+.bfr-chip b { color: var(--tss-fg-dim); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bfr-chip.chip-active { background: var(--tss-primary); border-color: var(--tss-primary); color: #fff; }
+.bfr-chip.chip-active b { color: rgba(255, 255, 255, .85); }
+
+/* ══════════ 虚表 ══════════ */
+.bfr-table-wrap { flex: 1 1 auto; min-height: 100px; display: flex; flex-direction: column; overflow: hidden; }
+
+/* 表头（固定列宽，与行内的 grid 模板一致；3.517 质感化：sticky 底色 + 重底边 + 标题字距） */
+.bfr-head {
+  display: grid;
+  grid-template-columns: 66px minmax(160px, 1fr) 74px 92px 92px 64px 160px;
+  background: linear-gradient(180deg, var(--tss-hover), var(--tss-panel));
+  border-bottom: 2px solid var(--tss-primary, #2563eb);
+  font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+  color: var(--tss-fg-dim); flex-shrink: 0;
+}
+.bfr-head > div { padding: 5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 可排序列头（点击切换 升/降/取消） */
+.bfr-head > div.sortable { cursor: pointer; user-select: none; }
+.bfr-head > div.sortable:hover { color: var(--tss-primary); background: var(--tss-hover); }
+
+/* 滚动容器：内有一个撑高的占位 div，行按当前 scrollTop 平移渲染 */
+.bfr-vscroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; }
+.bfr-vspacer { width: 1px; }
+.bfr-vrows { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+
+.bfr-vrow {
+  display: grid;
+  grid-template-columns: 66px minmax(160px, 1fr) 74px 92px 92px 64px 160px;
+  align-items: center;
+  font-size: 12px; cursor: pointer;
+  border-bottom: 1px solid var(--tss-border);
+  contain: layout paint;
+}
+/* 斑马纹（odd = 序号偶数行，视觉上 2/4/6…）；中性灰半透明在明暗两主题下都很淡 */
+.bfr-vrow.odd { background: rgba(127, 127, 127, .05); }
+.bfr-vrow:hover { background: var(--tss-hover); }
+.bfr-vrow.active {
+  background: rgba(37, 99, 235, .12);
+  box-shadow: inset 3px 0 0 var(--tss-primary, #2563eb);
+}
+.bfr-vrow > div { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bfr-vrow .num { text-align: right; font-variant-numeric: tabular-nums; }
+.bfr-vrow .payload { font-family: 'Consolas', 'Monaco', monospace; }
+.bfr-vrow .hit { color: #d48806; font-weight: 600; }
+.bfr-vrow .err { color: #cf1322; }
+.bfr-vrow .status-2 { color: #389e0d; font-weight: 600; }
+.bfr-vrow .status-3 { color: #d48806; font-weight: 600; }
+.bfr-vrow .status-4, .bfr-vrow .status-5 { color: #cf1322; font-weight: 600; }
+
+/* ══════════ 匹配字符勾选列（3.503：每个关键字一列，命中=开关置亮） ══════════
+   单元格里的标记已改用 .bf-switch.sm.is-readonly（紧凑只读开关，皮肤见 BruteSwitch.css），
+   这里只需保证它在 22px 行高里垂直居中、且不被行内的 overflow 裁掉。 */
+.bfr-head > div.bfr-kwcol { color: var(--tss-fg); }
+.bfr-vrow > div.bfr-kwcell { display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+.bfr-kwcell .bf-switch { line-height: 1; }
+
+.bfr-empty { padding: 24px; text-align: center; color: var(--tss-fg-dim); font-size: 12.5px; }
+.bfr-vfoot {
+  display: flex; align-items: center; gap: 12px; padding: 3px 10px;
+  font-size: 11.5px; color: var(--tss-fg-dim);
+  border-top: 1px solid var(--tss-border); background: var(--tss-panel); flex-shrink: 0;
+}
+
+/* ══════════ 请求 / 响应报文 ══════════ */
+.bfr-packets { flex: 0 0 auto; min-height: 120px; display: flex; overflow: hidden; }
+.bfr-packet {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  border-right: 1px solid var(--tss-border);
+}
+.bfr-packet:last-child { border-right: none; }
+.bfr-packet-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 3px 10px; background: var(--tss-hover);
+  border-bottom: 1px solid var(--tss-border);
+  font-size: 12px; font-weight: 600; flex-shrink: 0;
+}
+.bfr-packet-body {
+  flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 6px 10px;
+  font-family: 'Consolas', 'Monaco', monospace; font-size: 12px; line-height: 1.55;
+  white-space: pre-wrap; word-break: break-all;
+  background: var(--tss-code-bg); color: var(--tss-fg);
+}
+.bfr-truncated { color: #d48806; font-size: 11.5px; padding: 2px 10px; }
+
+/* ══════════ 相似度列（3.507） ══════════ */
+/* 无法计算基准（导入结果/无模板上下文）时置灰显示 '-' */
+.bfr-vrow .num.dim, .bfr-head .num.dim { color: var(--tss-fg-dim); opacity: .55; }
+
+/* ══════════ 表格 ↔ 报文区 的上下分割条（3.508，拖动调高度） ══════════ */
+.bfr-divider-h {
+  flex-shrink: 0;
+  height: 5px;
+  cursor: row-resize;
+  background: var(--tss-border);
+  transition: background 0.15s ease;
+}
+.bfr-divider-h:hover { background: var(--tss-primary, #4a80f0); }
+
+/* ══════════ 报文查看组件容器（3.508 换 BrutePacketView 后） ══════════ */
+.bfr-packets > .bfr-packet-view { flex: 1; min-width: 0; }
+
+/* ══════════ 每步摘要徽章（3.525：可点击跳步 + 状态码分档着色） ══════════ */
+.bfr-step-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 1px 8px; border: 1px solid var(--tss-border); border-radius: 10px;
+  background: var(--tss-code-bg); cursor: pointer; user-select: none;
+  font-size: 11px; line-height: 16px; color: var(--tss-fg-dim);
+  white-space: nowrap; transition: border-color .12s, background .12s;
+}
+.bfr-step-chip:hover { border-color: var(--tss-primary); color: var(--tss-fg); }
+.bfr-step-chip.active { background: var(--tss-primary); border-color: var(--tss-primary); color: #fff; }
+.bfr-step-chip.active .bfr-step-chip-n { color: #fff; }
+.bfr-step-chip .bfr-step-chip-n { font-weight: 700; color: var(--tss-fg-dim); }
+.bfr-step-chip .bfr-step-chip-v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bfr-step-chip .bfr-step-chip-meta { font-variant-numeric: tabular-nums; opacity: .8; }
+.bfr-step-chip.tone-ok .bfr-step-chip-v { color: #389e0d; }
+.bfr-step-chip.tone-redir .bfr-step-chip-v { color: #1677ff; }
+.bfr-step-chip.tone-warn .bfr-step-chip-v { color: #d48806; }
+.bfr-step-chip.tone-err .bfr-step-chip-v { color: #d73a49; }
+.bfr-step-chip.tone-idle .bfr-step-chip-v { color: var(--tss-fg-dim); }
+.bfr-step-chip.err { border-color: #d73a49; }
+.bfr-step-chip.aborted { border-style: dashed; opacity: .75; }
+
+/* ══════════ URL 列 + 多步徽章 + 步骤切换（3.515） ══════════ */
+.bfr-url {
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 11.5px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.bfr-url-text { overflow: hidden; text-overflow: ellipsis; }
+.bfr-step-tag {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 14px;
+  background: var(--tss-primary, #4a80f0);
+  color: #fff;
+  cursor: default;
+}
+.bfr-stepnav { display: inline-flex; align-items: center; gap: 2px; }
+.bfr-stepnav-btn { padding: 0 6px; line-height: 18px; font-size: 10px; }
+.bfr-stepnav-pos { font-size: 11.5px; padding: 0 4px; white-space: nowrap; }

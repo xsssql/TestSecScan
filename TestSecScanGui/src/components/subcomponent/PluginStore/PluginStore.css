@@ -1,0 +1,546 @@
+/* ============================================================
+   PluginStore 插件商店共享样式（各子组件以 scoped 方式引入）
+
+   2026-11-07 视觉重构（用户要求）：整体对齐「主机扫描」面板的毛玻璃
+   设计语言（glassmorphism）——半透明底 + backdrop-filter blur + 细高光
+   描边 + 柔和投影；文字一律 color:inherit + opacity 分层、表面一律
+   rgba 半透明，浅色/夜间主题都不需要成对覆盖（同 NewHostScanPanel
+   的既定口径）。布局变化：
+     · 搜索框移出左栏，升级为**铺满整行**的玻璃搜索条（统计胶囊并入右侧）；
+     · 左右分栏新增**可拖拽分割条**（宽度持久化 localStorage）；
+     · 工具栏按钮统一描边按钮 .ps-btn2 规格（32px 高、hover 填充、
+       主操作渐变填充），卡片操作按钮同语言小型化。
+   类名全部保持兼容（子组件模板与 theme-dark.css 手工层不受影响）。
+   ============================================================ */
+
+/* ---- 布局 ---- */
+.ps-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 10px 12px; box-sizing: border-box; gap: 10px; }
+.ps-toolbar {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; flex-wrap: wrap;
+  background: rgba(127, 137, 158, 0.10);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+}
+
+/* ---- 顶部分段页签：玻璃胶囊轨道 + 渐变选中（对齐 HostScan .hs-tabbar）---- */
+.ps-tabs {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+  border-radius: 999px;
+  background: rgba(127, 137, 158, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.ps-tab-item {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  opacity: 0.72;
+  transition: all .22s ease;
+}
+.ps-tab-item:hover { opacity: 1; background: rgba(127, 137, 158, 0.14); }
+.ps-tab-item-active, .ps-tab-item-active:hover {
+  opacity: 1;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(14, 165, 233, 0.9));
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+}
+@media (max-width: 900px) {
+  .ps-tabs { flex-wrap: wrap; border-radius: 16px; }
+}
+
+/* ---- 描边按钮组（2026-11-07，对齐 HostScan .hs-btn2 规格）----
+   透明底 + 彩色描边文字、统一 32px 高、圆角 6px、hover 填充；
+   主操作（下载选中）用渐变填充 + 投影。 */
+.ps-btn2 {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 14px;
+  border-radius: 6px; border: 1.5px solid rgba(127, 137, 158, 0.45);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: all .18s ease; background: transparent; color: inherit; opacity: .85;
+  white-space: nowrap; box-sizing: border-box; flex-shrink: 0;
+}
+.ps-btn2:hover:not(:disabled) { opacity: 1; transform: translateY(-1px); }
+.ps-btn2:disabled { opacity: .4; cursor: not-allowed; }
+.ps-btn2-plain:hover:not(:disabled) { color: #3b82f6; border-color: rgba(59, 130, 246, .65); background: rgba(59, 130, 246, .08); }
+.ps-btn2-primary { color: #fff; border-color: transparent; opacity: 1;
+  background: linear-gradient(135deg, #3b82f6, #0ea5e9);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+.ps-btn2-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.ps-btn2-success { color: #059669; border-color: rgba(5, 150, 105, .55); }
+.ps-btn2-success:hover:not(:disabled) { background: #059669; border-color: #059669; color: #fff; }
+.ps-btn2-share { color: #7c3aed; border-color: rgba(124, 58, 237, .5); }
+.ps-btn2-share:hover:not(:disabled) { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.ps-btn2-danger { color: #dc2626; border-color: rgba(220, 38, 38, .5); }
+.ps-btn2-danger:hover:not(:disabled) { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+/* 旧通用小按钮（弹窗底部 / 详情面板 / 分页等仍引用）：同语言小型描边款 */
+.ps-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 28px; padding: 0 13px;
+  border: 1.5px solid rgba(127, 137, 158, 0.45); border-radius: 6px;
+  background: transparent; color: inherit; opacity: .85; cursor: pointer; font-size: 12px;
+  transition: all .18s ease; white-space: nowrap;
+}
+.ps-btn:hover:not(:disabled) { opacity: 1; color: #3b82f6; border-color: rgba(59, 130, 246, .65); background: rgba(59, 130, 246, .08); }
+.ps-btn:disabled { opacity: .4; cursor: not-allowed; }
+.ps-btn-primary { background: linear-gradient(135deg, #3b82f6, #0ea5e9); color: #fff; border-color: transparent; opacity: 1; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+.ps-btn-primary:hover:not(:disabled) { filter: brightness(1.06); color: #fff; background: linear-gradient(135deg, #3b82f6, #0ea5e9); }
+.ps-btn-share { color: #7c3aed; border-color: rgba(124, 58, 237, .5); }
+.ps-btn-share:hover:not(:disabled) { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.ps-spacer { flex: 1; }
+
+/* ---- 全宽搜索条（2026-11-07：搜索框铺满整行，统计胶囊并入右侧）---- */
+.ps-searchbar {
+  display: flex; align-items: center; gap: 12px; padding: 7px 14px; flex-wrap: wrap;
+  background: rgba(127, 137, 158, 0.10);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+}
+.ps-searchbox { flex: 1 1 320px; min-width: 220px; display: flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(127, 137, 158, 0.32); border-radius: 9px; padding: 0 10px; height: 32px;
+  background: rgba(255, 255, 255, 0.35); transition: border .2s, box-shadow .2s; }
+.ps-searchbox:focus-within { border-color: rgba(59, 130, 246, .65); box-shadow: 0 0 0 3px rgba(59, 130, 246, .15); }
+.ps-searchbox-icon { flex: none; display: inline-flex; opacity: .5; }
+.ps-search { flex: 1; min-width: 60px; padding: 0; border: none; outline: none; background: transparent; color: inherit; font-size: 12.5px; }
+.ps-search::placeholder { color: inherit; opacity: .45; }
+
+/* ---- 统计胶囊（搜索条右侧：总数/已下载/未下载/已安装） ---- */
+.ps-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ps-stat-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 11px; border-radius: 999px; font-size: 11.5px; opacity: .85;
+  border: 1px solid rgba(127, 137, 158, 0.32); background: rgba(127, 137, 158, 0.10);
+  white-space: nowrap;
+}
+.ps-stat-num { font-weight: 700; font-size: 13px; }
+.ps-stat-total .ps-stat-num { color: #3b82f6; }
+.ps-stat-downloaded .ps-stat-num { color: #059669; }
+.ps-stat-not .ps-stat-num { color: #d97706; }
+.ps-stat-installed .ps-stat-num { color: #7c3aed; }
+
+/* ---- 卡片网格（左栏内部） ---- */
+.ps-grid-scroller { flex: 1; overflow: auto; padding: 2px 2px 2px 0; }
+.ps-card-grid { display: grid; grid-template-columns: 1fr; gap: 10px; align-content: start; }
+.ps-empty {
+  grid-column: 1 / -1; text-align: center; padding: 46px 0; font-size: 13px; opacity: .55;
+  border: 1.5px dashed rgba(127, 137, 158, 0.35); border-radius: 12px;
+}
+
+/* ---- 插件管理 / 设置 tab 宿主（2026-09-29/10-12）：面板铺满工具栏以下区域，
+   滚动交给面板内部（overflow:auto），宿主只负责给高度 ---- */
+.ps-manage-host { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ps-settings-host { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ---- 左右分栏 + 可拖拽分割条（2026-11-07）----
+   左栏宽度由面板注入的 --split 百分比控制（拖拽持久化 localStorage）；
+   窄窗口退回上下堆叠时分割条隐藏。 */
+.ps-split { flex: 1; min-height: 0; display: flex; gap: 0; overflow: hidden; }
+.ps-list-col { width: var(--split, 40%); flex: 0 0 auto; min-width: 250px; max-width: 80%; display: flex; flex-direction: column; min-height: 0; }
+.ps-splitter {
+  flex: 0 0 8px; cursor: col-resize; position: relative; user-select: none;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+}
+.ps-splitter::before {
+  content: ''; width: 3px; height: 46px; border-radius: 3px;
+  background: rgba(127, 137, 158, 0.35);
+  transition: background .18s, height .18s, box-shadow .18s;
+}
+.ps-splitter:hover::before, .ps-splitter-dragging::before {
+  height: 72px; background: linear-gradient(180deg, #3b82f6, #0ea5e9);
+  box-shadow: 0 0 8px rgba(59, 130, 246, .45);
+}
+.ps-detail-col { flex: 1 1 auto; min-width: 280px; min-height: 0; }
+@media (max-width: 900px) {
+  /* 窄窗口退回上下堆叠：分割条隐藏，两栏各占一半 */
+  .ps-split { flex-direction: column; }
+  .ps-splitter { display: none; }
+  .ps-list-col { width: auto !important; max-width: none; flex: 1 1 50%; border-bottom: 1px solid rgba(127, 137, 158, 0.25); }
+  .ps-detail-col { flex: 1 1 50%; }
+}
+
+/* ---- 详情面板（右侧玻璃卡） ---- */
+.ps-detail-pane {
+  height: 100%; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 14px 16px; gap: 12px;
+  background: rgba(127, 137, 158, 0.10);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border-radius: 12px; box-sizing: border-box;
+}
+.ps-detail-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; opacity: .55; }
+.ps-detail-empty-icon { font-size: 40px; }
+.ps-detail-empty-text { font-size: 13.5px; }
+.ps-detail-empty-hint { font-size: 12px; opacity: .75; line-height: 1.7; text-align: center; }
+.ps-detail-head { display: flex; align-items: flex-start; gap: 12px; }
+.ps-detail-icon { flex-shrink: 0; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(127, 137, 158, 0.35); box-shadow: 0 1px 3px rgba(15,23,42,.10); }
+.ps-detail-icon svg { width: 100%; height: 100%; display: block; }
+.ps-detail-headmain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.ps-detail-name { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.ps-detail-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* 基本信息行（玻璃明细卡：垂直排列，字段名固定宽） */
+.ps-detail-meta { display: flex; flex-direction: column; gap: 1px; border: 1px solid rgba(127, 137, 158, 0.28); border-radius: 10px; overflow: hidden; background: rgba(127, 137, 158, 0.07); }
+.ps-detail-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 10px; font-size: 12.5px; }
+.ps-detail-row:nth-child(odd) { background: rgba(127, 137, 158, 0.08); }
+.ps-detail-label { flex: 0 0 76px; opacity: .6; }
+.ps-detail-value { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ps-detail-value a { color: #3b82f6; text-decoration: none; }
+.ps-detail-value a:hover { text-decoration: underline; }
+.ps-detail-uuid { font-family: Consolas, Menlo, Monaco, monospace; font-size: 11.5px; opacity: .85; }
+
+.ps-detail-section { display: flex; flex-direction: column; gap: 6px; }
+.ps-detail-section--grow { flex: 1 1 auto; min-height: 0; }
+.ps-detail-section-title { font-size: 12.5px; font-weight: 600; padding-bottom: 5px; border-bottom: 1px solid rgba(127, 137, 158, 0.25); }
+.ps-detail-intro { font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; opacity: .85; }
+.ps-detail-rich { font-size: 13px; line-height: 1.75; }
+.ps-detail-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(127, 137, 158, 0.25); }
+
+/* ---- 卡片（玻璃） ---- */
+.ps-card {
+  position: relative; border: 1.5px solid rgba(127, 137, 158, 0.30); border-radius: 12px; padding: 11px 13px 10px;
+  background: rgba(127, 137, 158, 0.10);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  cursor: pointer; overflow: hidden;
+  transition: box-shadow .18s, border-color .18s, background-color .18s, transform .18s;
+}
+.ps-card:hover { border-color: rgba(59, 130, 246, .55); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(37, 99, 235, .14), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+/* 选中态（批量操作作用域）：蓝描边 + 蓝色玻璃底 */
+.ps-card-selected { border-color: rgba(59, 130, 246, .75); background: rgba(59, 130, 246, 0.12); }
+/* 当前预览态（右栏正在展示）：紫描边 + 左侧紫色条 */
+.ps-card-active { border-color: rgba(168, 85, 247, .7); background: rgba(168, 85, 247, 0.10); }
+.ps-card-active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #a855f7, #7c3aed); }
+
+/* 头部：自绘勾选框 + 图标 + 名称 */
+.ps-card-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ps-check { position: relative; flex-shrink: 0; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid rgba(127, 137, 158, 0.55); background: rgba(255, 255, 255, 0.4); display: inline-flex; align-items: center; justify-content: center; color: #fff; transition: background-color .12s, border-color .12s; }
+.ps-check:hover { border-color: #3b82f6; }
+.ps-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ps-check-mark { opacity: 0; transform: scale(.5); transition: opacity .12s, transform .12s; }
+.ps-check-on { background: linear-gradient(135deg, #3b82f6, #0ea5e9); border-color: transparent; }
+.ps-check-on .ps-check-mark { opacity: 1; transform: scale(1); }
+
+.ps-card-title { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 双击=编辑/详情：标题与徽标禁选文本，避免双击时拉出蓝色选区 */
+.ps-card-title, .ps-card-badges { user-select: none; }
+.ps-card-watermark { flex-shrink: 0; width: 34px; height: 34px; pointer-events: none; border-radius: 9px; overflow: hidden; border: 1px solid rgba(127, 137, 158, 0.35); box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+.ps-card-watermark svg { width: 100%; height: 100%; display: block; }
+
+/* 徽标行（独立一行，带圆点，绝不遮挡名称） */
+.ps-card-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 9px 0 0; }
+.ps-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; border: 1px solid transparent; }
+.ps-badge-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+/* 2026-09-26 用户配色偏好：去绿/青绿与紫色——已下载/已签名用蓝，未签名用橙，VIP 用金色。
+   2026-11-07 全部改 rgba 半透明（浅/夜同一套值，无需暗色成对覆盖）。 */
+.ps-badge-yes { background: rgba(59, 130, 246, .14); color: #2563eb; border-color: rgba(59, 130, 246, .35); }
+.ps-badge-no { background: rgba(127, 137, 158, .14); color: inherit; opacity: .75; border-color: rgba(127, 137, 158, .3); }
+.ps-badge-warn { background: rgba(245, 158, 11, .14); color: #b45309; border-color: rgba(245, 158, 11, .38); }
+.ps-badge-vip { background: rgba(234, 179, 8, .16); color: #a16207; border-color: rgba(234, 179, 8, .4); }
+.ps-badge-level { background: rgba(239, 68, 68, .13); color: #dc2626; }
+/* 签名错误（2026-11-07）：签名与 wasm 内容不匹配——红色警示，必须重新签名才能安装 */
+.ps-badge-mismatch { background: rgba(220, 38, 38, .14); color: #dc2626; border-color: rgba(220, 38, 38, .4); }
+.ps-badge-installed { background: linear-gradient(135deg, #3b82f6, #0ea5e9); color: #fff; border-color: transparent; }
+.ps-badge-disabled { background: rgba(245, 158, 11, .14); color: #b45309; border: 1px solid rgba(245, 158, 11, .38); }
+
+.ps-card-desc { margin: 8px 0 10px; font-size: 12px; line-height: 1.6; min-height: 38px; max-height: 58px; overflow: hidden; opacity: .72; }
+
+/* 操作按钮：常显小按钮（描边 → hover 填充，与工具栏 ps-btn2 同语言） */
+.ps-card-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.ps-act-btn {
+  height: 26px; padding: 0 12px; display: inline-flex; align-items: center; gap: 4px;
+  border-radius: 6px; font-size: 11.5px; cursor: pointer; font-weight: 500;
+  border: 1.5px solid rgba(127, 137, 158, 0.45); background: transparent; color: inherit; opacity: .85;
+  transition: all .15s ease; white-space: nowrap;
+}
+.ps-act-btn:hover { opacity: 1; border-color: rgba(59, 130, 246, .65); color: #3b82f6; background: rgba(59, 130, 246, .08); }
+.ps-act-edit { border-color: rgba(59, 130, 246, .5); color: #2563eb; background: rgba(59, 130, 246, .08); }
+.ps-act-edit:hover { background: #2563eb; border-color: #2563eb; color: #fff; }
+.ps-act-dl { border-color: rgba(59, 130, 246, .5); color: #2563eb; background: rgba(59, 130, 246, .08); }
+.ps-act-dl:hover { background: linear-gradient(135deg, #3b82f6, #0ea5e9); border-color: transparent; color: #fff; }
+.ps-act-install { border-color: rgba(5, 150, 105, .5); color: #059669; background: rgba(5, 150, 105, .08); }
+.ps-act-install:hover { background: #059669; border-color: #059669; color: #fff; }
+
+/* ---- 分页 ---- */
+.ps-footer {
+  display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 14px; font-size: 12px;
+  background: rgba(127, 137, 158, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px; opacity: .9;
+}
+
+/* ---- 介绍弹窗 ---- */
+.ps-modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.5); display: flex; align-items: center; justify-content: center; z-index: 120; }
+.ps-modal { width: min(680px, 92vw); background: var(--tss-panel, #fff); color: var(--tss-fg, #1e293b); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; max-height: 86vh; box-shadow: 0 12px 40px rgba(15,23,42,.28); }
+.ps-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid rgba(127,137,158,.25); }
+.ps-modal-body { flex: 1; overflow: auto; padding: 14px 16px; }
+.ps-modal-foot { padding: 12px 16px; border-top: 1px solid rgba(127,137,158,.25); display: flex; justify-content: flex-end; gap: 8px; }
+.ps-info { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 12px; }
+.ps-info-block { margin-bottom: 10px; }
+.ps-info-title { font-weight: 600; margin-bottom: 4px; }
+.ps-desc-text { font-size: 12px; line-height: 1.7; white-space: pre-wrap; opacity: .85; }
+
+/* ---- 编辑面板 ---- */
+.ps-editor-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.ps-editor-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid rgba(127,137,158,.25); flex-wrap: wrap; }
+/* 编辑语言下拉（2026-09-27）：仅「基本信息 / 插件详情页」两个 tab 显示，紧跟在返回按钮后 */
+.ps-edit-lang { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; opacity: .8; }
+.ps-edit-lang-select { height: 26px; padding: 0 6px; border: 1px solid rgba(127,137,158,.45); border-radius: 6px; background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
+.ps-edit-lang-select:focus { outline: none; border-color: rgba(59,130,246,.65); box-shadow: 0 0 0 2px rgba(59, 130, 246, .15); }
+.ps-subtab { padding: 5px 14px; border-radius: 6px; font-size: 13px; border: 1.5px solid rgba(127,137,158,.45); background: transparent; color: inherit; opacity: .8; cursor: pointer; }
+.ps-subtab:hover { opacity: 1; color: #3b82f6; border-color: rgba(59,130,246,.65); }
+.ps-subtab-active { background: linear-gradient(135deg, #3b82f6, #0ea5e9); color: #fff; border-color: transparent; opacity: 1; }
+.ps-editor-layout { display: flex; flex: 1; min-height: 0; border-top: 1px solid rgba(127,137,158,.22); }
+.ps-file-tree { width: 270px; flex-shrink: 0; overflow: auto; border-right: 1px solid rgba(127,137,158,.25); padding: 8px; }
+.ps-code-editor { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ps-code-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid rgba(127,137,158,.22); font-size: 12px; opacity: .8; }
+.ps-code-body { flex: 1; min-height: 0; }
+.ps-code-body :deep(.CodeMirror) { height: 100%; font-size: 13px; }
+.ps-cm-source { width: 100%; height: 100%; border: 0; font-family: Consolas, Monaco, monospace; font-size: 13px; }
+.ps-tree-empty { font-size: 12px; text-align: center; padding: 20px 8px; line-height: 1.8; opacity: .5; }
+
+/* ---- 源码编辑 CodeMirror 滚动条美化（全局选择器，确保纵向/横向滚动条都被覆盖） ---- */
+.ps-code-body .CodeMirror-scroll {
+  scrollbar-width: thin !important;
+  scrollbar-color: #94a3b8 #f1f5f9 !important;
+}
+.ps-code-body .CodeMirror-scroll::-webkit-scrollbar {
+  width: 10px !important;
+  height: 10px !important;
+}
+.ps-code-body .CodeMirror-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9 !important;
+  border-radius: 5px !important;
+}
+.ps-code-body .CodeMirror-scroll::-webkit-scrollbar-thumb {
+  background: #94a3b8 !important;
+  border: 2px solid #f1f5f9 !important;
+  border-radius: 5px !important;
+}
+.ps-code-body .CodeMirror-scroll::-webkit-scrollbar-thumb:hover {
+  background: #64748b !important;
+}
+.ps-code-body .CodeMirror-scroll::-webkit-scrollbar-corner {
+  background: #f1f5f9 !important;
+}
+
+/* ---- 配置行 ---- */
+.ps-config-panel { padding: 14px; }
+.ps-config-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.ps-config-row input { flex: 1; padding: 6px 8px; border: 1px solid rgba(127,137,158,.45); border-radius: 6px; font-size: 12px; background: transparent; color: inherit; }
+.ps-config-hint { font-size: 12px; margin-top: 10px; opacity: .55; }
+
+/* ---- 源码编辑树右键菜单 ---- */
+.ps-tree-ctx {
+  position: fixed;
+  z-index: 99999;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--tss-menu-bg, #fff);
+  border: 1px solid var(--tss-menu-border, #d0d7de);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(15,23,42,.16);
+  font-size: 13px;
+  color: var(--tss-fg, #334155);
+  user-select: none;
+}
+.ps-tree-ctx-head {
+  padding: 6px 10px 7px;
+  border-bottom: 1px solid var(--tss-menu-border, #eef2f7);
+  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ps-tree-ctx-path {
+  font-weight: 600;
+  color: var(--tss-primary, #1d4ed8);
+  font-size: 12px;
+  word-break: break-all;
+}
+.ps-tree-ctx-node {
+  opacity: .65;
+  font-size: 12px;
+  word-break: break-all;
+}
+.ps-tree-ctx-item { padding: 7px 10px; border-radius: 5px; cursor: pointer; }
+.ps-tree-ctx-item:hover { background: rgba(59,130,246,.1); color: var(--tss-primary, #1d4ed8); }
+.ps-tree-ctx-danger { color: #dc2626; }
+.ps-tree-ctx-danger:hover { background: rgba(220,38,38,.1); color: #dc2626; }
+.ps-tree-ctx-sep { height: 1px; background: var(--tss-menu-border, #eef2f7); margin: 4px 6px; }
+
+/* ---- 新建文件/目录 名称输入弹窗（Electron 不支持 window.prompt） ---- */
+.ps-create-dlg {
+  width: min(440px, 92vw);
+  background: var(--tss-panel, #fff);
+  color: var(--tss-fg, #1e293b);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(15,23,42,.25);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.ps-create-dlg-head {
+  padding: 12px 16px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--tss-menu-border, #eef2f7);
+}
+.ps-create-dlg-dir {
+  padding: 10px 16px 0;
+  font-size: 12px;
+  word-break: break-all;
+  opacity: .65;
+}
+.ps-create-input {
+  margin: 10px 16px;
+  padding: 8px 10px;
+  border: 1px solid rgba(127,137,158,.45);
+  border-radius: 7px;
+  font-size: 13px;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+.ps-create-input:focus { border-color: rgba(59,130,246,.65); box-shadow: 0 0 0 3px rgba(59,130,246,.14); }
+.ps-create-dlg-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--tss-menu-border, #eef2f7);
+}
+
+/* ---- 编辑器按钮 ---- */
+.ps-dirty { background: #f59e0b !important; border-color: #f59e0b !important; color: #fff !important; }
+
+/* ---- 插件详情图文（Markdown 渲染，2026-09-26）---- */
+.ps-desc-rich { overflow-wrap: anywhere; }
+.ps-desc-rich img { max-width: 100%; border-radius: 6px; }
+.ps-desc-rich table { border-collapse: collapse; }
+.ps-desc-rich table td, .ps-desc-rich table th { border: 1px solid rgba(127,137,158,.35); padding: 2px 6px; }
+.ps-desc-rich pre { overflow-x: auto; background: rgba(127,137,158,.12); padding: 6px 8px; border-radius: 5px; }
+.ps-desc-rich code { background: rgba(127,137,158,.14); padding: 1px 4px; border-radius: 3px; font-size: 11.5px; }
+.ps-desc-rich h1, .ps-desc-rich h2, .ps-desc-rich h3 { margin: 8px 0 6px; font-weight: 700; }
+.ps-desc-rich ul, .ps-desc-rich ol { padding-left: 18px; margin: 4px 0; }
+
+/* ---- 详情弹窗内的 Markdown 编辑器（2026-09-26）---- */
+.ps-info-block--editor { display: flex; flex-direction: column; min-height: 240px; max-height: 55vh; }
+.ps-intro-editor { flex: 1 1 auto; min-height: 220px; max-height: 52vh; }
+
+/* ---- 源码编辑器左侧功能/目标切换（2026-09-26，pde-tab 同款下划线样式）----
+   与 PluginDetailEditor 的 .pde-tab 视觉一致，供 PluginSourceEditor 左侧栏共用。 */
+.ps-src-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(127,137,158,.25); flex-wrap: wrap; }
+.ps-src-tab {
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: .65;
+  border-bottom: 2px solid transparent;
+  transition: all .12s;
+  white-space: nowrap;
+  text-align: left;
+}
+.ps-src-tab:hover { opacity: 1; color: #3b82f6; }
+.ps-src-tab-on { opacity: 1; color: #3b82f6; font-weight: 600; border-bottom-color: #3b82f6; }
+/* 目标切换小号变体（GUI / 控制器 / 扫描节点 / AiAgent） */
+.ps-src-tab--sm { padding: 6px 10px; font-size: 12px; }
+
+/* （2026-09-26 调整）原左侧功能项 .ps-src-funcs 已移除：四个功能 tab 上移到面板顶部
+   一排，见 PluginSourceEditor.vue 的 .ps-func-tabs（不换行、放不下省略号截断） */
+
+/* 已停用胶囊（2026-09-26）：插件被停用时的琥珀徽标（2026-11-07 改 rgba 半透明） */
+.ps-badge-disabled { background: rgba(245, 158, 11, .14); color: #b45309; border: 1px solid rgba(245, 158, 11, .38); }
+
+/* ============================================================
+   本地插件右键菜单 .ps-sign-menu（2026-09-27 重做；走 --tss-* 主题变量）
+   ============================================================ */
+.ps-sign-menu {
+  position: fixed;
+  z-index: 99999;
+  min-width: 210px;
+  /* 视口高度上限 + 可滚动（2026-09-27）：菜单条目较多，小窗口下即使上翻也放不下时
+     仍能滚动到全部条目，不再被窗口底部裁掉一半 */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  font-size: 13px;
+  background: var(--tss-menu-bg, #ffffff);
+  border: 1px solid var(--tss-menu-border, #d0d7de);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+.ps-sign-menu-head {
+  padding: 6px 10px 7px;
+  font-weight: 600;
+  color: var(--tss-fg, #24292f);
+  border-bottom: 1px solid var(--tss-menu-border, #eef1f4);
+  margin-bottom: 4px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 2026-09-27：头部「已选 N 项」作用域标注（勾选集合非空时，菜单功能作用于全部选中项） */
+.ps-sign-menu-scope {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--tss-fg-muted, #6b7280);
+  margin-left: 4px;
+}
+/* 未下载说明（2026-10-19）：菜单照常弹出，本地类操作不列出，用一行灰字说明原因，
+   替代此前"右键只弹一句提示、没有菜单"的观感（用户报障"右键没反应"）。 */
+.ps-sign-menu-hint {
+  padding: 5px 10px 7px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--tss-fg-dim, #6e7781);
+  max-width: 240px;
+}
+.ps-sign-menu-item {
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--tss-fg, #1f2937);
+}
+.ps-sign-menu-item:hover { background: var(--tss-menu-hover, #f3f4f6); }
+.ps-sign-menu-strong { font-weight: 600; }
+.ps-sign-menu-warn { color: var(--tss-accent, #b45309); }
+html[data-tss-base='dark'] .ps-sign-menu-warn { color: #fbbf24; }
+.ps-sign-menu-danger { color: #cf222e; }
+html[data-tss-base='dark'] .ps-sign-menu-danger { color: #f87171; }
+.ps-sign-menu-dim { color: var(--tss-fg-dim, #6e7781); }
+.ps-sign-menu-sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--tss-menu-border, #eef1f4);
+}
+
+/* ---- 分段页签夜间覆盖（2026-11-08：暗色下轨道不发白、选中态对比度足够）---- */
+html[data-tss-base='dark'] .ps-tabs {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+html[data-tss-base='dark'] .ps-tab-item:hover { background: rgba(148, 163, 184, 0.16); }
+html[data-tss-base='dark'] .ps-tab-item-active, html[data-tss-base='dark'] .ps-tab-item-active:hover {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(2, 132, 199, 0.92));
+  color: #fff;
+}

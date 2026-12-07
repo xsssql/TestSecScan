@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>外部调用工具</title>
+<style>
+  /* 自包含样式（第三方插件不依赖宿主 UI 框架）
+     主题适配：底色/文字/边框走宿主下发的 --tss-* 规范变量（SDK 握手与 theme:changed
+     时写入 documentElement），夜间模式整页跟随；其余浅色装饰由底部
+     html[data-tss-mode="dark"] 覆盖段适配暗色。 */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--tss-bg, #f6f8fb); color: var(--tss-fg, #1f2937); font-size: 13px;
+    min-height: 100vh;
+  }
+
+  /* ── 顶部：标题 + 页签 + 全局开关/保存 ── */
+  .et-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px 0; flex-wrap: wrap; }
+  .et-title { font-size: 15px; font-weight: 700; color: var(--tss-fg, #0f172a); }
+  .et-tabs { display: flex; align-items: center; gap: 2px; background: var(--tss-panel, #fff);
+    border: 1px solid var(--tss-border, #e5e7eb); border-radius: 9px; padding: 3px; }
+  .et-tab { padding: 6px 13px; border: none; background: transparent; color: var(--tss-fg-dim, #475569);
+    font-size: 12.5px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+  .et-tab:hover { background: var(--tss-hover, #f1f5f9); }
+  .et-tab.on { background: var(--tss-primary, #2563eb); color: #fff; font-weight: 600; }
+  .et-top .spacer { flex: 1 1 auto; }
+
+  /* ── 内容区 ── */
+  .et-body { padding: 12px 16px 26px; }
+  .et-page { display: none; }
+  .et-page.on { display: block; }
+  .et-card { background: var(--tss-panel, #fff); border: 1px solid var(--tss-border, #e5e7eb);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .et-card h2 { font-size: 13.5px; margin-bottom: 4px; color: var(--tss-fg, #111827); }
+  .et-card .et-sub { font-size: 12px; color: var(--tss-fg-dim, #6b7280); margin-bottom: 12px; line-height: 1.7; }
+  .et-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 16px; }
+  .et-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .et-field label { font-size: 12px; font-weight: 600; color: var(--tss-fg-dim, #4b5563); }
+  .et-field .et-tip { font-size: 11px; color: var(--tss-fg-dim, #9ca3af); line-height: 1.5; }
+  .et-field input[type="text"], .et-field input[type="number"], .et-field select, .et-field textarea {
+    padding: 5px 8px; border: 1px solid var(--tss-border, #d1d5db); border-radius: 6px; font-size: 12.5px;
+    background: var(--tss-panel, #fff); color: var(--tss-fg, #111827); width: 100%;
+  }
+  .et-field textarea { resize: vertical; font-family: Consolas, Menlo, Monaco, monospace; font-size: 12px; white-space: pre; }
+  .et-field input:focus, .et-field select:focus, .et-field textarea:focus {
+    outline: none; border-color: var(--tss-primary, #2563eb); box-shadow: 0 0 0 2px rgba(37, 99, 235, .12); }
+  .et-check { display: flex; align-items: center; gap: 7px; }
+  .et-check input { width: 15px; height: 15px; accent-color: var(--tss-primary, #2563eb); }
+  .et-check span { font-size: 12.5px; color: var(--tss-fg-dim, #374151); }
+  .et-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .et-btn { padding: 6px 15px; border-radius: 7px; border: 1px solid var(--tss-primary, #2563eb);
+    background: var(--tss-primary, #2563eb); color: #fff; font-size: 12.5px; cursor: pointer; }
+  .et-btn:hover { background: #1d4ed8; }
+  .et-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .et-btn.ghost { background: var(--tss-panel, #fff); color: var(--tss-primary, #2563eb); }
+  .et-btn.ghost:hover { background: #eff6ff; }
+  .et-btn.danger { background: var(--tss-panel, #fff); color: #dc2626; border-color: #fca5a5; }
+  .et-btn.danger:hover { background: #fef2f2; }
+  .et-btn.small { padding: 3px 10px; font-size: 11.5px; }
+  .et-msg { font-size: 12px; color: #16a34a; }
+  .et-msg.err { color: #dc2626; }
+  .et-hint { font-size: 11.5px; color: var(--tss-fg-dim, #9ca3af); line-height: 1.8; }
+  .et-hint code, .et-ph-k, .et-path { background: var(--tss-code-bg, #f3f4f6); padding: 1px 5px; border-radius: 4px;
+    font-size: 11px; color: #1d4ed8; font-family: Consolas, Menlo, Monaco, monospace; }
+
+  /* ── 工具列表 ── */
+  .et-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--tss-border, #e5e7eb);
+    border-radius: 9px; margin-bottom: 8px; background: var(--tss-panel, #fff); flex-wrap: wrap; }
+  .et-row.off { opacity: .55; }
+  .et-row.cur { border-color: var(--tss-primary, #2563eb); }
+  .et-row .et-row-no { font-weight: 700; color: var(--tss-primary, #1e40af); font-size: 12px; min-width: 22px; }
+  .et-row .et-row-main { flex: 1 1 240px; min-width: 0; cursor: pointer; }
+  .et-row .et-row-name { font-weight: 600; font-size: 12.5px; color: var(--tss-fg, #111827); }
+  .et-row .et-row-cmd { font-size: 11px; color: var(--tss-fg-dim, #6b7280); font-family: Consolas, Menlo, Monaco, monospace;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .et-chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--tss-border, #e2e8f0);
+    background: var(--tss-panel, #fff); color: var(--tss-fg-dim, #475569); white-space: nowrap; }
+  .et-chip.on { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+  .et-chip.warn { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+  .et-chip.grey { background: var(--tss-hover, #f1f5f9); color: var(--tss-fg-dim, #94a3b8); }
+
+  /* ── 结果收集子表 ── */
+  .et-result-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .et-result-row input.et-path { flex: 3 1 200px; min-width: 170px; }
+  .et-result-row select.et-mode { flex: 1 1 110px; }
+  .et-result-row select.et-rank { flex: 0 0 118px; }
+  .et-result-row input.et-vname { flex: 1 1 140px; }
+  /* 英文名称输入框（2026-09-27 多语言）：略窄一档，两个名称框并列也不挤掉删除按钮 */
+  .et-result-row input.et-vname-en { flex: 1 1 120px; }
+
+  /* ── 占位符表 ── */
+  .et-ph-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 5px 18px; }
+  .et-ph-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .et-ph-row code { flex-shrink: 0; min-width: 108px; text-align: right; }
+  .et-ph-row span { font-size: 11.5px; color: var(--tss-fg-dim, #64748b); }
+
+  /* ── 运行状况表 ── */
+  .et-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .et-table th, .et-table td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--tss-border, #eef2f7); }
+  .et-table th { color: var(--tss-fg-dim, #475569); font-weight: 600; background: var(--tss-hover, #f8fafc); }
+  .et-table td.mono { font-family: Consolas, Menlo, Monaco, monospace; font-size: 11.5px; }
+  .et-node-block { border: 1px solid var(--tss-border, #e5e7eb); border-radius: 9px; margin-bottom: 12px; overflow: hidden; }
+  .et-node-head { display: flex; align-items: center; gap: 10px; padding: 8px 11px; background: var(--tss-hover, #f8fafc); flex-wrap: wrap; }
+  .et-node-head .nm { font-weight: 600; font-size: 12.5px; }
+  .et-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+  .et-dot.run { background: #16a34a; }
+  .et-empty { padding: 16px; text-align: center; color: var(--tss-fg-dim, #94a3b8); font-size: 12px; }
+
+  /* ── 目录与部署 ── */
+  .et-code-block { background: var(--tss-code-bg, #f6f8fa); border: 1px solid var(--tss-border, #e5e7eb);
+    border-radius: 8px; padding: 10px 12px; font-family: Consolas, Menlo, Monaco, monospace; font-size: 11.5px;
+    color: var(--tss-fg, #334155); white-space: pre; overflow-x: auto; line-height: 1.6; }
+  .et-steps { font-size: 12.5px; color: var(--tss-fg-dim, #475569); line-height: 2; }
+  .et-steps b { color: var(--tss-fg, #1f2937); }
+
+  /* ── 夜间模式覆盖（html[data-tss-mode="dark"] 由宿主 SDK 维护）── */
+  html[data-tss-mode="dark"] .et-btn:hover { background: #0284c7; }
+  html[data-tss-mode="dark"] .et-btn.ghost:hover { background: rgba(14, 165, 233, .12); }
+  html[data-tss-mode="dark"] .et-btn.danger:hover { background: rgba(220, 38, 38, .12); }
+  html[data-tss-mode="dark"] .et-btn.danger { color: #f87171; border-color: #7f1d1d; }
+  html[data-tss-mode="dark"] .et-msg { color: #34d399; }
+  html[data-tss-mode="dark"] .et-msg.err { color: #f87171; }
+  html[data-tss-mode="dark"] .et-hint code, html[data-tss-mode="dark"] .et-ph-k, html[data-tss-mode="dark"] .et-path { color: #7dd3fc; }
+  html[data-tss-mode="dark"] .et-tab.on { background: #0369a1; }
+  html[data-tss-mode="dark"] .et-chip.on { background: #0f1d36; color: #60a5fa; border-color: #24304a; }
+  html[data-tss-mode="dark"] .et-chip.warn { background: #231408; color: #fbbf24; border-color: #24304a; }
+  html[data-tss-mode="dark"] .et-table th { background: rgba(255, 255, 255, .03); }
+  html[data-tss-mode="dark"] .et-node-head { background: rgba(255, 255, 255, .03); }
+  html[data-tss-mode="dark"] .et-dot.run { background: #34d399; }
+  html[data-tss-mode="dark"] .et-field input:focus, html[data-tss-mode="dark"] .et-field select:focus,
+  html[data-tss-mode="dark"] .et-field textarea:focus { box-shadow: 0 0 0 2px rgba(14, 165, 233, .2); }
+</style>
+</head>
+<body>
+  <div class="et-top">
+    <span class="et-title" data-i18n="title">综合外部调用工具</span>
+    <div class="et-tabs" id="Tabs">
+      <button class="et-tab on" data-tab="tools" data-i18n="tabTools">工具列表</button>
+      <button class="et-tab" data-tab="edit" data-i18n="tabEdit">工具详情</button>
+      <button class="et-tab" data-tab="status" data-i18n="tabStatus">运行状况</button>
+      <button class="et-tab" data-tab="deploy" data-i18n="tabDeploy">目录与部署</button>
+      <button class="et-tab" data-tab="ph" data-i18n="tabPh">占位符</button>
+      <button class="et-tab" data-tab="global" data-i18n="tabGlobal">全局设置</button>
+    </div>
+    <span class="spacer"></span>
+    <label class="et-check"><input type="checkbox" id="Enabled"><span id="EnabledState"></span></label>
+    <button class="et-btn" id="SaveBtn" data-i18n="save">保存配置</button>
+    <span id="Msg" class="et-msg"></span>
+  </div>
+
+  <div class="et-body">
+    <!-- ① 工具列表 -->
+    <div class="et-page on" id="page-tools">
+      <div class="et-card">
+        <h2 data-i18n="toolsTitle">工具列表</h2>
+        <div class="et-sub" data-i18n="toolsSub"></div>
+        <div id="ToolList"></div>
+        <div class="et-actions">
+          <button class="et-btn ghost" id="AddProcBtn" data-i18n="addProc">＋ 添加工具</button>
+        </div>
+        <div class="et-hint" style="margin-top:10px" data-i18n="toolsHint"></div>
+      </div>
+    </div>
+
+    <!-- ② 工具详情 -->
+    <div class="et-page" id="page-edit">
+      <div id="ToolEditor"></div>
+    </div>
+
+    <!-- ③ 运行状况 -->
+    <div class="et-page" id="page-status">
+      <div class="et-card">
+        <h2 data-i18n="statusTitle">各扫描节点运行状况</h2>
+        <div class="et-sub" data-i18n="statusSub"></div>
+        <div class="et-actions" style="margin-top:0">
+          <button class="et-btn ghost small" id="StatusRefreshBtn" data-i18n="refresh">刷新</button>
+          <span class="et-hint" id="StatusUpdated"></span>
+        </div>
+      </div>
+      <div id="StatusBox"></div>
+    </div>
+
+    <!-- ④ 目录与部署 -->
+    <div class="et-page" id="page-deploy">
+      <div class="et-card">
+        <h2 data-i18n="deployTitle">工具放哪里：目录与部署</h2>
+        <div class="et-sub" data-i18n="deploySub"></div>
+        <div class="et-field">
+          <label data-i18n="deployCtlPath">① 控制器（打包与分发的源）—— 请把工具放到这里</label>
+          <div class="et-code-block" id="CtlPath"></div>
+        </div>
+        <div class="et-field" style="margin-top:12px">
+          <label data-i18n="deployNodePath">② 扫描节点（运行时实际路径，由控制器分发自动落盘）</label>
+          <div class="et-code-block" id="NodePath"></div>
+        </div>
+        <div class="et-field" style="margin-top:12px">
+          <label data-i18n="deployTree">目录结构示例</label>
+          <div class="et-code-block" id="DirTree"></div>
+        </div>
+        <div class="et-steps" id="DeploySteps" style="margin-top:14px"></div>
+      </div>
+    </div>
+
+    <!-- ⑤ 占位符 -->
+    <div class="et-page" id="page-ph">
+      <div class="et-card">
+        <h2 data-i18n="phTitle"></h2>
+        <div class="et-sub" data-i18n="phSub"></div>
+        <div class="et-ph-table" id="PhTable"></div>
+      </div>
+      <div class="et-card">
+        <h2 data-i18n="howTitle"></h2>
+        <div class="et-hint" data-i18n="howBody"></div>
+      </div>
+    </div>
+
+    <!-- ⑥ 全局设置 -->
+    <div class="et-page" id="page-global">
+      <div class="et-card">
+        <h2 data-i18n="globalTitle">全局设置</h2>
+        <div class="et-sub" data-i18n="globalSub"></div>
+        <div class="et-grid">
+          <div class="et-field">
+            <label data-i18n="finishWait">任务收口等待（秒）</label>
+            <input type="number" id="FinishWait" min="30" max="1800" placeholder="600">
+            <div class="et-tip" data-i18n="finishWaitTip"></div>
+          </div>
+          <div class="et-field">
+            <label data-i18n="proxyReadyWait">重放代理就绪等待（秒）</label>
+            <input type="number" id="ProxyReadyWait" min="0" max="60" placeholder="10">
+            <div class="et-tip" data-i18n="proxyReadyWaitTip"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="tss-sdk.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

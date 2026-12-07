@@ -1,0 +1,515 @@
+/* ================================================================
+   InterceptTab.css - 新建Web任务>拦截数据包 tab（2026-09-29）
+   工具栏（发送/丢弃/启动拦截/下一个 + 捕获请求/捕获响应开关，带气泡提示）
+   → 请求内容/响应内容/Hex/渲染 → 编辑区（全可编辑）→ 当前包元信息条
+================================================================ */
+
+.intercept-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    min-height: 0;
+    padding: 6px 10px 8px;
+    box-sizing: border-box;
+}
+
+/* ================================================================
+   工具栏（一排）
+================================================================ */
+.intercept-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.intercept-toolbar .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    border-radius: 5px;
+    border: 1.5px solid #dee2e6;
+    background: #fff;
+    color: #495057;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+}
+.intercept-toolbar .btn:hover:not(:disabled) {
+    border-color: #4a80f0;
+    color: #4a80f0;
+}
+.intercept-toolbar .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-intercept-primary {
+    border-color: #4a80f0 !important;
+    background: #4a80f0 !important;
+    color: #fff !important;
+}
+.btn-intercept-primary:hover:not(:disabled) {
+    background: #3a6fe0 !important;
+    color: #fff !important;
+}
+
+.btn-intercept-danger {
+    border-color: #dc3545 !important;
+    color: #dc3545 !important;
+}
+.btn-intercept-danger:hover:not(:disabled) {
+    background: #dc3545 !important;
+    color: #fff !important;
+}
+
+.btn-intercept-start {
+    border-color: #198754 !important;
+    color: #198754 !important;
+    font-weight: 600;
+}
+.btn-intercept-start:hover:not(:disabled) {
+    background: #198754 !important;
+    color: #fff !important;
+}
+
+.btn-intercept-active {
+    border-color: #dc3545 !important;
+    background: #dc3545 !important;
+    color: #fff !important;
+    font-weight: 600;
+}
+.btn-intercept-active:hover:not(:disabled) {
+    background: #bb2d3b !important;
+    color: #fff !important;
+}
+
+.btn-intercept-next {
+    border-style: dashed;
+}
+
+.toolbar-spacer {
+    flex: 1;
+}
+
+/* ---- 捕获请求/捕获响应 开关 ---- */
+.intercept-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+.intercept-switch input {
+    display: none;
+}
+.switch-slider {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    border-radius: 9px;
+    background: #ced4da;
+    transition: background 0.18s;
+    flex-shrink: 0;
+}
+.switch-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.intercept-switch input:checked + .switch-slider {
+    background: #4a80f0;
+}
+.intercept-switch input:checked + .switch-slider::after {
+    transform: translateX(14px);
+}
+.switch-text {
+    font-size: 12px;
+    color: #495057;
+}
+
+/* ================================================================
+   子选项卡（请求内容/响应内容/Hex/渲染）
+================================================================ */
+.sub-navigation {
+    border-bottom: 2px solid #e9ecef;
+}
+.sub-tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.sub-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 12px;
+    font-size: 12px;
+    border: none;
+    background: transparent;
+    color: #6c757d;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    white-space: nowrap;
+}
+.sub-tab:hover {
+    color: #4a80f0;
+}
+.sub-tab.active {
+    color: #4a80f0;
+    border-bottom-color: #4a80f0;
+    font-weight: 600;
+}
+.tab-queue-tag {
+    font-size: 10px;
+    line-height: 14px;
+    min-width: 16px;
+    text-align: center;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #dc3545;
+    color: #fff;
+    font-weight: 600;
+}
+.sub-status {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #6c757d;
+    padding-right: 4px;
+}
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ced4da;
+}
+.status-dot.on {
+    background: #dc3545;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
+}
+
+/* ================================================================
+   工具栏：域名:端口（双击改真实目标）+ HTTP/HTTPS 切换
+================================================================ */
+.host-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px;
+    max-width: 260px;
+    font-size: 12px;
+    font-family: Consolas, Monaco, monospace;
+    color: #4a80f0;
+    background: #eef4ff;
+    border: 1.5px dashed #b6ccf7;
+    border-radius: 5px;
+    cursor: text;
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.host-chip:hover {
+    border-color: #4a80f0;
+}
+.host-chip.host-idle {
+    color: #adb5bd;
+    background: #f8f9fa;
+    border-color: #dee2e6;
+    cursor: default;
+}
+.scheme-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1.5px solid #198754;
+    color: #198754;
+    background: #fff;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+}
+.scheme-btn:hover {
+    background: #198754;
+    color: #fff;
+}
+.scheme-btn.scheme-https {
+    border-color: #6f42c1;
+    color: #6f42c1;
+}
+.scheme-btn.scheme-https:hover {
+    background: #6f42c1;
+    color: #fff;
+}
+.host-edit-input {
+    height: 30px;
+    width: 220px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-family: Consolas, Monaco, monospace;
+    border: 1.5px solid #4a80f0;
+    border-radius: 5px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+/* ================================================================
+   编辑区（高度铺满面板剩余空间）
+================================================================ */
+.content-editor {
+    display: flex;
+    flex: 1;
+    min-height: 220px;
+    border: 1.5px solid #dee2e6;
+    border-radius: 5px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.editor-pane {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    display: flex;
+}
+.editor-pane.pane-hidden {
+    display: none;
+}
+/* 纵向栈：报文编辑器（铺满）+ 底部状态横条 */
+.editor-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+.editor-wrapper {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+.editor-wrapper textarea {
+    display: none;
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    padding: 6px;
+    box-sizing: border-box;
+}
+/* CodeMirror 高度：HlightHttpEditor.css 的 height:100%!important 在 flex 环境下
+   百分比解析不可靠（实测 wrapper 高 0、内容已渲染但不可见），且其 position:relative!important
+   会压掉绝对定位——这里用更高特异性的规则改为绝对定位几何拉伸（inset:0，不依赖百分比解析） */
+:deep(.editor-wrapper .CodeMirror) {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: auto !important;
+    flex: none !important;
+    min-height: 0 !important;
+    font-size: 12px;
+}
+
+/* 无被拦截包时的空态（覆盖在编辑器上层，可编辑区为空） */
+.editor-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #adb5bd;
+    font-size: 12px;
+    background: #fafbfc;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.render-pane-inner {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+}
+.render-pane-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* ================================================================
+   底部状态横条（每个方向一条）：方向/方法/URL/暂停用时/包大小/状态码/已修改
+================================================================ */
+.editor-statusbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 26px;
+    padding: 2px 8px;
+    border-top: 1px solid #e9ecef;
+    background: #f8f9fa;
+    font-size: 11px;
+    color: #495057;
+    overflow: hidden;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.meta-method {
+    font-weight: 700;
+    color: #b5670e;
+    flex-shrink: 0;
+}
+.meta-url {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+.meta-item {
+    flex-shrink: 0;
+    color: #6c757d;
+}
+
+/* 方向徽章：请求=蓝 / 响应=绿 */
+.dir-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    color: #fff;
+    line-height: 14px;
+    flex-shrink: 0;
+}
+.dir-req {
+    background: #4a80f0;
+}
+.dir-resp {
+    background: #198754;
+}
+
+/* 状态码着色（与扫描URL列表同色系） */
+.status-2xx { color: #198754; font-weight: 600; }
+.status-3xx { color: #b5670e; font-weight: 600; }
+.status-4xx { color: #dc3545; font-weight: 600; }
+.status-5xx { color: #a4274a; font-weight: 700; }
+
+/* 已修改徽章 */
+.state-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    line-height: 14px;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+}
+.state-modified {
+    color: #b5670e;
+    border-color: #f2d19b;
+    background: #fff7e8;
+}
+
+/* 探测到的页面编码徽章（横条内，文本包显示） */
+.charset-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    line-height: 14px;
+    color: #6f42c1;
+    border: 1px solid #d3c4ef;
+    background: #f5f1fc;
+    flex-shrink: 0;
+    font-family: Consolas, Monaco, monospace;
+}
+
+/* ================================================================
+   编辑器右键菜单（2026-09-29：复制/粘贴/发送到重放模块/在光标处插入文件）
+   teleport 到 body，风格与重放模块 ctx-menu 一致
+================================================================ */
+.intercept-ctx-menu {
+    position: fixed;
+    z-index: 9999;
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 4px;
+    min-width: 190px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+.intercept-ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #343a40;
+    transition: background 0.1s;
+    white-space: nowrap;
+}
+.intercept-ctx-item:hover {
+    background: #f0f4ff;
+    color: #4a80f0;
+}
+.intercept-ctx-item.ctx-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.intercept-ctx-item.ctx-disabled:hover {
+    background: transparent;
+    color: #343a40;
+}
+/* 行尾快捷键提示（3.567）：是**按键标识**不是自然语言 ⇒ 不进语言包，一律 Windows 口径 */
+.intercept-ctx-key {
+    margin-left: auto;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 11px;
+    color: #9aa4b2;
+}
+.intercept-ctx-item:hover .intercept-ctx-key {
+    color: #4a80f0;
+    opacity: 0.8;
+}
+.intercept-ctx-item svg {
+    flex-shrink: 0;
+    color: #868e96;
+}
+.intercept-ctx-item:hover svg {
+    color: #4a80f0;
+}
+.intercept-ctx-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: #e9ecef;
+}
+
+/* 底部状态条里的可编辑编码徽章（2026-11-29：从只读展示升级为点击可改） */
+.statusbar-charset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
