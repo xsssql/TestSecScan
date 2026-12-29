@@ -322,8 +322,15 @@ func executeBatchRequest(ctx context.Context, args map[string]any, s *Session) T
 
 		t0 := time.Now()
 		// 任务级页面编码（2026-10-11）：出站按目标站点编码（恒等时逐字节原样）
-		err, resp := T.HttpUrl(req.URL, req.Method, s.encodeRequestBody(req.Body), s.Task.TaskCookies, req.Headers,
+		release := s.egressAcquire(req.URL) // R8：出站节流（默认 off，零改动）
+		err, resp := T.HttpUrl(httpToolEncodeSemicolons(req.URL), req.Method, s.encodeRequestBody(req.Body), s.Task.TaskCookies, req.Headers,
 			false, s.Task.TaskProxy, timeout, batchMaxRespRead, true)
+		if release != nil {
+			release()
+		}
+		if resp != nil {
+			s.egressObserve(req.URL, resp.StatusCode, resp.Headers)
+		}
 		elapsed := time.Since(t0).Milliseconds()
 		res.Sent++
 		if err != nil || resp == nil {
@@ -861,7 +868,7 @@ func parseBatchTemplate(args map[string]any, s *Session) (batchTemplate, error) 
 	}
 	headers := strings.TrimSpace(argsGetString(args, "headers"))
 	if !strings.Contains(strings.ToLower(headers), "user-agent") {
-		headers = strings.TrimSpace(headers + "\nUser-Agent: " + defaultUserAgent())
+		headers = strings.TrimSpace(headers + "\nUser-Agent: " + s.taskUserAgent())
 	}
 	body := unescapeBody(argsGetString(args, "body"))
 	return batchTemplate{

@@ -12,6 +12,19 @@
           {{ langLabel(code) }}{{ isLangTranslated(props.VulnConf, code) ? ' ✓' : (code === baseLang ? '' : ` (${$t('VulnCfg.Lang.Untranslated')})`) }}
         </option>
       </select>
+      <!-- 漏洞ID 标签（2026-12-16，用户需求）：编辑既有 POC 时在语言下拉后展示模板的 VulnIde，点击可复制 -->
+      <span
+        v-if="vulnIdeValue"
+        class="vuln-list-vulnide-tag"
+        :class="{ 'vuln-list-vulnide-tag-copied': copiedIde }"
+        :title="`${$t('VulnBasic.Field.VulnIdeLabel')}: ${vulnIdeValue}（${$t('VulnBasic.Field.VulnIdeCopyTip')}）`"
+        @click="copyVulnIde"
+      >
+        <svg class="vuln-list-vulnide-tag-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none"/></svg>
+        <span class="vuln-list-vulnide-tag-label">{{ $t('VulnBasic.Field.VulnIdeLabel') }}</span>
+        <code class="vuln-list-vulnide-tag-value">{{ vulnIdeValue }}</code>
+        <span v-if="copiedIde" class="vuln-list-vulnide-tag-copied-hint">{{ $t('VulnBasic.Field.VulnIdeCopied') }}</span>
+      </span>
       <span v-if="editLang !== baseLang" class="vuln-list-lang-base-tag">{{ $t('VulnCfg.Lang.BaseLang') }}: {{ langLabel(baseLang) }}</span>
       <button
         v-if="editLang !== baseLang && hasUntranslatedFields"
@@ -265,6 +278,32 @@ defineEmits(['expand-field', 'collapse-field'])
 // 默认选中当前软件语言（与「关于 > 软件语言」一致；该语言不在清单时回落基准语言 cn）。
 const editLang = ref<string>('')
 const baseLang = computed<string>(() => props.VulnConf?.DefaultLanguage || POC_LANG_FALLBACK)
+
+// 漏洞ID 标签（2026-12-16）：展示当前编辑 POC 的 VulnIde，点击复制
+const vulnIdeValue = computed<string>(() => String(props.VulnConf?.VulnIde ?? '').trim())
+const copiedIde = ref<boolean>(false)
+let copiedIdeTimer: any = null
+function copyVulnIde(): void {
+  const val = vulnIdeValue.value
+  if (!val) return
+  try {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(val).catch(() => {})
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = val
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+  } catch { /* 复制失败忽略，标签本身仍可见 */ }
+  copiedIde.value = true
+  if (copiedIdeTimer) clearTimeout(copiedIdeTimer)
+  copiedIdeTimer = setTimeout(() => { copiedIde.value = false }, 1200)
+}
 
 const langOptions = computed<string[]>(() => {
   const set = new Set<string>([

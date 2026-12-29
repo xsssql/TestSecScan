@@ -139,6 +139,18 @@ type AiConversationMessage struct {
 type AiUserHintRequest struct {
 	SessionId string `json:"sessionId"`
 	Hint      string `json:"hint"`
+	// Attachments 附件（可单独发送不带文字）
+	Attachments []AiHintAttachment `json:"attachments,omitempty"`
+}
+
+// AiHintAttachment 用户提示随行的附件（2026-12-27）：GUI「历史任务」聊天框里选择的文件 / 目录里的文件。
+// 三端可能部署在不同机器，所以文件内容由 GUI 读取后以 base64 随提示传输，控制器只转发不落盘，
+// AiAgent 收到后存到本机会话目录并提取文本注入上下文。
+// 镜像约束：控制器 config / AiAgent confType / GUI InlineChatBox 的字段名必须一致。
+type AiHintAttachment struct {
+	Name   string `json:"Name"`   // 相对路径（目录选择时保留子目录结构，如 docs/a.md）
+	Size   int64  `json:"Size"`   // 原始字节数
+	Base64 string `json:"Base64"` // 文件内容 base64
 }
 
 // AiResumeTaskRequest 启用会话续聊（2026-09-14 新增）

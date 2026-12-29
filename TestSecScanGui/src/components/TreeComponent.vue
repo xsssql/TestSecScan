@@ -112,6 +112,25 @@
             ×
           </button>
         </div>
+
+        <!-- 动态任务详情列表（任务列表右键「查看详情」打开其 8000+ 页签，2026-12-16） -->
+        <div
+            v-for="(result, index) in viewingTaskDetails"
+            :key="'taskdetail-' + result.TaskIde"
+            class="submenu-item scan-result-item"
+            :class="{ active: selectedTab === 8000 + index }"
+            @click="selectTab(8000 + index)"
+        >
+          <span class="node-badge node-badge-detail">{{ $t('Tree.Badge.Detail') }}</span>
+          <span class="submenu-text scan-result-name">{{ result.taskName }}</span>
+          <button
+              class="close-scan-btn"
+              @click.stop="handleCloseTaskDetail(result.TaskIde)"
+              :title="$t('Tree.Hint.CloseTaskDetail')"
+          >
+            ×
+          </button>
+        </div>
       </div>
 
 
@@ -425,6 +444,7 @@ const props = withDefaults(
       viewingHostAssets: ScanResult[]
       viewingCaResults: ScanResult[]
       viewingAiHistory: ScanResult[]
+      viewingTaskDetails: ScanResult[]
       viewingHookPack: HookPack[]
       viewingBrutes: ScanResult[]
       pluginMounts: Array<{ pluginId: string; title: string; open: string }>
@@ -436,6 +456,7 @@ const props = withDefaults(
       viewingHostAssets: () => [],
       viewingCaResults: () => [],
       viewingAiHistory: () => [],
+      viewingTaskDetails: () => [],
       viewingHookPack: () => [],
       viewingBrutes: () => [],
       pluginMounts: () => [] as Array<{ pluginId: string; title: string; open: string }>,
@@ -463,7 +484,7 @@ const props = withDefaults(
 });*/
 
 // 定义 emits
-const emit = defineEmits(["selectTab", "toggleNode", "closeEditTask", "closeScanResult", "closeHostAssets", "closeCaResult", "closeAiHistory", "closeHookList", "closeBrute", "openPluginMount"]);
+const emit = defineEmits(["selectTab", "toggleNode", "closeEditTask", "closeScanResult", "closeHostAssets", "closeCaResult", "closeAiHistory", "closeTaskDetail", "closeHookList", "closeBrute", "openPluginMount"]);
 
 
 const cn = LanguageDefData;
@@ -549,6 +570,11 @@ function handleCloseCaResult(resultId: any): void {
 
 function handleCloseAiHistory(resultId: any): void {
   emit("closeAiHistory", resultId);
+}
+
+/** 动态任务详情节点 ×（2026-12-16） */
+function handleCloseTaskDetail(resultId: any): void {
+  emit("closeTaskDetail", resultId);
 }
 </script>
 
@@ -948,6 +974,12 @@ html[data-tss-base='dark'] .submenu.expanded::-webkit-scrollbar-thumb { backgrou
 .node-badge-edit {
   background: linear-gradient(135deg, #3b82f6, #2563eb);
   box-shadow: 0 2px 6px rgba(59, 130, 246, 0.28);
+}
+
+/* 任务详情（2026-12-16）：灰紫系 —— 与既有六色区分 */
+.node-badge-detail {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  box-shadow: 0 2px 6px rgba(139, 92, 246, 0.28);
 }
 
 /* 激活态提高对比度（与 .submenu-item.active 的浅蓝底协调） */

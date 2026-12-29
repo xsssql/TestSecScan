@@ -374,6 +374,12 @@
 
       <template v-else>
         <div class="context-menu-divider"></div>
+        <!-- 查看详情（2026-12-16；2026-12-26 按用户要求上移到「查看扫描结果」之上）：
+             打开该任务的详情页签（8000+ 动态页签，含 TaskIde 与全部任务配置） -->
+        <div class="context-menu-item" @click="handleViewTaskDetail">
+          <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          <span class="menu-text">{{ $t('TaskList.Page.Menu.ViewTaskDetail') }}</span>
+        </div>
         <div class="context-menu-item" @click="handleViewScanResult">
           <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <span class="menu-text">{{ $t('TaskList.Page.Menu.ViewScanResult') }}</span>
@@ -405,6 +411,11 @@
         <div class="context-menu-item" @click="handleViewAiHistory">
           <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <span class="menu-text">{{ $t('TaskList.Page.Menu.ViewAiHistory') }}</span>
+        </div>
+        <!-- 查看 MCP 认领队列（2026-12-28 深链接）：切到 MCP 接口面板「认领队列」页签并按本任务筛选 -->
+        <div class="context-menu-item" @click="handleViewMcpQueue">
+          <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+          <span class="menu-text">{{ $t('TaskList.Page.Menu.ViewMcpQueue') }}</span>
         </div>
         <div class="context-menu-divider"></div>
         <div class="context-menu-item" @click="handleEditTask">
@@ -615,7 +626,7 @@ function refreshAfterTcpReconnect(): void {
   GetTaskList(CurrentPage.value)
 }
 
-const emit = defineEmits(['editTask', 'viewScanResult','viewScanResultTestData','viewCaResult','viewHookPack','viewAiHistory','viewHostAssets'] as const)
+const emit = defineEmits(['editTask', 'viewScanResult','viewScanResultTestData','viewCaResult','viewHookPack','viewAiHistory','viewMcpQueue','viewHostAssets','viewTaskDetail'] as const)
 
 // ─── 右键菜单 ────────────────────────────────────────────────
 const showContextMenu = ref<boolean>(false)
@@ -937,6 +948,12 @@ function handleViewScanResult(): void {
   closeContextMenu()
 }
 
+// 查看详情（2026-12-16）：打开任务详情页签（App.vue 以 8000+ 序号多实例管理，含 TaskIde 与全部任务配置）
+function handleViewTaskDetail(): void {
+  if (contextMenuTask.value) emit('viewTaskDetail', JSON.parse(JSON.stringify(contextMenuTask.value)))
+  closeContextMenu()
+}
+
 // 查看主机资产（2026-10-24）：仅主机任务，打开资产明细 Tab（App.vue 以 6000+ 序号多实例管理）
 function handleViewHostAssets(): void {
   if (contextMenuTask.value) emit('viewHostAssets', JSON.parse(JSON.stringify(contextMenuTask.value)))
@@ -997,6 +1014,12 @@ function handleViewHookPack(): void {
 // 能继续对话/看实时流，且左侧树上有 [AI] 胶囊节点可辨识、可并行开多个任务。
 function handleViewAiHistory(): void {
   if (contextMenuTask.value) emit('viewAiHistory', JSON.parse(JSON.stringify(contextMenuTask.value)))
+  closeContextMenu()
+}
+
+// 查看 MCP 认领队列（2026-12-28 深链接）：emit 给 App.vue 切 tab 9000 并调用面板 openQueueForTask
+function handleViewMcpQueue(): void {
+  if (contextMenuTask.value) emit('viewMcpQueue', JSON.parse(JSON.stringify(contextMenuTask.value)))
   closeContextMenu()
 }
 

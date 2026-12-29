@@ -1,7 +1,8 @@
 <!--
   文件名: BruteForce/BrutePayloadTab.vue
   功能: 爆破列表 ② Payload 设置 —— 按变量组织的单卡片（2026-10-06，3.499 重做；3.500 拆出返回包处理；
-        3.501 「Payload 处理」由独立子页签并入本卡片下方；3.502 铺满窗口 + 变量栏强化 + 预览水印 + 载荷源扩充重排）
+        3.501 「Payload 处理」由独立子页签并入本卡片下方；3.502 铺满窗口 + 变量栏强化 + 预览水印 + 载荷源扩充重排；
+        2026-12-27「按分隔符拆分」模式：载荷类型锁定「文件（一行一个）」，预览按列展示各变量对应的值）
 
   结构（自上而下）：
     · 公共变量栏：报文里的 §变量§ 下拉——**下面编辑的都是选中变量的载荷源**
@@ -39,16 +40,16 @@
     <div class="bfs-scroll bfs-scroll-fill">
       <!-- ══════════ 公共变量栏（载荷源上方：选中变量决定下面编辑的对象） ══════════ -->
       <div class="bfs-varbar">
-        <label>{{ $t('Brute.Payload.ThVar') }}<HintIcon :text="$t('Brute.Payload.VarHint')" /></label>
+        <label>{{ $t('Brute.Payload.ThVar') }}<HintIcon :text="varHintText" /></label>
         <select class="bfs-select" :value="activeVar" @change="onVarChange">
           <option v-if="variableNames.length === 0" value="" disabled>{{ $t('Brute.Payload.NoVar') }}</option>
-          <option v-for="name in variableNames" :key="name" :value="name">{{ varLabel(name) }}</option>
+          <option v-for="name in variableNames" :key="name" :value="name">{{ displayVarLabel(name) }}</option>
         </select>
         <!-- JSON 转义开关（2026-10-08 用户需求）：紧贴变量下拉框（用户指定的位置），**绑定每个变量**。
              勾上 = 该变量每次提交的载荷先做 JSON 转义（引号/反斜杠/换行 → 转义序列），
              避免载荷里的 " 把报文的 JSON 结构提前闭合；选中变量时由父模块按报文自动识别
              （token 是否落在 JSON 字符串里），用户手动点过之后就不再被自动改动。 -->
-        <label class="bf-switch" :class="{ 'is-static': !activeVar }">
+        <label v-if="!shared" class="bf-switch" :class="{ 'is-static': !activeVar }">
           <input
               type="checkbox"
               :disabled="!activeVar"
@@ -64,7 +65,7 @@
             {{ $t('Brute.Payload.JsonAuto') }}
           </span>
         </TipBubble>
-        <TipBubble v-if="activeVar && (varSteps[activeVar] || []).length" :content="$t('Brute.Payload.VarStep', { steps: (varSteps[activeVar] || []).join(', ') })">
+        <TipBubble v-if="!shared && activeVar && (varSteps[activeVar] || []).length" :content="$t('Brute.Payload.VarStep', { steps: (varSteps[activeVar] || []).join(', ') })">
           <span class="bfs-varstep">
             {{ (varSteps[activeVar] || []).map((i) => 'S' + i).join(' · ') }}
           </span>
@@ -96,6 +97,11 @@
             <select class="bfs-select" :value="activeSrc.kind" @change="onKindChange">
               <option v-for="k in kinds" :key="k" :value="k">{{ $t('Brute.Kind.' + k) }}</option>
             </select>
+            <!-- 按分隔符拆分：载荷源只能是文件（一行一个），下拉只剩这一项 -->
+            <HintIcon v-if="split" :text="$t('Brute.Payload.SplitKindTip')" />
+          </div>
+          <div v-if="split" class="bfs-row">
+            <span class="bfs-sub">{{ $t('Brute.Payload.SplitNote', { n: variableNames.length, d: splitDelimiter || ':' }) }}</span>
           </div>
 
           <div class="bfs-src-body">
@@ -271,7 +277,9 @@
 
             <!-- ── 原始载荷预览（右上角水印标识用途，3.502） ── -->
             <div class="bfs-preview-wrap" :data-wm="$t('Brute.Preview.WmRaw')">
-              <div class="bfs-preview">
+              <!-- 按分隔符拆分：一列一个变量（字典行先拆分，再各段走处理链） -->
+              <BruteSplitPreview v-if="split" :names="variableNames" :cols="splitPrev ? splitPrev.cols : []" />
+              <div v-else class="bfs-preview">
                 <template v-if="activePreview">
                   <div v-if="activePreview.error" class="err">{{ $t('Brute.Preview.Error') }}{{ activePreview.error }}</div>
                   <div v-for="(v, i) in activePreview.raw" :key="i"><span>{{ v }}</span></div>
@@ -388,7 +396,9 @@
               <!-- 处理后值预览（原始 → 依次经过整条链；右上角水印标识用途，3.502） -->
               <div class="bfs-preview-wrap" :data-wm="$t('Brute.Preview.WmFinal')">
                 <div class="bfs-preview">
-                  <template v-if="activePreview">
+                  <div v-if="split && splitPrev && splitPrev.error" class="err">{{ $t('Brute.Preview.Error') }}{{ splitPrev.error }}</div>
+                  <BruteSplitPreview v-if="split" :names="variableNames" :cols="splitPrev ? splitPrev.final : []" :escape="splitEscapes" />
+                  <template v-else-if="activePreview">
                     <div v-if="activePreview.error" class="err">{{ $t('Brute.Preview.Error') }}{{ activePreview.error }}</div>
                     <div v-for="(v, i) in previewFinal" :key="i"><span>{{ v }}</span></div>
                     <div v-if="previewFinal.length === 0" class="bfs-proc-empty">{{ $t('Brute.Preview.Empty') }}</div>
@@ -529,7 +539,7 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  previewPayloads, sourceSize, applyProcessor, generateFromSource, splitLines,
+  previewPayloads, previewSplitPayloads, sourceSize, applyProcessor, generateFromSource, splitLines,
 } from '@/components/js/utils/bruteForce/brutePayload.ts'
 import {
   PAYLOAD_KINDS, DATE_FORMATS, defaultProcessor, defaultSource, nextId,
@@ -542,6 +552,8 @@ import ModernDateTimePicker from '@/components/common/ModernDateTimePicker.vue'
 // 2026-10-31（用户需求）：全功能气泡提示 —— HintIcon=标签旁 ⓘ，TipBubble=整按钮/徽章悬停气泡
 import HintIcon from '@/components/other/HintIcon.vue'
 import TipBubble from '@/components/other/TipBubble.vue'
+// 按分隔符拆分模式的分列预览（一列一个变量，2026-12-27）
+import BruteSplitPreview from '@/components/subcomponent/BruteForce/BruteSplitPreview.vue'
 // 压力测试参数（2026-10-30 压测并入；原卡片名「负载模型」）：施压参数事实源在主模块（reactive StressConf），这里只读写字段
 import type { StressConf, StressStage } from '@/components/js/utils/stress/stressTypes.ts'
 
@@ -549,6 +561,14 @@ const props = defineProps<{
   variableNames: string[]
   /** 变量 → 出现的步骤序号列表（多步请求标注，3.509） */
   varSteps: Record<string, number[]>
+  /** 「使用同一字典」模式（2026-12-26）：变量栏只有一个「通用变量」，全部变量共用它绑定的载荷源 */
+  shared: boolean
+  /** 「按分隔符拆分」模式（2026-12-27）：全部变量共用①里选定的那一个**文件**载荷源，每行按分隔符拆开分给各变量 */
+  split: boolean
+  /** 拆分用的载荷源 id（事实源在①执行栏 settings.splitSourceId；空 = 第一个载荷源） */
+  splitSourceId: string
+  /** 拆分分隔符（事实源在①执行栏 settings.sharedDelimiter） */
+  splitDelimiter: string
   bindings: Record<string, string>
   sources: PayloadSource[]
   /** 变量 → 是否做 JSON 转义（2026-10-08；事实源在主模块，这里只读 + 回传改动） */
@@ -568,6 +588,8 @@ const emit = defineEmits<{
   (e: 'stop'): void
   /** 用户切换当前变量的 JSON 转义开关（主模块记录为"手动"，此后不再自动覆盖） */
   (e: 'set-json-escape', name: string, on: boolean): void
+  /** 拆分模式下②自动创建了载荷源 → 回传给①执行栏的载荷源下拉（保持两边选中的是同一个） */
+  (e: 'update:splitSourceId', id: string): void
 }>()
 
 const { t } = useI18n()
@@ -616,7 +638,8 @@ watch(() => props.variableNames.length, (n) => {
   if (n === 0) totalManual.value = false
 })
 
-const kinds = PAYLOAD_KINDS
+/** 载荷类型下拉的候选项：按分隔符拆分时只允许「文件（一行一个）」 */
+const kinds = computed<PayloadKind[]>(() => (props.split ? ['file'] : PAYLOAD_KINDS))
 const HASH_KINDS: PayloadProcessKind[] = [
   'hashMd2', 'hashMd4', 'hashMd5', 'hashSha1', 'hashSha256', 'hashSha384', 'hashSha512',
 ]
@@ -632,6 +655,19 @@ const planExpr = computed(() => props.planInfo.varNames.map((n, i) => `${n}×${p
 const activeSrc = computed<PayloadSource | null>(() => {
   const name = activeVar.value
   if (!name) return null
+  // 按分隔符拆分：与①执行栏选中的载荷源是同一个（没有就建一个文件型的并回传给①）
+  if (props.split) {
+    let src = props.sources.find((s) => s.id === props.splitSourceId) || props.sources[0]
+    if (!src) {
+      src = defaultSource('file', 'P' + (props.sources.length + 1) + '_' + nextId('').slice(-3))
+      props.sources.push(src)
+      emit('update:splitSourceId', src.id)
+    }
+    if (src.kind === 'list' && !src.fileText) src.fileText = src.listText
+    src.kind = 'file'
+    if (!Array.isArray(src.process)) src.process = []
+    return src
+  }
   let src = props.sources.find((s) => s.id === props.bindings[name])
   if (!src) {
     src = defaultSource('list', 'P' + (props.sources.length + 1) + '_' + nextId('').slice(-3))
@@ -653,15 +689,26 @@ function onVarChange(e: Event) {
 
 // ───────────────────────── JSON 转义（2026-10-08） ─────────────────────────
 
-/** 当前变量的转义开关状态（读主模块的 jsonVars；缺键 = 关） */
-const jsonEscapeOn = computed(() => !!props.jsonVars[props.activeVar])
+/** 当前变量的转义开关状态（读主模块的 jsonVars；缺键 = 关）
+ *  2026-12-26 修复：原先读的是不存在的 props.activeVar，开关永远显示为关 */
+const jsonEscapeOn = computed(() => !!props.jsonVars[activeVar.value])
 /** 该开关是自动识别来的（不是用户自己点的）→ 显示「自动」小标 */
-const jsonEscapeAuto = computed(() => props.jsonAutoNames.includes(props.activeVar))
+const jsonEscapeAuto = computed(() => props.jsonAutoNames.includes(activeVar.value))
 
 /** 变量下拉条目：`§名字§ · S1·S3`（多步请求时标注该变量出现在哪些步骤，3.509） */
 function varLabel(name: string): string {
   const steps = props.varSteps[name] || []
   return '§' + name + '§' + (steps.length ? '  [' + steps.map((i) => 'S' + i).join('+') + ']' : '')
+}
+
+/** 变量栏标签旁气泡：使用同一字典时换成该模式的说明（键在脚本里选好，模板不写动态键） */
+const varHintText = computed(() => props.shared
+  ? t('Brute.Payload.VarHintShared')
+  : props.split ? t('Brute.Payload.VarHintSplit') : t('Brute.Payload.VarHint'))
+
+/** 使用同一字典时变量栏的唯一条目：「通用变量」 */
+function displayVarLabel(name: string): string {
+  return props.shared ? t('Brute.Payload.SharedVar') : varLabel(name)
 }
 
 /** 当前载荷源是否被单源上限截断（3.509：截断不再静默，界面上直接提示） */
@@ -680,7 +727,8 @@ const rawSrcCount = computed(() => {
 
 /** 切换载荷类型：字段已是完整对象（defaultSource 建过），直接改 kind 即可保留其余参数 */
 function onKindChange(e: Event) {
-  if (activeSrc.value) activeSrc.value.kind = (e.target as HTMLSelectElement).value as PayloadKind
+  // 按分隔符拆分：载荷源锁定为文件，不接受切换
+  if (activeSrc.value && !props.split) activeSrc.value.kind = (e.target as HTMLSelectElement).value as PayloadKind
 }
 
 // ───────────────────────── 随机字母的大小写复选（包含大写 / 包含小写） ─────────────────────────
@@ -870,7 +918,22 @@ async function refreshPreviews() {
       previews[src.id] = { raw: [], final: [], error: e?.message || String(e) }
     }
   }
+  // 按分隔符拆分：按列预览（先拆分再走处理链，与真正发包的口径一致）
+  if (props.split && activeSrc.value) {
+    try {
+      splitPrev.value = await previewSplitPayloads(activeSrc.value, props.variableNames.length, props.splitDelimiter || ':', 5)
+    } catch (e: any) {
+      splitPrev.value = { cols: [], final: [], error: e?.message || String(e) }
+    }
+  } else {
+    splitPrev.value = null
+  }
 }
+
+const splitPrev = ref<{ cols: string[][]; final: string[][]; error: string } | null>(null)
+
+/** 分列「处理后」预览的各列展示：按**变量**叠加 JSON 转义（同一份字典拆出来的各段落在报文里的位置不同） */
+const splitEscapes = computed(() => props.variableNames.map((name) => (v: string) => (props.jsonVars[name] ? jsonEscapeValue(v) : v)))
 
 function schedulePreviews() {
   if (previewTimer) clearTimeout(previewTimer)
@@ -881,6 +944,12 @@ watch(
   () => JSON.stringify(props.sources),
   () => schedulePreviews(),
   { immediate: false },
+)
+
+// 拆分模式相关的输入变了（模式切换 / 分隔符 / 变量增减 / 某变量的 JSON 转义）→ 分列预览重算
+watch(
+  () => [props.split, props.splitSourceId, props.splitDelimiter, props.variableNames.join('\u0000'), JSON.stringify(props.jsonVars)] as const,
+  () => schedulePreviews(),
 )
 
 onMounted(() => { void refreshPreviews() })

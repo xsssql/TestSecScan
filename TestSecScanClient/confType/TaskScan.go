@@ -507,6 +507,14 @@ type HttpCapturedFlow struct {
 	// 真实完整字节已直接回给浏览器（不经过本记录）。GUI 详情页据此显示"已流式转发"提示。
 	RespTruncated bool `json:"RespTruncated"`
 
+	// RawRelayed 畸形 / 走私类请求原样透传（2026-12-27，见 scanFun/rawRelay.go）：
+	// 内层 net/http 解析器会拒绝（400/501，抓不到）或规范化重新序列化（走私特征被拆掉）
+	// 的请求，网关按原始字节隧道转发并整段录制。匹配替换 / 自定义头 / 拦截面板不作用于它；
+	// RawRelayReason 是触发原因（cl-te / transfer-encoding / content-length / bare-lf /
+	// obs-fold / header / request-line）。与控制器 config.HttpCapturedFlow 逐字镜像。
+	RawRelayed     bool   `json:"RawRelayed"`
+	RawRelayReason string `json:"RawRelayReason"`
+
 	// ========== 完整原始数据包（修改前）==========
 
 	// 未修改前的完整请求数据包（纯文本格式，含请求行+请求头+空行+请求体）

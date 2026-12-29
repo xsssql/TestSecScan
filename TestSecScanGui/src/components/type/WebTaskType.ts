@@ -373,6 +373,11 @@ export interface HttpTrafficRow {
     // RespTruncated 响应体为截断前缀（2026-11-12，3.1080）：响应超过节点捕获上限（1MB）时
     // MITM 已流式实时转发给浏览器，被动流量只保留前 1MB 供预览（三端镜像，扫描节点 TaskScan.go）。
     RespTruncated?:      boolean
+    // RawRelayed 畸形 / 走私类请求原样透传（2026-12-27）：扫描节点网关对 net/http 会拒绝或规范化的
+    // 请求按原始字节隧道转发并整段录制（三端镜像：节点 TaskScan.go / 控制器 packType.go）。
+    // RawRelayReason 是触发原因代码（cl-te / transfer-encoding / content-length / bare-lf / obs-fold / header）。
+    RawRelayed?:         boolean
+    RawRelayReason?:     string
     ElapsedMs:           number
     // RequestAt 请求发起时间（Unix 毫秒，镜像 Go HttpTraffic.RequestAt）：扫描URL 底部状态栏「最后请求」
     RequestAt?:          number

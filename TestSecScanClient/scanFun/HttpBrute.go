@@ -653,7 +653,17 @@ func (t *bruteTask) sendStep(reqText string, isHttps bool, rawBinary bool, targe
 		charset = ""
 	}
 	for {
-		err, resp := bruteSend(reqText, isHttps, t.cfg.TimeoutSec, charset, t.cfg.ProxyUrl, targetHost)
+		// 2026-12-29：自动计算 Content-Length（「爆破列表 > 数据包 > 右键 > 设置」开关，默认开）：
+		// 模板里 §变量§ 已被载荷替换完，这里按最终报文的实际 body 长度重算 Content-Length。
+		// 必须放在渲染之后 —— 载荷替换会改变 body 长度；也要放在重定向重建之后（循环每轮都算）。
+		// 二进制步骤（rawBinary）不动：它的 Content-Length 是文件字节长度的一部分，改头会破坏原始字节。
+		// 注：常规路径走 Go net/http（自己按 body 重算 CL，本修正无副作用）；绝对 URL 原样发送
+		// （bruteSendRawAbsolute）与需要原样字节的场景才依赖这里的修正。
+		sendText := reqText
+		if !rawBinary && t.cfg.AutoContentLength {
+			sendText = fixBruteContentLength(sendText)
+		}
+		err, resp := bruteSend(sendText, isHttps, t.cfg.TimeoutSec, charset, t.cfg.ProxyUrl, targetHost)
 		if atomic.LoadInt32(&t.stop) == 1 {
 			// 停止时不再重试，也不把这条算成结果
 			out.errMsg = "stopped"
@@ -1203,7 +1213,17 @@ func bruteSend(reqText string, isHttps bool, timeoutSec int, charset string, pro
 			hostDomain = "http://" + hostDomain
 		}
 	}
-	hostDomain += T.ToStr(httpReq.URL)
+	// 请求行是绝对形式时的 Burp 式处理（见 HttpReplayTargetURL.go）：主机与 Host 头 / 连接目标一致 → 只留路径；
+	// 不一致 → 请求行原样（仍带绝对 URL）发给连接目标（原样写字节，T.HttpUrl 表达不了这种请求）。
+	reqURL, matched, absolute := replayURLForTarget(hostDomain, T.ToStr(httpReq.URL), strings.TrimSpace(string(httpReq.Host)))
+	if absolute && !matched {
+		if charset == "" {
+			return bruteSendRawAbsolute(reqText, isHttps, timeoutSec, proxy, targetHost, strings.TrimSpace(string(httpReq.Host)))
+		}
+		// 指定了请求体编码：原样发送拿不到编码后的正文，退回“剔除后走 HTTP 客户端”
+		reqURL, _ = replayURLPathOf(reqURL)
+	}
+	hostDomain += reqURL
 
 	return T.HttpUrl(hostDomain, T.ToStr(httpReq.Method), httpReq.RequestBody, "",
 		T.ToStr(httpReq.RequestHeaders), false, proxy, timeoutSec, 0, true)
@@ -1562,6 +1582,57 @@ func toCRLF(text string) string {
 	return strings.ReplaceAll(text, "\n", "\r\n")
 }
 
+// fixBruteContentLength 按 header 之后的实际 body 长度重算 Content-Length（2026-12-29）。
+// 与 GUI packetByteView.ts 的 fixReuseContentLength 同一口径（只认第一个头块结束符，
+// 只改第一个 Content-Length 行的数字，其余字节不动）。无头块结束符 / 无 Content-Length 头 → 原样返回。
+func fixBruteContentLength(text string) string {
+	sepLen := 0
+	sepPos := -1
+	if i := strings.Index(text, "\r\n\r\n"); i >= 0 {
+		sepPos, sepLen = i, 4
+	} else if i := strings.Index(text, "\n\n"); i >= 0 {
+		sepPos, sepLen = i, 2
+	}
+	if sepPos < 0 {
+		return text
+	}
+	header := text[:sepPos]
+	// 找第一个 Content-Length 头行（行首，大小写不敏感，允许前导空白）
+	lines := strings.Split(header, "\n")
+	clLineIdx, clValStart, clValEnd := -1, -1, -1
+	offset := 0
+	for i, ln := range lines {
+		trimmed := strings.TrimLeft(ln, " \t")
+		lower := strings.ToLower(trimmed)
+		if strings.HasPrefix(lower, "content-length") {
+			rest := trimmed[len("content-length"):]
+			restTrim := strings.TrimLeft(rest, " \t")
+			if len(restTrim) > 0 && restTrim[0] == ':' {
+				valStart := len(ln) - len(rest) + 1
+				valRest := strings.TrimLeft(ln[valStart:], " \t")
+				valOff := len(ln) - len(valRest)
+				digits := 0
+				for digits < len(valRest) && valRest[digits] >= '0' && valRest[digits] <= '9' {
+					digits++
+				}
+				if digits > 0 {
+					clLineIdx = i
+					clValStart = offset + valOff
+					clValEnd = clValStart + digits
+					break
+				}
+			}
+		}
+		offset += len(ln) + 1
+	}
+	if clLineIdx < 0 {
+		return text
+	}
+	bodyLen := len(text) - (sepPos + sepLen)
+	newText := text[:clValStart] + strconv.Itoa(bodyLen) + text[clValEnd:]
+	return newText
+}
+
 // httpBruteDryRun 链式试跑（3.506）：用样例值把整条步骤链串行跑一遍，逐步回传请求/响应/提取结果。
 // 与正式执行**共用** sendStep / 提取 / 渲染代码 —— 试跑看到的就是正式跑的行为
 // （同一节点、同一套编码/重定向/重试逻辑，避免"试跑提取成功、正式跑失败"两侧不一致）。
@@ -1593,6 +1664,8 @@ func httpBruteDryRun(conn net.Conn, tcpData conf.TcpDataType) {
 			UrlEncodePayload: req.UrlEncodePayload,
 			TimeoutSec:       req.TimeoutSec,
 			BodyCharset:      req.BodyCharset,
+			// 2026-12-29：试跑与正式爆破同口径（自动计算 Content-Length）
+			AutoContentLength: req.AutoContentLength,
 		},
 		fullHashes: make(map[string]int32),
 		judgeStep:  -1,

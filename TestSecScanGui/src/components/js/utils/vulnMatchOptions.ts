@@ -84,12 +84,16 @@ export const CONDITION_OPTIONS: Record<string, SelectOption[]> = {
     oob: [
         { value: 'gt_baseline', labelKey: 'VulnMatch.Cond.OobHit', hintKey: 'VulnMatch.Hint.Cond.OobHit' },
     ],
+    // XSS 判断（2026-12-22）：解析响应 HTML DOM，只有随机标记落在可执行上下文才命中
+    xss: [
+        { value: 'xss', labelKey: 'VulnMatch.Cond.XSS', hintKey: 'VulnMatch.Hint.Cond.XSS' },
+    ],
 }
 
 /** 各匹配方式的默认判定条件（切换类型时当前值不合法则回落到它） */
 export const CONDITION_DEFAULT: Record<string, string> = {
     text: 'contains', regex: 'match', hex: 'contains', status: 'equals', expr: 'expr', time: 'gt_baseline',
-    similarity: 'similarity_lt', oob: 'gt_baseline',
+    similarity: 'similarity_lt', oob: 'gt_baseline', xss: 'xss',
 }
 
 /** 条件值 → 标签键（存量模版里出现白名单外的条件时兜底显示，不改写数据） */
@@ -105,6 +109,7 @@ export const CONDITION_LABEL_KEYS: Record<string, string> = {
     gt_baseline: 'VulnMatch.Cond.GtBaseline', lt_baseline: 'VulnMatch.Cond.LtBaseline',
     gt_ms: 'VulnMatch.Cond.GtMs', lt_ms: 'VulnMatch.Cond.LtMs',
     similarity_lt: 'VulnMatch.Cond.SimilarityLt', similarity_gt: 'VulnMatch.Cond.SimilarityGt',
+    xss: 'VulnMatch.Cond.XSS',
 }
 
 /** 条件值 → 提示键（兜底用；正常路径由选项自带 hintKey） */
@@ -119,6 +124,7 @@ export const CONDITION_HINT_KEYS: Record<string, string> = {
     gt_baseline: 'VulnMatch.Hint.Cond.GtBaseline', lt_baseline: 'VulnMatch.Hint.Cond.LtBaseline',
     gt_ms: 'VulnMatch.Hint.Cond.GtMs', lt_ms: 'VulnMatch.Hint.Cond.LtMs',
     similarity_lt: 'VulnMatch.Hint.Cond.SimilarityLt', similarity_gt: 'VulnMatch.Hint.Cond.SimilarityGt',
+    xss: 'VulnMatch.Hint.Cond.XSS',
 }
 
 /** 匹配方式提示键（随选中值变化） */
@@ -127,6 +133,7 @@ export const MATCH_TYPE_HINT_KEYS: Record<string, string> = {
     hex: 'VulnMatch.Hint.MatchType.Hex', status: 'VulnMatch.Hint.MatchType.Status',
     expr: 'VulnMatch.Hint.MatchType.Expr', time: 'VulnMatch.Hint.MatchType.Time',
     similarity: 'VulnMatch.Hint.MatchType.Similarity', oob: 'VulnMatch.Hint.MatchType.Oob',
+    xss: 'VulnMatch.Hint.MatchType.XSS',
 }
 
 /**
@@ -385,6 +392,7 @@ export function contentPlaceholder(matchType: unknown, condition: unknown, conte
     }
     // 相似度比对（2026-10-22）：对比值是百分比阈值（"30" / "30%" / "0.3"）
     if (mt === 'similarity') return { key: 'VulnMatch.Ph.Similarity' }
+    if (mt === 'xss') return { key: 'VulnMatch.Ph.XSS' }
     if (cur === 'length_gt' || cur === 'length_lt') return { key: 'VulnMatch.Ph.Length' }
     if (mt === 'status') return { key: 'VulnMatch.Ph.StatusCode' }
     if (mt === 'hex') return { key: 'VulnMatch.Ph.Hex' }

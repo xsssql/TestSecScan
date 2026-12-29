@@ -108,32 +108,58 @@
     </div>
 
     <div class="vuln-list-table-container">
-      <table class="vuln-list-data-table">
+      <table class="vuln-list-data-table" :style="{ width: tableWidth + 'px', minWidth: '100%' }">
+        <!-- 列宽统一由 colgroup 控制（2026-12-16，用户需求：支持拖动调整列宽）；所有列（含固定列）均可拖动 -->
+        <colgroup>
+          <col :style="{ width: colWidthOfKey('check') + 'px' }" />
+          <col :style="{ width: colWidthOfKey('id') + 'px' }" />
+          <col :style="{ width: colWidthOfKey('type') + 'px' }" />
+          <col :style="{ width: colWidthOfKey('vulnId') + 'px' }" />
+          <col :style="{ width: colWidthOfKey('sign') + 'px' }" />
+          <col :style="{ width: colWidthOfKey('market') + 'px' }" />
+          <col v-for="field in selectedFields" :key="'col-' + field.key" :style="{ width: fieldColWidth(field) + 'px' }" />
+          <col :style="{ width: colWidthOfKey('actions') + 'px' }" />
+        </colgroup>
         <thead class="vuln-list-table-header">
         <tr>
-          <th style="width: 50px; text-align: center;">
+          <th style="text-align: center;" class="draggable-th">
             <input type="checkbox"
                    :checked="isAllSelected"
                    @change="$emit('toggle-select-all')"
                    class="vuln-list-checkbox">
+            <span class="resizer" @mousedown.stop.prevent="startResize($event, 'check')" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
           </th>
           <!-- ID：列表行号（控制器分页后由 GUI 按 页码/页大小 现算，仅用于定位，非持久化字段） -->
-          <th style="width: 56px; text-align: center;">{{ $t('VLP.Field.Id') }}</th>
-          <th style="width: 84px; text-align: center;">{{ $t('VLP.Field.TemplateType') }}</th>
+          <th style="text-align: center;" class="draggable-th">
+            {{ $t('VLP.Field.Id') }}
+            <span class="resizer" @mousedown.stop.prevent="startResize($event, 'id')" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
+          </th>
+          <th style="text-align: center;" class="draggable-th">
+            {{ $t('VLP.Field.TemplateType') }}
+            <span class="resizer" @mousedown.stop.prevent="startResize($event, 'type')" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
+          </th>
           <!-- 漏洞ID：POC 真实唯一标识 VulnIde（落盘文件名 / 扫描分发 / 勾选与增删的键） -->
-          <th style="width: 150px; text-align: center;">{{ $t('VLP.Field.VulnIde') }}</th>
-          <th style="width: 110px; text-align: center;">{{ $t('VLP.Field.SignStatus') }}</th>
-          <th style="width: 150px; text-align: center;">{{ $t('VLP.Tab.Market') }}</th>
+          <th style="text-align: center;" class="draggable-th">
+            {{ $t('VLP.Field.VulnIde') }}
+            <span class="resizer" @mousedown.stop.prevent="startResize($event, 'vulnId')" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
+          </th>
+          <th style="text-align: center;" class="draggable-th">
+            {{ $t('VLP.Field.SignStatus') }}
+            <span class="resizer" @mousedown.stop.prevent="startResize($event, 'sign')" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
+          </th>
+          <th style="text-align: center;" class="draggable-th">
+            {{ $t('VLP.Tab.Market') }}
+            <span class="resizer" @mousedown.stop.prevent="startResize($event, 'market')" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
+          </th>
           <th v-for="field in selectedFields"
               :key="field.key"
-              :style="{ width: field.width }"
               class="draggable-th">
             <div class="th-content">
               {{ field.labelKey ? $t(field.labelKey) : field.label }}
-              <div class="resizer" @mousedown="startResize($event, field)"></div>
+              <span class="resizer" @mousedown.stop.prevent="startResize($event, field)" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
             </div>
           </th>
-          <th style="width: 110px;">
+          <th class="draggable-th">
             <div class="th-content th-content-actions">
               <span>{{ $t('common.actions') }}</span>
               <!-- 列显示配置（2026-11-07，用户需求）：点击勾选需要显示的列（默认全部显示） -->
@@ -144,6 +170,7 @@
                 </svg>
               </button>
             </div>
+            <span class="resizer" @mousedown.stop.prevent="startResize($event, 'actions')" :title="$t('VulnList.Filter.DragColumnWidth')"></span>
           </th>
         </tr>
         </thead>
@@ -297,7 +324,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import {$alert} from "@/components/js/utils/alert";
 import { resolveVulnText } from '@/utils/vulnLang.ts'// 多语言 POC 取值工具（2026-09-27）
 
@@ -456,22 +483,85 @@ const getVerifyLabel = (val: string) => {
   return map[val] || t('common.unknown')
 }
 
-const startResize = (event: MouseEvent, field: any) => {
-  const startX = event.pageX;
-  const startWidth = parseInt(field.width);
-  const onMouseMove = (e: MouseEvent) => {
-    const newWidth = startWidth + (e.pageX - startX);
-    field.width = `${Math.max(50, newWidth)}px`;
-  };
-  const onMouseUp = () => {
-    document.removeEventListener('mousemove', onMouseMove);
-    document.removeEventListener('mouseup', onMouseUp);
-    document.body.style.cursor = 'default';
-  };
-  document.addEventListener('mousemove', onMouseMove);
-  document.addEventListener('mouseup', onMouseUp);
-  document.body.style.cursor = 'col-resize';
-};
+// ── 列宽拖动（2026-12-16，用户需求）──────────────────────────────
+// 所有列（固定列 + selectedFields 动态列 + 操作列）都通过 colgroup 显式宽度控制，
+// 拖动时更新 colWidths 响应式表并落 localStorage（key 按列稳定标识，字段清单变更不串列）。
+const COL_WIDTH_PREF_KEY = 'vulnList.colWidths'
+const DEFAULT_COL_WIDTHS: Record<string, number> = {
+  check: 50, id: 56, type: 84, vulnId: 150, sign: 110, market: 150, actions: 110,
+}
+const MIN_COL_WIDTH = 40
+const MAX_COL_WIDTH = 2000
+function loadColWidths(): Record<string, number> {
+  const base: Record<string, number> = { ...DEFAULT_COL_WIDTHS }
+  try {
+    const raw = localStorage.getItem(COL_WIDTH_PREF_KEY)
+    if (raw) {
+      const saved = JSON.parse(raw)
+      if (saved && typeof saved === 'object') {
+        for (const k of Object.keys(saved)) {
+          const n = Number((saved as any)[k])
+          if (Number.isFinite(n) && n >= MIN_COL_WIDTH && n <= MAX_COL_WIDTH) base[k] = Math.round(n)
+        }
+      }
+    }
+  } catch { /* 存储不可用/脏数据忽略 */ }
+  return base
+}
+const colWidths = ref<Record<string, number>>(loadColWidths())
+function saveColWidths(): void {
+  try { localStorage.setItem(COL_WIDTH_PREF_KEY, JSON.stringify(colWidths.value)) } catch { /* ignore */ }
+}
+function colWidthOfKey(key: string): number {
+  const w = Number(colWidths.value[key])
+  if (Number.isFinite(w) && w > 0) return w
+  return DEFAULT_COL_WIDTHS[key] ?? 100
+}
+function fieldColWidth(field: any): number {
+  const key = String(field?.key ?? '')
+  if (key) {
+    const w = Number(colWidths.value[key])
+    if (Number.isFinite(w) && w > 0) return w
+  }
+  const fw = parseInt(field?.width, 10)
+  return Number.isFinite(fw) && fw > 0 ? fw : 120
+}
+const tableWidth = computed<number>(() => {
+  let total = colWidthOfKey('check') + colWidthOfKey('id') + colWidthOfKey('type') + colWidthOfKey('vulnId')
+      + colWidthOfKey('sign') + colWidthOfKey('market') + colWidthOfKey('actions')
+  for (const f of props.selectedFields || []) total += fieldColWidth(f)
+  return total
+})
+
+let resizingKey = ''
+let resizeStartX = 0
+let resizeStartWidth = 0
+const onResizeMove = (e: MouseEvent) => {
+  if (!resizingKey) return
+  const raw = resizeStartWidth + (e.clientX - resizeStartX)
+  const w = Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, raw))
+  colWidths.value[resizingKey] = Math.round(w)
+}
+const onResizeUp = () => {
+  if (!resizingKey) return
+  resizingKey = ''
+  document.removeEventListener('mousemove', onResizeMove)
+  document.removeEventListener('mouseup', onResizeUp)
+  document.body.style.cursor = ''
+  saveColWidths()
+}
+function startResize(event: MouseEvent, fieldOrKey: any): void {
+  const key = typeof fieldOrKey === 'string' ? fieldOrKey : String(fieldOrKey?.key ?? '')
+  if (!key) return
+  resizingKey = key
+  resizeStartX = event.clientX
+  resizeStartWidth = typeof fieldOrKey === 'string'
+      ? colWidthOfKey(fieldOrKey)
+      : fieldColWidth(fieldOrKey)
+  document.addEventListener('mousemove', onResizeMove)
+  document.addEventListener('mouseup', onResizeUp)
+  document.body.style.cursor = 'col-resize'
+}
 
 function getLevelLabel(level: string) {
   return { low: t('common.levelLowFull'), medium: t('common.levelMediumFull'), high: t('common.levelHighFull'), critical: t('common.levelCritical') }[level] || level

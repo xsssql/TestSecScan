@@ -37,6 +37,11 @@ const (
 	AiCmdOobDomainResult     = "AiOobGetDomainResult"  //控制器→AiAgent 反连域名应答
 	AiCmdOobHits             = "AiOobCheckHits"        //AiAgent→控制器 按标签查询反连命中
 	AiCmdOobHitsResult       = "AiOobCheckHitsResult"  //控制器→AiAgent 命中记录应答
+	AiCmdNetworkAccess       = "AiNetworkAccess"       //AiAgent→控制器 范围申请（2026-12-19，R4：越界主机 in_scope/approval_pending/denied）
+	AiCmdNetworkAccessResult = "AiNetworkAccessResult" //控制器→AiAgent 范围申请应答
+	AiCmdSideQuestion        = "AiSideQuestion"        //控制器→AiAgent 支线提问（2026-12-19，R10：不打断主会话的一次无工具补全）
+	AiCmdSideQuestionResult  = "AiSideQuestionResult"  //AiAgent→控制器 支线提问应答
+	AiCmdLlmUsage            = "AiLlmUsage"            //AiAgent→控制器 LLM 用量台账批量上报（2026-12-20），Data: []AiLlmUsageRow
 	AiCmdPocGenerate         = "AiGeneratePoc"         //AiAgent→控制器 提交 AI 生成的 Go POC 源码
 	AiCmdPocGenerateResult   = "AiGeneratePocResult"   //控制器→AiAgent POC 入库应答
 	AiCmdReportFinding       = "AiReportFinding"       //AiAgent→控制器 上报 AI 新发现的漏洞（写入扫描结果库）
@@ -221,6 +226,24 @@ type AiProviderConfig struct {
 	// Format API 协议格式（2026-09-12 新增，镜像控制器 config.AiProviderConfig.Format）：
 	// 空/openai=OpenAI Chat Completions；openai-responses=OpenAI Responses API；anthropic=Anthropic Messages API
 	Format string `json:"format" yaml:"format"`
+	// Fallbacks 备用模型（R9，2026-12-19，最多 2 个）：主模型熔断/鉴权失败/内容拒绝时依次切换。
+	// 需环境变量 TSS_AI_LLM_FAILOVER=1 开启，默认不生效。
+	Fallbacks []AiProviderConfig `json:"fallbacks,omitempty" yaml:"fallbacks,omitempty"`
+}
+
+// AiSideQuestionRequest 支线提问请求（控制器→AiAgent，R10）
+type AiSideQuestionRequest struct {
+	SessionId string `json:"SessionId"` // 目标会话
+	Question  string `json:"Question"`  // 操作员的问题
+	ReqId     string `json:"ReqId"`     // 请求 ID（应答原样带回）
+}
+
+// AiSideQuestionResult 支线提问应答（AiAgent→控制器，R10）
+type AiSideQuestionResult struct {
+	SessionId string `json:"SessionId"`
+	ReqId     string `json:"ReqId"`
+	Answer    string `json:"Answer"`
+	Error     string `json:"Error,omitempty"`
 }
 
 // AiBrowserConfig 浏览器自动化配置（chromedp）
@@ -233,6 +256,27 @@ type AiBrowserConfig struct {
 	// 同 (代理,UA,Chrome路径,无头) 的会话共享一个 Chrome 实例，各自持有自己的标签页。
 	MaxSessionsPerInstance int `json:"maxSessionsPerInstance" yaml:"maxSessionsPerInstance"` //同一 Chrome 实例最多共享的会话数（默认 4，超出自动再起实例）
 	IdleCloseSec           int `json:"idleCloseSec" yaml:"idleCloseSec"`                     //引用归零后延迟关闭实例的秒数（默认 120，期间新任务复用同一窗口）
+}
+
+// AiHardeningConfig 加固与运维开关（2026-12-19，R8–R10 + 拨号锁定）。
+// AiAgent 可能远程批量部署、改不了环境变量，所以这些开关随 AiConfig.agent.hardening 由控制器下发
+// （GUI「AI 渗透测试代理」设置页的「安全加固」tab）。值为字符串：空=默认；"1"=开；"0"=关。
+// 代理侧优先级：环境变量 > 本配置 > 默认值（环境变量留给单机调试）。
+type AiHardeningConfig struct {
+	// PinDial 拨号时锁定：只拨已校验过的 IP（防 DNS 重绑定绕过内网拦截）。默认开
+	PinDial string `json:"pinDial,omitempty" yaml:"pinDial,omitempty"`
+	// ResolveCheck 解析后校验：域名解析出的 IP 落在内网/元数据地址即拒。默认开
+	ResolveCheck string `json:"resolveCheck,omitempty" yaml:"resolveCheck,omitempty"`
+	// EgressMode 出站节流：off（默认）/ quiet / balanced / aggressive
+	EgressMode string `json:"egressMode,omitempty" yaml:"egressMode,omitempty"`
+	// AssessUa 评估 UA：请求头标 TestSecScan-Assessment/<ver> (engagement=<任务ID>)，便于 SOC 归因授权测试。默认关
+	AssessUa string `json:"assessUa,omitempty" yaml:"assessUa,omitempty"`
+	// LlmFailover 主模型熔断/鉴权失败/内容拒绝时切换备用模型（ai.provider.fallbacks）。默认关
+	LlmFailover string `json:"llmFailover,omitempty" yaml:"llmFailover,omitempty"`
+	// SideQuestion 允许对内置代理会话做支线提问（GUI 支线提问栏 / MCP ai.side_question）。默认开（"0" 关）
+	SideQuestion string `json:"sideQuestion,omitempty" yaml:"sideQuestion,omitempty"`
+	// RiskScore 危险动作确认弹窗显示风险分与命中理由。默认开（"0" 关）
+	RiskScore string `json:"riskScore,omitempty" yaml:"riskScore,omitempty"`
 }
 
 // AiAgentRunConfig Agent 运行限制（防失控兜底）
@@ -319,6 +363,8 @@ type AiAgentRunConfig struct {
 	//           本机无法直连 OSV 的内网部署也能做依赖漏洞分析；
 	//   false = 直连漏洞库（原行为）。
 	AuditScaOfflineCache bool `json:"auditScaOfflineCache" yaml:"auditScaOfflineCache"`
+	// Hardening 加固与运维开关（2026-12-19）：由控制器下发，见 AiHardeningConfig
+	Hardening AiHardeningConfig `json:"hardening,omitempty" yaml:"hardening,omitempty"`
 }
 
 // AiTriggerConfig 自动触发条件（控制器侧判定用）
@@ -379,6 +425,21 @@ type VulnerabilityDetail struct {
 	DefaultLanguage string                  `json:"DefaultLanguage,omitempty"` // 基准语言（空=cn）
 	Languages       map[string]VulnLangText `json:"Languages,omitempty"`       // 全语言文本快照（键=语言码）
 	HitPayload      string                  `json:"HitPayload,omitempty"`      // 命中的 payload 原文（语言无关）
+	// ── POC 判定提示（2026-12-16，取命中步骤 RequestConfig.PayloadJudge* 的**渲染值**）──
+	// PayloadJudgeKind 判定原理：rce/traversal/xss/ssrf/sqli/file-read/upload/dnslog/oob/deserialize/redirect/custom；
+	// PayloadJudgeItem 判定关键片段渲染值（与命中请求 URL 同一渲染上下文，变量替换口径一致）；
+	// PayloadJudgeHint 自定义判定原理名称渲染值（仅 Kind=custom 生效）。
+	// 三者全空 = 模板未声明，GUI 按 HitPayload 自动兜底组装提示。随 JsonText 持久化，非表列。
+	// ⚠️ 与 TestSecController/config/ScanResult.go、TestSecScanClient/confType/ScanResult.go 逐字镜像。
+	PayloadJudgeKind string `json:"PayloadJudgeKind,omitempty"`
+	PayloadJudgeItem string `json:"PayloadJudgeItem,omitempty"`
+	// Unsafe / ReuseConn 原始报文 + 复用连接（2026-12-26，与扫描节点 confType/VulnListType.go 的
+	// RequestConfig 逐字镜像）：Unsafe=true 时 PostData 为完整请求原文按字节直发；
+	// ReuseConn="reuse" 复用上一个原始报文步骤的连接，""=新开连接。
+	Unsafe    bool   `json:"Unsafe,omitempty"`
+	ReuseConn string `json:"ReuseConn,omitempty"`
+
+	PayloadJudgeHint string `json:"PayloadJudgeHint,omitempty"`
 	// DetectMethod 检测方式（2026-11-01）：real-poc=真实 POC 探测 / version-fingerprint=版本指纹检测。
 	// AI 渗透分析据此调整验证策略（版本指纹发现优先做实弹验证）。与控制器/扫描节点逐字镜像。
 	DetectMethod string `json:"DetectMethod,omitempty"`
@@ -532,7 +593,30 @@ type AiProgressEvent struct {
 	Url              string `json:"Url,omitempty"`              //涉及目标 URL
 	ScreenshotBase64 string `json:"ScreenshotBase64,omitempty"` //截图 Base64 JPEG
 	PendingActionId  string `json:"PendingActionId,omitempty"`  //待确认动作 ID
-	CreateTime       string `json:"CreateTime,omitempty"`       //事件时间
+	// RiskScore / RiskReasons（2026-12-20）：confirm_request 事件的确定性风险分与命中理由（见 risk_score.go），
+	// 供 GUI 确认弹窗结构化展示。评分未开启或为 0 时不带。镜像约束：两端逐字一致。
+	RiskScore   int      `json:"RiskScore,omitempty"`
+	RiskReasons []string `json:"RiskReasons,omitempty"`
+	// Options 方案候选（2026-12-27）：confirm_request 事件带它时表示"请用户在方案中选择"（propose_plan 工具）
+	Options    []AiPlanOption `json:"Options,omitempty"`
+	CreateTime string         `json:"CreateTime,omitempty"` //事件时间
+}
+
+// AiLlmUsageRow LLM 用量台账一行（2026-12-20；两端镜像，json 标签一致）。
+// 一次 LLM 调用一行：会话 / 模型 / 阶段 / 计费 token / 是否估算 / 耗时 / 成败。
+// Tokens 是**计费口径**：服务商如实上报则是它的数字，未上报或明显少报则是按请求体的估算（Estimated=true）。
+// 不拆输入 / 输出：协议层目前只向外给出总量（拆分需改调用器签名，留作后续）。
+type AiLlmUsageRow struct {
+	SessionId string `json:"SessionId"`
+	TaskIde   string `json:"TaskIde"`
+	Model     string `json:"Model"`
+	Phase     string `json:"Phase"`     // 所处阶段（空=主循环）
+	Tokens    int    `json:"Tokens"`    // 计费 token
+	Estimated bool   `json:"Estimated"` // 按估算计费（服务商未如实上报）
+	LatencyMs int64  `json:"LatencyMs"` // 本次调用耗时（含重试）
+	Success   bool   `json:"Success"`
+	ErrorText string `json:"ErrorText,omitempty"` // 失败原因（截断）
+	At        string `json:"At"`                  // 调用结束时间 2006-01-02 15:04:05
 }
 
 // AiTaskConfirm 用户危险动作裁决（GUI→控制器→AiAgent）
@@ -540,6 +624,18 @@ type AiTaskConfirm struct {
 	SessionId       string `json:"SessionId"`
 	PendingActionId string `json:"PendingActionId"`
 	Approved        bool   `json:"Approved"`
+	// IsPlan / Choice 方案选择（2026-12-27）：IsPlan=true 时按方案选择处理，Choice = 选中方案的下标
+	// （Approved=false 表示全部否决，Choice 无意义）。普通危险动作确认不带这两个字段。
+	IsPlan bool `json:"IsPlan,omitempty"`
+	Choice int  `json:"Choice,omitempty"`
+}
+
+// AiPlanOption 方案选择里的一个候选方案（2026-12-27「变更前确认」）。与控制器 / AiAgent 逐字镜像。
+type AiPlanOption struct {
+	Title       string `json:"Title"`                 // 方案名（一句话）
+	Detail      string `json:"Detail,omitempty"`      // 做法、影响范围
+	Risk        string `json:"Risk,omitempty"`        // 风险与可回滚性
+	Recommended bool   `json:"Recommended,omitempty"` // 推荐方案（GUI 默认选中；模型应把它排在第一位）
 }
 
 // AiStopTask 终止任务指令（GUI→控制器→AiAgent）
@@ -594,6 +690,15 @@ type AiTaskResult struct {
 	TokenUsage     int              `json:"TokenUsage"`              //token 消耗
 	ErrorMsg       string           `json:"ErrorMsg,omitempty"`      //失败原因
 	FinishTime     string           `json:"FinishTime,omitempty"`    //结束时间
+
+	// 结构化结论（2026-12-19，finish 工具的可选字段；全部 omitempty，旧会话不带）。
+	// verdict 四档：confirmed=已证实 / presumed=推定成立 / rejected=已证伪 / unreachable=受阻未能验证 /
+	// inconclusive=无法判断；poe 证据强度：live=目标实测 / lab=实验环境 / static=仅静态分析 / none=无。
+	Verdict         string `json:"Verdict,omitempty"`
+	Poe             string `json:"Poe,omitempty"`
+	MeasuredImpact  string `json:"MeasuredImpact,omitempty"`  //带分母的实测影响（如"100 个对象里 37 个可越权读"）
+	Counterevidence string `json:"Counterevidence,omitempty"` //反证与不确定性
+	NegativeControl string `json:"NegativeControl,omitempty"` //否定对照（基线请求的结果）
 }
 
 // AiPromptMatchRule 提示词组匹配规则（控制器侧消费，AiAgent 镜像保留结构）
@@ -1239,6 +1344,18 @@ type AiSystemQueryResult struct {
 // AI 发现漏洞上报（2026-09-12 新增，镜像控制器 config.AiFindingReport）
 // ============================================================================
 // AI 自动渗透/审计新发现的漏洞经 report_vuln 工具上报控制器写入扫描结果库。
+// AiEvidenceRef 发现引用的一条流量证据（2026-12-19，R2；两端镜像，json 标签一致）。
+// 代理侧填满（含截断后的工具输出）；控制器存快照后在漏洞记录里只留哈希。
+type AiEvidenceRef struct {
+	Seq     int64  `json:"seq"`
+	Role    string `json:"role"` // baseline / proof / verification / supporting
+	Note    string `json:"note,omitempty"`
+	Tool    string `json:"tool,omitempty"`
+	URL     string `json:"url,omitempty"`
+	Success bool   `json:"success,omitempty"`
+	Output  string `json:"output,omitempty"` // 仅上报方向携带；落库记录里为空
+	Hash    string `json:"hash,omitempty"`   // 仅控制器回填：快照文件的内容哈希
+}
 type AiFindingReport struct {
 	SessionId      string `json:"sessionId"`
 	Name           string `json:"name"`
@@ -1252,6 +1369,7 @@ type AiFindingReport struct {
 	Parameter      string `json:"parameter,omitempty"`
 	Recommendation string `json:"recommendation,omitempty"`
 	CveID          string `json:"cveId,omitempty"`
+	CweID          string `json:"cweId,omitempty"` // CWE 弱点分类（R7，2026-12-19，推荐）：「CWE-89,CWE-2006」
 
 	// Language 发现文本的语言码（2026-09-27 单文件多语言改造，镜像控制器）：
 	// AI 上报的 Name/Description/Recommendation 用什么语言写的；控制器据此构建
@@ -1276,7 +1394,15 @@ type AiFindingReport struct {
 	// 未实测的发现不上报（保留字段仅为兼容旧版本控制器/历史数据回放）。
 	NotTested bool `json:"notTested,omitempty"`
 	// BlockedReason 未实测原因（如"写入类操作被禁止技能策略拦截"）
-	BlockedReason string `json:"blockedReason,omitempty"`
+	BlockedReason string          `json:"blockedReason,omitempty"`
+	EvidenceRefs  []AiEvidenceRef `json:"evidenceRefs,omitempty"` // 流量证据绑定（R2，2026-12-19）
+
+	// EvidenceVerified 证据是否经服务端核验（2026-12-19，借鉴 ARTEX 的 finding proof）：
+	// AiAgent 把上报的 request 报文片段与 evidence 对照本会话观察日志（实际发送过的调用与工具输出），
+	// 全部对上为 true；对不上为 false 并在 EvidenceNote 里说明缺什么。
+	// 发现照常入库（不拒绝），由人工据标签复核——控制器/GUI 侧的标签渲染为后续工作。
+	EvidenceVerified bool   `json:"evidenceVerified,omitempty"`
+	EvidenceNote     string `json:"evidenceNote,omitempty"`
 }
 
 // AiFindingReportResult 控制器→AiAgent 的入库应答

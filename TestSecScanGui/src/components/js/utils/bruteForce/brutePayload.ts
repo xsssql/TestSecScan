@@ -16,6 +16,7 @@ import {
     EMPTY_PAYLOAD,
 } from './bruteTypes.ts'
 import { compactHashHex, shaHexViaSubtle, strToUtf8Bytes } from './bruteCrypto.ts'
+import { splitSharedLine } from './bruteTemplate.ts'
 
 // ───────────────────────── 通用小工具 ─────────────────────────
 
@@ -630,6 +631,36 @@ export async function applyProcessors(value: string, processors: PayloadProcesso
     let cur = String(value ?? '')
     for (const p of processors || []) cur = await applyProcessor(cur, p)
     return cur
+}
+
+/**
+ * 「按分隔符拆分」模式的预览：每行**先**按分隔符拆成 parts 段、**再**逐段走处理链，
+ * 与 BruteForceModule.buildPayloads 的拆分分支同口径（先处理再拆会把加过前缀的第一段拆错）。
+ * 返回值按**列**组织（cols[i] = 第 i 个变量的前 limit 条），UI 直接一列一个变量铺开。
+ * 拆行规则复用 splitSharedLine（段数不足补空、超出时最后一段吃掉剩余）。
+ */
+export async function previewSplitPayloads(
+    src: PayloadSource,
+    parts: number,
+    delimiter: string,
+    limit = 5,
+): Promise<{ cols: string[][]; final: string[][]; error: string }> {
+    const lines = generateFromSource(src).slice(0, Math.max(0, limit))
+    const n = Math.max(1, parts)
+    const raw: string[][] = Array.from({ length: n }, () => [])
+    const final: string[][] = Array.from({ length: n }, () => [])
+    try {
+        for (const line of lines) {
+            const segs = splitSharedLine(line, n, delimiter)
+            for (let i = 0; i < n; i++) {
+                raw[i].push(segs[i] ?? '')
+                final[i].push(await applyProcessors(segs[i] ?? '', src.process))
+            }
+        }
+        return { cols: raw, final, error: '' }
+    } catch (e: any) {
+        return { cols: raw, final, error: e?.message || String(e) }
+    }
 }
 
 /** 预览：生成 + 处理，取前 limit 条（UI 展示用；hash 等异步处理只对预览条数做） */

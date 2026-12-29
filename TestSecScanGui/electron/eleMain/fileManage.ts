@@ -50,6 +50,28 @@ function registerIPC() {
     // WASM 模板页：选择本地源码目录（上传构建用）
     // 只返回所选目录的「第一层」条目（文件 + 子目录），
     // 子目录内容由 list-directory 按需懒加载（前端树形框点击目录时才展开）。
+    // 通用「选择保存目录」对话框（2026-12-27，MD 渲染分组另存为用）：
+    // 与 select-directory（WASM 源码目录，带目录清单）不同，这里**只返回目录路径**；
+    // 标题由渲染进程传入（语言包在渲染侧），默认路径沿用上次保存目录。
+    ipcMain.handle('select-save-directory', async (_e: Electron.IpcMainInvokeEvent, title?: string, defaultName?: string) => {
+        const baseDir = lastSaveDir || app.getPath('desktop');
+        const result = await dialog.showOpenDialog({
+            title: title || '选择保存目录',
+            defaultPath: defaultName ? path.join(baseDir, defaultName) : baseDir,
+            properties: ['openDirectory', 'createDirectory'],
+        });
+        if (result.canceled || !result.filePaths.length) return { canceled: true };
+        const dir = result.filePaths[0];
+        // 用户若在对话框里手敲了一个不存在的子目录名，替他建出来（与「另存为」在资源管理器里的体感一致）
+        try {
+            if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+        } catch {
+            // 建不出来就按原样返回，后续写文件时会报错提示
+        }
+        lastSaveDir = dir;
+        return { canceled: false, path: dir, name: path.basename(dir) };
+    });
+
     ipcMain.handle('select-directory', async () => {
         const result = await dialog.showOpenDialog({
             title: '选择 WASM 源码目录',

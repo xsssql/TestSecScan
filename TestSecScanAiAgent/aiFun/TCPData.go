@@ -183,6 +183,13 @@ func (fun *AiFunClient) TcpData(conn net.Conn, tcpData conf.TcpDataType) {
 		aiAgent.ResolveOobResponse(tcpData.Command4Str, tcpData.JsonCommandAndData.Data)
 	case conf.AiCmdOobHitsResult: //OOB 反连命中应答 → 唤醒挂起的工具请求
 		aiAgent.ResolveOobResponse(tcpData.Command4Str, tcpData.JsonCommandAndData.Data)
+	case conf.AiCmdNetworkAccessResult: //范围申请应答（2026-12-19）→ 唤醒挂起的 network_access 工具
+		aiAgent.ResolveOobResponse(tcpData.Command4Str, tcpData.JsonCommandAndData.Data)
+	case conf.AiCmdSideQuestion: //支线提问（2026-12-19，R10）：对当前对话做深拷贝，用一次无工具补全回答，不打断主会话
+		var sq conf.AiSideQuestionRequest
+		if err := json.Unmarshal(tcpData.JsonCommandAndData.Data, &sq); err == nil {
+			aiAgent.Manager.AnswerSideQuestion(sq.SessionId, sq.Question, sq.ReqId)
+		}
 	case conf.AiCmdPocGenerateResult: //AI 生成 POC 入库应答 → 唤醒挂起的工具请求
 		aiAgent.ResolveOobResponse(tcpData.Command4Str, tcpData.JsonCommandAndData.Data)
 	case conf.AiCmdReportFindingResult: //AI 发现漏洞入库应答（2026-09-12）→ 唤醒挂起的工具请求
@@ -484,7 +491,36 @@ func handleSendUserHint(tcpData conf.TcpDataType) {
 		conf.LogDebug(conf.LogOption{LangKey: "ai.TCPData-23"}, "", err)
 		return
 	}
-	if err := aiAgent.Manager.SendUserHint(req.SessionId, req.Hint); err != nil {
+	display, contextHint := req.Hint, req.Hint
+	if len(req.Attachments) > 0 {
+		// 附件（2026-12-27）：先落盘再投递。投递失败时文件留在会话目录里无害（下次成功投递会覆盖同名批次之外的新批次）。
+		saved, failed, dir := aiAgent.SaveHintAttachments(req.SessionId, req.Attachments)
+		names := make([]string, 0, len(saved)+len(failed))
+		for _, f := range saved {
+			names = append(names, f.Rel)
+		}
+		attachLine := "[附件] " + strings.Join(names, ", ")
+		if len(failed) > 0 {
+			attachLine += "（未收到：" + strings.Join(failed, "；") + "）"
+		}
+		if len(attachLine) > 600 {
+			attachLine = attachLine[:600] + "…"
+		}
+		display = strings.TrimSpace(req.Hint)
+		if display == "" {
+			display = attachLine
+		} else {
+			display += "\n" + attachLine
+		}
+		contextHint = strings.TrimSpace(req.Hint)
+		if contextHint == "" {
+			// 只发附件没打字：给模型一句明确的说明，避免空 user 消息
+			contextHint = "用户提供了以下文件，请结合此前的任务目标阅读并分析。"
+		}
+		contextHint += aiAgent.BuildHintAttachmentContext(saved, failed, dir)
+		conf.LogInfo(conf.LogOption{LangKey: "ai.ManagerResume-02"}, "", req.SessionId, len(saved), len(failed))
+	}
+	if err := aiAgent.Manager.SendUserHint(req.SessionId, display, contextHint); err != nil {
 		conf.LogDebug(conf.LogOption{LangKey: "ai.TCPData-24"}, "", err)
 		// 明确回报用户：GUI 会在事件流里看到失败原因（此前是静默丢弃，用户以为提示生效了）
 		aiAgent.Manager.NotifySessionError(req.SessionId, err.Error())

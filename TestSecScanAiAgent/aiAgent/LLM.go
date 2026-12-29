@@ -68,6 +68,8 @@ type llmChatRequest struct {
 	Temperature float64       `json:"temperature"`          // 采样温度
 	MaxTokens   int           `json:"max_tokens,omitempty"` // 0=服务商默认
 	Stream      bool          `json:"stream"`               // 2026-09-05：固定 true（流式）
+	// PromptCacheKey 提示词缓存亲和键（R9，仅故障转移开启时非空；见 llm_failover.go）
+	PromptCacheKey string `json:"prompt_cache_key,omitempty"`
 }
 
 // llmStreamChunk 流式响应 chunk（只解析用到的字段）
@@ -250,7 +252,14 @@ func buildLLMClient(proxyUrl string) *http.Client {
 //
 // 分成两条是因为**门控条件不同**：思考多一个"用户是否想看"的会话级开关（aiReasoningMode），
 // 合并一条会导致"关掉思考"把正文打字机也一起关掉。
+// Chat 单次会话补全入口：按 R9 故障转移在「主模型 + 备用模型」之间选择并切换（见 llm_failover.go）。
+// 参数与返回语义不变；未开启故障转移（默认）时等价于直接调用 chatSingle。
 func (c *llmClient) Chat(ctx context.Context, cfg conf.AiProviderConfig, messages []chatMessage, tools []llmToolDef, onDelta func(string), onReasoning func(string)) (chatMessage, int, error) {
+	return c.chatWithFailover(ctx, cfg, messages, tools, onDelta, onReasoning)
+}
+
+// chatSingle 对单个模型端点的一次完整补全（发送重试 + 流式读取，最多 3 次尝试）
+func (c *llmClient) chatSingle(ctx context.Context, cfg conf.AiProviderConfig, messages []chatMessage, tools []llmToolDef, onDelta func(string), onReasoning func(string)) (chatMessage, int, error) {
 	if cfg.BaseUrl == "" || cfg.Model == "" {
 		return chatMessage{}, 0, fmt.Errorf("AI 配置不完整: baseUrl/model 为空，请先在 GUI「AI 设置」中配置")
 	}
@@ -270,7 +279,7 @@ func (c *llmClient) Chat(ctx context.Context, cfg conf.AiProviderConfig, message
 			return chatMessage{}, 0, ctx.Err()
 		}
 		resp, err := c.sendWithRetry(ctx, cfg, func() (*http.Request, error) {
-			return buildLLMRequest(ctx, format, cfg, messages, tools)
+			return buildLLMRequest(ctx, format, cfg, messages, tools, llmPromptCacheKey(c.taskIde))
 		})
 		if err != nil {
 			return chatMessage{}, 0, err // 发送类错误已在 sendWithRetry 内重试过

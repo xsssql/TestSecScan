@@ -19,6 +19,7 @@ package aiAgent
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	conf "github.com/AiAgent/confType"
@@ -57,8 +58,15 @@ func (m *ManagerStruct) parkSession(sessionId string, s *Session) {
 //     此前提示只进了一个没有真实消费者的遗留队列，用户的引导语实际从未进入 AI 上下文）；
 //  2. 会话已结束且**已启用续聊** → 从 parked 提升并立即启动一轮人工续聊（不受最大轮数限制）；
 //  3. 会话未启用 / 上下文已释放 → 返回错误，上层据此提示用户（"请先启用继续对话" / "上下文已释放"）。
-func (m *ManagerStruct) SendUserHint(sessionId, hint string) error {
-	if sessionId == "" || hint == "" {
+//
+// contextHint（可选，2026-12-27）：带附件时，用户气泡回显用 hint（文字 + 附件名），而真正注入模型的
+// 用 contextHint（文字 + 各附件提取出的文本）。不传则两者相同。
+func (m *ManagerStruct) SendUserHint(sessionId, hint string, contextHint ...string) error {
+	ctx := hint
+	if len(contextHint) > 0 && strings.TrimSpace(contextHint[0]) != "" {
+		ctx = contextHint[0]
+	}
+	if sessionId == "" || strings.TrimSpace(ctx) == "" {
 		return fmt.Errorf("会话或提示为空")
 	}
 	m.mu.Lock()
@@ -68,7 +76,7 @@ func (m *ManagerStruct) SendUserHint(sessionId, hint string) error {
 
 	// 情形 1：有回合在跑 → 入队
 	if active != nil && !active.IsFinished() {
-		active.EnqueueHint(hint)
+		active.EnqueueHint(ctx)
 		// 回显用户消息 + 受理状态（2026-09-15）：此前这里只写 AiAgent 控制台日志，
 		// GUI 事件流里没有任何痕迹——用户"发完消息界面上什么都不显示"，只能怀疑消息没发出去。
 		// 现在发两条：user_hint（用户原话，随历史落盘可回放）+ info（受理结果），
@@ -113,12 +121,12 @@ func (m *ManagerStruct) SendUserHint(sessionId, hint string) error {
 	}
 	if !s2.TryStartManualTurn() {
 		// 竞态：刚好已有另一回合在跑 → 退化为入队
-		s2.EnqueueHint(hint)
+		s2.EnqueueHint(ctx)
 		s2.SendProgress(conf.AiEventUserHint, hint, "", "", "", "", "")
 		s2.SendProgress(conf.AiEventInfo, conf.LangStr("ai.manager_resumeEv-01", "当前回合运行中，该提示将在下一轮注入 AI 上下文"), "", "", "", "", "")
 		return nil
 	}
-	s2.EnqueueHint(hint)
+	s2.EnqueueHint(ctx)
 	// 受理即回显（2026-09-15）：user_hint 只在此处发一次，是"用户说过什么"的唯一来源。
 	// 不能放到 Agent 循环注入处发——续聊轮要先抢并发信号量（可能排队），回显会被推迟，
 	// 用户又回到"发完消息界面上什么都不显示"的状态；而两处都发会产生重复气泡。

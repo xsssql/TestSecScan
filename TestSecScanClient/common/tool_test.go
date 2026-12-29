@@ -28,7 +28,7 @@ func TestGetDomainNormalCasesUnchanged(t *testing.T) {
 		{"10.10.10.192:811/index.php", "http://10.10.10.192:811"},
 		{"example.com/path", "http://example.com"},
 		{"//example.com/x", "http://example.com"},
-		{"ws://example.com/ws", "ws://example.com"},
+		{"ws://example.com/ws", "http://example.com"}, // 2026-12-27：握手按 http/https 记域名（与 Burp 一致，扫描才拼得出基址）
 		{"https://example.com:8443/x", "https://example.com:8443"},
 	}
 	for _, c := range cases {

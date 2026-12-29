@@ -48,7 +48,9 @@ test('切包：同一轮只写一次请求/响应编辑器', () => {
 
 test('切包：未编辑的请求包不得 getValue + 重建字节', () => {
   const fn = replay.slice(replay.indexOf('function syncEditorToPacket'), replay.indexOf('function saveEditorState'))
-  assert.match(fn, /reqEditorDirty\.get\(pkt\) !== true\) return/, '未被用户改动时直接返回')
+  // 2026-12-27「字节为真」：活动编辑器的每次改动都在 change 回调里即时回写 rawBytes（只重编码改动行），
+  // syncEditorToPacket 对活动编辑器直接返回，既不 getValue 也不重建字节
+  assert.match(fn, /if \(ed === reqEditorApi\) \{\s*normalizeStoredRequestText\(pkt\)\s*return\s*\}/, '活动编辑器：直接返回，不得 getValue + 重建字节')
   assert.match(replay, /reqEditorDirty\.set\(pkt, false\)/, '装载/用户改动后应标记为已同步')
 })
 

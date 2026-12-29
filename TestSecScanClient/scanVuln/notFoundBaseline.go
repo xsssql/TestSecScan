@@ -1,7 +1,9 @@
 package scanVuln
 
 import (
+	"bytes"
 	"math/rand"
+	"net"
 	"net/url"
 	"strings"
 	"sync"
@@ -24,7 +26,8 @@ import (
 //        使用原包 Method/协议头/POST Body 各带认证 + 去认证访问一遍；
 //      · 全部响应记录到该任务（ScanTaskInfo.Baselines），作为误报比对基线。
 //   2. 所有漏洞上报路径（yaml/特权/Go/WASM/S3/应用错误/敏感信息/DNSLog）上报前，
-//      先将漏洞响应页与任务基线比对，相似度 >= fpBaselineSimilarity 判定为误报，不上报。
+//      先将漏洞响应页与**同域名**基线比对：响应体与某个基线样本逐字节完全相同才判定为误报
+//      （2026-12-14 由"相似度 >= fpBaselineSimilarity"收紧，原因见 suppressByTaskBaselines 头注释）。
 //   3. 任务完成时基线随 TaskScanCompleted 上报控制器，供控制器全局误报兜底标记。
 //
 // 与旧版（privilegeVuln.go ensureNotFoundBaseline 惰性单基线）的关系：
@@ -288,15 +291,40 @@ func truncateBaselineBody(body []byte) []byte {
 	return body
 }
 
-// suppressByTaskBaselines 任务级 404 基线误报闸门（2026-09-25）
-// 用任务启动时采样的"不存在页面"响应与漏洞响应体比对，任一样本相似度 >= fpBaselineSimilarity
-// 即判定该漏洞为误报（站点对任意路径都返回同一页面，POC 的"命中"实际是同一个 404/软 404 页）。
+// suppressByTaskBaselines 任务级 404 基线误报闸门（2026-09-25；2026-12-14 改为"同域 + 响应体完全相等"）
+//
+// 判定口径（2026-12-14 用户决策，全局对全部 POC 生效）：
+// **只有**"与基线样本同域名"且"响应体与某个基线样本逐字节完全相同"时才判定为误报。
+//
+// 为什么不再用相似度阈值（≥0.80）：S3 公开桶这类"同一框架生成的同类页面"天然高度相似 ——
+// 两个桶的列表页 XML 只差一个桶名，bodySimilarity 达 0.95，于是 POC 明明命中（匹配规则成立、
+// 判定留痕 Hit=true）却被整条丢弃、不入库。同类场景还有统一模板的登录页、带固定头的 JSON 接口。
+// 软 404 的真误报必然是"同一个页面"（站点对任意路径回同一页），逐字节相等足以覆盖；
+// 正常页面之间必然存在差异（桶名/数据/时间戳），不应被当作误报吞掉。
+//
+// 同域限定：跨域名兜底（用别的站点的 404 页判本域名）会错杀，收紧后一并去掉 ——
+// 该域名没有基线样本时视为"无基线"，由调用方回退旧惰性基线逻辑。
 //
 // 返回值：
-//   - similarity 命中的最大相似度
-//   - hasBaseline 任务是否有可用基线（无基线时调用方回退旧惰性基线逻辑）
+//   - similarity 命中的最大相似度（仅作日志/留痕参考，不参与判定）
+//   - hasBaseline 该域名是否有可用基线（内部去重后的基线仍全为空体时视为无基线）
 //   - suppress true=判定误报，应抑制上报
 func suppressByTaskBaselines(taskIde, host string, body []byte) (similarity float64, hasBaseline bool, suppress bool) {
+	_, hasBaseline, suppress = classifyByTaskBaselines(taskIde, host, "", body)
+	return 0, hasBaseline, suppress
+}
+
+// classifyByTaskBaselines 带"同源保护"的任务基线判定（2026-12-14）。
+//
+// 判定三态：
+//   - 某条同域样本与 body **逐字节相同**，且该样本与本漏洞自身 URL 同源
+//     （rawURL 为空时按同主机处理）→ suppress=true；
+//   - 有同域样本、且其中存在与漏洞同源的样本，但没有任何一条完全相同 → 明确"不是软 404"，
+//     返回 hasBaseline=true, suppress=false（调用方不会再走旧的惰性基线兜底）；
+//   - 只有携自别的端口/源的样本（与漏洞自身不同源）→ hasBaseline=false，由调用方决定是否回退。
+//
+// 返回的 similarity 不参与判定，仅供调用方写日志留痕。
+func classifyByTaskBaselines(taskIde, host, rawURL string, body []byte) (similarity float64, hasBaseline bool, suppress bool) {
 	if len(body) == 0 {
 		return 0, false, false
 	}
@@ -307,32 +335,45 @@ func suppressByTaskBaselines(taskIde, host string, body []byte) (similarity floa
 		return 0, false, false
 	}
 
-	samples := taskInfo.Baselines.Samples
-	// 优先同域名样本；该域名无样本时回退全量（多域名任务的跨域名兜底）
-	domainSamples := make([]conf.NotFoundBaselineSample, 0)
-	for _, s := range samples {
-		if sameBaselineDomain(s.Domain, host) {
-			domainSamples = append(domainSamples, s)
+	// 只与**同域名**样本比（host 口径见 sameBaselineDomain 的说明）
+	samples := make([]conf.NotFoundBaselineSample, 0, len(taskInfo.Baselines.Samples))
+	for _, s := range taskInfo.Baselines.Samples {
+		if sameBaselineDomain(s.Domain, host) && len(s.Body) > 0 {
+			samples = append(samples, s)
 		}
 	}
-	if len(domainSamples) > 0 {
-		samples = domainSamples
+	if len(samples) == 0 {
+		return 0, false, false
 	}
 
 	max := 0.0
+	sameOrigin := false
 	for _, s := range samples {
-		if len(s.Body) == 0 {
-			continue
+		if sameBaselineOrigin(s.Domain, rawURL) {
+			sameOrigin = true
+			// 逐字节相等才算误报；跨端口样本不算（见 sameBaselineOrigin）
+			if bytes.Equal(body, s.Body) {
+				return 1.0, true, true
+			}
 		}
 		if sim := bodySimilarity(body, s.Body); sim > max {
 			max = sim
 		}
 	}
-	return max, true, max >= fpBaselineSimilarity
+	if !sameOrigin {
+		// 只有别的源（端口/scheme）的样本：不参与判定，交给调用方回退
+		return max, false, false
+	}
+	return max, true, false
 }
 
-// sameBaselineDomain 判断漏洞归属域名与基线样本域名是否同一主机（忽略 scheme 与大小写）
-// 两侧格式可能不同：基线样本 Domain 为 scheme://host:port，Scanner.baseHost 为 host:port
+// sameBaselineDomain 判断漏洞归属域名与基线样本域名是否同一主机（忽略 scheme 与大小写）。
+//
+// ⚠ 2026-12-14 **不能**再比较端口：漏洞明细的 DomainName 来自 `Scanner.baseHost`（去端口），
+// 而基线样本的 Domain 是带端口的 `scheme://host:port`。若把端口纳入比较，"9001 的基线"
+// 永远匹配不上"DomainName=127.0.0.1"的漏洞 —— 同域样本被全部过滤掉，闸门静默失效。
+// 跨端口的误杀风险改由调用方兜住：只要有一条与样本完全相同的**同源**基线（与漏洞自身 URL
+// 同 scheme+host+port）就抑制（见 suppressByTaskBaselines 的三态判定）。
 func sameBaselineDomain(a, b string) bool {
 	a = strings.ToLower(strings.TrimSpace(a))
 	b = strings.ToLower(strings.TrimSpace(b))
@@ -345,11 +386,57 @@ func sameBaselineDomain(a, b string) bool {
 	// 提取 host 部分比较（baseHost 的 host:port 形态经 url.Parse 后 Host 为空，保持原值）
 	hostOf := func(raw string) string {
 		if u, err := url.Parse(raw); err == nil && u.Host != "" {
-			return strings.ToLower(u.Host)
+			return strings.ToLower(u.Hostname())
+		}
+		if h, _, err := net.SplitHostPort(raw); err == nil {
+			return h
 		}
 		return raw
 	}
 	return hostOf(a) == hostOf(b)
+}
+
+// sameBaselineOrigin 判断基线样本与漏洞自身 URL 是否**同一源**（scheme 默认端口归一后比较
+// scheme+host+port）。用于"逐字节相同才抑制"时的跨端口保护：同主机不同端口可能是完全不同的
+// 服务（S3 桶分端口部署时各自页面不同），只有同源样本才能证明"这是同一服务的软 404 页"。
+//
+// rawURL 可能为空或不可解析 → 返回 true（退化为旧的"同主机"口径，不额外收紧）。
+func sameBaselineOrigin(sampleDomain, rawURL string) bool {
+	if strings.TrimSpace(sampleDomain) == "" || strings.TrimSpace(rawURL) == "" {
+		return true
+	}
+	elsewhere := originKey(sampleDomain)
+	target := originKey(rawURL)
+	if elsewhere == "" || target == "" {
+		return true
+	}
+	return elsewhere == target
+}
+
+// originKey 归一为 `scheme://host:port`（http→80 / https→443 补齐；scheme 为空时按 http 处理）。
+func originKey(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "http://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return ""
+	}
+	scheme := strings.ToLower(u.Scheme)
+	port := u.Port()
+	if port == "" {
+		switch scheme {
+		case "https", "wss":
+			port = "443"
+		default:
+			port = "80"
+		}
+	}
+	return scheme + "://" + strings.ToLower(u.Hostname()) + ":" + port
 }
 
 // fpFindingBody 提取 Go/WASM POC 发现的响应体（相似度比对的输入）

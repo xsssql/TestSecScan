@@ -206,10 +206,13 @@ func StopMitmInterceptByTaskIde(taskIde string) {
 // ── 对外：MitmAddon 挂起点 ───────────────────────────────────────────────
 
 // interceptRequest 在 MitmAddon.Request 的预留挂起点调用（规则/插件修改完成后、发往远端之前）
-func (s *MitmAddon) interceptRequest(f *proxy.Flow, task conf.NewWebScanTaskConfig) {
+//
+// 返回 modified=true 表示用户在拦截面板改了报文（或切换了目标域名/协议）。
+// 调用方据此把 CapturedFlow.IsRequestModified 置真，使「扫描URL」出现「修改后/原始」下拉框。
+func (s *MitmAddon) interceptRequest(f *proxy.Flow, task conf.NewWebScanTaskConfig) (modified bool) {
 	st := getMitmInterceptState(task.TaskIde)
 	if st == nil || !st.interceptCaptureOn(conf.MitmInterceptDirRequest) {
-		return
+		return false
 	}
 
 	raw := []byte(BuildRawRequest(f.Request))
@@ -236,12 +239,17 @@ func (s *MitmAddon) interceptRequest(f *proxy.Flow, task conf.NewWebScanTaskConf
 			Header:     mitmInterceptDropHeaders(),
 			Body:       cloneBytes(mitmInterceptDropBody),
 		}
-		return
+		return false
 	}
 	if len(act.RawRequest) > 0 {
+		// 只有"内容确实变了"才算修改：GUI 每次「发送」都会回传整包，原样再发不算改
+		if !bytes.Equal(raw, act.RawRequest) {
+			modified = true
+		}
 		if err := applyInterceptedRequest(f, act.RawRequest); err != nil {
 			// 修改后的报文解析失败：原样放行并提示 GUI 侧日志（不能永久挂死浏览器）
 			conf.TaskError(task.TaskIde, conf.LogOption{TargetUUID: task.SourceUUID, LangKey: "scan.MitmIntercept-05"}, "", f.Id.String(), err)
+			modified = false
 		}
 	}
 	// 挂起期间上游 keep-alive 连接很可能已被服务端空闲关闭；默认放行会复用这条绑定连接
@@ -251,21 +259,31 @@ func (s *MitmAddon) interceptRequest(f *proxy.Flow, task conf.NewWebScanTaskConf
 	// 工具栏「域名:端口(双击)」与「HTTP/HTTPS 切换」覆盖（2026-09-29）：在报文写回之后应用，
 	// 改的是真实发往远端的目标——scheme/host 变化时 go-mitmproxy 也会自动走独立连接
 	if act.NewHost != "" {
+		if !strings.EqualFold(act.NewHost, f.Request.URL.Host) {
+			modified = true
+		}
 		f.Request.URL.Host = act.NewHost
 		f.Request.Header.Set("Host", act.NewHost)
 	}
 	if act.NewScheme != "" {
+		if !strings.EqualFold(act.NewScheme, f.Request.URL.Scheme) {
+			modified = true
+		}
 		f.Request.URL.Scheme = strings.ToLower(act.NewScheme)
 	}
+	return modified
 }
 
 // interceptResponse 在 MitmAddon.Response 的挂起点调用（规则/插件修改完成后、回给浏览器之前）
-func (s *MitmAddon) interceptResponse(f *proxy.Flow, task conf.NewWebScanTaskConfig) {
+//
+// 返回 modified=true 表示用户改了响应报文（口径同 interceptRequest）。
+func (s *MitmAddon) interceptResponse(f *proxy.Flow, task conf.NewWebScanTaskConfig) (modified bool) {
 	st := getMitmInterceptState(task.TaskIde)
 	if st == nil || !st.interceptCaptureOn(conf.MitmInterceptDirResponse) {
-		return
+		return false
 	}
 
+	rawResp := BuildRawResponse(f.Response, mitmInterceptProto(f))
 	packet := conf.MitmInterceptPacket{
 		TaskIde:     task.TaskIde,
 		FlowId:      f.Id.String(),
@@ -276,7 +294,7 @@ func (s *MitmAddon) interceptResponse(f *proxy.Flow, task conf.NewWebScanTaskCon
 		StatusCode:  f.Response.StatusCode,
 		TLS:         mitmInterceptTLS(f),
 		RawRequest:  []byte(BuildRawRequest(f.Request)), // 带上请求上下文，GUI 端「请求内容」只读展示
-		RawResponse: BuildRawResponse(f.Response, mitmInterceptProto(f)),
+		RawResponse: rawResp,
 		QueuedAt:    time.Now().UnixMilli(),
 	}
 
@@ -285,13 +303,18 @@ func (s *MitmAddon) interceptResponse(f *proxy.Flow, task conf.NewWebScanTaskCon
 		f.Response.StatusCode = http.StatusBadGateway
 		f.Response.Header = mitmInterceptDropHeaders()
 		f.Response.Body = cloneBytes(mitmInterceptDropBody)
-		return
+		return false
 	}
 	if len(act.RawResponse) > 0 {
+		if !bytes.Equal(rawResp, act.RawResponse) {
+			modified = true
+		}
 		if err := applyInterceptedResponse(f, act.RawResponse); err != nil {
 			conf.TaskError(task.TaskIde, conf.LogOption{TargetUUID: task.SourceUUID, LangKey: "scan.MitmIntercept-06"}, "", f.Id.String(), err)
+			modified = false
 		}
 	}
+	return modified
 }
 
 // interceptPause 组包推送 GUI 并阻塞等待放行动作（Request/Response 共用）

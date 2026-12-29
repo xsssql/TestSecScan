@@ -23,6 +23,12 @@ func httpReplay(conn net.Conn, tcpData conf.TcpDataType) {
 		return
 	}
 
+	// 复用连接批量重放（2026-12-22）：多个数据包在同一个 TCP 连接上按序原样发送
+	if len(replayHttp.ReuseItems) > 0 {
+		httpReplayReuse(tcpData, replayHttp)
+		return
+	}
+
 	httpReq, err := common.ParseHTTPRequest(replayHttp.RequestBytes)
 	if err != nil {
 		replayHttp.Status = "error"
@@ -38,6 +44,13 @@ func httpReplay(conn net.Conn, tcpData conf.TcpDataType) {
 		return
 	}
 
+	// WebSocket 升级握手（2026-12-27）：不能交给 Go http.Client（101 之后读"响应体"永不结束），
+	// 按原始字节发送、读到 101 头就回传，GUI 转入 WebSocket 会话。见 HttpReplayWs.go。
+	if isWebSocketUpgradeRequest(T.ToStr(httpReq.RequestHeaders)) {
+		httpReplayWebSocketHandshake(tcpData, replayHttp, replayHttp.RequestBytes)
+		return
+	}
+
 	// 连接地址：GUI 下发的「真实连接地址」覆写（2026-12-03，TargetHost 非空 = Host 头篡改验证）
 	// 优先于报文 Host 头 —— 报文 Host 原样放进请求头（下面 T.HttpUrl 传的是 httpReq.RequestHeaders），
 	// TCP 连接目标换成 TargetHost；两者允许不同正是本功能的目的。空 = 旧行为（按 Host 头连接）。
@@ -45,18 +58,21 @@ func httpReplay(conn net.Conn, tcpData conf.TcpDataType) {
 	if hostDomain == "" {
 		hostDomain = string(httpReq.Host)
 	}
-
+	scheme := "http://"
 	if replayHttp.IsHttps == true {
-		if strings.Index(strings.ToLower(hostDomain), "https://") == -1 {
-			hostDomain = "https://" + hostDomain
-		}
-	} else {
-		if strings.Index(strings.ToLower(hostDomain), "http://") == -1 {
-			hostDomain = "http://" + hostDomain
-		}
+		scheme = "https://"
 	}
 
-	hostDomain = hostDomain + T.ToStr(httpReq.URL)
+	// 请求行是绝对形式（GET http://host:port/path HTTP/1.1）时的 Burp 式处理（2026-12-26）：
+	//   · 主机与 Host 头 / 连接目标一致 → 剔除 scheme://host:port 只留路径（源站一般不认绝对形式）；
+	//   · 不一致 → 请求行原样（仍带绝对 URL）发给连接目标（顶部「真实连接地址」优先，其次 Host 头）。
+	reqURL, matched, absolute := replayURLForTarget(hostDomain, T.ToStr(httpReq.URL), strings.TrimSpace(string(httpReq.Host)))
+	if absolute && !matched {
+		httpReplayAbsoluteForm(tcpData, replayHttp, strings.TrimSpace(string(httpReq.Host)), 60)
+		return
+	}
+
+	hostDomain = scheme + hostDomain + reqURL
 
 	// 2026-10-20：节点侧重放必须使用下发的代理（来自「设置 > 基础设置 > 全局出口代理」，
 	// 2026-11-01 前叫安全测试代理地址；控制器转发 httpReplay 时已按保存值权威覆写 ProxyUrl）。

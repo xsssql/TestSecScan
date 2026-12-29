@@ -125,10 +125,12 @@ export interface BruteVariable {
  * 攻击模式（界面上的三种）：
  *   · pitchfork   —— **行行对齐**：各变量取同一序号（短集合用末值补齐）
  *   · clusterBomb —— **交叉**：笛卡尔积，每个变量独立枚举
- *   · sharedDict  —— **使用同一字典**：只用一个载荷源，每行按分隔符拆成 N 段一一对应 N 个变量
- *                    （内部等价于"拆分成 N 个等长数组 + 行行对齐"，因此节点侧无需新增模式）
+ *   · sharedDict  —— **使用同一字典（不拆分）**：②里只有一个「通用变量」，它绑定的载荷源被全部变量
+ *                    共用，每一轮所有变量取同一行，请求数 = 字典行数
+ *   · splitDict   —— **按分隔符拆分**：只用一个载荷源，每行按分隔符拆成 N 段一一对应 N 个变量
+ *                    （两者内部都等价于"N 个等长数组 + 行行对齐"，因此节点侧无需新增模式）
  */
-export type AttackMode = 'clusterBomb' | 'pitchfork' | 'sharedDict'
+export type AttackMode = 'clusterBomb' | 'pitchfork' | 'sharedDict' | 'splitDict'
 
 // ───────────────────── 步骤链配置（3.506，GUI 本地模型/持久化用） ─────────────────────
 
@@ -324,12 +326,18 @@ export interface BruteSettings {
      * 但千万行仍需数百 MB 内存 —— 超过上限的行只统计不存储（界面会提示）。
      */
     maxRows: number
-    /** 使用同一字典（sharedDict）时，行内各变量值的分隔符（如 `admin:123456` 用 `:`） */
+    /** 按分隔符拆分（splitDict）时，行内各变量值的分隔符（如 `admin:123456` 用 `:`；空 = `:`） */
     sharedDelimiter: string
-    /** 使用同一字典时选用的载荷源 id（空 = 第一个载荷源） */
-    sharedSourceId: string
-    // bodyCharset（报文编码）已删除（3.504）：统一取全局 设置>其他设置>页面编码（pageEncoding store），
+    /** 按分隔符拆分时选用的载荷源 id（空 = 第一个载荷源） */
+    splitSourceId: string    // bodyCharset（报文编码）已删除（3.504）：统一取全局 设置>其他设置>页面编码（pageEncoding store），
     // 由 BruteForceModule 组装 wire 时换算（'Auto'→''），节点协议字段 BodyCharset 保持不变。
+    /**
+     * 自动计算 Content-Length（2026-12-29，全局开关，默认 true；右键「设置 → 自动计算 Content-Length」）：
+     * 开始测试发送时按最终报文（载荷替换后）的实际 body 长度重算 Content-Length；
+     * 随 httpBrute / httpBrute-dryrun 下发（HttpBruteWire.AutoContentLength / HttpBruteStepWire 同义），
+     * 节点侧渲染后修正。只影响发送用字节，不改用户编辑器里保存的模板文本。
+     */
+    autoContentLen: boolean
 }
 
 /** 一条爆破结果（本地直发模式用；节点模式走 HttpBruteItemWire，落库同形） */
@@ -469,7 +477,8 @@ export function defaultSettings(): BruteSettings {
         retryBodyKeywords: '',
         maxRows: 2000000,
         sharedDelimiter: ':',
-        sharedSourceId: '',
+        splitSourceId: '',
+        autoContentLen: true,
     }
 }
 
@@ -856,6 +865,8 @@ export interface HttpBruteDryRunWire {
     BodyCharset: string
     /** 试跑代理（2026-10-20，与正式爆破同一来源：设置 > 基础设置 > 全局出口代理，2026-11-01 前叫安全测试代理地址） */
     ProxyUrl?: string
+    /** 自动计算 Content-Length（2026-12-29，与正式爆破同口径；与 Go 侧 HttpBruteDryRunData.AutoContentLength 逐字镜像） */
+    AutoContentLength?: boolean
 }
 
 /** 试跑单步记录（节点 → GUI） */
@@ -963,6 +974,12 @@ export interface HttpBruteWire {
     TargetHost?: string
     /** 链式步骤（3.506；非空 = 按步骤链执行。RequestTemplate 此时 = 第一个非 once 步骤模板，兼容旧节点） */
     Steps?: HttpBruteStepWire[]
+    /**
+     * 自动计算 Content-Length（2026-12-29，与 Go 侧 HttpBruteData.AutoContentLength 逐字镜像）：
+     * 开始测试时按最终报文（载荷替换后）的实际 body 长度重算 Content-Length。
+     * 旧节点忽略该字段（行为同关闭）；缺省 = 关。
+     */
+    AutoContentLength?: boolean
 }
 
 /** 一条结果（节点 → GUI） */

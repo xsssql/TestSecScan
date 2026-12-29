@@ -27,6 +27,8 @@ interface DecodeRequest {
   /** 设置 > 页面编码：'Auto' 或具体编码名 */
   encoding: string
   header?: string
+  /** 本包本侧显式选了 Latin1 族编码 ⇒ 1 字节 = 1 字符无损直显（2026-12-27；判定在主线程 isRawLatin1Charset） */
+  rawLatin1?: boolean
 }
 
 const ctx = self as unknown as Worker
@@ -232,6 +234,8 @@ interface DecodeBytesRequest {
   bytes: ArrayBuffer
   encoding: string
   header?: string
+  /** 同 DecodeRequest.rawLatin1 */
+  rawLatin1?: boolean
 }
 
 interface RenderRequest {
@@ -289,7 +293,7 @@ interface DecodeCoreResult {
   totalBytes: number
 }
 
-function decodeCore(bytes: Uint8Array, encoding: string, headerOverride?: string): DecodeCoreResult {
+function decodeCore(bytes: Uint8Array, encoding: string, headerOverride?: string, rawLatin1: boolean = false): DecodeCoreResult {
   const totalBytes = bytes.length
   const headerEnd = findHeaderEnd(bytes)
   let headerText = ''
@@ -316,6 +320,10 @@ function decodeCore(bytes: Uint8Array, encoding: string, headerOverride?: string
   if (binary) {
     // 二进制：1 字节=1 字符完整直显（不截断），Hex/原始字节也完整带回
     return { text: bytesToLatin1(bytes), binary: true, charset: '', totalBytes }
+  }
+  // 显式 Latin1 族：同样 1 字节 = 1 字符无损直显，只是胶囊上仍显示用户选的编码（LATIN1）
+  if (rawLatin1) {
+    return { text: bytesToLatin1(bytes), binary: true, charset: 'LATIN1', totalBytes }
   }
   // 显式编码直接生效（resolveEncoding 里以 explicit 优先，这里传原文即可）
   const label = resolveEncoding(encoding, headerText, bytes)
@@ -389,7 +397,8 @@ ctx.onmessage = (e: MessageEvent<CodecRequest>) => {
     } else {
       return
     }
-    const result = decodeCore(bytes, req.encoding, req.header)
+    // rawLatin1：本包本侧显式选了 Latin1 族（判定在主线程 packetCharset.isRawLatin1Charset，这里只执行）
+    const result = decodeCore(bytes, req.encoding, req.header, req.rawLatin1 === true)
     const buf = bytes.buffer
     ;(ctx as any).postMessage(
       { id: req.id, ok: true, ...result, bytes: buf },

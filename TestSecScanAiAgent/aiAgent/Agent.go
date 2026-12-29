@@ -3,6 +3,7 @@ package aiAgent
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -94,6 +95,53 @@ func (s *Session) effectiveDangerConfirm() bool {
 	return s.realtimeAgentConfig().DangerConfirm
 }
 
+// planModeRule 「变更前确认」模式下注入模型上下文的行为规则
+const planModeRule = "【当前会话模式：变更前确认】在执行任何会改变目标或环境状态的动作（写入 / 上传 / 利用 / 删除 / " +
+	"创建账号 / 修改配置等）之前，必须先调用 propose_plan 给出 2~4 个真正不同的方案（推荐的排第一，写清做法、影响范围与风险），" +
+	"等用户选择后再严格按所选方案执行。用户选定前直接执行变更类动作会被拒绝。只读操作（GET、读取、检索）不受影响。" +
+	"用户选定方案后只授权有限次数的变更，超出或需要偏离方案时再次调用 propose_plan 征求。"
+
+// injectPlanRuleOnce 把规则作为 user 消息注入上下文；切换沙盒模式时 ResetPlanGrants 会清掉标记
+func (s *Session) injectPlanRuleOnce() {
+	s.mu.Lock()
+	if s.planRuleInjected {
+		s.mu.Unlock()
+		return
+	}
+	s.planRuleInjected = true
+	s.mu.Unlock()
+	s.Messages = append(s.Messages, chatMessage{Role: "user", Content: planModeRule})
+	s.LogInfo(conf.LogOption{LangKey: "ai.Agent-02"}, "", s.Task.SessionId, "plan-mode rule injected")
+}
+
+// planModeGate 变更前确认模式下对变更类动作（PermConfirm）的裁决，返回非空表示应拦截。
+//
+//	无人值守任务：没人能选方案 → 拒绝（与安全模式同口径，最安全）；
+//	有放行额度（用户刚选定了方案）→ 消耗一个额度并放行（留痕）；
+//	没有额度 → 拒绝并明确告诉模型先调用 propose_plan。
+func (s *Session) planModeGate(toolName, argsJson, url string) *ToolResult {
+	if s.Task.Unattended {
+		msg := "变更前确认模式禁止无人值守执行变更类动作（没有人能选择方案）。请调整思路：换用只读方式继续验证，或调用 finish 总结已有发现。"
+		s.SendProgress(conf.AiEventInfo, "变更前确认模式拒绝变更动作（无人值守）: "+toolName, toolName, "", "", "", "")
+		s.addStep(s.riskStep(map[string]any{"step": "plan_mode_unattended_deny", "tool": toolName, "args": argsJson,
+			"time": time.Now().Format("15:04:05")}, toolName, argsJson))
+		return &ToolResult{Success: false, Output: msg}
+	}
+	if !s.TakePlanGrant() {
+		msg := "变更前确认模式：变更类动作 [" + toolName + "] 在用户选定方案前不能执行。" +
+			"请先调用 propose_plan 给出 2~4 个真正不同的方案（推荐的排第一，写清做法、影响范围与风险），等用户选择后再按所选方案执行。"
+		s.SendProgress(conf.AiEventInfo, "变更前确认模式拦截: "+toolName+"（尚未选定方案）", toolName, argsJson, "", "", "")
+		s.addStep(s.riskStep(map[string]any{"step": "plan_required", "tool": toolName, "args": argsJson,
+			"time": time.Now().Format("15:04:05")}, toolName, argsJson))
+		return &ToolResult{Success: false, Output: msg}
+	}
+	s.SendProgress(conf.AiEventWarn,
+		"变更前确认模式：变更动作 ["+toolName+"] 已按用户选定的方案放行（留痕）", toolName, argsJson, url, "", "")
+	s.addStep(s.riskStep(map[string]any{"step": "plan_mode_allow", "tool": toolName, "args": argsJson,
+		"time": time.Now().Format("15:04:05")}, toolName, argsJson))
+	return nil
+}
+
 // maxStepsText 轮数展示文本（不限制时显示「不限」，用于日志与进度事件）
 func maxStepsText(n int) string {
 	if n >= unlimitedAgentSteps {
@@ -113,6 +161,9 @@ func turnModeText(manual bool) string {
 // executeTask 运行一次完整的 Agent 循环（由 Manager.RunTask 在独立协程调用）
 func executeTask(s *Session) {
 	maxSteps := s.effectiveMaxSteps()
+	// 拨号时锁定（R4，2026-12-19）：本会话期间，解析到元数据 / 链路本地地址的连接在拨号时被拒
+	scopeID := registerDialScope(s.Task.TargetScope)
+	defer unregisterDialScope(scopeID)
 	// 阶段名（2026-09-15）：LLM 失败文案里带上"卡在哪一步"，用户不必再翻日志猜测
 	if s.Task.AuditOnly {
 		s.SetLLMPhase("代码审计会话")
@@ -163,12 +214,19 @@ func executeTask(s *Session) {
 	// 人工续聊（manual）直接沿用既有 Messages 上下文，全部跳过——否则会把系统提示与开场
 	// 指令重复插入，既浪费 token 又可能让模型认为"任务重启"而重头再来。
 	if !manual {
-		// 初始消息：系统提示词（优先用户选择的提示词） + 任务上下文
+		// 初始消息：系统提示词 + 任务上下文
 		systemMsg := buildSystemMessage(s.Task)
-		if s.PromptContent != "" {
-			// 用户选定的提示词组正文覆盖默认系统提示词
-			systemMsg.Content = s.PromptContent
+		if strings.TrimSpace(s.PromptContent) != "" {
+			// 2026-12-19 安全加固：会话级提示词不再**整体替换**系统提示词。
+			// 此前这里直接 systemMsg.Content = s.PromptContent——一旦有调用方传了非空值，
+			// 硬性约束 / 防提示词注入 / 发现即上报 / 白名单等代码拥有的段落会全部丢失。
+			// （生产路径 Manager.RunTask 一直传空、提示词组走 task.PromptContent，故此前未触发；
+			// 这里把这条路径也收敛到与 task.PromptContent 相同的语义：作为"管理员专属提示词"追加在
+			// 安全尾部之前。借鉴 ARTEX「可编辑正文 + 代码拥有尾部」：任何自定义提示词都删不掉安全段。）
+			systemMsg = buildSystemMessageWithSessionPrompt(s.Task, s.PromptContent)
 		}
+		// 技能索引（2026-12-19，TSS_AI_SKILL_INDEX=1 开启，默认关）：技能全文换成索引，按需 load_skill
+		s.compactSkillsIfNeeded(&systemMsg)
 		s.Messages = []chatMessage{systemMsg, buildTaskUserMessage(s.Task)}
 
 		// 代码审计粗筛发现注入（五期，2026-08-29）：Agent 循环开始前若已有 findings，
@@ -199,6 +257,11 @@ func executeTask(s *Session) {
 	for _, t := range s.Tools {
 		toolDefs = append(toolDefs, t.llmSchema())
 	}
+	// 工具 schema 的体积（估算上下文占用时一并计入）
+	schemaBytes := 0
+	if b, err := jsonMarshal(toolDefs); err == nil {
+		schemaBytes = len(b)
+	}
 
 	var finalResult conf.AiTaskResult
 	var finalStatus string
@@ -217,7 +280,43 @@ loop:
 		}
 
 		// 上下文裁剪（步数多时压缩早期观察）
+		msgsBefore := len(s.snapshotMessages())
 		s.TrimMessages()
+		// token 感知裁剪（2026-12-19，见 spill.go）：按条数的裁剪管不住"消息不多但很长"
+		// （几条大体积工具输出就能吃掉半个窗口）；超过当前模型窗口的 75% 时逐步收缩尾部。
+		s.TrimMessagesForTokens(s.contextTokenLimit(), schemaBytes)
+		// 刷新当前轮次（推理台账 / 观察日志的时间线标记）
+		s.setCurrentStep(step)
+		// 推理态势面板（2026-12-19，见 ledger_brief.go）：把模型登记的假设/盲区/未覆盖端点压成
+		// 一小段放回上下文。仅在 ① 刚发生过裁剪 ② 每 K 轮 ③ 收尾区 注入；台账为空时零开销。
+		if brief := s.ledgerBriefForStep(step, maxSteps, len(s.snapshotMessages()) < msgsBefore); brief != "" {
+			s.appendUserMessage(brief)
+		}
+
+		// 停滞检测（2026-12-19，见 loopguard.go）：连续多轮没有新事实/新端点/新上报 →
+		// 注入"换一条路"的提醒，并把当前态势（开放假设/盲区/未覆盖端点）一并带上。
+		// 提醒之间至少间隔一个停滞窗口，不会每轮刷屏。
+		if s.getLoopGuard().stalled(step) {
+			s.appendUserMessage(stagnationNudge)
+			if brief := s.renderLedgerBrief(step); brief != "" {
+				s.appendUserMessage(brief)
+			}
+			s.SendProgress(conf.AiEventWarn,
+				fmt.Sprintf(conf.LangStr("ai.LoopEv-05", "系统提醒·停滞: 已连续 %d 轮无新进展，已注入态势面板"), stagnationAfterStep),
+				"", "", "", "", "")
+		}
+
+		// 轮次收尾（2026-12-19，见 wrapup.go）：最后一轮明确告知"不要再探测，立即上报并 finish"。
+		// 与上面"发现即上报"的周期提醒互补：那条只管上报，这条管收尾。
+		if maxSteps > 8 && maxSteps < unlimitedAgentSteps && step == maxSteps {
+			s.appendUserMessage(wrapupFinalTurnNudge)
+		}
+
+		// 预算态势块（2026-12-19，见 budget_brief.go）：每轮告知剩余步数/时间/token，
+		// 剩余不足四分之一时切"专注模式"。此前模型直到最后一轮才知道还剩多少。
+		if brief := s.budgetBriefForStep(step, maxSteps); brief != "" {
+			s.appendUserMessage(brief)
+		}
 
 		// 用户引导提示注入（2026-09-14 修复）：GUI「交互引导」输入框发出的提示此前只进了一个
 		// 没有任何真实消费者的队列（唯一消费者是遗留的占位工作流，且只是打日志），
@@ -232,6 +331,12 @@ loop:
 			s.SendProgress(conf.AiEventInfo, conf.LangStr("ai.AgentEv-02", "已采纳用户引导提示，本轮上下文已更新"), "", "", "", "", "")
 		}
 
+		// 变更前确认（2026-12-27）：该模式下把行为规则注入一次模型上下文（切换模式后重新注入）。
+		// 规则本身不拦截——真正的闸在工具裁决里（见 planModeGate），这里只是让模型知道该怎么配合。
+		if s.SandboxMode() == "confirm" {
+			s.injectPlanRuleOnce()
+		}
+
 		// 发现即上报提醒（2026-09-14）：模型倾向"全部测完最后统一上报"，而会话可能因最大轮数/
 		// 超时随时终止，延迟上报的发现会永久丢失。全程未上报时每 5 轮提醒一次，临近最大轮数再提醒，
 		// 见 immediate_report.go。
@@ -243,6 +348,7 @@ loop:
 		// 思考：调用 LLM
 		snapshot := s.snapshotMessages()
 		s.LogDebug(conf.LogOption{LangKey: "ai.Agent-04"}, "", step, maxSteps, len(snapshot), len(toolDefs))
+		estTokens := s.estimatedContextTokens(schemaBytes)
 		llmStart := time.Now()
 		reply, tokens, err := s.chatLLM(s.Ctx, s.EffectiveProvider(), snapshot, toolDefs, s.streamDeltaCB(), s.streamReasoningCB())
 		if err != nil {
@@ -268,6 +374,8 @@ loop:
 		s.LogDebug(conf.LogOption{LangKey: "ai.Agent-07"}, "",
 			step, time.Since(llmStart).Round(time.Millisecond), tokens, len(reply.Content), len(reply.ToolCalls))
 		s.addToken(tokens)
+		// 上下文用量遥测（2026-12-19）：只记长度与计数，事后可分析 token 花在哪
+		s.recordContextUsage(step, estTokens, len(snapshot), schemaBytes, tokens)
 
 		// Token 预算熔断：超出单任务预算强制结束（防 LLM 费用失控）。
 		// 人工续聊按"本轮用量"判定（TokenUsedThisTurn 扣掉续聊起点的基数），
@@ -317,6 +425,7 @@ loop:
 						break loop
 					}
 					result := s.executeToolCall(call)
+					s.noteToolCall(result) // 结果卡（R5）：工具调用计数与拒绝原因分类
 					if call.Function.Name == "finish" && result.Success {
 						args := parseFinishArgs(call.Function.Arguments)
 						finalResult = s.finishResultFromArgs(args, conf.AiTaskDone)
@@ -357,6 +466,7 @@ loop:
 			}
 
 			result := s.executeToolCall(call)
+			s.noteToolCall(result) // 结果卡（R5）
 
 			// finish 工具：构建最终结果并退出
 			if call.Function.Name == "finish" && result.Success {
@@ -391,6 +501,20 @@ loop:
 			limitName, maxStepsText(maxSteps))
 	}
 
+	// ── 强制收尾回合（2026-12-19，见 wrapup.go）──────────────────
+	// 轮数耗尽 / token 预算熔断后，不再直接判 failed：给模型最多 3 次 LLM 调用，
+	// 只允许 report_vuln / ledger / audit_findings / finish，把已确认的发现上报并提交结论。
+	// 收尾成功 → done（报告带"强制收尾"抬头）；没成功 → 沿用下方原失败路径（含 LLM 补写兜底）。
+	settled := false
+	if shouldSettle(finalStatus, finalErrMsg) {
+		if res, ok := s.runSettlement(); ok {
+			finalResult, finalStatus, finalErrMsg = res, conf.AiTaskDone, ""
+			settled = true
+			s.SendProgress(conf.AiEventInfo, conf.LangStr("ai.AgentEv-03", "任务完成: ")+finalResult.Conclusion, "", "", "", "", "")
+		}
+	}
+	s.LogInfo(conf.LogOption{LangKey: "ai.Wrapup-04"}, "", settled, s.currentStep(), terminalReason(finalStatus, finalErrMsg, settled))
+
 	// 统一失败原因事件（2026-09-14）：所有非正常结束路径（最大轮数 / LLM 调用失败 / token 超预算 /
 	// 总超时 / 用户终止）都在事件流末尾补一条 error 事件——GUI 据此在会话尾部渲染「失败原因」气泡。
 	// 此前只有 LLM 失败与 token 超预算两条路径发事件，最大轮数耗尽/用户终止时事件流看不到原因，
@@ -423,6 +547,8 @@ loop:
 
 	// 标记结束（防重复）并发送结果
 	if s.markFinished() {
+		// 用量台账尾巴先落（不足一批的行在这里上报；会话结束后缓冲就没人 flush 了）
+		FlushLLMUsage()
 		if conf.Call.SendTaskEventToController != nil {
 			_ = conf.Call.SendTaskEventToController(conf.AiCmdResult, finalResult)
 		}
@@ -445,6 +571,18 @@ func (s *Session) executeToolCall(call llmToolCall) ToolResult {
 		// 工具名不在 Skill 白名单：直接拒绝（避免 AI 调用被禁用的工具）
 		msg := "错误: 工具 " + toolName + " 不在当前技能白名单内（可用: " + s.toolNameList() + "）。请调整思路或调用 finish 总结。"
 		s.SendProgress(conf.AiEventError, msg, toolName, "", "", "", "")
+		return ToolResult{Success: false, Output: msg}
+	}
+
+	// ── 循环检测（2026-12-19，见 loopguard.go）──────────────────
+	// 执行前拦截：同参数重复调用 / 失败循环 / 恒定响应端点的后续枚举。
+	// 写回类工具（finish / report_vuln / ledger / audit_findings）永不拦截——收尾动作必须始终可达。
+	if msg := s.getLoopGuard().beforeCall(toolName, args); msg != "" {
+		s.SendProgress(conf.AiEventWarn, loopBlockEventText(msg), toolName, "", "", "", "")
+		s.addStep(map[string]any{
+			"step": "loop_guard_block", "tool": toolName, "args": truncateText(argsToString(args), 2*1024),
+			"reason": truncateText(msg, 512), "time": time.Now().Format("15:04:05"),
+		})
 		return ToolResult{Success: false, Output: msg}
 	}
 
@@ -564,7 +702,12 @@ func (s *Session) executeToolCall(call llmToolCall) ToolResult {
 				}
 			}
 		}
-		if effective == "full" {
+		// 变更前确认（2026-12-27）：变更类动作必须先经 propose_plan 让用户选定方案，见 planModeGate
+		if effective == "confirm" {
+			if blocked := s.planModeGate(toolName, argsJson, argsGetString(args, "url")); blocked != nil {
+				return *blocked
+			}
+		} else if effective == "full" {
 			s.SendProgress(conf.AiEventWarn,
 				fmt.Sprintf(conf.LangStr("ai.AgentEv-09", "完全访问模式：危险工具 [%s] 已自动放行（留痕）"), toolName),
 				toolName, argsJson, argsGetString(args, "url"), "", "")
@@ -603,18 +746,29 @@ func (s *Session) executeToolCall(call llmToolCall) ToolResult {
 			} else {
 				// 有人值守：弹窗等待 GUI 人工确认（超时按拒绝处理，见 AwaitConfirm）
 				pendingId := fmt.Sprintf("%s-%s", s.Task.SessionId, call.ID)
-				s.SendProgress(conf.AiEventConfirmReq,
-					fmt.Sprintf(conf.LangStr("ai.AgentEv-14", "AI 请求执行危险动作 [%s]，等待人工确认"), toolName),
-					toolName, argsJson, argsGetString(args, "url"), "", pendingId)
+				// R10（2026-12-19）：确认弹窗带确定性风险分与命中理由（默认开，hardening.riskScore=0 或 TSS_AI_RISK_SCORE=0 关）
+				// 2026-12-20：改为结构化事件字段（RiskScore / RiskReasons）供 GUI 弹窗渲染，
+				// 文本摘要保留在 Content 里给 MCP / 命令行消费者（它们看不到弹窗）。
+				askMsg := fmt.Sprintf(conf.LangStr("ai.AgentEv-14", "AI 请求执行危险动作 [%s]，等待人工确认"), toolName)
+				riskScore, riskReasons := riskAssess(toolName, argsJson)
+				if riskNote := riskSummaryOf(riskScore, riskReasons); riskNote != "" {
+					askMsg += "（" + riskNote + "）"
+				}
+				s.sendEvent(conf.AiProgressEvent{
+					Type:    conf.AiEventConfirmReq,
+					Content: askMsg, Tool: toolName, Args: argsJson, Url: argsGetString(args, "url"),
+					PendingActionId: pendingId, RiskScore: riskScore, RiskReasons: riskReasons,
+				})
 
 				approved := s.AwaitConfirm(pendingId)
 				if !approved {
 					msg := "用户拒绝了本次危险动作（或确认等待超时）。请调整思路：换用只读方式继续验证，或调用 finish 总结已有发现。"
 					s.SendProgress(conf.AiEventInfo, conf.LangStr("ai.AgentEv-15", "用户拒绝危险动作: ")+toolName, toolName, "", "", "", "")
-					s.addStep(map[string]any{"step": "confirm_rejected", "tool": toolName, "args": argsJson, "time": time.Now().Format("15:04:05")})
+					s.addStep(s.riskStep(map[string]any{"step": "confirm_rejected", "tool": toolName, "args": argsJson, "time": time.Now().Format("15:04:05")}, toolName, argsJson))
 					return ToolResult{Success: false, Output: msg}
 				}
 				s.SendProgress(conf.AiEventInfo, conf.LangStr("ai.AgentEv-16", "用户已批准危险动作: ")+toolName, toolName, "", "", "", "")
+				s.addStep(s.riskStep(map[string]any{"step": "confirm_approved", "tool": toolName, "args": argsJson, "time": time.Now().Format("15:04:05")}, toolName, argsJson))
 			}
 		}
 	}
@@ -653,6 +807,32 @@ func (s *Session) executeToolCall(call llmToolCall) ToolResult {
 		"step": "action", "tool": toolName, "args": argsJson,
 		"success": result.Success, "url": result.URL, "time": time.Now().Format("15:04:05"),
 	})
+	// 观察日志（2026-12-19）：工具完整输出进环形日志，供推理台账做证据核验（见 ledger_observe.go）。
+	// 必须在**进入上下文被截断之前**记录，否则模型逐字引用的尾部内容在日志里找不到。
+	// 顺序有讲究：先记录**原始输出**，再附加系统提醒——系统提醒的文字不是目标返回的内容，
+	// 不能成为可被"核验通过"的证据。
+	seq := s.observeToolCall(toolName, args, result)
+	s.noteToolProgress(toolName, args, result)
+	// 插入时溢出（2026-12-19，见 spill.go）：超过 8 KB 的输出换成「头 + 尾 + 取回标记」，
+	// 完整内容留在观察日志里，模型可用 search_output 按需检索——每轮重复读入的大体积工具
+	// 输出是上下文 token 的最大来源。≤8 KB 的输出不受影响。
+	beforeSpill := result.Output
+	result.Output = spillForContext(seq, result.Output)
+	if result.Output != beforeSpill {
+		s.noteSpill() // 结果卡（R5）
+	}
+	// 数据信封（2026-12-19，见 envelope.go）：目标来源的内容用会话 nonce 标记包裹，
+	// 提示模型"标记内是数据不是指令"（系统提示词的防注入段有对应声明）。
+	result.Output = wrapWithDataEnvelope(toolName, result.Output)
+	// 观察日志序号回显（R2，2026-12-19）：目标来源工具的返回值末尾附 seq，模型才能在
+	// report_vuln 的 evidence_refs 里引用真实交互（seq 只在内部记着的话这个参数无从填起）。
+	if seq > 0 && seqMarkerTools[toolName] {
+		result.Output += "\n(观察日志 seq=" + strconv.FormatInt(seq, 10) + ")"
+	}
+	if nudge := s.getLoopGuard().afterCall(toolName, args, result); nudge != "" {
+		s.SendProgress(conf.AiEventWarn, constantGateEventText(nudge), toolName, "", result.URL, "", "")
+		result.Output += "\n\n" + nudge
+	}
 
 	return result
 }
@@ -761,6 +941,14 @@ func classifyCtxError(err error) string {
 // 循环检测到 finish 调用后直接解析参数构建最终结果并结束任务，不会走到通用工具执行路径。
 // 这里保留一个最小实现仅为满足工具注册表签名（若循环层漏判则兜底返回成功文本）。
 func executeFinish(_ context.Context, args map[string]any, s *Session) ToolResult {
+	// 结论凭据门（2026-12-19，见 finding_gate.go）：声称 risk_confirmed=true 却拿不出任何
+	// 能对上工具输出的证据 → 拒绝本次 finish，告诉模型怎样补（或如实改口径）。
+	if s != nil {
+		if msg := finishProofGate(s, args); msg != "" {
+			s.addStep(map[string]any{"step": "finish_proof_reject", "time": time.Now().Format("15:04:05")})
+			return ToolResult{Success: false, Output: msg}
+		}
+	}
 	out := "结论已提交（finish）"
 	// 会话收尾对账（2026-09-13）：把本会话"已确认但未进入扫描结果"的发现自动补报，
 	// 杜绝"报告里有漏洞、扫描结果里没有"的静默丢失（见 reconcile.go）。

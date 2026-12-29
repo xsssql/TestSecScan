@@ -203,11 +203,28 @@ type RequestConfig struct {
 	Payloads      []string `json:"Payloads,omitempty"  yaml:"Payloads,omitempty"`
 	PayloadVar    string   `json:"PayloadVar,omitempty"  yaml:"PayloadVar,omitempty"`       // 绑定变量名（默认 payload）
 	PayloadNoStop bool     `json:"PayloadNoStop,omitempty"  yaml:"PayloadNoStop,omitempty"` // true=命中后仍继续跑完所有 payload（默认命中即停，省请求）
+
+	// ── payload 判定提示（2026-12-14，与控制器 config/VulnListType.go 逐字镜像）──
+	// 记录“这个 POC 凭什么判定命中”的可读提示（扫描结果→漏洞详情→命中内容高亮 展示）。
+	// 默认不限步骤：任意步骤声明即可；Kind 为空时按旧模板自动生成提示（不依赖本字段）。
+	PayloadJudgeKind string `json:"PayloadJudgeKind,omitempty"  yaml:"PayloadJudgeKind,omitempty"` // 判定原理：rce/traversal/xss/ssrf/sqli/upload/oob/deserialize/custom
+	PayloadJudgeHint string `json:"PayloadJudgeHint,omitempty"  yaml:"PayloadJudgeHint,omitempty"` // 自定义判定原理名称（仅 Kind=custom 生效）
+	PayloadJudgeItem string `json:"PayloadJudgeItem,omitempty"  yaml:"PayloadJudgeItem,omitempty"`
+	// ── 原始报文 + 复用连接（2026-12-26，HTTP 请求走私等需要按字节直发畸形/粘包报文的检测）──
+	// Unsafe=true：本步骤按**原始报文**发送——PostData 里写完整请求原文（请求行 + 头 + 空行 + 体，
+	// 仍走模板渲染，可用 {{BaseURL}}/{{randAlpha:8}} 等），引擎不经 HTTP 客户端规范化，原字节写入 TCP；
+	// 响应为"同一连接上收到的全部内容"（含被走私出来的后续响应），Body 即原始字节流，供匹配规则用
+	// regex/contains 判定（如统计状态行个数、查找走私标记路径）。⚠️ 与控制器 config/VulnListType.go 逐字镜像。
+	Unsafe bool `json:"Unsafe,omitempty"  yaml:"Unsafe,omitempty"`
+	// ReuseConn 连接复用方式：""（默认）= 本步骤新开一条连接；"reuse" = 复用**上一个原始报文步骤**的连接
+	//（同一条 TCP 连接上连续写入，用于"先发走私探测包、再发正常请求观察是否拿到走私响应"的两步检测）。
+	ReuseConn string `json:"ReuseConn,omitempty"  yaml:"ReuseConn,omitempty"`
+ // 判定关键片段（只写关键部分；支持 $var / {{fn}} 变量绑定，渲染口径与请求 URL 一致）
 }
 
 // MatchRule POC 检测规则逻辑
 type MatchRule struct {
-	MatchType        string `json:"MatchType"  yaml:"MatchType"`                                   // 匹配类型 (text: 文本, regex: 正则, hex: 十六进制)
+	MatchType        string `json:"MatchType"  yaml:"MatchType,omitempty"`                                   // 匹配类型 (text: 文本, regex: 正则, hex: 十六进制, xss: HTML DOM 可执行上下文判断)
 	ResponseIndex    int    `json:"ResponseIndex"  yaml:"ResponseIndex"`                           // 目标包索引 (-100: 匹配所有数据包, -1: 最后一个, 0..n: 指定第几个数据包)
 	Target           string `json:"Target"  yaml:"Target"`                                         // 匹配部位 (body, header, status, req_url 等)
 	Condition        string `json:"Condition"  yaml:"Condition"`                                   // 判定条件 (contains, equals, not_contains 等)
@@ -263,6 +280,12 @@ type MatchRule struct {
 	// 例：{{match}}:{{keyword}},{{location}}:{{body}},{{keyword}}:{{pass\r\nemail}}
 	// 用于全局敏感信息检测（vuln-000007）等需要自定义字段的专项漏洞，各漏洞可定义自己的字段。
 	SpecialRules []SpecialRule `json:"SpecialRules"  yaml:"SpecialRules"` // 专项漏洞规则列表
+
+	// Remark 规则用途备注（可选）。2025-12-15 起 yaml 引擎严格解码本结构，
+	// cve/vuln-yh-* 等模版在 MatchRules 里写了 Remark 说明判据；缺这个字段会让整份模版
+	// 解析失败（"field Remark not found in type config.MatchRule"），故补为可选字段。
+	// ⚠️ 与 TestSecScanClient/confType/VulnListType.go 逐字镜像。
+	Remark string `json:"Remark,omitempty"  yaml:"Remark,omitempty"`
 }
 
 // SpecialRule 专项漏洞规则（键值对，字段灵活可自定义）

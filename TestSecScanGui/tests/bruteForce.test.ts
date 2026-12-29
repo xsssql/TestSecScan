@@ -13,6 +13,7 @@ import {
   bytesToBase64, escapeHtmlText, toHexText, padNumber, splitLines,
   generateFromSource, charsetBruteCount, charsetBruteAt, sourceSize, defaultRng,
   applyProcessor, applyProcessors, applyProcessorsSync, canProcessSync, hashHex, compileJsProcessor,
+  previewSplitPayloads,
 } from '../src/components/js/utils/bruteForce/brutePayload.ts'
 import { md2Bytes, md4Bytes, md5Bytes, bytesToHex, strToUtf8Bytes } from '../src/components/js/utils/bruteForce/bruteCrypto.ts'
 import {
@@ -1166,4 +1167,21 @@ test('关键字匹配域（2026-10-30）：状态行 / 协议头区 / 响应体'
   assert.deepEqual(matchKeywordItems(resp, [
     { text: 'welcome', enabled: true, useRegex: false, excludeHeaders: true, caseInsensitive: false } as any,
   ]), ['welcome'])
+})
+
+test('previewSplitPayloads：按分隔符拆分模式的分列预览（先拆分再走处理链，与发包口径一致）', async () => {
+  const src = defaultSource('file', 'P1_split')
+  src.fileText = 'admin:123456\r\nroot:pass:extra\r\nonlyuser'
+  src.process = [Object.assign(defaultProcessor('prefix'), { arg1: 'u_' })]
+  const r = await previewSplitPayloads(src, 2, ':', 5)
+  assert.equal(r.error, '')
+  // 第 1 列 → 第 1 个变量：每段都加了前缀（先处理再拆会得到 u_admin / pass 这种错位结果）
+  assert.deepEqual(r.final[0], ['u_admin', 'u_root', 'u_onlyuser'])
+  // 第 2 列 → 第 2 个变量：口令含分隔符时最后一段吃掉剩余；段数不足补空串
+  assert.deepEqual(r.final[1], ['u_123456', 'u_pass:extra', 'u_'])
+  // 原始列不带处理结果
+  assert.deepEqual(r.cols[1], ['123456', 'pass:extra', ''])
+  // limit 只截预览条数
+  const one = await previewSplitPayloads(src, 2, ':', 1)
+  assert.equal(one.final[0].length, 1)
 })

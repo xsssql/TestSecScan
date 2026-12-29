@@ -39,6 +39,11 @@ export interface CtxMenuItem {
     /** 分隔线（仅分组用；与 label/children/action 互斥） */
     divider?: boolean
     disabled?: boolean
+    /**
+     * 勾选态（2026-12-29）：用于「设置 → 自动计算 Content-Length」这类开关项 ——
+     * true = 行首显示主题色对勾图标，false = 显示空心圆（与重放模块右键的勾选图标同款）。
+     */
+    checked?: boolean
     children?: CtxMenuItem[]
     action?: () => void
 }
@@ -126,7 +131,15 @@ function iconOf(it: CtxMenuItem): string {
           @click="onClick(it)"
       >
         <svg
-            v-if="iconOf(it)" class="bcm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            v-if="it.checked !== undefined" class="bcm-check" :class="{ on: it.checked }"
+            viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round"
+        >
+          <circle cx="10" cy="10" r="7.5"/>
+          <path v-if="it.checked" d="M6.3 10.2 8.9 12.8 13.7 7.6"/>
+        </svg>
+        <svg
+            v-else-if="iconOf(it)" class="bcm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
             v-html="iconOf(it)"
         ></svg>
@@ -165,6 +178,11 @@ function iconOf(it: CtxMenuItem): string {
 /* 图标：固定方框，让所有项的文字左边缘对齐 */
 .bcm-icon { flex: 0 0 auto; width: 14px; height: 14px; opacity: .9; }
 .bcm-item:hover .bcm-icon { opacity: 1; }
+/* 勾选图标（2026-12-29）：圆环 + 对勾，未选中灰色描边 / 选中主题色 */
+.bcm-check { flex: 0 0 auto; width: 18px; height: 18px; color: #b6bcc6; transition: color .12s ease; }
+.bcm-check.on { color: var(--tss-primary, #4a80f0); }
+.bcm-item:hover .bcm-check { color: #8fb3d9; }
+.bcm-item:hover .bcm-check.on { color: var(--tss-primary, #6b9bf5); }
 /* label 吃掉剩余宽度（省略号在这里生效），keys/arrow 因此自然被推到右侧 */
 .bcm-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bcm-label.mono, .bcm-suffix.mono { font-family: 'Consolas', 'Monaco', monospace; }

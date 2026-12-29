@@ -92,8 +92,8 @@
           <input v-model="searchText" :placeholder="$t('common.Ph.search')" class="sidebar-search-input" @click.stop />
         </div>
 
-        <!-- 分组列表 -->
-        <div class="group-list">
+        <!-- 分组列表（空白处右键：导入 / 导出全部，2026-12-26） -->
+        <div class="group-list" @contextmenu.prevent.stop="showBlankCtxMenu($event)">
           <div v-for="(group, gIdx) in filteredGroups" :key="group.IdeTraffic"
                class="group-item"
                draggable="true"
@@ -103,8 +103,9 @@
             <!-- 分组标题行 -->
             <div
                 class="group-header"
-                :class="{ 'group-header-active': activeGroupId === group.IdeTraffic }"
-                @click.stop="toggleGroup(group.IdeTraffic)"
+                :class="{ 'group-header-active': activeGroupId === group.IdeTraffic,
+                          'group-header-selected': isGroupSelected(group) }"
+                @click.stop="onGroupHeaderClick($event, group)"
                 @contextmenu.prevent.stop="showGroupCtxMenu($event, group)"
             >
               <svg class="group-arrow" :class="{ 'arrow-open': group.expanded }"
@@ -134,6 +135,7 @@
                      class="packet-item"
                      :class="{
            'packet-active':       activePacketId === pkt.IdeTraffic,
+           'packet-selected':     isPacketSelected(pkt),
            'packet-has-response': !!pkt.responseText,
            'packet-error':        pkt.status === 'error'
          }"
@@ -141,7 +143,7 @@
                      @dragstart.stop="onDragStart($event, 'packet', pkt, group)"
                      @dragover.prevent
                      @drop.stop="onDrop($event, 'packet', pkt, group)"
-                     @click.stop="selectPacket(pkt.IdeTraffic)"
+                     @click.stop="onPacketClick($event, pkt)"
                      @contextmenu.prevent.stop="showPacketCtxMenu($event, pkt, group)">
 
       <span class="packet-method-badge"
@@ -152,6 +154,10 @@
           : pkt.packetType === 'sse'       ? 'SSE'
               : (pkt.method || 'GET') }}
       </span>
+
+                  <!-- 复用连接序号（2026-12-22）：按右键「标记为复用连接」的先后顺序编号 -->
+                  <span v-if="reuseNoOf(pkt)" class="packet-reuse-no"
+                        :title="$t('Replay.Reuse.SeqTip', { n: reuseNoOf(pkt) })">{{ reuseNoOf(pkt) }}</span>
 
                   <span v-if="!pkt.editing" class="packet-name" :title="pkt.name">{{ pkt.name }}</span>
                   <input
@@ -218,12 +224,17 @@
             :activePacketId="activePacketId"
             :activeGroup="activeGroup"
             :groups="groups"
+            :reuseOrder="reuseOrder"
+            :reuseFixConnClose="reuseFixConnClose"
+            :reuseAutoContentLen="reuseAutoContentLen"
             :GConfig="GConfig"
             @save-current-packet="saveCurrentPacket"
             @save-all="saveAllToStorage"
             @close-all-menus="closeAllMenus"
             @duplicate-packet="duplicateActivePacket"
             @select-packet="selectPacket"
+            @open-ws-session="openWsSessionFromHttp"
+            @toggle-reuse-setting="onToggleReuseSetting"
         />
 
         <!-- WebSocket 子组件 -->
@@ -289,9 +300,31 @@
       <div class="ctx-item" @click="renameGroup(groupCtx.group); groupCtx.show=false">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>{{ $t('Enc.Action.RenameGroup') }}
       </div>
+      <!-- 导入 / 导出（2026-12-26）：按当前多选导出；导入的数据包追加到本分组 -->
+      <div class="ctx-sep"></div>
+      <div class="ctx-item" @click="importFromFile({ group: groupCtx.group }); groupCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>{{ $t('Replay.Action.ImportToGroup') }}
+      </div>
+      <div class="ctx-item" @click="exportSelection(); groupCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>{{ $t('Replay.Action.ExportSelected') }}
+      </div>
       <div class="ctx-sep"></div>
       <div class="ctx-item ctx-danger" @click="deleteGroup(groupCtx.group); groupCtx.show=false">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>{{ $t('Enc.Action.DeleteGroup') }}
+      </div>
+    </div>
+
+    <!-- 树形框空白处右键（2026-12-26）：导出全部（含分组结构）/ 导入（按原结构还原） -->
+    <div v-if="blankCtx.show" class="ctx-menu" :style="{ top:blankCtx.y+'px', left:blankCtx.x+'px' }" @click.stop v-ctx-fit>
+      <div class="ctx-item" @click="importFromFile({}); blankCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>{{ $t('Replay.Action.Import') }}
+      </div>
+      <div class="ctx-item" @click="exportSelection(); blankCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>{{ $t('Replay.Action.ExportAll') }}
+      </div>
+      <div class="ctx-sep"></div>
+      <div class="ctx-item" @click="addGroup(); blankCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>{{ $t('common.newGroup') }}
       </div>
     </div>
 
@@ -319,6 +352,54 @@
       <div class="ctx-item" @click="renamePacket(packetCtx.packet); packetCtx.show=false">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>{{ $t('common.rename') }}
       </div>
+      <!-- 复用连接标记（2026-12-22）：按右键点击顺序编号，发送时按标记顺序走同一个 TCP 连接 -->
+      <div class="ctx-item" :class="{ 'is-disabled': !isHttpPacket(packetCtx.packet) }"
+           @click="toggleReuseMark(packetCtx.packet)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        {{ reuseNoOf(packetCtx.packet) ? $t('Replay.Reuse.Unmark') : $t('Replay.Reuse.Mark') }}
+        <span v-if="reuseNoOf(packetCtx.packet)" class="ctx-key">{{ reuseNoOf(packetCtx.packet) }}</span>
+      </div>
+      <!-- 复用连接发送时的自动修正（2026-12-28）：默认两个都勾选。仅作用于复用连接发送的字节 -->
+      <div class="ctx-item ctx-has-sub">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>{{ $t('Replay.Reuse.Settings') }}
+        <div class="ctx-submenu">
+          <div class="ctx-item ctx-check-item" @click.stop="toggleReuseFixConnClose()">
+            <svg class="ctx-check-icon" :class="{ 'ctx-check-on': reuseFixConnClose }" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path v-if="reuseFixConnClose" d="M6.3 10.2 8.9 12.8 13.7 7.6"/></svg>
+            {{ $t('Replay.Reuse.AutoFixConnClose') }}
+          </div>
+          <div class="ctx-item ctx-check-item" @click.stop="toggleReuseAutoContentLen()">
+            <svg class="ctx-check-icon" :class="{ 'ctx-check-on': reuseAutoContentLen }" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path v-if="reuseAutoContentLen" d="M6.3 10.2 8.9 12.8 13.7 7.6"/></svg>
+            {{ $t('Replay.Reuse.AutoContentLength') }}
+          </div>
+        </div>
+      </div>
+      <div class="ctx-item" v-if="reuseOrder.length > 0" @click="sendReuseFromCtx">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+        {{ $t('Replay.Reuse.SendCtx', { n: reuseOrder.length }) }}
+      </div>
+      <div class="ctx-item" v-if="reuseOrder.length > 0" @click="clearReuseMarks(); packetCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+        {{ $t('Replay.Reuse.ClearAll') }}
+      </div>
+      <!-- 导入 / 导出（2026-12-26）：导出按当前多选；导入的数据包插入到本包之后 -->
+      <div class="ctx-sep"></div>
+      <div class="ctx-item" @click="importFromFile({ group: packetCtx.group, after: packetCtx.packet }); packetCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>{{ $t('Replay.Action.ImportAfter') }}
+      </div>
+      <div class="ctx-item" @click="exportSelection(); packetCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>{{ $t('Replay.Action.ExportSelected') }}
+      </div>
+      <div class="ctx-sep"></div>
       <div class="ctx-item" @click="clearResponse(packetCtx.packet); packetCtx.show=false">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>{{ $t('Replay.Action.ClearResponse') }}
       </div>
@@ -379,6 +460,7 @@ import { eventBus } from '@/components/js/utils/eventBus'
 import tcpBus from "@/components/js/utils/tcpBus";
 import {latin1ToBytes} from "@/components/js/useHttpEditor";
 import {base64ToUtf8, buildRawHttpRequest, safeParseMessage, uint8ArrayToBase64} from "@/components/js/tools";
+import {writeFileDirect} from "@/components/js/fileOperations";
 import { normalizeReplayPacket, decodeMaybeBase64Text } from '@/components/js/utils/replayPacketText';
 import { normalizeConnectHost } from '@/components/js/utils/bruteForce/bruteTemplate.ts'
 import {$alert} from "@/components/js/utils/alert";
@@ -418,6 +500,43 @@ const searchText       = ref<string>('')        // 侧边栏搜索关键字
 const groups           = ref<any[]>([])        // 所有分组及其请求包数据
 const activePacketId   = ref<any>(null)      // 当前选中的请求包 ID (IdeTraffic)
 const activeGroupId    = ref<any>(null)      // 当前活动的分组 ID
+// 复用连接标记顺序（2026-12-22）：存 IdeTraffic，数组顺序 = 用户右键标记的先后顺序。
+// 会话态（不落盘）；发送时按此顺序在同一 TCP 连接上依次发送。
+const reuseOrder       = ref<string[]>([])
+
+// ── 复用连接发送时的自动修正（2026-12-28）──
+// 右键菜单「复用连接设置」的两个勾选项；默认均为勾选。只影响复用连接发送用的字节，
+// 不改用户保存的报文本身（发送前在 ReplayHTTP 里临时修补）。
+//   reuseFixConnClose     把请求头里的 Connection: close 改成 keep-alive —— 否则发完第一个包
+//                         连接就断，同连接后续包/附加响应收不到（走私验证的关键）。
+//   reuseAutoContentLen   按 header 后的实际 body 长度重算 Content-Length —— 用户改了 body
+//                         忘改 CL 时，网关按 CL 截断/等待会错位。
+const REUSE_FIX_CONN_CLOSE_KEY = 'replay.reuse.fixConnectionClose'
+const REUSE_AUTO_CONTENT_LEN_KEY = 'replay.reuse.autoContentLength'
+function readStoredBool(key: string, fallback: boolean): boolean {
+  try {
+    const v = window.localStorage.getItem(key)
+    return v === null ? fallback : v === '1'
+  } catch { return fallback }
+}
+function writeStoredBool(key: string, value: boolean): void {
+  try { window.localStorage.setItem(key, value ? '1' : '0') } catch { /* 隐私模式忽略 */ }
+}
+const reuseFixConnClose   = ref<boolean>(readStoredBool(REUSE_FIX_CONN_CLOSE_KEY, true))
+const reuseAutoContentLen = ref<boolean>(readStoredBool(REUSE_AUTO_CONTENT_LEN_KEY, true))
+function toggleReuseFixConnClose(): void {
+  reuseFixConnClose.value = !reuseFixConnClose.value
+  writeStoredBool(REUSE_FIX_CONN_CLOSE_KEY, reuseFixConnClose.value)
+}
+function toggleReuseAutoContentLen(): void {
+  reuseAutoContentLen.value = !reuseAutoContentLen.value
+  writeStoredBool(REUSE_AUTO_CONTENT_LEN_KEY, reuseAutoContentLen.value)
+}
+/** 编辑器右键（ReplayHTTP）的「发送设置」子菜单切换开关：按 key 转发到全局开关 */
+function onToggleReuseSetting(key: string): void {
+  if (key === 'connClose') toggleReuseFixConnClose()
+  else if (key === 'contentLength') toggleReuseAutoContentLen()
+}
 
 // ── 子组件引用 ──
 const httpRef = ref<any>(null)   // HTTP 子组件引用
@@ -432,6 +551,14 @@ const rootRef         = ref<HTMLElement|null>(null)   // 组件根元素引用�
 // ── 弹出菜单状态 ──
 const groupCtx  = reactive<{show:boolean,x:number,y:number,group:any}>({ show:false, x:0, y:0, group:null })
 const packetCtx = reactive<{show:boolean,x:number,y:number,packet:any,group:any}>({ show:false, x:0, y:0, packet:null, group:null })
+const blankCtx  = reactive<{show:boolean,x:number,y:number}>({ show:false, x:0, y:0 })
+
+// ── 多选状态（2026-12-26：配合右键「导入 / 导出」）──
+// 存 IdeTraffic；Shift 点选 = 从锚点到当前的连续区间，Ctrl 点选 = 单个加/减。
+// 会话态（不落盘）。没有任何选中时，「导出」退化为整棵树全部导出。
+const selPackets   = ref<string[]>([])
+const selGroups    = ref<string[]>([])
+const selAnchor    = ref<string|null>(null)   // 最近一次普通点选 / 右键的数据包（Shift 区间起点）
 
 const addMenuVisible = ref<boolean>(false)
 const addMenuPos = reactive<{top:number,left:number}>({ top: 0, left: 0 })
@@ -643,14 +770,229 @@ async function deleteGroup(group: any) {
     const idx: number = groups.value.findIndex((g: any) => g.IdeTraffic === group.IdeTraffic)
     if (idx !== -1) groups.value.splice(idx, 1)
     if (activeGroupId.value === group.IdeTraffic) { activeGroupId.value = null; activePacketId.value = null }
+    pruneReuseOrder()
+    pruneSelection()
     saveAllToStorage()
   }
 
 }
 
-/** 显示分组右键菜单 */
+/** 当前可见（搜索过滤后）的数据包 IdeTraffic 顺序表，供 Shift 区间选择用 */
+const visiblePacketIds = computed<string[]>(() =>
+  filteredGroups.value.flatMap((g: any) => (g.packets || []).map((p: any) => p.IdeTraffic))
+)
+
+function isPacketSelected(pkt: any): boolean {
+  return !!pkt && selPackets.value.includes(pkt.IdeTraffic)
+}
+function isGroupSelected(group: any): boolean {
+  return !!group && selGroups.value.includes(group.IdeTraffic)
+}
+
+/** 把多选收敛为「只选某一个数据包」 */
+function selectOnlyPacket(IdeTraffic: string) {
+  selGroups.value = []
+  selPackets.value = [IdeTraffic]
+  selAnchor.value = IdeTraffic
+}
+
+/** 普通点选：单选并切换激活包；Shift：锚点→当前的连续区间；Ctrl：加/减当前包 */
+function onPacketClick(e: MouseEvent, pkt: any) {
+  if (e.shiftKey && selAnchor.value) {
+    const ids: string[] = visiblePacketIds.value
+    const a: number = ids.indexOf(selAnchor.value)
+    const b: number = ids.indexOf(pkt.IdeTraffic)
+    if (a !== -1 && b !== -1) {
+      selPackets.value = ids.slice(Math.min(a, b), Math.max(a, b) + 1)
+      return
+    }
+  }
+  if (e.shiftKey || e.ctrlKey || e.metaKey) {
+    const cur: string[] = selPackets.value
+    selPackets.value = cur.includes(pkt.IdeTraffic)
+      ? cur.filter((id: string) => id !== pkt.IdeTraffic)
+      : [...cur, pkt.IdeTraffic]
+    selAnchor.value = pkt.IdeTraffic
+    return
+  }
+  selectOnlyPacket(pkt.IdeTraffic)
+  selectPacket(pkt.IdeTraffic)
+}
+
+/** 分组标题：普通点击 = 展开收起；Shift/Ctrl 点击 = 把整个分组加入/移出多选 */
+function onGroupHeaderClick(e: MouseEvent, group: any) {
+  if (e.shiftKey || e.ctrlKey || e.metaKey) {
+    const cur: string[] = selGroups.value
+    selGroups.value = cur.includes(group.IdeTraffic)
+      ? cur.filter((id: string) => id !== group.IdeTraffic)
+      : [...cur, group.IdeTraffic]
+    return
+  }
+  selGroups.value = []
+  selPackets.value = []
+  toggleGroup(group.IdeTraffic)
+}
+
+/** 删除数据包/分组后剔除失效的多选项 */
+function pruneSelection() {
+  const aliveP = new Set<string>()
+  const aliveG = new Set<string>()
+  for (const g of groups.value) {
+    aliveG.add(g.IdeTraffic)
+    for (const p of (g.packets || [])) aliveP.add(p.IdeTraffic)
+  }
+  selPackets.value = selPackets.value.filter((id: string) => aliveP.has(id))
+  selGroups.value = selGroups.value.filter((id: string) => aliveG.has(id))
+  if (selAnchor.value && !aliveP.has(selAnchor.value)) selAnchor.value = null
+}
+
+/** 树形框空白处右键：导入 / 导出全部 / 新建分组 */
+function showBlankCtxMenu(e: MouseEvent) {
+  groupCtx.show = false
+  packetCtx.show = false
+  Object.assign(blankCtx, { show:true, x:e.clientX, y:e.clientY })
+}
+
+// ── 导入 / 导出（2026-12-26）──
+// 导出文件格式：{ format, version, exportedAt, groups:[{ name, expanded, packets:[…] }] }
+//   - 分组与数据包保持树里的原始顺序，空白处右键导出 = 整棵树全部（含结构）；
+//   - 选中若干分组/数据包右键导出 = 只导出所选（选分组 = 该分组下全部包）。
+// 导入：空白处 = 按原结构新建分组还原；右键分组 = 追加到该分组；右键数据包 = 插到该包之后。
+const EXPORT_FORMAT = 'tss-replay-export'
+const EXPORT_VERSION = 1
+// 仅运行时使用的包字段，导出时剔除
+const RUNTIME_PKT_KEYS = ['editing', 'sending', 'status', 'rawBytes']
+
+function serializePacket(p: any): any {
+  const o: any = JSON.parse(JSON.stringify(p))
+  for (const k of RUNTIME_PKT_KEYS) delete o[k]
+  return o
+}
+
+/** 解析导出对象 → 统一的 [{ name, expanded, packets }]；非法返回 null */
+function parseExportDoc(doc: any): Array<{ name: string; expanded: boolean; packets: any[] }> | null {
+  let rawGroups: any[] = []
+  if (Array.isArray(doc)) {
+    // 兼容直接拿 replay_groups.json（裸数组）当导出文件
+    rawGroups = doc
+  } else if (doc && typeof doc === 'object' && Array.isArray(doc.groups)) {
+    rawGroups = doc.groups
+  } else if (doc && typeof doc === 'object' && Array.isArray(doc.packets)) {
+    rawGroups = [doc]
+  }
+  if (!rawGroups.length) return null
+  const out: any[] = []
+  for (const g of rawGroups) {
+    if (!g || typeof g !== 'object') continue
+    const packets: any[] = (Array.isArray(g.packets) ? g.packets : [])
+      .filter((p: any) => p && typeof p === 'object' && (p.requestText || p.wsUrl || p.SSEUrl))
+      .map((p: any) => {
+        const c: any = { ...p }
+        for (const k of RUNTIME_PKT_KEYS) delete c[k]
+        return c
+      })
+    out.push({ name: String(g.name || ''), expanded: g.expanded !== false, packets })
+  }
+  return out.length ? out : null
+}
+
+/** 当前多选 → 待导出的分组列表；无选中 = 全部 */
+function collectExportGroups(): Array<{ name: string; expanded: boolean; packets: any[] }> {
+  const pick = (g: any, pkts: any[]) => ({ name: g.name, expanded: g.expanded !== false, packets: pkts.map(serializePacket) })
+  if (selPackets.value.length === 0 && selGroups.value.length === 0) {
+    return groups.value.map((g: any) => pick(g, g.packets))
+  }
+  const out: any[] = []
+  for (const g of groups.value) {
+    if (selGroups.value.includes(g.IdeTraffic)) { out.push(pick(g, g.packets)); continue }
+    const pkts: any[] = (g.packets || []).filter((p: any) => selPackets.value.includes(p.IdeTraffic))
+    if (pkts.length) out.push(pick(g, pkts))
+  }
+  return out
+}
+
+/** 右键「导出所选 / 导出全部」：弹出系统保存框，写出 JSON */
+async function exportSelection() {
+  if (activePacketId.value) httpRef.value?.syncEditorToPacket?.(activePacketId.value)
+  const list = collectExportGroups()
+  const total: number = list.reduce((n, g) => n + g.packets.length, 0)
+  if (total === 0) { $alert.warning(t('Replay.Export.Title'), t('Replay.Export.None'), 3000); return }
+  const doc = {
+    format:     EXPORT_FORMAT,
+    version:    EXPORT_VERSION,
+    exportedAt: new Date().toISOString(),
+    groups:     list,
+  }
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
+  try {
+    const res = await window.api?.selectSaveFile?.(`replay-export-${stamp}.json`)
+    if (!res || res.canceled || !res.filePath) return
+    await writeFileDirect(res.filePath, new TextEncoder().encode(JSON.stringify(doc, null, 2)))
+    $alert.success(t('Replay.Export.Title'), t('Replay.Export.Done', { n: total }), 3000)
+  } catch (err: any) {
+    $alert.error(t('Replay.Export.Failed'), String(err?.message ?? err), 4)
+  }
+}
+
+/**
+ * 右键「导入」：选文件 → 解析 → 落到目标位置（全部重新生成 IdeTraffic，避免与现有包冲突）
+ * @param target.group 导入到哪个分组（缺省 = 按原结构新建分组还原）
+ * @param target.after 插到哪个数据包之后（缺省 = 追加到末尾）
+ */
+async function importFromFile(target: { group?: any; after?: any } = {}) {
+  let path: string | null = null
+  try {
+    path = await window.api?.selectFile?.()
+  } catch (err: any) {
+    $alert.error(t('Replay.Import.Failed'), String(err?.message ?? err), 4)
+    return
+  }
+  if (!path) return
+  let imported: any[] = []
+  try {
+    const raw: any = await window.api?.readFile?.(path)
+    const text: string = (typeof raw === 'string' ? raw : new TextDecoder('utf-8').decode(raw as Uint8Array)).replace(/^\uFEFF/, '')
+    const list = parseExportDoc(JSON.parse(text))
+    if (!list) throw new Error(t('Replay.Import.Invalid'))
+    // makePacket 补齐缺省字段；id/IdeTraffic 置空强制重新生成
+    const rebuild = (p: any) => makePacket({ ...p, id: undefined, IdeTraffic: undefined, recordings: Array.isArray(p.recordings) ? p.recordings : [] })
+    let firstId: string | null = null
+    if (target.group) {
+      const g: any = groups.value.find((x: any) => x.IdeTraffic === target.group.IdeTraffic)
+      if (!g) return
+      for (const ig of list) for (const p of ig.packets) imported.push(rebuild(p))
+      const idx: number = target.after
+        ? g.packets.findIndex((p: any) => p.IdeTraffic === target.after.IdeTraffic)
+        : g.packets.length - 1
+      g.packets.splice(idx + 1, 0, ...imported)
+      g.expanded = true
+    } else {
+      for (const ig of list) {
+        // 按原结构还原：文件里每个分组 → 新建一个同名分组，顺序与包顺序原样保留
+        addGroup(ig.name || t('Replay.DefaultGroupName', { n: groups.value.length + 1 }))
+        const g: any = groups.value[groups.value.length - 1]
+        g.expanded = ig.expanded
+        g.packets = ig.packets.map(rebuild)
+        imported.push(...g.packets)
+      }
+    }
+    firstId = imported[0]?.IdeTraffic ?? null
+    if (firstId) selectPacket(firstId)
+    pruneSelection()
+    saveAllToStorage()
+    $alert.success(t('Replay.Import.Title'), t('Replay.Import.Done', { n: imported.length }), 3000)
+  } catch (err: any) {
+    $alert.error(t('Replay.Import.Failed'), String(err?.message ?? err), 4)
+  }
+}
+
+/** 显示分组右键菜单（右键的分组不在多选里时，多选收敛为它） */
 function showGroupCtxMenu(e: MouseEvent, group: any) {
   packetCtx.show = false
+  blankCtx.show = false
+  if (!isGroupSelected(group)) { selGroups.value = [group.IdeTraffic]; selPackets.value = [] }
   Object.assign(groupCtx, { show:true, x:e.clientX, y:e.clientY, group })
 }
 
@@ -670,7 +1012,13 @@ function makePacket(o: any = {}) {
     isHttps:         o.isHttps ?? false,
     wsHeartbeatMsg:  o.wsHeartbeatMsg ?? '{"type":"ping"}',
     requestType:     o.requestType ?? 'raw',
-    rawBytes:        o.rawBytes ?? null, // 底层字节（内存态，不持久化）：发送时供编码探测用；接收函数传入
+    rawBytes:        o.rawBytes ?? null, // 底层字节（内存态，不持久化）：请求的**唯一真实数据**（2026-12-27「字节为真」，发送直接用它）
+    // 2026-12-27：派生标记随包复制（副本 / 导入的包切到编辑器前发送分支要用到）
+    requestBinary:       !!o.requestBinary,
+    requestCharsetUsed:  o.requestCharsetUsed || '',
+    responseBinary:      !!o.responseBinary,
+    responseCharsetUsed: o.responseCharsetUsed || '',
+    rawResponseBytes:    o.rawResponseBytes ?? null, // 响应原始字节（内存态）：编码胶囊切换时按它重解码
     // 每侧显式编码（2026-11-25）：'Auto' = 走自动链（协议头/meta/域名表/探测）；
     // 其它值 = 用户在这一侧胶囊上手动选的编码（'二进制' = 按字节直显），优先级高于
     // 「设置>页面编码」。随包持久化，重放/发送都按它走，保证字节闭环。
@@ -751,6 +1099,9 @@ async function selectPacket(IdeTraffic: any) {
 function duplicatePacket(pkt: any, group: any) {
   const newPkt = makePacket({
     ...pkt,
+    // 字节数组必须各持一份：原包 Hex 单字节修改是原地写（onReqHexPatch），共享会连带改掉副本
+    rawBytes:         pkt.rawBytes instanceof Uint8Array ? pkt.rawBytes.slice() : null,
+    rawResponseBytes: pkt.rawResponseBytes instanceof Uint8Array ? pkt.rawResponseBytes.slice() : null,
     name:       pkt.name + t('Replay.Label.Copy'),
     id:         undefined,
     IdeTraffic: undefined,
@@ -829,6 +1180,8 @@ async function deletePacket(pkt: any, group: any) {
       const next: any = group.packets[idx] || group.packets[idx - 1]
       if (next) selectPacket(next.IdeTraffic)
     }
+    pruneReuseOrder()
+    pruneSelection()
     saveAllToStorage()
   }
 
@@ -836,10 +1189,65 @@ async function deletePacket(pkt: any, group: any) {
 
 }
 
-/** 显示数据包右键菜单 */
+/** 显示数据包右键菜单（右键的数据包不在多选里时，多选收敛为它） */
 function showPacketCtxMenu(e: MouseEvent, pkt: any, group: any) {
   groupCtx.show = false
+  blankCtx.show = false
+  if (!isPacketSelected(pkt)) selectOnlyPacket(pkt.IdeTraffic)
   Object.assign(packetCtx, { show:true, x:e.clientX, y:e.clientY, packet:pkt, group })
+}
+
+// ── 复用连接标记（2026-12-22）──
+
+/** 仅 HTTP 数据包支持复用连接标记（WebSocket / SSE 有自己的连接语义） */
+function isHttpPacket(pkt: any): boolean {
+  return !!pkt && (!pkt.packetType || pkt.packetType === 'http')
+}
+
+/** 取数据包的复用连接序号（1 起；0 = 未标记） */
+function reuseNoOf(pkt: any): number {
+  if (!pkt) return 0
+  return reuseOrder.value.indexOf(pkt.IdeTraffic) + 1
+}
+
+/** 右键「标记为复用连接 / 取消复用连接标记」：按点击顺序追加，取消后其余序号自动前移 */
+function toggleReuseMark(pkt: any): void {
+  if (!pkt) return
+  if (!isHttpPacket(pkt)) {
+    packetCtx.show = false
+    return
+  }
+  const idx: number = reuseOrder.value.indexOf(pkt.IdeTraffic)
+  if (idx >= 0) {
+    reuseOrder.value = reuseOrder.value.filter((id: string) => id !== pkt.IdeTraffic)
+  } else {
+    reuseOrder.value = [...reuseOrder.value, pkt.IdeTraffic]
+  }
+  packetCtx.show = false
+}
+
+/** 清除全部复用连接标记 */
+function clearReuseMarks(): void {
+  reuseOrder.value = []
+}
+
+/** 右键「发送复用连接序列」：交给 ReplayHTTP 统一发送（它持有各包报文与响应处理逻辑） */
+function sendReuseFromCtx(): void {
+  packetCtx.show = false
+  httpRef.value?.sendReuseSequence?.()
+}
+
+/** 删除数据包/分组后剔除失效的复用连接标记（保持剩余序号连续） */
+function pruneReuseOrder(): void {
+  if (reuseOrder.value.length === 0) return
+  const alive = new Set<string>()
+  for (const g of groups.value) {
+    for (const p of (g.packets || [])) {
+      if (isHttpPacket(p)) alive.add(p.IdeTraffic)
+    }
+  }
+  const next: string[] = reuseOrder.value.filter((id: string) => alive.has(id))
+  if (next.length !== reuseOrder.value.length) reuseOrder.value = next
 }
 
 /** 按类型添加新数据包到当前分组 */
@@ -888,6 +1296,11 @@ async function saveAllToStorage() {
       isHttps:          p.isHttps,
       requestType:      p.requestType,
       method:           p.method,
+      // 每侧显式编码（2026-11-25；2026-12-27 起随 replay_groups.json 落盘）：
+      // 重放请求侧「字节为真」，编码决定这段字节怎么显示 / 怎么回写，丢了会把非 UTF-8 包按 UTF-8 处理
+      requestCharset:   p.requestCharset || 'Auto',
+      responseCharset:  p.responseCharset || 'Auto',
+      requestBinary:    !!p.requestBinary,
       lastStatus:       p.lastStatus,
       lastElapsed:      p.lastElapsed,
       lastResponseSize: p.lastResponseSize,
@@ -1033,6 +1446,7 @@ function statusClass(s: any) {
 function closeAllMenus() {
   groupCtx.show = false
   packetCtx.show = false
+  blankCtx.show = false
   addMenuVisible.value = false // 确保新建按钮菜单关闭
 
   if (httpRef.value?.editorCtx) httpRef.value.editorCtx.show = false
@@ -1085,6 +1499,8 @@ const unbind: any = tcpBus.onStatusChange((status: any) => {
   const isConnected: boolean = status.connected === true;
   if (isConnected) {
     console.log("[ReplayModule] TCP 已连接");
+    // 2026-12-23：重连/连接成功后主动拉一次节点列表（与设置页同源），列表为空时启动轮询
+    refreshReplayNodeList();
   } else {
     // 明确判断为 false 时才清空，或者只要不是 true 就清空
     console.error("[ReplayModule] TCP 已断开或连接失败，原因:", status.reason || '未知');
@@ -1093,6 +1509,60 @@ const unbind: any = tcpBus.onStatusChange((status: any) => {
   }
 
 });
+
+// ── 扫描节点列表：与「设置 > 基础设置 > 引擎节点管理」同源同步（2026-12-23）──
+// 控制器只在 GUI 注册握手时推一次 GetSetConfig；扫描节点**后上线**不会推送 ——
+// 先开 GUI、后启动节点时，设置页（打开时主动拉）能看到节点，而重放模块的下拉一直是空。
+// 这里与 BruteForceModule（3.524）/ ScanSetting 同一套自愈：挂载、TCP 重连、页面可见切换时
+// 发 GetGuiConfig 主动拉；列表为空时每 5s 轮询，拿到节点即停。
+// 复用连接（2026-12-23 用户要求）**必须走节点发送**，所以下拉列表必须与设置页一致且能自愈。
+function requestReplayNodeList(): void {
+  try {
+    const req = { CommandA: 'GetGuiConfig', Data: {} }
+    void window.api?.TcpSend('MainGui', 'GetGuiConfig', '', '', JSON.stringify(req))
+  } catch (err) {
+    console.warn('[ReplayModule] 请求节点列表失败:', err)
+  }
+}
+
+let replayNodePollTimer: any = 0
+function stopReplayNodePoll(): void {
+  if (replayNodePollTimer) { clearInterval(replayNodePollTimer); replayNodePollTimer = 0 }
+}
+function startReplayNodePoll(): void {
+  if (replayNodePollTimer) return
+  replayNodePollTimer = window.setInterval(() => {
+    if ((GConfig.ScanNodeArr || []).length > 0) { stopReplayNodePoll(); return }
+    requestReplayNodeList()
+  }, 5000)
+}
+
+/** 主动拉一次节点列表（顺带刷新在线状态），列表为空则启动轮询 */
+function refreshReplayNodeList(): void {
+  requestReplayNodeList()
+  const list: any[] = Array.isArray(GConfig.ScanNodeArr) ? GConfig.ScanNodeArr : []
+  if (list.length === 0) startReplayNodePoll()
+  else ensureReplayNodeSelection(list)
+}
+
+// 保留已选节点（已选节点暂时掉线时不悄悄替换）；未选时默认第一个
+function ensureReplayNodeSelection(list: any[]): void {
+  if (!GConfig.selectedNode && list.length > 0 && list[0]?.NodeUUID) {
+    GConfig.selectedNode = list[0].NodeUUID
+  }
+}
+
+// 拿到节点列表即停轮询 + 未选时默认第一个
+watch(() => GConfig.ScanNodeArr, (arr: any) => {
+  const list: any[] = Array.isArray(arr) ? arr : []
+  if (list.length > 0) stopReplayNodePoll()
+  ensureReplayNodeSelection(list)
+})
+
+// 模块页签变为可见 / 用户切回重放页签时刷新节点列表（与设置页同源，节点后上线也能看到）
+watch(() => props.active, (on: boolean, prev: boolean) => {
+  if (on && !prev) refreshReplayNodeList()
+})
 
 
 //重放模块HTTP收到Go语言TCP数据
@@ -1118,6 +1588,8 @@ function ReplayHttpTcpOnReceiveGoData() {
         // 控制器 TCP 过来的原始数据不得打进日志/控制台——曾把当天日志刷到 24.8MB）
         if (Array.isArray(nodes)) {
           GConfig.ScanNodeArr = nodes;
+          // 节点全部掉线后列表被清空：重新进入轮询，节点回来自动恢复
+          if (nodes.length === 0) startReplayNodePoll();
         } else {
           console.warn("[ReplayHttp] ScanNodeArr 路径正确但数据不是数组或为空");
           GConfig.ScanNodeArr = [];
@@ -1318,6 +1790,67 @@ function HttpReceivePacket(incoming: any) {
 }
 
 /**
+ * 握手包重放拿到 101（ReplayHTTP 的 open-ws-session，2026-12-27）：
+ * 用节点回传的 ws(s):// 地址 + 原握手里除握手专用头以外的头（Cookie / Origin / User-Agent…）
+ * 建一个 WebSocket 数据包并立即连接；同一个 HTTP 包再次点击回到同一个会话。
+ */
+function openWsSessionFromHttp(httpPkt: any) {
+  const wsUrl: string = String(httpPkt?.wsUpgradedUrl || '')
+  if (!wsUrl) return
+
+  let group: any = null
+  for (const g of groups.value) {
+    if ((g.packets || []).some((p: any) => p.IdeTraffic === httpPkt.IdeTraffic)) { group = g; break }
+  }
+  if (!group) group = groups.value.find(g => g.IdeTraffic === activeGroupId.value) || groups.value[0]
+  if (!group) return
+
+  const headersText: string = wsHandshakeHeadersFromHttpPacket(httpPkt)
+  let wsPkt: any = null
+  if (httpPkt.wsSessionId) wsPkt = group.packets.find((p: any) => p.IdeTraffic === httpPkt.wsSessionId)
+  if (!wsPkt) {
+    wsPkt = makePacket({
+      IdeTraffic:   UUID(),
+      packetType:   'websocket',
+      name:         `[WEBSOCKET] ${wsUrl}`,
+      targetHost:   normalizeConnectHost(wsUrl),
+      wsUrl,
+      wsHandshakeHeader: headersText,
+    })
+    group.packets.push(wsPkt)
+    httpPkt.wsSessionId = wsPkt.IdeTraffic
+  }
+  group.expanded = true
+  selectPacket(wsPkt.IdeTraffic)
+  void nextTick(() => {
+    wsRef.value?.applyConfig?.({ wsUrl, headers: headersText }, wsPkt)
+    void wsRef.value?.wsConnect?.()
+  })
+  saveAllToStorage()
+}
+
+/** 从 HTTP 握手包里提取建会话要带的头：去掉 Host 与 WebSocket 握手专用头（连接库会自己生成）。 */
+function wsHandshakeHeadersFromHttpPacket(httpPkt: any): string {
+  let text: string = ''
+  try {
+    if (httpPkt?.rawBytes instanceof Uint8Array) text = new TextDecoder('utf-8', { fatal: false }).decode(httpPkt.rawBytes)
+    else if (typeof httpPkt?.requestText === 'string' && httpPkt.requestText) text = base64ToUtf8(httpPkt.requestText)
+  } catch { text = '' }
+  const skip = new Set(['host', 'connection', 'upgrade', 'sec-websocket-key', 'sec-websocket-version',
+                        'sec-websocket-protocol', 'sec-websocket-extensions'])
+  const lines: string[] = text.split(/\r?\n/).slice(1) // 第一行是请求行
+  const out: string[] = []
+  for (const line of lines) {
+    if (!line.trim()) break // 空行之后是请求体
+    const i: number = line.indexOf(':')
+    if (i <= 0) continue
+    if (skip.has(line.slice(0, i).trim().toLowerCase())) continue
+    out.push(line)
+  }
+  return out.join('\n')
+}
+
+/**
  * WebsocketReceivePacket 接收从流量表格Websocket「发送到重放模块」发来的数据包
  * 自动解析 Host、Path、Method 和协议类型，创建新数据包并选中
  */
@@ -1455,6 +1988,10 @@ onMounted(async () => {
   // 订阅 Electron 数据
   ReplayHttpTcpOnReceiveGoData();
   await loadFromStorage()
+  // 2026-12-23：挂载后主动拉一次节点列表（与设置页同源），列表为空时启动每 5s 轮询自愈。
+  // 不能只靠 onStatusChange(isConnected)：组件往往在 TCP 已连接之后才挂载，
+  // 那条 connected=true 回调不会再触发，列表会一直空。
+  refreshReplayNodeList()
   eventBus.on('newTask:sendToReplayHTTP', HttpReceivePacket);
   eventBus.on('newTask:sendToReplayWebsocket', WebsocketReceivePacket);
   eventBus.on('newTask:sendToReplaySSE', SSEReceivePacket);

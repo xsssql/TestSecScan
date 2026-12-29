@@ -389,7 +389,10 @@ func TestFirstRunStillHonorsMaxSteps(t *testing.T) {
 	srv.mu.Lock()
 	n := len(srv.requests)
 	srv.mu.Unlock()
-	if n != 2 {
-		t.Errorf("常规会话应严格受 MaxSteps=2 限制，实际调用 %d 轮", n)
+	// 2026-12-19 起主循环耗尽后会进入「强制收尾回合」（见 wrapup.go）：工具表只留写回类工具、
+	// 最多再 settlementMaxRounds 轮。该假模型永远不 finish，所以收尾回合用满即放弃。
+	// 主循环本身仍严格受 MaxSteps=2 限制——这一点由「总次数 = 2 + 收尾上限」共同保证。
+	if want := 2 + settlementMaxRounds; n != want {
+		t.Errorf("常规会话应为 MaxSteps=2 轮主循环 + 至多 %d 轮收尾，实际调用 %d 轮", settlementMaxRounds, n)
 	}
 }

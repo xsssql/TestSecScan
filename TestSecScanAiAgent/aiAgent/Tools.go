@@ -183,6 +183,23 @@ func buildToolRegistry() []*Tool {
 	// 与 generate_poc（写全局模板库）构成一对语义相反的入口。
 	tools = append(tools, runTempPocTool())
 
+	// ---------- 推理台账（2026-12-19 新增，借鉴 ARTEX 的事实/假设/覆盖模型）----------
+	// 把"模型想过什么、试过什么"变成可校验、裁剪不丢的结构；证据由服务端核验（见 ledger*.go）
+	tools = append(tools, ledgerTool())
+
+	// ---------- 观察日志按需取回（2026-12-19 新增）----------
+	// 工具结果超过 8 KB 时进上下文前会被溢出（头+尾+标记），完整输出留在观察日志，
+	// 用 search_output 按正则检索，避免模型为看完整响应而重复发请求（见 spill.go）
+	tools = append(tools, searchOutputTool())
+
+	// ---------- 技能按需加载（2026-12-19 新增，默认关闭，TSS_AI_SKILL_INDEX=1 开启）----------
+	// 开启后系统提示词只放技能索引（名称 + 简介），全文用 load_skill 取（见 envelope.go）
+	tools = append(tools, loadSkillTool())
+	tools = append(tools, networkAccessTool())                              // 范围申请（R4，2026-12-19）
+	tools = append(tools, proposePlanTool())                                // 多方案选择（变更前确认模式，2026-12-27）
+	tools = append(tools, surfaceTool(), identityDiffTool(), signalsTool()) // 被动流量分析（R3，2026-12-19）
+	tools = append(tools, knowledgeLookupTool())                            // 内嵌 CWE/WSTG 查询（第三轮 T4，2026-12-19）：只读不联网
+
 	// ---------- 结束工具 ----------
 	tools = append(tools, &Tool{
 		Name: "finish",
@@ -203,11 +220,16 @@ func buildToolRegistry() []*Tool {
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"conclusion":     map[string]any{"type": "string", "description": "一句话结论（如：确认 SQL 注入漏洞可获取管理员账号密码）；将作为 GUI 任务列表与报告首行展示"},
-				"risk_confirmed": map[string]any{"type": "boolean", "description": "是否确认漏洞真实且可利用（仅供人工参考，不会自动改漏洞等级）"},
-				"session_title":  map[string]any{"type": "string", "description": "会话名（8~20 字，概括本次任务做了什么/结论倾向；漏洞验证概括验证手段，渗透概括攻击面，代码审计用命中规则名）"},
-				"evidence":       map[string]any{"type": "string", "description": "关键证据摘要（请求/响应片段、截图说明等），将随报告展示"},
-				"report":         map[string]any{"type": "string", "description": "完整分析报告（Markdown 格式，必含 漏洞描述/验证过程/风险评估/修复建议 四段）"},
+				"conclusion":       map[string]any{"type": "string", "description": "一句话结论（如：确认 SQL 注入漏洞可获取管理员账号密码）；将作为 GUI 任务列表与报告首行展示"},
+				"risk_confirmed":   map[string]any{"type": "boolean", "description": "是否确认漏洞真实且可利用（仅供人工参考，不会自动改漏洞等级）"},
+				"session_title":    map[string]any{"type": "string", "description": "会话名（8~20 字，概括本次任务做了什么/结论倾向；漏洞验证概括验证手段，渗透概括攻击面，代码审计用命中规则名）"},
+				"evidence":         map[string]any{"type": "string", "description": "关键证据摘要（请求/响应片段、截图说明等），将随报告展示"},
+				"report":           map[string]any{"type": "string", "description": "完整分析报告（Markdown 格式，必含 漏洞描述/验证过程/风险评估/修复建议 四段）"},
+				"verdict":          map[string]any{"type": "string", "enum": []string{"confirmed", "presumed", "rejected", "unreachable", "inconclusive"}, "description": "结构化结论（推荐填写）：confirmed=已证实（有可复现证据）/ presumed=推定成立（证据指向但未完整复现）/ rejected=已证伪（有否定证据）/ unreachable=受阻未能验证（WAF、权限、网络原因——不等于不存在）/ inconclusive=无法判断"},
+				"poe":              map[string]any{"type": "string", "enum": []string{"live", "lab", "static", "none"}, "description": "证据强度：live=目标实测 / lab=实验环境实测 / static=仅静态分析或源码确认 / none=无证据"},
+				"measured_impact":  map[string]any{"type": "string", "description": "带分母的实测影响，如「100 个对象中 37 个可越权读取」「延时注入 5 次均延迟约 5 秒（基线 0.2 秒）」"},
+				"counterevidence":  map[string]any{"type": "string", "description": "反证与不确定性：哪些现象指向相反结论、哪些条件没验证"},
+				"negative_control": map[string]any{"type": "string", "description": "否定对照：不带 payload 的基线请求返回了什么（证明差异确实由 payload 引起）"},
 			},
 			"required": []string{"conclusion", "risk_confirmed", "session_title", "report"},
 		},

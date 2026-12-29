@@ -88,6 +88,8 @@
                 <!-- 相似度比对（2026-10-22）：两个响应包互比，用于正常访问 vs 绕过头访问这类差异判据 -->
                 <option value="similarity">{{ $t('VulnMatch.Field.Similarity') }}</option>
                 <option value="oob">{{ $t('VulnMatch.Field.Oob') }}</option>
+                <!-- XSS 判断（2026-12-22）：解析响应 HTML DOM，只有随机标记落在可执行上下文才命中 -->
+                <option value="xss">{{ $t('VulnMatch.Field.XSS') }}</option>
               </select>
               <HintIcon :text="matchTypeHint()" />
 
@@ -137,7 +139,7 @@
           <div class="vuln-list-form-row-inline vuln-list-form-row-inline-top">
             <label class="vuln-list-form-row-label">{{ $t('VulnMatch.Field.ExtraParams') }}</label>
             <CondEditor v-model="safeCurrentRule.AdditionalParams" mode="template"
-                        :placeholder="$t('VulnMatch.Ph.ExtraParams')" />
+                        :placeholder="$t('VulnMatch.Ph.ExtraParams')" :extra-vars="knownVars" />
             <HintIcon :text="$t('VulnMatch.Hint.ExtraParams')" />
           </div>
 
@@ -181,6 +183,7 @@
                  CondEditor 未声明 paste 事件 ⇒ 监听器经 attrs 落到其根元素，textarea 的原生 paste 冒泡上来即触发 -->
             <CondEditor v-model="safeCurrentRule.Content" mode="template"
                         :placeholder="contentPlaceholder"
+                        :extra-vars="knownVars"
                         @paste="e => onPasteTrigger(e, 'Content')" />
             <HintIcon :text="$t('VulnMatch.Hint.CompareValue')" />
           </div>
@@ -211,6 +214,7 @@ import {
   scopeHintParts, matchTypeHintParts, targetHintParts, conditionHintParts, logicHintParts, contentPlaceholder as contentPlaceholderFor,
 } from '@/components/js/utils/vulnMatchOptions.ts'
 import type { HintParts } from '@/components/js/utils/vulnMatchOptions.ts'
+import { collectTplVars } from '@/components/js/utils/condFuncs'
 
 
 const { t } = useI18n()
@@ -269,6 +273,26 @@ const effectiveIndex = computed<number>(() => {
 const reqConfigs = computed<any[]>(() => props.VulnConf?.RequestConfigs || [])
 /** 请求包数量（作用范围/基线包的选项数量由它决定） */
 const requestCount = computed<number>(() => reqConfigs.value.length)
+
+/**
+ * 匹配规则里可引用的变量（2026-12-20）：各请求步骤附加参数里定义的 `$name = ...`、payload 绑定变量，
+ * 加上本条规则自己附加参数里定义的。引擎匹配阶段会带上请求期的变量快照，所以「请求里带
+ * $xssMark、对比值里写 $xssMark」是成立的——此前编辑器不认识这些名字，引用即标红，像是写错了。
+ */
+const knownVars = computed<string[]>(() => {
+  const own = collectTplVars(safeCurrentRule.value?.AdditionalParams)
+  const vars: string[] = []
+  for (const r of reqConfigs.value) {
+    if (!r) continue
+    for (const v of collectTplVars(r.AdditionalParams)) if (!vars.includes(v)) vars.push(v)
+    if (Array.isArray(r.Payloads) && r.Payloads.length > 0) {
+      const pv = String(r.PayloadVar || 'payload').replace(/^\$/, '').trim()
+      if (pv && !vars.includes(pv)) vars.push(pv)
+    }
+  }
+  for (const v of own) if (!vars.includes(v)) vars.push(v)
+  return vars
+})
 
 // 匹配方式 / 判定条件的合法组合、选项生成、提示口径都在 vulnMatchOptions.ts（纯函数，可单测）：
 // 那些规则是**引擎语义的镜像**，写错不报错、只会给出与界面所见不一致的判定，

@@ -80,34 +80,34 @@
                         <path d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"/>
                       </svg>
 
-                      <div class="vuln-icon-wrapper">
-                        <!-- 4: 严重 (骷髅图标) -->
-                        <svg v-if="vuln.rank === 4 || vuln.rank === '4'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M9 12h.01M15 12h.01M10 16h4"/><path d="M19 11a7 7 0 0 0-14 0c0 1.5.5 3 1.5 4l1.5 2v3c0 .6.4 1 1 1h6c.6 0 1-.4 1-1v-3l1.5-2c1-1 1.5-2.5 1.5-4z"/>
+                      <div class="vuln-icon-wrapper" :title="vulnIconTitle(vuln)">
+                        <!-- 2026-12-22：图标按发现来源/类型区分（AI / 版本匹配 / 主机扫描 / POC扫描），
+                             等级仍由 .icon-critical/.icon-high/... 的左侧色条与图标底色表达 -->
+                        <!-- AI 渗透代理 / MCP 上报：星火图标 -->
+                        <svg v-if="vulnIconKindOf(vuln) === 'ai'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"/>
+                          <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/>
                         </svg>
-                        <!-- 3: 高危 (火焰提示) -->
-                        <svg v-else-if="vuln.rank === 3 || vuln.rank === '3'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+                        <!-- 版本匹配：标签/版本徽章图标 -->
+                        <svg v-else-if="vulnIconKindOf(vuln) === 'cvelib'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                          <circle cx="7" cy="7" r="1.5"/>
                         </svg>
-                        <!-- 2: 中危 (圆圈感叹号) -->
-                        <svg v-else-if="vuln.rank === 2 || vuln.rank === '2'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                        <!-- 主机扫描：服务器图标 -->
+                        <svg v-else-if="vulnIconKindOf(vuln) === 'host'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="7" rx="2"/>
+                          <rect x="3" y="13" width="18" height="7" rx="2"/>
+                          <line x1="7" y1="7.5" x2="7.01" y2="7.5"/>
+                          <line x1="7" y1="16.5" x2="7.01" y2="16.5"/>
                         </svg>
-                        <!-- 1: 低危 (盾牌警示) -->
-                        <svg v-else-if="vuln.rank === 1 || vuln.rank === '1'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                        <!-- 5: 信息 (圆圈 i，2026-10-28 主机扫描端口/指纹等资产信息派生条目) -->
-                        <svg v-else-if="vuln.rank === 5 || vuln.rank === '5'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-                        </svg>
-                        <!-- false: 误报 (圆圈错号) -->
-                        <svg v-else-if="vuln.rank === 'false'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-                        </svg>
-                        <!-- ignore: 已忽略 (斜线眼睛) -->
-                        <svg v-else-if="vuln.rank === 'ignore'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
+                        <!-- POC 扫描：准星/靶心图标 -->
+                        <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="8"/>
+                          <circle cx="12" cy="12" r="3"/>
+                          <line x1="12" y1="2" x2="12" y2="5"/>
+                          <line x1="12" y1="19" x2="12" y2="22"/>
+                          <line x1="2" y1="12" x2="5" y2="12"/>
+                          <line x1="19" y1="12" x2="22" y2="12"/>
                         </svg>
                       </div>
                     </div>
@@ -164,10 +164,29 @@
                         <!-- URL 血条用 URL 自己的状态（2026-10-21）：同一漏洞下一条 URL 可能已修复、
                              另一条仍是危/高。原先取 vuln.currentRank，会让「已修复」胶囊旁边挂着红色血条。 -->
                         <div class="rank-bar" :class="getUrlRankBarClass(urlData.currentRank || urlData.rank || vuln.currentRank || vuln.rank)"></div>
-                        <div class="node-icon node-icon-url">
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
-                            <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+                        <div class="node-icon node-icon-url" :class="'node-icon-' + urlIconKindOf(urlData, vuln)" :title="urlIconTitle(urlData, vuln)">
+                          <!-- 2026-12-22：URL 级图标同样按来源/类型区分 -->
+                          <svg v-if="urlIconKindOf(urlData, vuln) === 'ai'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"/>
+                            <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/>
+                          </svg>
+                          <svg v-else-if="urlIconKindOf(urlData, vuln) === 'cvelib'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                            <circle cx="7" cy="7" r="1.5"/>
+                          </svg>
+                          <svg v-else-if="urlIconKindOf(urlData, vuln) === 'host'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="7" rx="2"/>
+                            <rect x="3" y="13" width="18" height="7" rx="2"/>
+                            <line x1="7" y1="7.5" x2="7.01" y2="7.5"/>
+                            <line x1="7" y1="16.5" x2="7.01" y2="16.5"/>
+                          </svg>
+                          <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="8"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            <line x1="12" y1="2" x2="12" y2="5"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                            <line x1="2" y1="12" x2="5" y2="12"/>
+                            <line x1="19" y1="12" x2="22" y2="12"/>
                           </svg>
                         </div>
                       </div>
@@ -224,6 +243,9 @@ import {
   isVulnVisible,
   visibleUrlsOf,
   visibleUrlCount,
+  urlSourceIconKind,
+  vulnSourceIconKind,
+  type SourceIconKind,
 } from '@/components/js/utils/scanTreeFilter'
 
 const props = defineProps<{
@@ -288,6 +310,20 @@ const getRankIconClass = (rank: any) => {
   if (rank === 'fixed') return 'icon-fixed'
   return { 4: 'icon-critical', 3: 'icon-high', 2: 'icon-medium', 1: 'icon-low', 5: 'icon-info' }[rank] || 'icon-low'
 }
+
+// 2026-12-22 节点图标来源类型（AI / 版本匹配 / 主机扫描 / POC扫描）
+const vulnIconKindOf = (vuln: any): SourceIconKind => vulnSourceIconKind(vuln)
+const urlIconKindOf = (urlData: any, vuln: any): SourceIconKind => urlSourceIconKind(urlData, vuln)
+const sourceIconTitle = (kind: SourceIconKind): string => {
+  switch (kind) {
+    case 'ai': return t('WebScanResult.SrcTagAiPentest')
+    case 'cvelib': return t('ScanResult.Tag.CveLibMatch')
+    case 'host': return t('ScanResult.Tag.HostScan')
+    default: return t('WebScanResult.SrcTagPoc')
+  }
+}
+const vulnIconTitle = (vuln: any): string => sourceIconTitle(vulnIconKindOf(vuln))
+const urlIconTitle = (urlData: any, vuln: any): string => sourceIconTitle(urlIconKindOf(urlData, vuln))
 
 // 推荐版本展示美化（2026-10-31）：存储口径 ">="（升级到 X 及以上）/">"（需高于 X），
 // 徽标里以 ≥ 呈现更紧凑；原始字符串仍随 tooltip 语义说明
@@ -565,6 +601,11 @@ const handleClearFilters = () => {
   height: 18px;
   border-radius: 4px;
 }
+/* 2026-12-22：URL 级来源图标配色（AI=紫、版本匹配=靛蓝、主机=蓝、POC扫描=绿） */
+.node-icon-url.node-icon-ai     { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+.node-icon-url.node-icon-cvelib { background: linear-gradient(135deg, #6366f1, #4338ca); }
+.node-icon-url.node-icon-host   { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.node-icon-url.node-icon-poc    { background: linear-gradient(135deg, #10b981, #059669); }
 
 .domain-favicon {
   width: 16px;

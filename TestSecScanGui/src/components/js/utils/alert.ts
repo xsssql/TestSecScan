@@ -114,7 +114,7 @@ function shouldDedup(type: AlertType, title: string, message: string): boolean {
 // GUI 常部署在无网络环境，公共服务连通性探测职责移到控制器（启动时自检 + 日志通道告知）。
 // 本文件的 offline 去重仍保留：网络类错误消息出现时自动进入 5 分钟去重窗口（见 shouldDedup）。
 
-function emit(type: AlertType, title: string, message: string, duration: number, silent: boolean = false) {
+function emit(type: AlertType, title: string, message: string, duration: number, silent: boolean = false, force: boolean = false) {
     // 2026-09-01：所有弹窗同时写入「重要日志」面板
     // 通过 eventBus 触发 ScanLog.vue 的 addLogText 处理（不依赖 ScanLog 存在与否，组件未挂载时静默丢弃）
     if (message) {
@@ -131,7 +131,10 @@ function emit(type: AlertType, title: string, message: string, duration: number,
         else console.log(`[$alert] ${title}:`, message)
         return
     }
-    if (shouldDedup(type, title, message)) {
+    // force=true（2026-12-28）：绕过 3 秒去重窗口 —— 用户主动点击触发的关键提示（如复用连接
+    // 目标不一致）连续点击时也必须每次弹窗，否则第 2 次起只打 [$alert dedup] 到控制台，
+    // 用户以为"点了没反应"。
+    if (!force && shouldDedup(type, title, message)) {
         // 重复弹窗：仅写 console，不打扰用户
         console.log(`[$alert dedup] ${title}: ${String(message || '').slice(0, 60)}…`)
         return
@@ -159,8 +162,8 @@ export const $alert = {
         emit('error', title, message, duration, silent)
     },
 
-    warning(title: string, message: string, duration: number = 3500) {
-        emit('warning', title, message, duration)
+    warning(title: string, message: string, duration: number = 3500, force: boolean = false) {
+        emit('warning', title, message, duration, false, force)
     },
 
     info(title: string, message: string, duration: number = 5000) {

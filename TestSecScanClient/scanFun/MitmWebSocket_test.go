@@ -244,6 +244,18 @@ func TestMitmWebSocketCaptured(t *testing.T) {
 			}
 		}
 		if hasStart && hasSend && hasRecv {
+			// 2026-12-27：WSS 握手以 101 进 HTTP 列表，Domain 记 https://（与 Burp 一致），
+			// 不能是 wss://（扫描基址会拼成 http://wss://host）。
+			conf.L.Lock()
+			httpFlows := append([]*conf.HttpCapturedFlow(nil), conf.GConf.PassiveTraffic[taskIde].AllHttpCap...)
+			conf.L.Unlock()
+			if len(httpFlows) != 1 {
+				t.Fatalf("HTTP 列表握手条数 = %d，期望 1", len(httpFlows))
+			}
+			if hf := httpFlows[0]; hf.Domain != "https://"+targetAddr || hf.StatusCode != 101 ||
+				!strings.Contains(hf.ResponseHeadersRaw, "Sec-Websocket-Accept") {
+				t.Fatalf("WSS 握手的 HTTP 记录不符: Domain=%q StatusCode=%d headers=%q", hf.Domain, hf.StatusCode, hf.ResponseHeadersRaw)
+			}
 			return
 		}
 		if time.Now().After(deadline) {

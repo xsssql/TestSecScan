@@ -8,6 +8,7 @@
     - 右侧多文件 tab（类似 Notepad++）：打开多个文件、切换、关闭
     - .md 文件三种视图：预览（渲染）/ 编辑（所见即所得）/ 源码（原始文本）
     - 未保存时保存按钮和 tab/树节点显示红色标记，支持 Ctrl+S 保存
+  - 右键「另存为」（2026-12-27）：文件 → 选保存路径另存一份；分组 → 选目录，把整组文件写到该目录
 
   数据结构由控制器保存为 CtlConfig/md/<uuid>/tree.json。
 -->
@@ -224,6 +225,7 @@
           <div class="md-menu-item" @click="newGroup">{{ $t('common.newGroup') }}</div>
           <div class="md-menu-item" @click="newMarkdown">{{ $t('Enc.Action.NewMarkdown') }}</div>
           <div class="md-menu-item" @click="renameGroup">{{ $t('common.rename') }}</div>
+          <div class="md-menu-item" @click="exportGroupToDir">{{ $t('Enc.Action.SaveGroupToDir') }}</div>
           <div class="md-menu-item" @click="deleteGroup">{{ $t('Enc.Action.DeleteGroup') }}</div>
           <div class="md-menu-divider"></div>
           <div class="md-menu-item" @click="toggleAll">{{ $t('Enc.Action.ToggleAll') }}</div>
@@ -247,7 +249,7 @@
               <div v-if="tree.groups.filter((x) => x.id !== moveSubmenu.group.id).length === 0" class="md-submenu-empty">{{ $t('Enc.Empty.NoOtherGroup') }}</div>
             </div>
           </div>
-          <div class="md-menu-item" @click="exportFile">{{ $t('common.export') }}</div>
+          <div class="md-menu-item" @click="exportFile">{{ $t('Enc.Action.SaveAs') }}</div>
           <div class="md-menu-divider"></div>
           <div class="md-menu-item md-menu-item--danger" @click="setHosts">{{ $t('Enc.Action.SetAsHosts') }}</div>
           <div class="md-menu-divider"></div>
@@ -536,6 +538,121 @@ function loadFileContentPromise(file: string): Promise<string> {
     sendMd('MdLoadFile', { file })
     setTimeout(() => finish(''), 5000)
   })
+}
+
+/** 严格版读取：后端拒绝（非法文件名 / 非法节点 / 非普通文件）或超时都 **reject**，不会把空串当成内容。
+ *  另存为整组时用它 —— 宁可报「某文件读取失败」，也不要落一个空文件冒充导出成功。 */
+function loadFileContentStrict(file: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const finish = (err: string | null, v: string): void => {
+      if (settled) return
+      settled = true
+      unsub()
+      if (err) reject(new Error(err))
+      else resolve(v)
+    }
+    const unsub = tcpBus.on('MdRenderLoad', (_c1: string, _c2: string, _c3: string, _c4: string, _source: string, data: any) => {
+      const msg = decodeData(data)
+      if (msg?.CommandA !== 'MdFileData' || msg.Data?.file !== file) return
+      finish(msg.Data?.error ? String(msg.Data.error) : null, String(msg.Data?.content ?? ''))
+    })
+    sendMd('MdLoadFile', { file })
+    setTimeout(() => finish(t('VulnWasm.Alert.ReadFileFailed'), ''), 5000)
+  })
+}
+
+/** 另存为用的文件名：只保留展示名里的安全部分（剥掉路径分隔符 / 盘符 / 控制字符），
+ *  保证文件只会落在用户选定的目录里，不会借文件名写到目录之外。 */
+function safeExportName(name: string): string {
+  const base = String(name || '').split(/[\\/]/).pop() || ''
+  const cleaned = base.replace(/[\x00-\x1f\x7f:]/g, '').trim()
+  return cleaned && cleaned !== '.' && cleaned !== '..' ? cleaned : 'untitled.md'
+}
+
+/** 跨平台的目录拼接（所选目录结尾带不带斜杠都行） */
+function joinExportPath(dir: string, name: string): string {
+  return String(dir || '').replace(/[\\/]+$/, '') + '/' + name
+}
+
+async function exportFile(): Promise<void> {
+  const ctx = contextMenu.value
+  if (!ctx.file) return
+  const name = safeExportName(ctx.file.name)
+  const res = await window.api?.selectSaveFile?.(name)
+  if (!res || res.canceled || !res.filePath) {
+    closeContextMenu()
+    return
+  }
+  // 已打开的文件用编辑器里的最新内容（含未保存修改），没打开的从控制器读
+  const open = openFiles.value.find((x) => x.id === ctx.file!.id)
+  try {
+    const content = open ? open.content : await loadFileContentStrict(ctx.file.file)
+    await window.api?.electronAPI?.fs?.writeFilePlain?.(res.filePath, content)
+    $alert.info(t('AiAgent.Page.ExportOk'), res.filePath)
+  } catch (e: any) {
+    $alert.error(t('VulnWasm.Alert.ReadFileFailed'), e?.message || String(e))
+  }
+  closeContextMenu()
+}
+
+/** 分组右键「另存为到目录…」：选一个目录，把整组文件按展示名写进去（不改动控制器上的文档）。 */
+async function exportGroupToDir(): Promise<void> {
+  const ctx = contextMenu.value
+  const group = ctx.group
+  if (!group) return
+  if (!group.files.length) {
+    $alert.info(t('common.tip'), t('Enc.Empty.EmptyGroup'))
+    closeContextMenu()
+    return
+  }
+  const res = await window.api?.selectSaveDirectory?.(t('Enc.Ph.SaveGroupDir'), safeExportName(group.name))
+  if (!res || res.canceled || !res.path) {
+    closeContextMenu()
+    return
+  }
+  const dir = String(res.path)
+  const fsApi: any = window.api?.electronAPI?.fs
+
+  // 组内展示名去重（两个文件展示名相同 → 第二个加 (2)），再查目标目录里的同名文件
+  const targets = new Map<string, string>()
+  const used = new Set<string>()
+  for (const f of group.files) {
+    let n = safeExportName(f.name)
+    for (let i = 2; used.has(n); i++) n = n.replace(/(\.[^./]+)?$/, ` (${i})$1`)
+    used.add(n)
+    targets.set(f.id, n)
+  }
+  const conflicts = group.files.filter((f) => fsApi?.exists?.(joinExportPath(dir, targets.get(f.id) || '')))
+  if (conflicts.length) {
+    const ok = await promptConfirm(
+      t('Enc.Action.SaveGroupToDir'),
+      t('Enc.Alert.OverwriteExists', { n: conflicts.length, names: conflicts.map((f) => targets.get(f.id)).join(', ') }),
+    )
+    if (!ok) {
+      closeContextMenu()
+      return
+    }
+  }
+
+  let done = 0
+  const failed: string[] = []
+  for (const f of group.files) {
+    try {
+      const open = openFiles.value.find((x) => x.id === f.id)
+      const content = open ? open.content : await loadFileContentStrict(f.file)
+      await fsApi?.writeFilePlain?.(joinExportPath(dir, targets.get(f.id) || ''), content)
+      done++
+    } catch {
+      failed.push(f.name)
+    }
+  }
+  closeContextMenu()
+  if (failed.length) {
+    $alert.error(t('Enc.Alert.SaveGroupFail', { n: failed.length, total: group.files.length, path: dir }), failed.join(', '))
+  } else {
+    $alert.info(t('Enc.Alert.SaveGroupOk', { n: done, path: dir }), dir)
+  }
 }
 
 function readDroppedFile(file: File): Promise<string> {
@@ -1024,17 +1141,6 @@ async function renameFile(): Promise<void> {
   ctx.file.file = safeName
   closeContextMenu()
   await saveTree()
-}
-
-async function exportFile(): Promise<void> {
-  const ctx = contextMenu.value
-  if (!ctx.file) return
-  const res = await window.api?.selectSaveFile?.(ctx.file.name)
-  if (!res || res.canceled || !res.filePath) return
-  const f = openFiles.value.find((x) => x.id === ctx.file!.id)
-  await window.api?.electronAPI?.fs?.writeFile(res.filePath, f?.content ?? '')
-  closeContextMenu()
-  $alert.info(t('AiAgent.Page.ExportOk'), res.filePath)
 }
 
 async function setHosts(): Promise<void> {

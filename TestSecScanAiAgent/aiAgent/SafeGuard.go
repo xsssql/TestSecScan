@@ -22,6 +22,12 @@ import (
 //  2. host 以 "."+白名单项 结尾（子域匹配，如 api.example.com 命中 example.com）；
 //  3. 白名单为空 = 不限制（自动触发兜底，正常流程控制器一定下发非空白名单）。
 func IsURLAllowed(rawURL string, scope []string) bool {
+	// 硬拒绝（2026-12-19，见 safeguard_hardening.go）：云元数据 / 链路本地地址一律不放行，
+	// 除非任务白名单逐字列出——必须在"空白名单=不限制"的兜底**之前**判定。
+	if reason := deniedHostReason(extractHost(rawURL), scope); reason != "" {
+		return false
+	}
+
 	if len(scope) == 0 {
 		return true // 空白名单不拦截（防御性兜底；正常任务控制器必下发）
 	}
@@ -48,6 +54,10 @@ func IsURLAllowed(rawURL string, scope []string) bool {
 func CheckURLAllowed(rawURL string, scope []string) error {
 	if IsURLAllowed(rawURL, scope) {
 		return nil
+	}
+	// 元数据地址被拒时给专门的指引（而不是笼统的"不在白名单"）
+	if reason := deniedHostReason(extractHost(rawURL), scope); reason != "" {
+		return fmt.Errorf("%s", reason)
 	}
 	return fmt.Errorf("目标 %s 不在授权范围内（白名单: %v），禁止请求。只能访问任务目标相关的域名/IP",
 		truncateText(rawURL, 120), scope)

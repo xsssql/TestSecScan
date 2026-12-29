@@ -264,6 +264,41 @@
           </div>
         </section>
 
+
+        <!-- MCP 外置执行器队列（2026-12-16）：让 ZCode/WorkBuddy 等自带 LLM 的 MCP 客户端消费 AI 渗透队列 -->
+        <section class="ai-section">
+          <h3>{{ $t('AiSet.Section.McpQueue') }}</h3>
+          <div class="ai-row">
+            <label>{{ $t('AiSet.Field.ExecutorMode') }}</label>
+            <select v-model="form.executor.mode" class="ai-list-select">
+              <option value="builtin">{{ $t('AiSet.Mode.Builtin') }}</option>
+              <option value="mcp">{{ $t('AiSet.Mode.Mcp') }}</option>
+              <option value="both">{{ $t('AiSet.Mode.Both') }}</option>
+            </select>
+            <TipDot :tip="$t('AiSet.Hint.McpQueue')" />
+          </div>
+          <div class="ai-row">
+            <label class="ai-check"><input v-model="form.mcpQueue.enabled" type="checkbox" /> {{ $t('AiSet.Field.McpQueueEnabled') }}</label>
+            <label class="ai-check"><input v-model="form.mcpQueue.autoEnqueueOnCrawl" type="checkbox" /> {{ $t('AiSet.Field.AutoEnqueueCrawl') }}</label>
+            <label class="ai-check"><input v-model="form.mcpQueue.autoEnqueueOnVuln" type="checkbox" /> {{ $t('AiSet.Field.AutoEnqueueVuln') }}</label>
+            <label class="ai-check"><input v-model="form.mcpQueue.autoEnqueueTaskLevel" type="checkbox" /> {{ $t('AiSet.Field.AutoEnqueueTaskLevel') }}</label>
+          </div>
+          <div class="ai-row ai-row-2">
+            <span class="ai-field">
+              <label>{{ $t('AiSet.Field.DefaultSandbox') }}</label>
+              <select v-model="form.mcpQueue.defaultSandbox" class="ai-list-select">
+                <option value="safe">{{ $t('AiSet.Sandbox.Safe') }}</option>
+                <option value="full">{{ $t('AiSet.Sandbox.Full') }}</option>
+              </select>
+            </span>
+            <span class="ai-field">
+              <label>{{ $t('AiSet.Field.QueueLeaseTtl') }}</label>
+              <input v-model.number="form.mcpQueue.leaseTtlSec" type="number" min="30" />
+            </span>
+          </div>
+          <div class="ai-tip">{{ $t('AiSet.Hint.McpQueue') }}</div>
+        </section>
+
         <!-- 提示词组/技能库（2026-09-01 迁出）：编辑入口移至面板顶部
              「提示词组配置」「技能库配置」两个 tab（PromptGroupTab/SkillLibTab）。
              本组件的 form 仍持有 promptGroups/skills 数组并随保存整份回传，保证不丢数据。 -->
@@ -326,6 +361,10 @@ const form = ref({
     // 0 都是有效取值（0=不重试 / 0=不等待），与控制器 getAiYamlInt 缺省、AiAgent llm_retry.go 三处保持一致。
     llmRetryCount: 10, llmRetryIntervalSec: 6 },
   trigger: { autoEnabled: false, minRank: '3', vulnNameWhitelist: '' },
+  // MCP 外置执行器队列（2026-12-16）
+  executor: { mode: 'builtin' },
+  mcpQueue: { enabled: true, leaseTtlSec: 600, heartbeatSec: 60, defaultSandbox: 'safe',
+    autoEnqueueOnCrawl: true, autoEnqueueOnVuln: true, autoEnqueueTaskLevel: true, crawlGrouping: 'per_interface' },
   promptGroups: [] as any[],
   skills: [] as any[]
 })
@@ -535,6 +574,16 @@ function applyConfigToForm(c: any): void {
     form.value.agent.auditPocBuildMax = (Number.isFinite(apb) && apb >= 0) ? Math.floor(apb) : 300
     if (!form.value.agent.unattendedPolicy) form.value.agent.unattendedPolicy = 'deny'
     if (!form.value.agent.defaultSandbox) form.value.agent.defaultSandbox = form.value.agent.dangerConfirm === false ? 'full' : 'safe'
+    // MCP 外置执行器队列兜底（2026-12-16）
+    if (!form.value.executor) form.value.executor = { mode: 'builtin' } as any
+    if (!form.value.executor.mode) form.value.executor.mode = 'builtin'
+    if (!form.value.mcpQueue) form.value.mcpQueue = {} as any
+    if (typeof form.value.mcpQueue.enabled !== 'boolean') form.value.mcpQueue.enabled = true
+    if (typeof form.value.mcpQueue.autoEnqueueOnCrawl !== 'boolean') form.value.mcpQueue.autoEnqueueOnCrawl = true
+    if (typeof form.value.mcpQueue.autoEnqueueOnVuln !== 'boolean') form.value.mcpQueue.autoEnqueueOnVuln = true
+    if (typeof form.value.mcpQueue.autoEnqueueTaskLevel !== 'boolean') form.value.mcpQueue.autoEnqueueTaskLevel = true
+    if (!form.value.mcpQueue.defaultSandbox) form.value.mcpQueue.defaultSandbox = 'safe'
+    if (!form.value.mcpQueue.crawlGrouping) form.value.mcpQueue.crawlGrouping = 'per_interface'
     if (!Array.isArray(form.value.promptGroups)) form.value.promptGroups = []
     if (!Array.isArray(form.value.skills)) form.value.skills = []
     // 服务商组（2026-09-05）：老配置无 providerGroups 时由旧 provider 字段合成单组
@@ -599,6 +648,8 @@ const save = (): void => {
     ...aiConfigPatchOf('browser', form.value.browser),
     ...aiConfigPatchOf('agent', form.value.agent),
     ...aiConfigPatchOf('trigger', form.value.trigger),
+    ...aiConfigPatchOf('executor', form.value.executor || {}),
+    ...aiConfigPatchOf('mcpQueue', form.value.mcpQueue || {}),
   }
   saveAiConfigPatch(patch, (ok: boolean, msg: string, latest: any) => {
     saving.value = false

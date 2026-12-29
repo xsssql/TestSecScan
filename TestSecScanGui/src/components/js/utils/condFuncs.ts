@@ -25,6 +25,11 @@
  * 清单 = 扫描节点 `scanVuln/template_funcs.go`（模板函数）与 `execCondition.go`（执行条件函数）
  * 的**展示子集**：只收录用户在 POC 里真正会写的常用项；`descKey` 指向 `CondFn.*` 语言包键
  * （中英双语，鼠标悬浮与列表右侧都显示该说明）。
+ *
+ * 2026-12-20 补齐：反连（dnslog）一组 oobDomain / oobToken / oobURL 此前漏收 —— 引擎早已支持、
+ * 匹配规则也有 MatchType=oob，但用户在编辑器里按 Ctrl+Q 找不到任何 dnslog 函数，以为平台没有
+ * 这项能力。同时补上随机串 / 时间 / 编码里 POC 常用而清单缺失的项，并给函数加 `kw` 关键字：
+ * 输入 dns / dnslog / xss / 时间 这类"按用途"的词也能筛出候选。
  */
 
 /** 补全候选项：函数或变量 */
@@ -40,6 +45,8 @@ export interface CondItem {
   descKey: string
   /** 返回类型徽标（bool/string/number/...，变量为 `var`） */
   ret: string
+  /** 检索关键字（空格分隔）：按用途找函数时（dns / xss / 时间）也能命中，不必记住函数名 */
+  kw?: string
 }
 
 /** 触发形态：`{`=函数语法选择器 / `$`=变量 / 裸标识符=函数（本次新增） */
@@ -53,7 +60,15 @@ export interface CondAutoResult {
 }
 
 /** 执行条件函数（execCondition.go）+ 常用模板函数（template_funcs.go） */
-export const COND_FUNCS: Array<Pick<CondItem, 'name' | 'sig' | 'args' | 'descKey' | 'ret'>> = [
+export const COND_FUNCS: Array<Pick<CondItem, 'name' | 'sig' | 'args' | 'descKey' | 'ret' | 'kw'>> = [
+  // —— 反连 / dnslog（无回显漏洞验证）——
+  // 域名形如 {token}.{root}，每次模版执行唯一；请求里带上它，匹配规则选 MatchType=oob 即按 token 反查回连。
+  // 未配置反连平台（纯内网）时渲染为空串。
+  { name: 'oobDomain', sig: '()', descKey: 'CondFn.oobDomain', ret: 'string', kw: 'dns dnslog oob reverse callback' },
+  { name: 'oobToken', sig: '()', descKey: 'CondFn.oobToken', ret: 'string', kw: 'dns dnslog oob reverse token' },
+  { name: 'oobURL', sig: '()', descKey: 'CondFn.oobURL', ret: 'string', kw: 'dns dnslog oob reverse ssrf' },
+  { name: 'interactsh', sig: '()', descKey: 'CondFn.interactsh', ret: 'string', kw: 'dns dnslog oob reverse nuclei' },
+  { name: 'oast', sig: '()', descKey: 'CondFn.oast', ret: 'string', kw: 'dns dnslog oob reverse' },
   // —— 执行条件 / 请求内容检测 ——
   { name: 'isJson', sig: '()', descKey: 'CondFn.isJson', ret: 'bool' },
   { name: 'isXml', sig: '()', descKey: 'CondFn.isXml', ret: 'bool' },
@@ -134,8 +149,8 @@ export const COND_FUNCS: Array<Pick<CondItem, 'name' | 'sig' | 'args' | 'descKey
   // —— 随机数 ——
   { name: 'randInt', sig: '(min,max)', args: ['min', 'max'], descKey: 'CondFn.randInt', ret: 'number' },
   { name: 'randNum', sig: '(min,max)', args: ['min', 'max'], descKey: 'CondFn.randNum', ret: 'number' },
-  { name: 'randAlpha', sig: '(n)', args: ['n'], descKey: 'CondFn.randAlpha', ret: 'string' },
-  { name: 'randAlphaNum', sig: '(n)', args: ['n'], descKey: 'CondFn.randAlphaNum', ret: 'string' },
+  { name: 'randAlpha', sig: '(n)', args: ['n'], descKey: 'CondFn.randAlpha', ret: 'string', kw: 'xss random marker echo' },
+  { name: 'randAlphaNum', sig: '(n)', args: ['n'], descKey: 'CondFn.randAlphaNum', ret: 'string', kw: 'xss random marker echo' },
   { name: 'randUserAgent', sig: '()', descKey: 'CondFn.randUserAgent', ret: 'string' },
   // —— 字符串替换/提取 ——
   { name: 'replace', sig: '(str,old,new)', args: ['str', 'old', 'new'], descKey: 'CondFn.replace', ret: 'string' },
@@ -146,13 +161,92 @@ export const COND_FUNCS: Array<Pick<CondItem, 'name' | 'sig' | 'args' | 'descKey
   { name: 'urlPath', sig: '(url)', args: ['url'], descKey: 'CondFn.urlPath', ret: 'string' },
   { name: 'urlScheme', sig: '(url)', args: ['url'], descKey: 'CondFn.urlScheme', ret: 'string' },
   { name: 'urlQuery', sig: '(url)', args: ['url'], descKey: 'CondFn.urlQuery', ret: 'string' },
+  // —— XSS payload 生成（2026-12-22）——
+  // xss(type) 生成带唯一随机标记的 XSS payload，并把标记写入上下文 xssMarker；
+  // 匹配规则选「XSS判断」、对比值写 {{xssMarker}}（留空则自动使用该标记）。
+  { name: 'xss', sig: '(type)', args: ['type'], descKey: 'CondFn.xss', ret: 'string', kw: 'xss payload html script img svg alert' },
+  { name: 'xssMarker', sig: '()', descKey: 'CondFn.xssMarker', ret: 'string', kw: 'xss marker echo' },
+  { name: 'xssScript', sig: '()', descKey: 'CondFn.xssScript', ret: 'string', kw: 'xss payload script' },
+  { name: 'xssImg', sig: '()', descKey: 'CondFn.xssImg', ret: 'string', kw: 'xss payload img onerror' },
+  { name: 'xssSvg', sig: '()', descKey: 'CondFn.xssSvg', ret: 'string', kw: 'xss payload svg onload' },
+  { name: 'xssAttr', sig: '()', descKey: 'CondFn.xssAttr', ret: 'string', kw: 'xss payload attr quote break' },
+  { name: 'xssScriptBreak', sig: '()', descKey: 'CondFn.xssScriptBreak', ret: 'string', kw: 'xss payload script break' },
+  { name: 'xssJsUrl', sig: '()', descKey: 'CondFn.xssJsUrl', ret: 'string', kw: 'xss payload javascript url' },
+  // —— 常用补充（2026-12-20：引擎一直支持，清单此前漏收）——
+  { name: 'randstr', sig: '(n)', args: ['n'], descKey: 'CondFn.randstr', ret: 'string', kw: 'xss random marker echo nuclei' },
+  { name: 'uuid', sig: '()', descKey: 'CondFn.uuid', ret: 'string', kw: 'xss marker unique echo' },
+  { name: 'randChoice', sig: '(a,b,...)', descKey: 'CondFn.randChoice', ret: 'string' },
+  { name: 'timestamp', sig: '()', descKey: 'CondFn.timestamp', ret: 'string', kw: 'time unix' },
+  { name: 'timestampMs', sig: '()', descKey: 'CondFn.timestampMs', ret: 'string', kw: 'time unix millis' },
+  { name: 'date', sig: '(layout)', args: ['layout'], descKey: 'CondFn.date', ret: 'string', kw: 'time datetime' },
+  { name: 'htmlEncode', sig: '(str)', args: ['str'], descKey: 'CondFn.htmlEncode', ret: 'string', kw: 'xss escape entity' },
+  { name: 'htmlDecode', sig: '(str)', args: ['str'], descKey: 'CondFn.htmlDecode', ret: 'string', kw: 'xss escape entity' },
+  { name: 'jsonEscape', sig: '(str)', args: ['str'], descKey: 'CondFn.jsonEscape', ret: 'string' },
+  { name: 'unicodeEncode', sig: '(str)', args: ['str'], descKey: 'CondFn.unicodeEncode', ret: 'string' },
+  { name: 'doubleUrlEncode', sig: '(str)', args: ['str'], descKey: 'CondFn.doubleUrlEncode', ret: 'string' },
+  { name: 'urlPathEncode', sig: '(str)', args: ['str'], descKey: 'CondFn.urlPathEncode', ret: 'string' },
+  { name: 'base32', sig: '(str)', args: ['str'], descKey: 'CondFn.base32', ret: 'string' },
+  { name: 'base32Decode', sig: '(str)', args: ['str'], descKey: 'CondFn.base32Decode', ret: 'string' },
+  { name: 'sha512', sig: '(str)', args: ['str'], descKey: 'CondFn.sha512', ret: 'string' },
+  { name: 'hmacSHA256', sig: '(str,key)', args: ['str', 'key'], descKey: 'CondFn.hmacSHA256', ret: 'string' },
+  { name: 'repeat', sig: '(str,n)', args: ['str', 'n'], descKey: 'CondFn.repeat', ret: 'string' },
+  { name: 'reverse', sig: '(str)', args: ['str'], descKey: 'CondFn.reverse', ret: 'string' },
+  { name: 'regexReplace', sig: '(str,pattern,new)', args: ['str', 'pattern', 'new'], descKey: 'CondFn.regexReplace', ret: 'string' },
+  { name: 'regexExtractAll', sig: '(str,pattern)', args: ['str', 'pattern'], descKey: 'CondFn.regexExtractAll', ret: 'string' },
+  { name: 'lastIndexOf', sig: '(str,sub)', args: ['str', 'sub'], descKey: 'CondFn.lastIndexOf', ret: 'number' },
+  { name: 'extractDomain', sig: '(str)', args: ['str'], descKey: 'CondFn.extractDomain', ret: 'string' },
+  { name: 'extractURL', sig: '(str)', args: ['str'], descKey: 'CondFn.extractURL', ret: 'string' },
+  { name: 'jsonGet', sig: '(json,key)', args: ['json', 'key'], descKey: 'CondFn.jsonGet', ret: 'string' },
+  { name: 'urlPort', sig: '(url)', args: ['url'], descKey: 'CondFn.urlPort', ret: 'string' },
+  { name: 'minNum', sig: '(a,b)', args: ['a', 'b'], descKey: 'CondFn.minNum', ret: 'number' },
+  { name: 'maxNum', sig: '(a,b)', args: ['a', 'b'], descKey: 'CondFn.maxNum', ret: 'number' },
+  { name: 'versionCompare', sig: '(v1,v2)', args: ['v1', 'v2'], descKey: 'CondFn.versionCompare', ret: 'number' },
 ]
 
 /** 常见模板变量（resp:N:xxx / req:N:xxx / $var） */
-export const COND_VARS: string[] = ['BaseURL', 'Host', 'Scheme', 'resp:0:body', 'resp:last:body', 'resp:0:status', 'resp:0:headers', 'req:0:url']
+export const COND_VARS: string[] = [
+  'BaseURL', 'Host', 'Scheme',
+  // 反连变量：与 oobDomain()/oobToken()/oobURL() 取同一个值，请求与匹配阶段都能引用
+  'oobDomain', 'oobToken', 'oobURL',
+  // payload 枚举默认绑定的变量名（步骤声明了 Payloads 且未改 PayloadVar 时）
+  'payload',
+  'resp:0:body', 'resp:last:body', 'resp:0:status', 'resp:0:headers', 'req:0:url',
+]
+
+/**
+ * XSS 回显验证的随机标记写法（兼容旧写法）。推荐直接使用 XSS 专用函数：
+ * `$xssPayload = xss("script")`（或 {{xss:script}}），请求里引用 $xssPayload，匹配规则选
+ * 「XSS判断」、对比值写 {{xssMarker}}（留空自动取标记）。XSS 函数会生成带唯一随机标记的
+ * payload 并把标记写入上下文，匹配阶段按 HTML DOM 可执行上下文判定，能过滤「转义回显」误报。
+ */
+export const XSS_MARK_SNIPPET = '$xssMark = randAlphaNum(8)'
+export const XSS_PAYLOAD_SNIPPET = '$xssPayload = xss("script")'
+
+/**
+ * 从「附加参数」文本里收集用户定义的变量名（`$name = ...`，不含 `$`）。
+ * 这些名字对同一步骤的其它编辑框、以及匹配规则的「对比值」都是已知变量：
+ * 补全候选里要出现，高亮也不能标红（否则用户会以为变量写错了）。
+ */
+export function collectTplVars(...texts: Array<string | undefined | null>): string[] {
+  const out: string[] = []
+  for (const t of texts) {
+    const re = /\$([A-Za-z_]\w*)\s*=(?!=)/g
+    let m: RegExpExecArray | null
+    while ((m = re.exec(String(t ?? '')))) if (!out.includes(m[1])) out.push(m[1])
+  }
+  return out
+}
 
 /** 变量候选的说明键（与函数说明同在 `CondFn` 段） */
 export const COND_VAR_DESC_KEY = 'CondFn.Variable'
+
+/** 前缀过滤：函数名前缀命中，或 `kw` 的某个关键字以该前缀开头（按用途找函数：dns → oobDomain）。
+ *  按关键字"整词前缀"而不是子串：子串会让 rand 命中 random 以外的词、x 命中大半个清单。 */
+function matchFnPrefix(it: Pick<CondItem, 'name' | 'kw'>, lower: string): boolean {
+  if (it.name.toLowerCase().startsWith(lower)) return true
+  if (lower.length < 2 || !it.kw) return false
+  return it.kw.toLowerCase().split(/\s+/).some((w) => w.startsWith(lower))
+}
 
 /** 词字符判定（与引擎标识符口径一致：字母/数字/下划线） */
 const isWordChar = (ch: string): boolean => !!ch && /[A-Za-z0-9_]/.test(ch)
@@ -221,7 +315,9 @@ export function computeCondCompletion(value: string, caret: number, extraVars: s
   } else {
     list = COND_FUNCS.map((f) => ({ kind: 'fn' as const, ...f }))
   }
-  list = list.filter((it) => it.name.toLowerCase().startsWith(lower))
+  list = style === 'var'
+    ? list.filter((it) => it.name.toLowerCase().startsWith(lower))
+    : list.filter((it) => matchFnPrefix(it, lower))
   if (list.length === 0) return null
   return { style, partial, list }
 }
@@ -263,7 +359,7 @@ export function computeCondCompletionAll(value: string, caret: number, filterByP
   let list: CondItem[] = COND_FUNCS.map((f) => ({ kind: 'fn' as const, ...f }))
   if (filterByPartial && partial) {
     const lower = partial.toLowerCase()
-    list = list.filter((it) => it.name.toLowerCase().startsWith(lower))
+    list = list.filter((it) => matchFnPrefix(it, lower))
   }
   return { style, partial, list }
 }

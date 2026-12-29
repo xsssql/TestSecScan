@@ -1,5 +1,6 @@
 /*文件名:useHttpEditor.ts*/
-import { formatPacketJsonText } from './utils/packetJsonFormat'
+import { formatPacketJsonText, packetJsonAction } from './utils/packetJsonFormat'
+import type { PacketJsonAction, PacketJsonFormatResult } from './utils/packetJsonFormat'
 import { nextTick, ref, toRaw } from 'vue'
 import CodeMirror from 'codemirror'
 import 'codemirror/lib/codemirror.css'
@@ -39,6 +40,7 @@ import {
 //   护栏：`tests/importIntegrity.test.ts`（A：导入名必须在目标模块真实导出 / B：不得裸调用）。
 import {
     buildEditMenuItems,
+    preparePacketContextMenu,
     setEditAlert,
     type EditMenuItem,
     type EditMenuExtra,
@@ -93,6 +95,10 @@ export interface HttpEditorInstance {
     getValue: () => string
     clear: () => void
     format: () => void
+    /** 右键「格式化 Json ↔ 还原 Json」：返回本次动作，null = 不是有效 JSON */
+    toggleJsonFormat: () => PacketJsonAction
+    /** 当前内容是否处于格式化态（菜单文案用） */
+    isJsonFormatted: () => boolean
     copyContent: () => Promise<void>
     focus: () => void
     changeTheme: () => void
@@ -214,6 +220,8 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
     let progressiveBaseReadonly: boolean | null = null
     // 最近一次完整装载的目标文本：CodeMirror 会把 CRLF 归一成 LF，不能直接和 getValue() 比较
     let lastLoadedTarget: string | null = null
+    // 「格式化 Json」的原文快照：{ 格式化前的原文, 格式化后的文本 }；还原后/换包后置空
+    let jsonFormatSnap: { original: string, formatted: string } | null = null
 
     function cancelProgressive(): void {
         progressiveToken++
@@ -496,16 +504,13 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
         }
         // 格式化 JSON / 还原 JSON（2026-11-07，用户需求：所有高亮数据包框的右键统一提供）：
         // 只处理 Body 部分（Header 原样保留），紧凑↔格式化自动切换；只读编辑器禁用。
+        // 2026-12-27：动作与文案统一走 toggleJsonFormat / jsonFormatLabelKey —— 旧实现 editor.setValue
+        // 后不重新调度高亮（格式化后 JSON 着色消失），且文案恒为"格式化"看不出能还原。
         if (!isReadonly.value) {
             box.appendChild(menuDivider())
             box.appendChild(menuItemEl(
-                { label: tt('common.formatJson') },
-                () => {
-                    if (!editor) return
-                    const r = formatPacketJsonText(editor.getValue() || '')
-                    if (!r) return
-                    editor.setValue(r.text)
-                },
+                { label: tt(jsonFormatLabelKey()) },
+                () => { toggleJsonFormat() },
             ))
         }
         // 编码/解码 二级菜单（自动识别/Base64/URL/Hex/位运算/HASH…）：挂在标准编辑项与
@@ -785,6 +790,10 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
             // 600KB 报文每次 setValue/refresh 都要全量建 DOM（实测 1.7s / 1.5s，
             // 切一次 Tab 卡一次）；默认 10 行窗口下同样的报文只要 44ms / 14ms。
             lineWrapping: baseLineWrapping,
+            // 2026-12-17：右键**不得塌陷选区**。CM 默认 true 会在右键落点位于选区外时把选区
+            // 收成光标 ⇒ 右键菜单的「编码/解码 / 剪切」失效（全 GUI 报文框统一在源头关掉）；
+            // 无选区时把光标移到右键处的行为由 preparePacketContextMenu 统一负责。
+            resetSelectionOnContextMenu: false,
             autoCloseBrackets: true,
             matchBrackets: true,
             foldGutter: true,
@@ -823,6 +832,9 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
             editor.getWrapperElement().addEventListener('contextmenu', (e: MouseEvent) => {
                 e.preventDefault()
                 e.stopPropagation()
+                // 2026-12-17：已有选区原样保留（编码/解码/剪切/复制都作用在它上面）；
+                // 无选区才把光标移到右键处（粘贴 / 在光标处插入文件落在用户右键的位置）。
+                preparePacketContextMenu(editor, e)
                 const extras: EditMenuExtra[] = (menuOpt && typeof menuOpt === 'object' && typeof menuOpt.extras === 'function')
                     ? (menuOpt.extras() || [])
                     : []
@@ -917,6 +929,7 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
         if (skipHighlight) clearAllMarks()
         editor.setValue(next)
         lastLoadedTarget = next
+        resetJsonFormatSnap()
         editor.clearHistory()
         if (!skipHighlight) scheduleHighlight()
         if (editor.getWrapperElement().ownerDocument) {
@@ -953,6 +966,7 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
         suppressProgressiveChange = true
         try {
             editor.setValue('')
+            resetJsonFormatSnap()
             editor.clearHistory()
             if (!next) {
                 opts.onProgress?.(1)
@@ -1006,11 +1020,64 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
     function clearEditor(): void {
         if (!editor) return;
         cancelProgressive()
+        // 2026-12-15：切包清空时必须同时取消已排队的自定义高亮定时器。
+        // 此前 setValue 排下的 150ms 高亮任务在 clear 后仍会执行，
+        // 弱机上新包装载慢时，上一个包的高亮标记会短暂（甚至持续）残留在
+        // 新编辑器上，看起来就是"高亮渲染层没刷新/没清空"。
+        if (highlightTimer) clearTimeout(highlightTimer)
         applyProfile('')
         editor.setValue('');
         lastLoadedTarget = ''
+        resetJsonFormatSnap()
         clearAllMarks();
         showMessage('编辑器已清空','success')
+    }
+
+    /**
+     * 「格式化 Json ↔ 还原 Json」：右键菜单的**唯一**实现（2026-11-07 引入，2026-12-27 修复）。
+     *
+     * 事故（新建Web任务>扫描URL 报障）：
+     *   ① 菜单自己 `doc.setValue(格式化文本)` ⇒ 自定义高亮标记随整篇替换被清空，又没人重新调度
+     *      scheduleHighlight ⇒ 点完「格式化 Json」JSON 不再着色；
+     *   ② 只格式化、不还原。
+     *
+     * 口径：只处理 Body（Header 原样保留）；紧凑 ↔ 格式化自动切换；替换后按大内容护栏重新高亮。
+     * 「还原」优先按**快照精确还原**格式化前的原文（服务端给的缩进/紧凑形态逐字节回来）；
+     * 用户格式化后又改过正文 ⇒ 快照作废，退回按内容判定；换包/清空后快照一并作废，
+     * 所以「还原」永远不会把上一个包的原文写进新包。
+     * 返回本次动作（null = 不是有效 JSON，调用方提示）；只读与否由菜单层把关。
+     */
+    function toggleJsonFormat(): PacketJsonAction {
+        if (!editor) return null
+        const current: string = editor.getValue() || ''
+        const snap = jsonFormatSnap
+        const r: PacketJsonFormatResult | null = (snap && snap.formatted === current)
+            ? { text: snap.original, formatted: false }
+            : formatPacketJsonText(current)
+        if (!r) return null
+        jsonFormatSnap = r.formatted ? { original: current, formatted: r.text } : null
+        applyProfile(r.text)
+        const skipHighlight = currentProfile.binary || r.text.length > MAX_CUSTOM_HIGHLIGHT_BYTES
+        editor.setValue(r.text)
+        if (skipHighlight) clearAllMarks()
+        else scheduleHighlight()
+        return r.formatted ? 'format' : 'restore'
+    }
+
+    /** 当前编辑器再点一次「格式化 JSON」是不是"还原"（菜单文案用；菜单每次打开时取） */
+    function jsonFormatLabelKey(): string {
+        return isJsonFormatted() ? 'common.restoreJson' : 'common.formatJson'
+    }
+
+    function isJsonFormatted(): boolean {
+        if (!editor) return false
+        const current: string = editor.getValue() || ''
+        if (jsonFormatSnap && jsonFormatSnap.formatted === current) return true
+        return packetJsonAction(current) === 'restore'
+    }
+
+    function resetJsonFormatSnap(): void {
+        jsonFormatSnap = null
     }
 
     function formatJson(): void {
@@ -1112,6 +1179,8 @@ export function useHttpEditor(textareaRef: any, options: any = {}) {
 
         clear: clearEditor,
         format: formatJson,
+        toggleJsonFormat,
+        isJsonFormatted,
         copyContent,
 
         focus: () => editor?.focus(),

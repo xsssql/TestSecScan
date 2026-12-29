@@ -171,6 +171,8 @@ func (fun *ScanFunClient) GetClientInfo() {
 		info.StressCapable = true
 		info.StressMaxVU = stressLocalMaxVUs()
 		info.StressMaxRPS = stressLocalMaxRPS()
+		// 被动流量批量补包协议能力（2026-12-17）：本节点能处理 ctlReRequest*DataBatch 帧。
+		info.PassiveBatchApi = true
 		var err error
 		info.Hostname, err = os.Hostname()
 		info.NodeStatus = "online"

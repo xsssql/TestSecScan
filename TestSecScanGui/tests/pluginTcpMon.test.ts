@@ -36,6 +36,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inflateRawSync } from 'node:zlib';
 
 const WS = fileURLToPath(new URL('../..', import.meta.url));
 const PKG = join(WS, 'TestSecController', 'CtlConfig', 'plugins', 'plugin-tcpmon-0001');
@@ -56,13 +57,81 @@ function bundleOf(dir: string): { js: string; html: string } {
   return { js: readFileSync(join(assets, js[0]), 'utf-8'), html: read(join(dir, 'index.html')) };
 }
 
+// —— 最小 zip 读取（2026-12-16）：GuiConfig 安装副本自 2026-09 起改为 package.zip 缓存
+// （ipcPlugin.ts 读取 GuiConfig/plugins/<uuid>/package.zip 安装），旧的"解包 assets/index.html"
+// 断言口径失效。这里直接解析 zip 中央目录，取出 build 产物比对，护栏本意（三处副本产物一致）不变。
+function zipReadEntry(zipPath: string, entryName: string): Buffer {
+  const buf = readFileSync(zipPath);
+  // 从尾部找 EOCD（0x06054b50）
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  assert.ok(eocd >= 0, `package.zip 结构非法（找不到 EOCD）: ${zipPath}`);
+  const total = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  for (let n = 0; n < total; n++) {
+    assert.equal(buf.readUInt32LE(off), 0x02014b50, `中央目录项损坏: ${zipPath}`);
+    const method = buf.readUInt16LE(off + 10);
+    const compSize = buf.readUInt32LE(off + 20);
+    const nameLen = buf.readUInt16LE(off + 28);
+    const extraLen = buf.readUInt16LE(off + 30);
+    const cmtLen = buf.readUInt16LE(off + 32);
+    const localOff = buf.readUInt32LE(off + 42);
+    const name = buf.toString('utf-8', off + 46, off + 46 + nameLen);
+    if (name.replace(/\\/g, '/') === entryName) {
+      // local header
+      assert.equal(buf.readUInt32LE(localOff), 0x04034b50, `本地头损坏: ${zipPath}`);
+      const lNameLen = buf.readUInt16LE(localOff + 26);
+      const lExtraLen = buf.readUInt16LE(localOff + 28);
+      const dataStart = localOff + 30 + lNameLen + lExtraLen;
+      const raw = buf.subarray(dataStart, dataStart + compSize);
+      return method === 0 ? Buffer.from(raw) : inflateRawSync(raw);
+    }
+    off += 46 + nameLen + extraLen + cmtLen;
+  }
+  assert.fail(`package.zip 内缺少 ${entryName}: ${zipPath}`);
+  return Buffer.alloc(0);
+}
+
+const ZIP_BUILD_PREFIX = 'Plugin/gui/plugin-tcpmon-0001/build';
+
+/** 从 GuiConfig 的 package.zip 缓存里取 build 产物（与 bundleOf 同口径） */
+function bundleOfZip(zipPath: string): { js: string; html: string } {
+  assert.ok(existsSync(zipPath), `缺少 package.zip 缓存: ${zipPath}`);
+  // build/assets 下恰好一个 js
+  const buf = readFileSync(zipPath);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  const total = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  const jsNames: string[] = [];
+  for (let n = 0; n < total; n++) {
+    const nameLen = buf.readUInt16LE(off + 28);
+    const extraLen = buf.readUInt16LE(off + 30);
+    const cmtLen = buf.readUInt16LE(off + 32);
+    const name = buf.toString('utf-8', off + 46, off + 46 + nameLen);
+    const norm = name.replace(/\\/g, '/');
+    if (norm.startsWith(ZIP_BUILD_PREFIX + '/assets/') && norm.endsWith('.js')) jsNames.push(norm);
+    off += 46 + nameLen + extraLen + cmtLen;
+  }
+  assert.equal(jsNames.length, 1, `package.zip build/assets 下应恰好一个 js: ${zipPath}`);
+  return {
+    js: zipReadEntry(zipPath, jsNames[0]).toString('utf-8'),
+    html: zipReadEntry(zipPath, ZIP_BUILD_PREFIX + '/index.html').toString('utf-8'),
+  };
+}
+
 test('三处副本产物一致（控制器包 build / GUI dev / GuiConfig 安装副本）', () => {
   const a = bundleOf(BUILD);
   const b = bundleOf(GUI_DEV);
-  const c = bundleOf(GUI_INST);
   assert.equal(a.js, b.js, 'GUI dev 副本 bundle 与控制器包 build 不一致（需重拷 dist）');
-  assert.equal(a.js, c.js, 'GuiConfig 安装副本 bundle 与控制器包 build 不一致（需重拷 dist）');
   assert.equal(a.html, b.html);
+  // GuiConfig 安装副本现为 package.zip 缓存（ipcPlugin.ts 安装源），比对 zip 内的 build 产物
+  const c = bundleOfZip(join(WS, 'TestSecScanGui', 'GuiConfig', 'plugins', 'plugin-tcpmon-0001', 'package.zip'));
+  assert.equal(a.js, c.js, 'GuiConfig package.zip 内 bundle 与控制器包 build 不一致（需重打包）');
   assert.equal(a.html, c.html);
 });
 
@@ -132,10 +201,15 @@ test('指令发送可选「发送来源」（GUI / 控制器 / 扫描节点 / Ai
   assert.ok(i18nT.includes('sendSource') && i18nT.includes('srcToScanWarn'), '缺少发送来源文案/告警文案');
 });
 
-test('版本与清单同步（info.yaml / 两份 plugin.json 均为 1.2.0）', () => {
+test('版本与清单同步（info.yaml / GUI dev plugin.json / GuiConfig 包内 info.yaml 均为 1.2.0）', () => {
   assert.ok(read(join(PKG, 'Plugin', 'Controller', 'plugin-tcpmon-0001', 'info.yaml')).includes('version: "1.2.0"'));
   assert.ok(read(join(GUI_DEV, 'plugin.json')).includes('"version": "1.2.0"'));
-  assert.ok(read(join(GUI_INST, 'plugin.json')).includes('"version": "1.2.0"'));
+  // GuiConfig 安装副本现为 package.zip 缓存，包内 info.yaml 即安装清单
+  const info = zipReadEntry(
+    join(WS, 'TestSecScanGui', 'GuiConfig', 'plugins', 'plugin-tcpmon-0001', 'package.zip'),
+    'Plugin/Controller/plugin-tcpmon-0001/info.yaml',
+  ).toString('utf-8');
+  assert.ok(info.includes('version: "1.2.0"'), 'GuiConfig package.zip 内 info.yaml 版本应为 1.2.0');
 });
 
 test('三级/四级指令气泡 = 控制器 matchTarget 的真实寻址语义', () => {

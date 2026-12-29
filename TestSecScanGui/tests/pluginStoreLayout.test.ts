@@ -133,10 +133,16 @@ test('插件安装器与离线打包脚本都从 info.yaml 取 author（不再�
   assert.ok(/export function extractPluginAuthor/.test(inst), '安装器必须提供 extractPluginAuthor');
   assert.ok(/author: extractPluginAuthor\(infoYaml,/.test(inst), 'manifest.author 必须取 info.yaml 的 author');
   assert.ok(!/author: 'TestSecScan Plugin Store'/.test(inst), '安装器不得再写死 author');
-  // 2026-10-19：脚本已挪到仓库根的 tools/ 下（旧路径读不到 → 本条护栏一直在 ENOENT 报错）
-  const repack = readRoot('tools/repack_official_plugins.py');
-  assert.ok(/def extract_author\(/.test(repack), 'repack 脚本必须提供 extract_author');
-  assert.ok(/'author': author,/.test(repack), 'repack manifest.author 必须取 info.yaml 的 author');
+  // 2026-12-14 修正路径：仓库根的 tools/repack_official_plugins.py 并不存在（本条护栏自加入起一直是 ENOENT 红项）；真实维护脚本是 TestSecScanGui/scripts/repack_plugin_zips.py（GUI 侧包缓存刷新）
+  const repack = readRoot('TestSecScanGui/scripts/repack_plugin_zips.py');
+  // 2026-12-14：原断言钉的是"字面量 'author': author"——但 repack_plugin_zips.py 是往**已有**
+  // plugin.json 里覆写字段（meta['author'] = author），字面量写法根本不会出现，这条断言等于把
+  // 实现形态钉死。改成钉"作者来源 + 回写"两件事，实现换写法（字面量/覆写/工厂）都能过。
+  // 作者来源 + 回写：实现可以写 plugin.json 字面量，也可以读已有 manifest 覆写字段，只要两者都成立。
+  assert.ok(repack.includes('def extract_author('), 'repack 脚本必须提供 extract_author');
+  assert.ok(repack.includes('def read_top_author('), 'repack 脚本必须提供 read_top_author（顶层 author 解析）');
+  assert.ok(repack.includes("meta['author'] = author") || repack.includes("author': author"),
+      'repack 打出的 plugin.json 必须把 author 取成 info.yaml 的 author');
 });
 
 // ── ③ 语言包 ────────────────────────────────────────────────────────────

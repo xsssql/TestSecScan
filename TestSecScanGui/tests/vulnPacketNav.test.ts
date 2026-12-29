@@ -148,12 +148,19 @@ test('组件：原始包/判定包胶囊只出现在「响应包」后面（2026
     assert.ok(panel.includes('VulnDetail.Packet.Original'), '缺少「原始包」文案')
     assert.ok(panel.includes('VulnDetail.Packet.Judge'), '缺少「判定包」文案')
 
-    // 胶囊必须渲染在「响应包」标签之后，且只允许这一处（原始/判定两个 v-if 分支）
+    // 胶囊必须渲染在「响应包」标签之后。
+    // 2026-12-26 走私检测在请求/响应编辑器角色行也加了胶囊（packet-role-chip smuggled），
+    // 属有意新增且必须条件渲染——由 tests/vulnSmuggledChipGuard.test.ts 单独钉住；
+    // 本断言收窄为「非走私」胶囊（原始/判定）仍只允许信息栏两处。
     const iResp = panel.indexOf("$t('VulnDetail.Label.ResponsePacket')")
-    const iRole = panel.indexOf('class="packet-role-chip')
-    assert.ok(iResp > 0 && iRole > iResp, '角色胶囊必须紧跟在「响应包」标签后面')
-    assert.equal((panel.match(/class="packet-role-chip/g) || []).length, 2,
-        '只允许响应包信息栏渲染胶囊（原始包/判定包两个分支）——导航栏/编辑器头不得重复')
+    assert.ok(iResp > 0, '缺少「响应包」标签')
+    const roleChipTags = panel.match(/<span[^>]*class="packet-role-chip[^>]*>/g) || []
+    const stateChips = roleChipTags.filter((t) => !t.includes('packet-role-chip smuggled'))
+    assert.equal(stateChips.length, 2,
+        '原始/判定胶囊只允许响应包信息栏渲染（两个分支）——导航栏/编辑器头不得重复')
+    for (const t of stateChips) {
+        assert.ok(panel.indexOf(t) > iResp, '原始/判定胶囊必须紧跟在「响应包」标签后面')
+    }
 
     // 数据包跳转条保留，但不再重复显示「原始/判定」文字
     assert.ok(panel.includes('pm-pkt'), '缺少数据包序列跳转条')

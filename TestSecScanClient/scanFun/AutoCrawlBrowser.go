@@ -92,7 +92,7 @@ type autoCrawlBrowser struct {
 	pages      int    //已渲染页数（2026-10-24 取消上限，仅完成日志统计用）
 
 	// ── 插件接管配置（2026-11-06）：由 wasmApp.ActiveCrawlerTakeover 快照注入 ──
-	headless   bool   //true=无头（缺省）；false=有头窗口（需桌面会话，启动失败自动回退 HTTP）
+	headless   bool   //true=无头；false=有头窗口（需桌面会话，启动失败自动回退 HTTP）。仅插件接管时可配，未接管恒无头
 	replayBody bool   //true=非GET种子按原方法+请求体经浏览器 fetch 重放渲染
 	explicit   string //插件显式指定的浏览器路径；空=自动探测（wasmApp.DetectBrowserPath）
 
@@ -113,12 +113,16 @@ func newAutoCrawlBrowser(proxyAddr, userAgent string, timeout time.Duration) *au
 // （wasmApp.DetectBrowserPath 统一收口，Windows/Linux/macOS 同一套逻辑）。
 func newAutoCrawlBrowserOpts(proxyAddr, userAgent string, timeout time.Duration, to autoCrawlTakeoverOpts) *autoCrawlBrowser {
 	path := wasmApp.DetectBrowserPath(to.BrowserPath)
+	//有头窗口只属于「插件显式接管」：未接管（Active=false）时 Headless 是零值 false，
+	//若原样采用，内置「智能回退」一触发就会在节点桌面上弹出可见浏览器（用户实测：
+	// 任务未勾选「优先使用浏览器操控请求」仍弹窗）。故未接管一律无头。
+	headless := to.Headless || !to.Active
 	return &autoCrawlBrowser{
 		proxyAddr:  autoCrawlBrowserProxyFlag(proxyAddr),
 		userAgent:  strings.TrimSpace(userAgent),
 		timeout:    timeout,
 		chromePath: path,
-		headless:   to.Headless,
+		headless:   headless,
 		replayBody: to.ReplayBody,
 		explicit:   strings.TrimSpace(to.BrowserPath),
 	}

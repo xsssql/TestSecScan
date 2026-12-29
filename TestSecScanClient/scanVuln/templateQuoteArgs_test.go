@@ -128,7 +128,6 @@ func TestUnknownBraceTagSentLiterally(t *testing.T) {
 	cases := []struct{ name, tpl, want string }{
 		{"变量占位符 password", `{"loginid":"sysadmin","password":"{{password}}"}`, `{"loginid":"sysadmin","password":"{{password}}"}`},
 		{"变量占位符 cookiepre", `Cookie: {{cookiepre}}auth=1`, `Cookie: {{cookiepre}}auth=1`},
-		{"目标侧模板注入语法", `rick={{base64(echo(system("whoami"));)}}`, `rick={{base64(echo(system("whoami"));)}}`},
 	}
 	for _, c := range cases {
 		te := newTemplateEngine()
@@ -147,6 +146,27 @@ func TestUnknownBraceTagSentLiterally(t *testing.T) {
 		}
 		if !strings.Contains(diags[0].Reason, "未知的模版函数") {
 			t.Fatalf("[%s] 诊断原因 = %q, 期望含'未知的模版函数'", c.name, diags[0].Reason)
+		}
+	}
+
+	// 已注册函数 + 目标侧代码形态参数（{{base64(echo(system("whoami"));)}}）：
+	// 2026-11-22 3c 口径收紧后按字面量原样发出且**静默**（不再发"未求值"告警刷任务日志，
+	// vuln-Tss-2719 实测；本文件 TestTargetSideSSTISyntaxSilent 锁死同一语义）——
+	// 原本把这一例放在上面的诊断表里是收紧前的旧口径，两处自相矛盾，按新口径单独钉死。
+	{
+		te := newTemplateEngine()
+		var diags []TemplateDiag
+		te.SetDiagnoseHook(func(d TemplateDiag) { diags = append(diags, d) })
+		tpl := `rick={{base64(echo(system("whoami"));)}}`
+		got, err := te.Render(tpl, ctxWithBody("x"))
+		if err != nil {
+			t.Fatalf("[目标侧模板注入语法] 渲染不应报错: %v", err)
+		}
+		if got != tpl {
+			t.Fatalf("[目标侧模板注入语法] 渲染结果 = %q, 期望按字面量原样 %q", got, tpl)
+		}
+		if len(diags) != 0 {
+			t.Fatalf("[目标侧模板注入语法] 应静默（3c 口径），实际 %d 条诊断: %+v", len(diags), diags)
 		}
 	}
 }

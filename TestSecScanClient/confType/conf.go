@@ -255,6 +255,10 @@ type RegScanInfo struct {
 	StressCapable bool `json:"StressCapable"`
 	StressMaxVU   int  `json:"StressMaxVU"`
 	StressMaxRPS  int  `json:"StressMaxRPS"`
+	// PassiveBatchApi 被动流量「批量补包」协议能力（2026-12-17，与控制器 ScanNodeArr 镜像）：
+	// true=本节点能处理 `ctlReRequest*DataBatch` 批量帧（一个帧带多个数据包）。
+	// 控制器只在节点上报 true 时才用批量帧，否则回退逐包下发。
+	PassiveBatchApi bool `json:"PassiveBatchApi,omitempty"`
 }
 
 // TcpJson 定义一个结构体，用于包裹其他动态的 JSON 数据
@@ -362,6 +366,17 @@ func MsgFail(code int, msg string, err error) Msg {
 	}
 }
 
+// HttpReplayReuseItem 复用连接重放中的单个数据包（2026-12-22，与 GUI ReplayHTTP.vue 同键）。
+// 多个 item 共用同一个 TCP 连接，按数组顺序原样发送 RequestBytes（不做报文重写），
+// 典型场景为 HTTP 请求走私（CL.TE / TE.CL）验证。
+type HttpReplayReuseItem struct {
+	IdeTraffic   string `json:"IdeTraffic"`
+	Name         string `json:"Name"`
+	RequestBytes []byte `json:"RequestBytes"` // Base64 字符串
+	TargetHost   string `json:"TargetHost,omitempty"`
+	IsHttps      bool   `json:"IsHttps"`
+}
+
 // HttpReplayData  HTTP 重放
 type HttpReplayData struct {
 	ID         string `json:"ID"`
@@ -381,6 +396,27 @@ type HttpReplayData struct {
 	StatusLine         string `json:"StatusLine"`         //返回包第一行数据 HTTP/1.1
 	ResponseRawHeaders string `json:"ResponseRawHeaders"` //返回的协议头 多行文本，不包含 HTTP/1.1
 	ResponseHeaderByte []byte `json:"ResponseHeaderByte"` //返回的数据包含协议头
+	// 复用连接重放（2026-12-22）：
+	//   ReuseItems  非空 = 批量同连接发送（节点按数组顺序在同一 TCP 连接上原样发出，逐响应回传）
+	//   RawResponse 节点按 HTTP 响应分帧得到的**原始响应字节**（含状态行/头/体，原样展示）
+	ReuseItems  []HttpReplayReuseItem `json:"ReuseItems,omitempty"`
+	RawResponse []byte                `json:"RawResponse,omitempty"`
+	// ExtraResponses：复用连接重放时，同一连接上排在正常 N 个响应之后“多出来”的响应
+	// （请求走私场景：后端多处理了一个请求）。只随最后一个数据包的成功回包下发，GUI 单独展示。
+	ExtraResponses []HttpReplayExtraResponse `json:"ExtraResponses,omitempty"`
+	// WebSocket 升级握手重放（2026-12-27，见 scanFun/HttpReplayWs.go）：
+	//   IsWebSocket=true 表示服务端已回 101；WsUrl 是给 GUI 建会话用的 ws(s)://host[:port]/path。
+	//   此时 RawResponse 只有握手响应头（101 没有响应体）。控制器字节级透传这两个字段。
+	IsWebSocket bool   `json:"IsWebSocket,omitempty"`
+	WsUrl       string `json:"WsUrl,omitempty"`
+}
+
+// HttpReplayExtraResponse 复用连接重放的附加响应（同连接多出的第 N+1、N+2… 个响应）
+type HttpReplayExtraResponse struct {
+	Index      int    `json:"Index"`      // 第几个附加响应（从 1 起；整体第 N+Index 个响应）
+	StatusLine string `json:"StatusLine"` // 状态行 HTTP/1.1 xxx yyy
+	StatusText string `json:"StatusText"` // 状态码 + 文案
+	Raw        []byte `json:"Raw"`        // 原始响应字节（Base64，含状态行/头/体）
 }
 
 // ───────────────────── 爆破列表（httpBrute，2026-10-05）─────────────────────
@@ -533,6 +569,11 @@ type HttpBruteData struct {
 	// 中文站点（GBK/GB18030/Big5）才不会变成乱码。见 scanFun/HttpBruteCharset.go
 	BodyCharset string `json:"BodyCharset"`
 
+	// 自动计算 Content-Length（2026-12-29，与 GUI bruteTypes.ts HttpBruteWire.AutoContentLength 逐字镜像）：
+	// 载荷替换完成后按最终报文的实际 body 长度重算 Content-Length（默认开；旧 GUI 不发该字段 = 关，兼容旧行为）。
+	// 二进制步骤（TemplateBinary）不做此修正（改头会破坏原始字节）。
+	AutoContentLength bool `json:"AutoContentLength,omitempty"`
+
 	TimeoutSec     int `json:"TimeoutSec"`     //单次请求超时（秒）
 	MaxPacketChars int `json:"MaxPacketChars"` //结果里单条报文的保留上限（字符；超出截断）
 	MaxResults     int `json:"MaxResults"`     //结果条数上限
@@ -601,6 +642,8 @@ type HttpBruteDryRunData struct {
 	BodyCharset      string              `json:"BodyCharset"`
 	// 试跑代理（2026-10-20，与 GUI HttpBruteDryRunWire.ProxyUrl 逐字镜像）：与正式爆破同源，空 = 直连
 	ProxyUrl string `json:"ProxyUrl,omitempty"`
+	// 自动计算 Content-Length（2026-12-29，试跑与正式爆破同口径；与 HttpBruteData.AutoContentLength 同义）
+	AutoContentLength bool `json:"AutoContentLength,omitempty"`
 	// 仅错误路径使用（GUI 侧同一套解析）
 	Status       string `json:"Status"`
 	ResponseBody []byte `json:"ResponseBody"`
@@ -636,6 +679,23 @@ type ReRequestHttpData struct {
 	// 节点忽略它时不会把任务 Hosts 永久写进用户 hosts。
 	TemporaryHostsContent string   `json:"TemporaryHostsContent,omitempty"`
 	IdeTraffic            []string `json:"IdeTraffic"` //重新请求的数据包唯一标识符
+}
+
+// ReRequestHttpBatchData 被动流量「批量补包」帧载荷（2026-12-17，与控制器 config 逐字镜像）。
+// 一个帧携带多个数据包，替代逐包一帧的下发；仅在节点上报 PassiveBatchApi=true 时由控制器使用。
+type ReRequestHttpBatchData struct {
+	TaskIde string              `json:"TaskIde"`
+	Items   []*HttpCapturedFlow `json:"Items"`
+}
+
+type ReRequestWsBatchData struct {
+	TaskIde string              `json:"TaskIde"`
+	Items   []*WebSocketTraffic `json:"Items"`
+}
+
+type ReRequestSseBatchData struct {
+	TaskIde string        `json:"TaskIde"`
+	Items   []*SSETraffic `json:"Items"`
 }
 
 type MsgAlertType struct {

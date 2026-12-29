@@ -70,6 +70,11 @@ func GetDefaultLang() {
 	LangStr("scan.httpReplay-02", "重放数据包Http请求包 %s 解析错误: %v")
 	LangStr("scan.httpReplay-03", "http包 %s 请求错误: %v")
 	LangStr("scan.httpReplay-04", "[%s]重放数据包完成,请求Url地址为:[%s]")
+	// 复用连接批量重放（2026-12-22）
+	LangStr("scan.httpReplayReuse-01", "复用连接重放 %s 连接目标不一致: %s 与 %s")
+	LangStr("scan.httpReplayReuse-02", "[%s]复用连接重放完成: 共 %d 个数据包, 目标 [%s]")
+	LangStr("scan.httpReplayReuse-03", "复用连接重放结果回传失败: %v")
+	LangStr("scan.httpReplayReuse-04", "复用连接重放 %s 失败: %v")
 
 	LangStr("scan.httpBrute-01", "爆破参数解析json错误: %v")
 	LangStr("scan.httpBrute-02", "爆破任务 %s 启动失败: %v")
@@ -444,6 +449,13 @@ func GetDefaultLang() {
 
 	// ---- RunBulkScan ----
 	LangStr("scan.RunBulkScan-01", "批量扫描任务异常: goroutine panic, 详情: %v") // goroutine panic
+
+	// ---- 原始报文步骤（RequestConfig.Unsafe，2026-12-26，见 rawRequest.go）----
+	LangStr("scan.RawRequest-01", "原始报文请求: %s %s 漏洞[%s] 代理地址=%s")   // 按字节直发的原始报文请求
+	LangStr("scan.RawRequest-02", "原始报文步骤建立连接失败: %v")                 // TCP/TLS/代理 CONNECT 失败
+	LangStr("scan.RawRequest-03", "原始报文步骤目标无效: %v")                     // 无法从扫描基址确定主机
+	LangStr("scan.RawRequest-04", "第 %d 步要求复用连接，但前面没有可复用的原始报文连接，已改为新建连接") // ReuseConn 无连接可复用
+	LangStr("scan.RawRequest-05", "第 %d 步 [%s] 的连接在对端读取/写入时已断开，按无响应处理")           // 连接被服务端关闭
 
 	LangStr("scan.StartScanPoc-01", "启动Web任务准备开始扫描 [%s-%s]")                      // 启动web扫描任务
 	LangStr("scan.StartScanPoc-02", "Web扫描任务运行完成,扫描线程结束 [%s-%s]")                 // 启动web扫描任务
@@ -978,9 +990,15 @@ func GetDefaultLang() {
 	LangStr("scan.MitmDiag-11", "[Diag] 内层响应: flow=%s status=%d url=%s")
 	LangStr("scan.MitmDiag-12", "[Diag] 内层请求异常: flow=%s url=%s err=%v")
 	LangStr("scan.MitmDiag-13", "[Diag] 抓包入库: task=%s flow=%s total=%d")
+	LangStr("scan.MitmDiag-23", "[Diag] MITM 已收到页面请求: %s %s")
+	LangStr("scan.MitmRawRelay-01", "[MITM] 畸形报文原样透传（不经过解析/匹配替换/拦截）: client=%s reason=%s 首行=%s")
 	LangStr("scan.MitmDiag-15", "[Diag] 客户端TLS握手失败: host=%s err=%v")
 	LangStr("scan.MitmDiag-18", "[Diag] MITM启动: ALPN策略=prefer-h2")
 	LangStr("scan.MitmDiag-19", "[Diag] 上游断连重试: url=%s err=%v")
+	LangStr("scan.MitmDiag-20", "[Diag] 客户端ALPN: host=%s protos=[%s]")
+	LangStr("scan.MitmDiag-21", "[Diag] 客户端TLS握手成功: host=%s proto=%s")
+	LangStr("scan.MitmDiag-22", "[Diag] CONNECT隧道失败（浏览器将看到 502）: host=%s err=%v")
+	LangStr("scan.MitmDiag-24", "[Diag] 客户端 ALPN=%s 但首个请求是 HTTP/1.x（已按 h1 处理，旧版本会断开→502）: host=%s 首行=%s")
 	LangStr("scan.scanInit-01", "TaskScanEnd 节点本地扫描队列已空，申请校验...")
 	LangStr("scan.scanInit-02", "WebTaskScan 扫描的数据包实际数据: %+v")
 	LangStr("scan.scanInit-03", "[%s] 任务已取消，停止扫描")

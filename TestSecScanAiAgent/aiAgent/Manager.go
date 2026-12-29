@@ -350,6 +350,17 @@ func (m *ManagerStruct) ResolveConfirm(confirm conf.AiTaskConfirm) {
 		conf.LogDebug(conf.LogOption{LangKey: "ai.Manager-09"}, "", confirm.SessionId)
 		return
 	}
+	// 方案选择（2026-12-27）：IsPlan=true 走方案通道（-1 = 全部否决）
+	if confirm.IsPlan {
+		choice := -1
+		if confirm.Approved {
+			choice = confirm.Choice
+		}
+		if !s.ResolvePlan(confirm.PendingActionId, choice) {
+			conf.LogDebug(conf.LogOption{LangKey: "ai.Manager-10"}, "", confirm.PendingActionId)
+		}
+		return
+	}
 	if !s.ResolveConfirm(confirm.PendingActionId, confirm.Approved) {
 		conf.LogDebug(conf.LogOption{LangKey: "ai.Manager-10"}, "", confirm.PendingActionId)
 	}
@@ -411,13 +422,14 @@ func (m *ManagerStruct) StopTaskByTaskIde(taskIde string) int {
 
 // SetSessionSandbox 设置会话沙盒权限（2026-09-05 新增，GUI 交互引导切换）
 // GUI → 控制器 →（AiCmdSandboxMode）→ 本方法 → Session 运行时生效。
-// mode: full=完全访问 / safe=安全模式 / readonly=只读模式；其余值拒绝。
+// mode: full=完全访问 / safe=安全模式 / readonly=只读模式 / unattended=无人值守默认 /
+// confirm=变更前确认（2026-12-27）；其余值拒绝。
 //
 // 2026-09-15：改为覆盖 active ∪ parked（复用 sessionByID）——否则「启用继续对话」后
 // 在历史任务里切换沙盒权限会被当成"会话不存在"忽略，续聊轮次仍按切换前的权限执行。
 func (m *ManagerStruct) SetSessionSandbox(sessionId, mode string) {
 	switch mode {
-	case "full", "safe", "readonly", "unattended":
+	case "full", "safe", "readonly", "unattended", "confirm":
 	default:
 		conf.LogDebug(conf.LogOption{LangKey: "ai.Manager-13"}, "", mode)
 		return
@@ -546,4 +558,11 @@ func agentUUID() string {
 	conf.LTcp.Lock()
 	defer conf.LTcp.Unlock()
 	return conf.GConf.UUID
+}
+
+// OnConfigUpdatedForTest 仅测试：直接替换当前配置（生产配置只经 OnConfigUpdated 热更新）
+func (m *ManagerStruct) OnConfigUpdatedForTest(h conf.AiHardeningConfig) {
+	m.mu.Lock()
+	m.cfg.Agent.Hardening = h
+	m.mu.Unlock()
 }

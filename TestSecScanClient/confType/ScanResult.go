@@ -163,6 +163,15 @@ type VulnerabilityDetail struct {
 	DefaultLanguage string                  `json:"DefaultLanguage,omitempty"` // 命中 POC 的基准语言（空=cn）
 	Languages       map[string]VulnLangText `json:"Languages,omitempty"`       // 命中时 POC 的全语言文本快照（键=语言码）
 	HitPayload      string                  `json:"HitPayload,omitempty"`      // 命中的 payload 原文（语言无关；GUI 按界面语言拼接证据行，不再拼进描述文本）
+	// ── POC 判定提示（2026-12-16，取命中步骤 RequestConfig.PayloadJudge* 的**渲染值**）──
+	// PayloadJudgeKind 判定原理：rce/traversal/xss/ssrf/sqli/file-read/upload/dnslog/oob/deserialize/redirect/custom；
+	// PayloadJudgeItem 判定关键片段渲染值（与命中请求 URL 同一渲染上下文，变量替换口径一致）；
+	// PayloadJudgeHint 自定义判定原理名称渲染值（仅 Kind=custom 生效）。
+	// 三者全空 = 模板未声明，GUI 按 HitPayload 自动兜底组装提示。随 JsonText 持久化，非表列。
+	// ⚠️ 与 TestSecController/config/ScanResult.go、TestSecScanAiAgent/confType/AiType.go 逐字镜像。
+	PayloadJudgeKind string `json:"PayloadJudgeKind,omitempty"`
+	PayloadJudgeItem string `json:"PayloadJudgeItem,omitempty"`
+	PayloadJudgeHint string `json:"PayloadJudgeHint,omitempty"`
 	// DetectMethod 检测方式（2026-11-01）：real-poc=真实 POC 探测 / version-fingerprint=版本指纹检测。
 	// 取命中模板的 VulnFormYaml.DetectMethod；空值 GUI 按 real-poc 展示。随 JsonText 持久化，非表列。
 	// ⚠️ 与 TestSecController/config/ScanResult.go、TestSecScanAiAgent/confType/AiType.go 逐字镜像。
@@ -244,7 +253,7 @@ type VulnerabilityDetail struct {
 // ⚠️ 与 TestSecController/config/ScanResult.go 逐字镜像（跨端协议结构体）。
 type MatchEvidence struct {
 	Index         int    `json:"Index"`         // 规则序号（从 1 开始，与模板 MatchRules 顺序一致）
-	MatchType     string `json:"MatchType"`     // 匹配类型（text/regex/hex/status/expr/time/oob/similarity）
+	MatchType     string `json:"MatchType"`     // 匹配类型（text/regex/hex/status/expr/time/oob/similarity/xss）
 	Target        string `json:"Target"`        // 匹配部位（body/header/status/req_url/all/cookie/title/raw_resp）
 	Condition     string `json:"Condition"`     // 判定条件（contains/equals/not_contains/length_gt/...）
 	Content       string `json:"Content"`       // 期望内容（渲染后的 Content；超长按 rune 截断）

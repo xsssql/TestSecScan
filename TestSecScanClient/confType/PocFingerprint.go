@@ -56,8 +56,11 @@ func PocFingerprintOf(form VulnFormYaml) string {
 			lang, lt.Name, lt.Description, lt.Solution, lt.AffectedProducts))
 	}
 	for _, rc := range form.RequestConfigs {
-		sb.WriteString(fmt.Sprintf("RC|%s|%s|%s|%s|%s|%s|%s\n",
-			rc.Method, rc.Url, rc.Headers, rc.PostData, rc.AdditionalParams, rc.ExecuteCondition, rc.Remark))
+		// 2026-12-16：追加 PayloadJudge 三字段——判定提示改动也要驱动节点同步拉取
+		//（否则改了提示节点侧漏洞详情不更新）。与控制器 config/PocFingerprint.go 逐字镜像。
+		sb.WriteString(fmt.Sprintf("RC|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n",
+			rc.Method, rc.Url, rc.Headers, rc.PostData, rc.AdditionalParams, rc.ExecuteCondition, rc.Remark,
+			rc.PayloadJudgeKind, rc.PayloadJudgeHint, rc.PayloadJudgeItem))
 	}
 	for _, mr := range form.MatchRules {
 		sb.WriteString(fmt.Sprintf("MR|%s|%d|%s|%s|%s|%s|%s|%t|%s\n",

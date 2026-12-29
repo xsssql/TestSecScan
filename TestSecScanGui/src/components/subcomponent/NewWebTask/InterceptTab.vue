@@ -277,7 +277,7 @@ import { useHttpEditor, bytesToLatin1, latin1ToBytes } from '@/components/js/use
 // 报文框右键「编码/解码」二级菜单（算法与「编码解码」模块同源；Ctrl+Z 可撤销）
 import { attachPacketCodecRows, detachPacketCodecRows } from '@/components/js/utils/packetCodecMenu.ts'
 // 3.567：报文框标准编辑动作（撤销/剪切/全选）的唯一实现
-import { editUndo, editCut, editSelectAll } from '@/components/js/utils/httpEditMenu.ts'
+import { editUndo, editCut, editSelectAll, preparePacketContextMenu } from '@/components/js/utils/httpEditMenu.ts'
 // 格式化 JSON（2026-11-07，用户需求：报文框右键统一提供）：与重放模块同口径
 import { formatPacketJsonText } from '@/components/js/utils/packetJsonFormat'
 import HexEditor from '@/components/js/HexEditor.vue'
@@ -642,8 +642,9 @@ function toggleScheme(): void {
 // ================================================================
 // 编辑器右键菜单（请求/响应同一套，作用于右键所在方向）：
 //   复制 / 粘贴 / 发送到重放模块 / 在光标处插入文件
-// 右键时把光标定位到鼠标位置——CM 默认右键不移动光标，
+// 右键时只把光标定位到鼠标位置（无选区时）——CM 默认右键不移动光标，
 // 而「粘贴 / 在光标处插入文件」必须插在用户右键的地方。
+// ★ 已有选区时绝不能 setCursor：会塌陷选区（2026-12-17 修复，见 preparePacketContextMenu）。
 // ================================================================
 const ctxMenu = reactive<{ show: boolean; x: number; y: number; side: 'request' | 'response' }>({
   show: false, x: 0, y: 0, side: 'request',
@@ -682,9 +683,9 @@ function onGlobalKeydown(e: KeyboardEvent): void {
 function openCtxMenu(side: 'request' | 'response', e: MouseEvent): void {
   const cm = cmOf(side)
   if (!cm) return
-  try {
-    cm.setCursor(cm.coordsChar({ left: e.clientX, top: e.clientY }))
-  } catch { /* 定位失败沿用原光标 */ }
+  // 2026-12-17：旧实现无条件 setCursor 把用户选中的一段字符塌陷成光标 ⇒
+  // 右键菜单的「编码/解码」置灰、「剪切」失效。统一走共享 helper：有选区保留，无选区才定位光标。
+  preparePacketContextMenu(cm, e)
   cm.focus()
   ctxMenu.side = side
   // 视口边缘防溢出（菜单约 230x200px）
@@ -708,11 +709,13 @@ function bindCtxMenu(side: 'request' | 'response'): void {
 // （`js/utils/httpEditMenu.ts`；撤销/全选走 CodeMirror 自带命令，与 Ctrl+Z / Ctrl+A 同源）。
 /** 当前右键方向是否有选区（决定「剪切」可用性） */
 const ctxHasSel = computed<boolean>(() => {
+  void ctxMenu.show // 每次打开都重算实时选区（否则同侧再次打开会读到上次缓存）
   const cm: any = cmOf(ctxMenu.side)
   try { return !!cm && cm.somethingSelected() } catch { return false }
 })
 /** 当前右键方向是否可撤销（CodeMirror 撤销栈非空） */
 const ctxCanUndo = computed<boolean>(() => {
+  void ctxMenu.show
   const cm: any = cmOf(ctxMenu.side)
   try { return !!cm && cm.historySize().undo > 0 } catch { return false }
 })

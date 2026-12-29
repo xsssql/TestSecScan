@@ -186,6 +186,9 @@ type WebSocketData struct {
 	Messages []*WebSocketMessage
 
 	mu sync.Mutex
+	// emitMu 串行化"消息入列 + 触发 Addon.WebSocketMessage"（两个转发方向可能同时到达消息，
+	// 钩子只收 Flow、通常读最后一条，不串行会出现两条 recv、零条 sent）。
+	emitMu sync.Mutex
 }
 
 func newWebSocketData() *WebSocketData {

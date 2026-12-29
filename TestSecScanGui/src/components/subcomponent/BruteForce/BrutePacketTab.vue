@@ -59,10 +59,12 @@
         <option value="pitchfork">{{ $t('Brute.AttackMode.pitchfork') }}</option>
         <option value="clusterBomb">{{ $t('Brute.AttackMode.clusterBomb') }}</option>
         <option value="sharedDict">{{ $t('Brute.AttackMode.sharedDict') }}</option>
+        <option value="splitDict">{{ $t('Brute.AttackMode.splitDict') }}</option>
       </select>
-      <template v-if="attackMode === 'sharedDict'">
-        <label class="bfp-runbar-label">{{ $t('Brute.Packet.Source') }}<HintIcon :text="sharedDictTip" /></label>
-        <select class="bfp-input bfp-runbar-mode" v-model="settings.sharedSourceId">
+      <!-- 按分隔符拆分：字典与分隔符在这里指定（使用同一字典的字典在②的「通用变量」上配置） -->
+      <template v-if="attackMode === 'splitDict'">
+        <label class="bfp-runbar-label">{{ $t('Brute.Packet.Source') }}<HintIcon :text="splitDictTip" /></label>
+        <select class="bfp-input bfp-runbar-mode" v-model="settings.splitSourceId">
           <option value="">{{ $t('Brute.Payload.BindAuto') }}</option>
           <option v-for="s in sources" :key="s.id" :value="s.id">{{ s.id }} — {{ $t('Brute.Kind.' + s.kind) }}</option>
         </select>
@@ -342,7 +344,7 @@ import { $alert } from '@/components/js/utils/alert'
 import BruteCtxMenu from '@/components/subcomponent/BruteForce/BruteCtxMenu.vue'
 import type { CtxMenuItem } from '@/components/subcomponent/BruteForce/BruteCtxMenu.vue'
 // 3.567：「撤销 / 剪切 / 复制 / 粘贴 / 全选 / 删除」的命令实现全应用唯一一份（见其文件头）。
-import { editUndo, editCut, editCopy, editPaste, editSelectAll, editDelete } from '@/components/js/utils/httpEditMenu.ts'
+import { editUndo, editCut, editCopy, editPaste, editSelectAll, editDelete, preparePacketContextMenu } from '@/components/js/utils/httpEditMenu.ts'
 // 报文框右键「编码/解码」二级菜单（算法与「编码解码」模块同源；Ctrl+Z 可撤销）
 import { buildCodecCtxItems, clampFloatMenuInViewport } from '@/components/js/utils/packetCodecMenu.ts'
 // 格式化 JSON（2026-11-07，用户需求：报文框右键统一提供）：与重放模块同口径
@@ -860,7 +862,7 @@ function onStop() { emit('stop') }
 /** 清空变量：跨全部步骤还原（emit 给主模块遍历处理） */
 function onClearVars() { emit('clear-variables') }
 
-/** 切换爆破模式（行行对齐 / 交叉 / 使用同一字典） */
+/** 切换爆破模式（行行对齐 / 交叉 / 使用同一字典 / 按分隔符拆分） */
 function onModeChange(e: Event) {
   emit('update:attackMode', (e.target as HTMLSelectElement).value as AttackMode)
 }
@@ -1017,9 +1019,8 @@ function openCtxMenu(e: MouseEvent) {
   // 「Payload 处理」（3.530）：有选区（可先转 token）或光标停在/贴着某个 §变量§ token 上才可用
   ctxMenu.canProc = ctxMenu.canSetVar || !!tokenNameAtSelection()
   ctxMenu.canUndo = !!editor && (editor.historySize?.().undo || 0) > 0
-  if (editor && !ctxMenu.canSetVar) {
-    try { editor.setCursor(editor.coordsChar({ left: e.clientX, top: e.clientY })) } catch { /* 定位失败沿用原光标 */ }
-  }
+  // 统一走共享 helper（全 GUI 报文框同一口径，2026-12-17）：有选区保留、无选区才定位光标。
+  preparePacketContextMenu(editor, e)
   // fixed 定位 + 视口内收口，避免菜单贴边溢出（菜单已加高：图标 + 6 条分隔线）
   ctxMenu.x = Math.min(e.clientX, window.innerWidth - 210)
   ctxMenu.y = Math.min(e.clientY, window.innerHeight - 470)
@@ -1121,6 +1122,14 @@ function ctxFormatJson(): void {
   if (!r) return
   editor.setValue(r.text)
   editor.focus()
+}
+
+/**
+ * 切换「自动计算 Content-Length」（2026-12-29 用户需求）：开始测试时按最终报文（载荷替换后）
+ * 的实际 body 长度重算 CL。直接改主模块传入的 settings（响应式对象，保存配置时落盘）。
+ */
+function toggleAutoContentLen(): void {
+  props.settings.autoContentLen = !props.settings.autoContentLen
 }
 
 /**
@@ -1255,6 +1264,22 @@ const editorCtxItems = computed<CtxMenuItem[]>(() => [
     action: () => ctxFormatJson(),
   },
   { key: 'div-jsonfmt', divider: true },
+  // 设置（2026-12-29 用户需求）：自动计算 Content-Length —— 开始测试时按实际 body 长度重算 CL。
+  // 与重放模块「发送设置」同一套全局开关语义（默认开），只是这里是爆破模块自己的设置。
+  {
+    key: 'settings',
+    label: t('Brute.Packet.Ctx.Settings'),
+    icon: 'settings',
+    children: [
+      {
+        key: 'autocl',
+        label: t('Brute.Packet.Ctx.AutoContentLength'),
+        title: t('Brute.Packet.Ctx.AutoContentLengthTip'),
+        checked: !!props.settings.autoContentLen,
+        action: () => toggleAutoContentLen(),
+      },
+    ],
+  },
   {
     key: 'sendreplay',
     label: t('Brute.Packet.Ctx.SendToReplay'),
@@ -1363,13 +1388,14 @@ const modeHint = computed(() => {
   if (props.stress.Enabled) {
     return t('Brute.Hint.StressMode')
   }
-  if (props.attackMode === 'sharedDict') return t('Brute.Hint.SharedDict', { n: Math.max(1, props.variableNames.length) })
+  if (props.attackMode === 'sharedDict') return t('Brute.Hint.SharedDict')
+  if (props.attackMode === 'splitDict') return splitDictTip.value
   if (props.attackMode === 'pitchfork') return t('Brute.Hint.Pitchfork')
   return t('Brute.Hint.ClusterBomb')
 })
 
-/** 「同一字典」标签旁气泡：解释该模式 + 当前变量数对应的拆段数（原平铺提示已并入气泡） */
-const sharedDictTip = computed(() => t('Brute.Hint.SharedDict', { n: Math.max(1, props.variableNames.length) }))
+/** 「按分隔符拆分」标签旁气泡：解释该模式 + 当前变量数对应的拆段数 */
+const splitDictTip = computed(() => t('Brute.Hint.SplitDict', { n: Math.max(1, props.variableNames.length) }))
 
 // 提取器面板：就地改一条提取器（主模块持有 steps 事实源）
 function patchExtractor(k: number, patch: Record<string, any>) {

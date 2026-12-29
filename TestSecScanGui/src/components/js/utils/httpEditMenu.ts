@@ -22,6 +22,9 @@
 //      "粘贴一次就不能撤销了"）。
 //   ③ **快捷键字符串（Ctrl+Z/Ctrl+X/Ctrl+C/Ctrl+V/Ctrl+A）不进语言包**：它是**按键标识**
 //      不是自然语言；各语言界面一律 Windows 口径（本产品不分发 macOS）。
+//   ④ **右键不得塌陷选区**（2026-12-17）：已有选区时任何右键入口都不得 setCursor；
+//      `preparePacketContextMenu` 统一处理（有选区保留、无选区定位光标），且 useHttpEditor
+//      统一关闭 CodeMirror 的 `resetSelectionOnContextMenu`。
 //
 // 本模块**零静态依赖**（只 import 纯函数的图标表），可直接被 node 单测 import。
 // ============================================================================
@@ -75,11 +78,42 @@ export interface EditCmLike {
     execCommand(cmd: string): void
     focus(): void
     historySize?(): { undo: number; redo: number }
+    /** 右键定位用（真实 CodeMirror 都有；单测假对象可不实现） */
+    coordsChar?(coords: { left: number; top: number }): any
+    setCursor?(pos: any): void
 }
 
 /** CRLF/CR → LF（粘贴前归一化；见文件头 ②） */
 export function toLfEdit(text: string): string {
     return String(text == null ? '' : text).replace(/\r\n?/g, '\n')
+}
+
+/**
+ * 报文框右键打开菜单前的**选区/光标**处理（全 GUI 唯一口径，2026-12-17）。
+ *
+ * 事故：拦截页签右键时无条件 `cm.setCursor(coordsChar(...))`，把用户刚选中的一段字符
+ * 塌陷成光标 ⇒ `somethingSelected()` 变成 false ⇒ 右键菜单里的「编码/解码」置灰/不可用、
+ * 「剪切」也失效（用户原话："选中一段字符 点击鼠标右键 选中的字符会变成未选中，导致
+ * 鼠标右键的编码、解码无法使用"）。
+ *
+ * 口径：
+ *   · **已有选区 ⇒ 什么都不做**（保留选区：编码/解码、剪切、复制都作用在它上面）；
+ *   · 无选区 ⇒ 把光标移到右键位置（「粘贴 / 在光标处插入文件」仍落在用户右键处）。
+ *
+ * 配套：`useHttpEditor` 创建 CodeMirror 时统一设 `resetSelectionOnContextMenu: false`，
+ * 否则 CM 默认逻辑会在右键落点位于选区外时把选区塌陷成光标（其他报文框同样中招）。
+ */
+export function preparePacketContextMenu(
+    cm: EditCmLike | null | undefined,
+    e: { clientX: number; clientY: number },
+): void {
+    if (!cm) return
+    try {
+        if (cm.somethingSelected && cm.somethingSelected()) return
+        const anyCm: any = cm
+        if (typeof anyCm.coordsChar !== 'function' || typeof anyCm.setCursor !== 'function') return
+        anyCm.setCursor(anyCm.coordsChar({ left: e.clientX, top: e.clientY }))
+    } catch { /* 定位失败沿用原光标 */ }
 }
 
 /** 撤销：CM 原生撤销栈（与 Ctrl+Z 同一条命令） */

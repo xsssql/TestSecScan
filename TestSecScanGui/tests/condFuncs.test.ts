@@ -21,6 +21,8 @@ import {
     computeCondCompletion,
     computeCondCompletionAll,
     stripCompletionPrefix,
+    collectTplVars,
+    XSS_MARK_SNIPPET,
 } from '../src/components/js/utils/condFuncs.ts'
 import { clampListIndex } from '../src/components/js/utils/vulnConfigIndex.ts'
 
@@ -36,7 +38,42 @@ const fn = (name: string) => COND_FUNCS.find((f) => f.name === name)!
 test('触发：输入 `{` 之后出函数列表（保留原行为）', () => {
     const r = computeCondCompletion('{rand', 5)
     assert.ok(r && r.style === 'single' && r.partial === 'rand', JSON.stringify(r))
-    assert.deepEqual(r!.list.map((i) => i.name).sort(), ['randAlpha', 'randAlphaNum', 'randInt', 'randNum', 'randUserAgent'].sort())
+    assert.deepEqual(r!.list.map((i) => i.name).sort(), ['randAlpha', 'randAlphaNum', 'randChoice', 'randInt', 'randNum', 'randUserAgent', 'randstr'].sort())
+})
+
+// ───────────────── ①c 反连 / dnslog 与按用途检索（2026-12-20 用户报障） ─────────────────
+// 用户在「附加参数」里按 Ctrl+Q 找不到任何 dnslog 函数：引擎早就支持 oobDomain/oobToken/oobURL，
+// 是这份清单漏收。匹配规则侧有 MatchType=oob，清单里没有对应函数等于"有判定没变量"。
+
+test('反连函数：oobDomain / oobToken / oobURL 及兼容别名都在清单里', () => {
+    for (const name of ['oobDomain', 'oobToken', 'oobURL', 'interactsh', 'oast']) {
+        assert.ok(fn(name), `缺反连函数 ${name}`)
+        assert.equal(fn(name).ret, 'string')
+        assert.equal(fn(name).args, undefined, '反连函数无参数')
+    }
+    // `$` 变量候选里也要有：引擎把同一组值注入成变量，请求与匹配阶段都能引用
+    for (const v of ['oobDomain', 'oobToken', 'oobURL', 'payload']) assert.ok(COND_VARS.includes(v), `缺变量候选 ${v}`)
+})
+
+test('按用途检索：输入 dns / dnslog / xss 能筛出对应函数（不必记住函数名）', () => {
+    const names = (text: string) => computeCondCompletion(text, text.length)!.list.map((i) => i.name)
+    for (const word of ['dns', 'dnslog', 'oo']) {
+        const got = names(word)
+        for (const name of ['oobDomain', 'oobToken', 'oobURL']) assert.ok(got.includes(name), `${word} 应筛出 ${name}，实际 ${got}`)
+    }
+    assert.ok(names('xss').includes('randAlphaNum'), 'xss 应筛出随机标记函数')
+    // 快捷键全量列表打开后继续输入，也按关键字过滤
+    assert.ok(computeCondCompletionAll('', 0, true).list.length === COND_FUNCS.length)
+    assert.ok(computeCondCompletionAll('dns', 3, true).list.map((i) => i.name).includes('oobDomain'))
+    // 单个字符不触发关键字匹配（避免一个字母筛出大半个清单）
+    assert.equal(computeCondCompletion('x', 1), null)
+})
+
+test('collectTplVars：从附加参数收集 $name = ... 定义的变量（匹配规则要引用请求里的随机标记）', () => {
+    const vars = collectTplVars('$xssMark = randAlphaNum(8)\n$dnslog=oobDomain()', '$xssMark = randAlphaNum(8)', '', undefined)
+    assert.deepEqual(vars, ['xssMark', 'dnslog'], '去重、跨段、容忍空值')
+    assert.deepEqual(collectTplVars('$a == $b'), [], '比较运算不是定义')
+    assert.equal(XSS_MARK_SNIPPET, '$xssMark = randAlphaNum(8)')
 })
 
 test('触发：输入 `$` 之后出变量候选（保留原行为）', () => {

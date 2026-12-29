@@ -60,6 +60,15 @@ type Session struct {
 
 	confirmers map[string]chan bool // PendingActionId → 裁决结果 chan（true=允许）
 
+	// ── 变更前确认（2026-12-27）──
+	// planners PendingActionId → 方案选择结果 chan（-1=全部否决，>=0=选中方案下标）
+	planners map[string]chan int
+	// planGrants 用户选定方案后剩余的"变更类动作放行额度"（由 mu 保护）：
+	// 选定一次方案放行 planGrantPerChoice 个变更类动作，用完或切换模式后清零。
+	planGrants int
+	// planRuleInjected 本轮已把「变更前确认」的行为规则注入过模型上下文（切走模式时重置）
+	planRuleInjected bool
+
 	// reportedVulnNames 本会话已成功上报（report_vuln）的漏洞名集合（2026-09-13，由 mu 保护）。
 	// 用途：会话收尾对账时避免重复补报，并判断"发现过但没上报"的缺口。
 	reportedVulnNames map[string]bool
@@ -78,6 +87,16 @@ type Session struct {
 	// reconcileDone 收尾对账是否已执行（2026-09-14，由 mu 保护）。
 	// 对账可能由 finish 或失败/终止收尾路径触发，保证同一会话最多执行一次。
 	reconcileDone bool
+
+	// 推理台账 + 观察日志（2026-12-19 新增，见 ledger.go / ledger_observe.go；由 mu 懒加载保护，
+	// 各自内部另有一把锁，读写不必持有 s.mu）。
+	ledger       *reasoningLedger  // 假设 / 事实 / 覆盖，随 StepsJson 导出
+	observations *observationLog   // 工具完整输出环形日志，证据核验的唯一事实来源
+	curStep      int               // 主循环当前轮次（每轮刷新；台账与观察日志用它标记时间线）
+	loops        *loopGuard        // 循环/停滞检测器（见 loopguard.go）
+	ctxUsage     []map[string]any  // 每次 LLM 调用的上下文用量遥测（见 spill.go；随 StepsJson 导出）
+	skillDocs    map[string]string // 技能索引模式下的技能全文（见 envelope.go；load_skill 取用）
+	outcome      *outcomeCounter   // 结果卡计数器（见 telemetry.go；随 StepsJSON 的 outcome 键导出）
 	// 二期增强：提示词 + 技能工具白名单（2026-08-28）
 	PromptContent string   // 用户选择的提示词组正文（注入到 SystemMessage）
 	SkillTools    []string // 技能工具白名单（空=全部工具可用）
@@ -228,6 +247,7 @@ func newSession(task conf.AiPentestTask, cfg conf.AiConfig, availableTools []*To
 		Messages:      make([]chatMessage, 0),
 		StepTrace:     make([]map[string]any, 0),
 		confirmers:    make(map[string]chan bool),
+		planners:      make(map[string]chan int),
 	}
 	// 思考过程显示**默认开启**（用户要求）。atomic.Bool 零值是 false，
 	// 必须在这里显式置 true——否则"默认开启"会静默变成"默认关闭"。
@@ -273,6 +293,18 @@ func filterToolsByWhitelist(tools []*Tool, whitelist []string) []*Tool {
 	// batch_request（批量请求，2026-09-17 新增）同理：用户要求"AI 需要多次不同 payload 请求时用这个工具"，
 	// 而内置技能库的工具绑定里不会有它 —— 不强制保留就被白名单裁掉，模型看不到也就用不上。
 	allowed["batch_request"] = struct{}{}
+	// ledger（推理台账，2026-12-19）同理：内置技能库的工具绑定里不会有它，不强制保留就会被
+	// 白名单裁掉；它是纯会话内记录（不触碰目标），与 report_vuln 同属收尾必需能力。
+	allowed["ledger"] = struct{}{}
+	// search_output（观察日志按需取回，2026-12-19）同理：纯会话内读取，不触碰目标。
+	allowed["search_output"] = struct{}{}
+	// load_skill（技能按需加载，2026-12-19）同理：纯会话内读取。
+	allowed["load_skill"] = struct{}{}
+	allowed["network_access"] = struct{}{}   // 范围申请（R4）：不发请求，同样强制保留
+	allowed["knowledge_lookup"] = struct{}{} // 内嵌 CWE/WSTG 查询（第三轮 T4）：只读不联网
+	for _, n := range []string{"traffic_surface", "traffic_identity_diff", "traffic_signals"} {
+		allowed[n] = struct{}{} // 被动流量分析（R3）：只读不发请求
+	}
 	// 外部工具（2026-09-19 新增）一律保留：技能库是**出厂内置**的静态清单，不可能预知用户后来
 	// 经 GUI 下发了哪些外部工具；按名字逐个放行等于"用户下发完发现 AI 用不了"。
 	// 外部工具本身已通过控制器签名验证（无签名不加载），放开白名单不降低安全门槛。
@@ -642,6 +674,21 @@ func (s *Session) StepsJSON() string {
 	findings := s.AuditFindings
 	s.mu.Unlock()
 	export := stepTraceExport{Steps: steps, HttpExchanges: exchanges, AuditFindings: findings}
+	// 上下文用量遥测（2026-12-19）：单独成键，不混进步骤轨迹；为空不带（omitempty）。
+	s.mu.Lock()
+	export.ContextUsage = append(s.ctxUsage[:0:0], s.ctxUsage...)
+	lg := s.ledger
+	s.mu.Unlock()
+	// 推理台账（2026-12-19）：随轨迹导出，GUI/人工可回放"AI 想过什么、试过什么、证据是否核验"。
+	// 未启用或为空时不带该键（omitempty），旧解析方不受影响。
+	if lg != nil {
+		l := lg.snapshot()
+		if l.FactCount > 0 || len(l.Hypotheses) > 0 || len(l.Coverage) > 0 {
+			export.Ledger = &l
+		}
+	}
+	// 结果卡（R5，2026-12-19）：工具调用 / 被拒分类 / 溢出 / est_tokens 分位数 / 台账开闭，一段汇总
+	export.Outcome = s.outcomeSummary(export.ContextUsage, lg)
 	jsonBytes, err := jsonMarshal(export)
 	if err != nil {
 		return "{}"
@@ -654,6 +701,9 @@ type stepTraceExport struct {
 	Steps         []map[string]any      `json:"steps"`
 	HttpExchanges []conf.AiHttpExchange `json:"httpExchanges,omitempty"`
 	AuditFindings []conf.AiAuditFinding `json:"auditFindings,omitempty"`
+	Ledger        *ledgerExport         `json:"ledger,omitempty"`       // 推理台账快照（2026-12-19）
+	ContextUsage  []map[string]any      `json:"contextUsage,omitempty"` // 每次 LLM 调用的上下文用量遥测（2026-12-19）
+	Outcome       map[string]any        `json:"outcome,omitempty"`      // 结果卡（R5，2026-12-19）：评测用汇总
 }
 
 // setAuditFindings 保存粗筛发现（Agent 循环前调用一次）
@@ -876,6 +926,77 @@ func (s *Session) ResolveConfirm(pendingId string, approved bool) bool {
 	return true
 }
 
+// ── 方案选择（2026-12-27「变更前确认」）────────────────────────────────────────
+
+// planGrantPerChoice 用户选定一次方案后，放行多少个变更类动作
+const planGrantPerChoice = 5
+
+// planWaiter 先登记等待者再发事件（与 AwaitConfirm 的"先发后等"相反）：
+// GUI 弹窗出现到用户点击之间哪怕极快，裁决也不会因为等待者还没注册而丢失。
+func (s *Session) planWaiter(pendingId string) chan int {
+	ch := make(chan int, 1)
+	s.mu.Lock()
+	s.planners[pendingId] = ch
+	s.mu.Unlock()
+	return ch
+}
+
+// AwaitPlan 等待用户在方案中做出选择：返回 (选中下标, true)；全部否决 / 超时 / 取消返回 (-1, false)
+func (s *Session) AwaitPlan(pendingId string, ch chan int) (int, bool) {
+	defer func() {
+		s.mu.Lock()
+		delete(s.planners, pendingId)
+		s.mu.Unlock()
+	}()
+	select {
+	case idx := <-ch:
+		return idx, idx >= 0
+	case <-time.After(time.Duration(s.confirmWaitSeconds()) * time.Second):
+		s.SendProgress(conf.AiEventInfo, conf.LangStr("ai.SessionEv-01", "等待人工确认超时，按拒绝处理"), "", "", "", "", "")
+		return -1, false
+	case <-s.Ctx.Done():
+		return -1, false
+	}
+}
+
+// ResolvePlan 用户在方案弹窗里做出选择（Manager 转发 GUI 裁决时调用）
+func (s *Session) ResolvePlan(pendingId string, choice int) bool {
+	s.mu.Lock()
+	ch, ok := s.planners[pendingId]
+	s.mu.Unlock()
+	if !ok {
+		return false
+	}
+	ch <- choice
+	return true
+}
+
+// GrantPlan 用户选定方案：发放变更类动作的放行额度
+func (s *Session) GrantPlan() {
+	s.mu.Lock()
+	s.planGrants = planGrantPerChoice
+	s.mu.Unlock()
+}
+
+// TakePlanGrant 取走一个放行额度；返回是否还有额度
+func (s *Session) TakePlanGrant() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.planGrants <= 0 {
+		return false
+	}
+	s.planGrants--
+	return true
+}
+
+// ResetPlanGrants 清空放行额度（切换沙盒模式时调用，避免旧方案的额度沿用到新模式）
+func (s *Session) ResetPlanGrants() {
+	s.mu.Lock()
+	s.planGrants = 0
+	s.planRuleInjected = false
+	s.mu.Unlock()
+}
+
 // maxHistoryMessages 对话历史消息数上限（超出触发裁剪）
 const maxHistoryMessages = 60
 
@@ -890,8 +1011,19 @@ func (s *Session) TrimMessages() {
 		return
 	}
 
-	keepRecent := maxHistoryMessages / 3 // 最近 20 条保留全文
-	head := s.Messages[:2]               // system + 初始 user 任务上下文
+	// 最近 20 条保留全文
+	s.trimMessagesKeeping(maxHistoryMessages / 3)
+}
+
+// trimMessagesKeeping 把对话裁成「首 2 条 + 关键状态摘要 + 最近 keepRecent 条」，
+// 尾部不以 role=tool 开头（其 assistant(tool_calls) 可能落在被裁剪的部分里，
+// 留下孤儿 tool 消息违反 OpenAI 协议，部分服务商直接返回 400）。
+// 按条数（TrimMessages）与按 token（TrimMessagesForTokens，2026-12-19）两种触发共用本函数。
+func (s *Session) trimMessagesKeeping(keepRecent int) {
+	if len(s.Messages) <= 2+keepRecent {
+		return
+	}
+	head := s.Messages[:2] // system + 初始 user 任务上下文
 	tail := s.Messages[len(s.Messages)-keepRecent:]
 	// 2026-09-12：tail 不得以 role=tool 开头——其 assistant(tool_calls) 可能落在被裁剪的 middle 里，
 	// 留下孤儿 tool 消息违反 OpenAI 协议（role=tool 必须有前置 tool_calls），部分服务商直接返回 400。
@@ -954,6 +1086,11 @@ func (s *Session) contextDigestLocked() string {
 		}
 		parts = append(parts, "近期访问目标："+strings.Join(urls, "、"))
 	}
+	// 推理台账摘要（2026-12-19）：开放假设 / 最近事实（含否定结论与盲区）/ 覆盖进度。
+	// 这些是模型"想过什么、试过什么"的唯一持久记录——不带上的话，裁剪后它会重测已证伪的方向。
+	if d := s.ledgerDigestLocked(); d != "" {
+		parts = append(parts, d)
+	}
 	if len(parts) == 0 {
 		return ""
 	}
@@ -966,6 +1103,7 @@ func (s *Session) SetSandboxMode(mode string) {
 	s.mu.Lock()
 	s.sandboxPerm = mode
 	s.mu.Unlock()
+	s.ResetPlanGrants()
 	s.SendProgress(conf.AiEventInfo, conf.LangStr("ai.SessionEv-02", "沙盒权限已切换为 ")+sandboxModeText(mode), "", "", "", "", "")
 }
 
@@ -987,6 +1125,8 @@ func sandboxModeText(mode string) string {
 		return "只读模式"
 	case "unattended":
 		return "无人值守默认"
+	case "confirm":
+		return "变更前确认"
 	default:
 		return mode
 	}
@@ -1350,12 +1490,20 @@ type finishToolArgs struct {
 	SessionTitle  string `json:"session_title"` // 2026-09-11 AI 总结会话名（GUI 历史任务列表展示）
 	Evidence      string `json:"evidence"`
 	Report        string `json:"report"`
+	// 结构化结论（2026-12-19，全部可选）：四档 verdict / 证据强度 / 实测影响 / 反证 / 否定对照。
+	// risk_confirmed 仍保留且优先按模型给出的值；verdict 非空时两者不一致会在报告里被点名。
+	Verdict         string `json:"verdict"`
+	Poe             string `json:"poe"`
+	MeasuredImpact  string `json:"measured_impact"`
+	Counterevidence string `json:"counterevidence"`
+	NegativeControl string `json:"negative_control"`
 }
 
 // parseFinishArgs 从工具调用 JSON 参数解析 finish 入参
 func parseFinishArgs(argsJSON string) finishToolArgs {
 	var args finishToolArgs
 	_ = json.Unmarshal([]byte(argsJSON), &args)
+	normalizeLegacyFinishArgs(argsJSON, &args) // 旧格式兼容（见 finish_compat.go）
 	return args
 }
 
@@ -1392,22 +1540,34 @@ func (s *Session) finishResultFromArgs(args finishToolArgs, status string) conf.
 	// 追加 report_vuln 上报漏洞明细附录（2026-09-16，与 buildFailResult 同口径）：
 	// AI 在 finish 里自撰的报告同样不会带上这些报文的原文。
 	report += buildReportedVulnsAppendix(s.reportedVulnsSnapshot())
+	// 结构化结论段（2026-12-19，见 finding_gate.go）：口径由系统按字段生成，模型改不了措辞
+	verdict, poe := normalizeVerdict(args.Verdict, args.Poe)
+	if verdict != "" && (verdict == verdictConfirmed) != args.RiskConfirmed {
+		report += "\n\n> ⚠ 口径不一致：verdict=" + verdict + " 与 risk_confirmed=" + fmt.Sprint(args.RiskConfirmed) +
+			" 相互矛盾，请人工以证据为准复核。\n"
+	}
+	report += buildVerdictSection(verdict, poe, args.MeasuredImpact, args.Counterevidence, args.NegativeControl)
 
 	return conf.AiTaskResult{
-		SessionId:      s.Task.SessionId,
-		TaskIde:        s.Task.TaskIde,
-		VulnHash:       s.Task.VulnHash,
-		AgentUUID:      agentUUID(),
-		Status:         status,
-		SessionTitle:   truncateSessionTitle(args.SessionTitle), // 2026-09-11 AI 总结会话名（空=控制器回退规则）
-		Conclusion:     sanitizeReportText(args.Conclusion),
-		RiskConfirmed:  args.RiskConfirmed,
-		Evidence:       sanitizeReportText(args.Evidence),
-		ReportMarkdown: report,
-		StepsJson:      s.StepsJSON(),
-		HttpExchanges:  s.httpExchangesSnapshot(),
-		AuditFindings:  s.auditFindingsSnapshot(),
-		TokenUsage:     token,
-		FinishTime:     time.Now().Format("2006-01-02 15:04:05"),
+		SessionId:       s.Task.SessionId,
+		TaskIde:         s.Task.TaskIde,
+		VulnHash:        s.Task.VulnHash,
+		AgentUUID:       agentUUID(),
+		Status:          status,
+		SessionTitle:    truncateSessionTitle(args.SessionTitle), // 2026-09-11 AI 总结会话名（空=控制器回退规则）
+		Conclusion:      sanitizeReportText(args.Conclusion),
+		RiskConfirmed:   args.RiskConfirmed,
+		Evidence:        sanitizeReportText(args.Evidence),
+		ReportMarkdown:  report,
+		StepsJson:       s.StepsJSON(),
+		HttpExchanges:   s.httpExchangesSnapshot(),
+		AuditFindings:   s.auditFindingsSnapshot(),
+		TokenUsage:      token,
+		FinishTime:      time.Now().Format("2006-01-02 15:04:05"),
+		Verdict:         verdict,
+		Poe:             poe,
+		MeasuredImpact:  strings.TrimSpace(args.MeasuredImpact),
+		Counterevidence: strings.TrimSpace(args.Counterevidence),
+		NegativeControl: strings.TrimSpace(args.NegativeControl),
 	}
 }

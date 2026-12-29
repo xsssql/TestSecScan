@@ -54,3 +54,15 @@ function isPrettyJson(text: string, parsed: unknown): boolean {
         return false
     }
 }
+
+/** 右键菜单再点一次「格式化 JSON」会做什么：'format' = 格式化；'restore' = 还原（压缩）；null = 非 JSON */
+export type PacketJsonAction = 'format' | 'restore' | null
+
+/**
+ * 只判定动作、不改内容 —— 菜单文案用（"格式化 Json" / "还原 Json"）。
+ * 与 formatPacketJsonText 的切换判定同源，保证菜单写什么、点了就做什么。
+ */
+export function packetJsonAction(text: string): PacketJsonAction {
+    const r = formatPacketJsonText(text)
+    return r ? (r.formatted ? 'format' : 'restore') : null
+}

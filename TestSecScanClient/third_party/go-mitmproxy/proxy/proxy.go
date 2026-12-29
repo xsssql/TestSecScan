@@ -29,6 +29,16 @@ type Options struct {
 	Upstream             string
 	LogFilePath          string // Path to write logs to file
 
+	// OnListening 内部监听建立成功（Accept 即将开始）时回调一次（2026-12-14，PATCH.md #10）。
+	// 业务侧用它确认"实例真的可连了"——`Start()` 是阻塞式 Serve，正常运行时永不返回、
+	// 被 Close 时才返回 http.ErrServerClosed，返回值无法区分"起来了"与"启动即失败"。
+	OnListening func(addr string)
+
+	// OnAlpnProtoMismatch 客户端 ALPN 协商为 h2、但握手后的首个请求实际是 HTTP/1.x 时回调
+	// （2026-12-14，PATCH.md #11）。旧实现此时把连接交给 http2.Server，后者判为
+	// bogus greeting 直接断开 ⇒ 浏览器侧"首次访问 502/连接重置、刷新就好"。
+	OnAlpnProtoMismatch func(host, negotiated, firstLine string)
+
 	// OnResponseStreamed 响应体超过 ResponseCaptureLimit、转入流式转发时回调一次
 	//（转发开始前触发，prefix 是已读出的捕获前缀；此后 Addon.Response 不再触发——
 	// 流式 body 无法整体修改）。业务侧用它建「截断捕获」的被动流量记录。

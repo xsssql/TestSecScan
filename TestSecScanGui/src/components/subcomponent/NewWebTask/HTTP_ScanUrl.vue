@@ -18,6 +18,15 @@
           </svg>
           {{ cn.NewWebTask_AddUrl }}
         </button>
+        <!-- 批量导入文件（2026-12-14）：与右键「批量导入URL」同一实现，支持
+             txt（纯 URL）/ csv / json / xlsx，自动识别格式并规范化为抓包口径 -->
+        <button class="btn btn-secondary" :title="$t('common.importFileTip')" @click="pickImportFile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          {{ $t('common.importFile') }}
+        </button>
       </div>
       <div class="form-group-horizontal" style="flex:0 0 auto;">
         <button class="search-trigger" @click="emit('openFilter')" @contextmenu.stop>
@@ -35,11 +44,20 @@
       <div class="progress-bar" :class="progressColorClass" :style="{ width: progressValue + '%' }"></div>
     </div>
 
-    <!-- 数据表格区域 -->
-    <div class="table-section">
+    <!-- 数据表格区域（2026-12-14：整个区域支持拖入文件导入，等价右键「批量导入URL」） -->
+    <div
+        class="table-section"
+        :class="{ 'drop-active': dropActive }"
+        @dragenter.prevent.stop="onDragEnter"
+        @dragover.prevent.stop="onDragOver"
+        @dragleave.prevent.stop="onDragLeave"
+        @drop.prevent.stop="onDrop"
+    >
+      <div v-if="dropActive" class="drop-hint">{{ $t('common.dropFileHint') }}</div>
       <div
           ref="tableContainerRef"
           class="table-container"
+          tabindex="0"
           :style="{ height: tableHeight + 'px', overflow: 'auto' }"
           @scroll="onTableScroll"
           @contextmenu.prevent="showContextMenu($event)"
@@ -104,7 +122,7 @@
               class="table-row"
               :class="{
                 'row-hover': hoverRow === item.IdeTraffic,
-                'row-selected': currentRow && currentRow.IdeTraffic === item.IdeTraffic,
+                'row-selected': isRowHighlighted(item.IdeTraffic),
                 'row-mark-high': item.AuthzMark === 'high',
                 'row-mark-low': item.AuthzMark === 'low',
                 'row-crawl': isAutoCrawlRow(item)
@@ -113,7 +131,8 @@
               :title="$t('common.clickForDetail')"
               @mouseover="hoverRow = item.IdeTraffic"
               @mouseleave="hoverRow = null"
-              @click="GetHttpPackSelectRow(item.IdeTraffic)"
+              @mousedown.shift.prevent
+              @click="onRowClick($event, item.IdeTraffic)"
           >
             <td class="checkbox-cell" :style="{ width: checkboxColWidth + 'px' }">
               <input type="checkbox" v-model="item.Selected" @click.stop />
@@ -243,6 +262,10 @@
                  真实完整字节已实时回给浏览器，这里只是截断预览 -->
             <span v-if="currentRow && currentRow.RespTruncated" class="resp-streamed-tip"
                   :title="$t('common.respStreamedTip')">⚡ {{ $t('common.respStreamedBadge') }}</span>
+            <!-- 畸形 / 走私类请求原样透传标记（2026-12-27）：网关按原始字节隧道转发并整段录制，
+                 匹配替换 / 自定义头 / 拦截面板对它不生效；悬停显示触发原因 -->
+            <span v-if="currentRow && currentRow.RawRelayed" class="resp-streamed-tip"
+                  :title="$t('common.rawRelayedTip') + ($t('common.rawRelayedReason') ? ' [' + $t('common.rawRelayedReason') + ': ' + (currentRow.RawRelayReason || '-') + ']' : '')">🔀 {{ $t('common.rawRelayedBadge') }}</span>
           </template>
         </template>
 
@@ -336,11 +359,31 @@
           @change="onHex1Change" />
           <!-- 渲染 iframe -->
           <div v-if="requestViewMode === 'render'" class="render-pane-inner">
+            <!-- 渲染查找条（2026-12-27）：iframe 内 Ctrl+F / 右键「查找」拉起 -->
+            <div v-if="renderFind.side === 'request'" class="render-find-bar" @mousedown.prevent>
+              <svg class="render-find-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+              <input
+                  ref="renderFindInput"
+                  v-model="renderFind.query"
+                  class="render-find-input"
+                  :class="{ 'render-find-miss': renderFind.query && !renderFind.hit }"
+                  :placeholder="$t('common.Ph.find')"
+                  @keydown.enter.prevent="runRenderFind($event.shiftKey)"
+                  @keydown.esc.prevent="closeRenderFind"
+              />
+              <button class="render-find-btn" type="button" :title="$t('common.prevShiftEnter')" @click="runRenderFind(true)">↑</button>
+              <button class="render-find-btn" type="button" :title="$t('common.nextEnter')" @click="runRenderFind(false)">↓</button>
+              <span v-if="renderFind.query && !renderFind.hit" class="render-find-none">{{ $t('common.findNoMatch') }}</span>
+              <button class="render-find-btn" type="button" :title="$t('common.cancel')" @click="closeRenderFind">✕</button>
+            </div>
             <iframe
                 v-if="requestViewMode === 'render'"
+                :key="(currentRow?.IdeTraffic || '') + '|req-render'"
+                ref="renderFrameReq"
                 :srcdoc="requestRenderHtml"
                 class="render-pane-iframe"
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation"
+                @load="onRenderFrameLoad($event, 'request')"
             />
             <div v-if="!requestText" class="render-pane-empty">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.35">
@@ -370,11 +413,31 @@
           @change="onHex2Change" />
           <!-- 渲染 iframe -->
           <div v-if="responseViewMode === 'render'" class="render-pane-inner">
+            <!-- 渲染查找条（2026-12-27）：iframe 内 Ctrl+F / 右键「查找」拉起 -->
+            <div v-if="renderFind.side === 'response'" class="render-find-bar" @mousedown.prevent>
+              <svg class="render-find-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+              <input
+                  ref="renderFindInput"
+                  v-model="renderFind.query"
+                  class="render-find-input"
+                  :class="{ 'render-find-miss': renderFind.query && !renderFind.hit }"
+                  :placeholder="$t('common.Ph.find')"
+                  @keydown.enter.prevent="runRenderFind($event.shiftKey)"
+                  @keydown.esc.prevent="closeRenderFind"
+              />
+              <button class="render-find-btn" type="button" :title="$t('common.prevShiftEnter')" @click="runRenderFind(true)">↑</button>
+              <button class="render-find-btn" type="button" :title="$t('common.nextEnter')" @click="runRenderFind(false)">↓</button>
+              <span v-if="renderFind.query && !renderFind.hit" class="render-find-none">{{ $t('common.findNoMatch') }}</span>
+              <button class="render-find-btn" type="button" :title="$t('common.cancel')" @click="closeRenderFind">✕</button>
+            </div>
             <iframe
                 v-if="responseViewMode === 'render'"
+                :key="(currentRow?.IdeTraffic || '') + '|resp-render'"
+                ref="renderFrameRes"
                 :srcdoc="responseRenderHtml"
                 class="render-pane-iframe"
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation"
+                @load="onRenderFrameLoad($event, 'response')"
             />
 <!--            <iframe
                 ref="renderIframe2Ref"
@@ -463,6 +526,13 @@
           {{ $t('common.reRequest') }}
         </li>
         <li class="menu-divider"></li><!--分割线-->
+        <li class="menu-item" @click="copyHighlightedRows">
+          <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          {{ $t('common.copySelectedRows') }}
+        </li>
         <li class="menu-item" @click="copyUrl">
           <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -604,6 +674,18 @@
                 </svg>
                 {{ $t('common.exportAllFieldsJson') }}
               </li>
+              <!-- 导出为 XLSX（2026-12-14）：表格查看/交付用；四列 Domain/URL/Method/Title，
+                   能被本列表的「批量导入URL」原样导入回来（Domain+URL 是抓包口径） -->
+              <li class="menu-item" @click="batchExportXlsx">
+                <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                  <line x1="3" y1="9" x2="21" y2="9"/>
+                  <line x1="3" y1="15" x2="21" y2="15"/>
+                  <line x1="9" y1="3" x2="9" y2="21"/>
+                </svg>
+                {{ $t('common.exportXlsx') }}
+              </li>
             </ul>
           </div>
 
@@ -684,6 +766,17 @@
           </li>
         </template>
         <li class="menu-sep"></li>
+        <!-- 2026-12-27：「格式化 Json」移到「全选」分隔条正下方（用户需求），再点一次 = 还原；
+             「查找」给不知道 Ctrl+F 的用户一个可见入口（渲染视图里同样生效） -->
+        <li v-if="isJsonFormatVisible" class="menu-item" @click="ctxFormatJson">
+          <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          {{ ctxJsonLabel }}
+        </li>
+        <li class="menu-item" @click="ctxFind">
+          <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+          {{ $t('common.find') }}<span class="menu-key">Ctrl+F</span>
+        </li>
+        <li class="menu-sep"></li>
         <li class="menu-item" @click="sendCurrentRowToReplay">
           <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
           {{ $t('common.sendToReplay') }}
@@ -691,10 +784,6 @@
         <li class="menu-item" @click="sendCurrentRowToBrute">
           <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           {{ $t('common.sendToBrute') }}
-        </li>
-        <li v-if="isJsonFormatVisible" class="menu-item" @click="ctxFormatJson">
-          <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
-          {{ $t('common.formatJson') }}
         </li>
         <li v-if="!isJsonFormatVisible" class="menu-item" @click="ctxPasteHex">
           <svg class="menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
@@ -715,7 +804,7 @@ import { useI18n } from 'vue-i18n'
 import { ref, reactive, computed, onMounted, onUnmounted, onBeforeUnmount, watch, toRaw, nextTick } from 'vue'
 import { useHttpEditor } from '@/components/js/useHttpEditor'
 // 3.567：报文框标准编辑动作（撤销/剪切/复制/粘贴/全选）的唯一实现
-import { buildEditMenuItems } from '@/components/js/utils/httpEditMenu.ts'
+import { buildEditMenuItems, preparePacketContextMenu } from '@/components/js/utils/httpEditMenu.ts'
 // 报文框右键「编码/解码」二级菜单（自动识别/Base64/URL/Hex/位运算/HASH…，
 // 算法与「编码解码」模块同源；替换选区走 CodeMirror 原生撤销栈，Ctrl+Z 可还原）
 import { attachPacketCodecRows, detachPacketCodecRows } from '@/components/js/utils/packetCodecMenu.ts'
@@ -730,10 +819,20 @@ import { readFileBytes } from '@/components/js/fileOperations'
 import { buildRenderHtmlFromText, escapeHtml, joinUrl } from '@/components/js/htmlProcessor'
 import {
   base64ToUtf8,
-  buildBaseURL,
-  buildFullURL,
   Log
 } from "@/components/js/tools";
+import {
+  buildXlsx,
+  canonicalFullUrl,
+  canonicalJoin,
+  formatUrlParts,
+  parseImportedFile,
+  rowsToCsv,
+  sniffImportKind,
+  type ExportColumn,
+  type ImportFileKind,
+  type ImportedUrlRecord,
+} from '@/components/js/utils/urlImport'
 import { pageEncoding } from '@/components/js/utils/pageEncoding'
 import { decodePacketInWorker } from '@/components/js/utils/packetCodecClient.ts'
 import { resolvePacketCharset, decodePacketTextSync, learnCharsetFromPacket, isExplicitCharset, packetBodyBase64 } from '@/components/js/utils/packetCharset'
@@ -753,10 +852,19 @@ async function applyDecodedToEditor(
     localCharset?: string,
     /** 2026-11-28 竞态修复：Worker 解码返回后、写编辑器前再查一次装载序号，过期结果直接丢弃 */
     isStale?: () => boolean,
+    /** 2026-12-15：发起装载时的行快照，解码成功后写入该行的已解码缓存（切页签零延迟回放用） */
+    snapshotRow?: any,
 ): Promise<void> {
   // localCharset（本包本侧显式编码）优先级高于全局页面编码，见 decodePacketInWorker 说明
   const r = await decodePacketInWorker(b64, { encoding: encoding || pageEncoding.value, charset: localCharset, host, side })
   if (isStale?.()) return
+  // 缓存本次解码结果：键取**发起时装载的行快照**（不能用 currentRow——await 期间可能已切到别的行）。
+  // 注意 side 在两个调用点分别是 'request' / 'response'，恒有值。
+  if (snapshotRow && side) {
+    const entry = { key: packetCacheKey(snapshotRow, side), text: r.text }
+    if (side === 'response') decodedResCache = entry
+    else decodedReqCache = entry
+  }
   if (r.text.length > PROGRESSIVE_MIN_CHARS) await api?.setValueProgressive?.(r.text)
   else api?.setValue(r.text)
 }
@@ -1230,6 +1338,141 @@ function TaskListTabSelectAll(): void {
     })
 }
 
+// ================================================================
+// 行高亮多选 + 复制（2026-12-27）
+// 与行首勾选框（Selected = 进扫描目标）互不影响：这里只是一套独立的「高亮选中」，
+// 用于 Shift 连选 / Ctrl 点选 / Ctrl+A 全选 / Ctrl+C 复制到剪贴板（TSV，可直接粘进 xlsx）。
+// 键盘操作只在表格容器持有焦点时生效（点过表格任意行即可），不会抢输入框/报文编辑器里的 Ctrl+A、Ctrl+C。
+// ================================================================
+const rowSelIdes = ref<Set<any>>(new Set())
+const rowSelAnchorIde = ref<any>(null)   // 连选锚点（Shift 点选 / Shift+方向键的起点）
+const rowSelFocusIde = ref<any>(null)    // 连选当前焦点行（Shift+方向键移动它）
+
+function isRowHighlighted(IdeTraffic: any): boolean {
+  if (rowSelIdes.value.has(IdeTraffic)) return true
+  // 只有一行高亮时跟随当前行（详情框展示的那条）
+  return rowSelIdes.value.size === 0 && !!currentRow.value && currentRow.value.IdeTraffic === IdeTraffic
+}
+
+function rowIndexOf(IdeTraffic: any): number {
+  return displayData.value.findIndex((item: any) => item.IdeTraffic === IdeTraffic)
+}
+
+function setRowRange(anchorIde: any, focusIde: any): void {
+  const a = rowIndexOf(anchorIde)
+  const f = rowIndexOf(focusIde)
+  if (a < 0 || f < 0) return
+  const [lo, hi] = a <= f ? [a, f] : [f, a]
+  rowSelIdes.value = new Set(displayData.value.slice(lo, hi + 1).map((item: any) => item.IdeTraffic))
+}
+
+function onRowClick(event: MouseEvent, IdeTraffic: any): void {
+  if (event.shiftKey && rowSelAnchorIde.value != null && rowIndexOf(rowSelAnchorIde.value) >= 0) {
+    // Shift：锚点到当前行连选；详情框仍切到点击的这一行
+    setRowRange(rowSelAnchorIde.value, IdeTraffic)
+    rowSelFocusIde.value = IdeTraffic
+  } else if (event.ctrlKey || event.metaKey) {
+    // Ctrl：在现有高亮基础上追加/取消这一行
+    if (rowSelIdes.value.size === 0 && currentRow.value) {
+      rowSelIdes.value = new Set([currentRow.value.IdeTraffic])
+    }
+    const next = new Set(rowSelIdes.value)
+    if (next.has(IdeTraffic)) next.delete(IdeTraffic)
+    else next.add(IdeTraffic)
+    rowSelIdes.value = next
+    rowSelAnchorIde.value = IdeTraffic
+    rowSelFocusIde.value = IdeTraffic
+  } else {
+    // 普通点击：单选，重置锚点
+    rowSelIdes.value = new Set()
+    rowSelAnchorIde.value = IdeTraffic
+    rowSelFocusIde.value = IdeTraffic
+  }
+  GetHttpPackSelectRow(IdeTraffic)
+}
+
+function selectAllRows(): void {
+  rowSelIdes.value = new Set(displayData.value.map((item: any) => item.IdeTraffic))
+  rowSelAnchorIde.value = displayData.value[0]?.IdeTraffic ?? null
+  rowSelFocusIde.value = rowSelAnchorIde.value
+}
+
+function moveRowSelFocus(step: number): void {
+  if (rowSelAnchorIde.value == null || rowIndexOf(rowSelAnchorIde.value) < 0) {
+    rowSelAnchorIde.value = currentRow.value?.IdeTraffic ?? displayData.value[0]?.IdeTraffic ?? null
+    rowSelFocusIde.value = rowSelAnchorIde.value
+    if (rowSelAnchorIde.value == null) return
+  } else {
+    const nextIdx = Math.max(0, Math.min(displayData.value.length - 1, rowIndexOf(rowSelFocusIde.value) + step))
+    rowSelFocusIde.value = displayData.value[nextIdx].IdeTraffic
+  }
+  setRowRange(rowSelAnchorIde.value, rowSelFocusIde.value)
+  GetHttpPackSelectRow(rowSelFocusIde.value)
+}
+
+/** 与单元格展示同口径的单元格文本（标记列取胶囊文案，其余取原始字段） */
+function rowCellText(row: any, column: any): string {
+  if (column.key === 'AuthzMark') {
+    const parts: string[] = []
+    if (row.AuthzMark) parts.push(authzMarkText(row.AuthzMark))
+    if (row.RootDomainMark) parts.push(rootDomainMarkText())
+    return parts.join(' ')
+  }
+  const v = row[column.key]
+  return v == null ? '' : String(v)
+}
+
+/** 复制高亮行：表头 + 每行按可见列，制表符分隔、换行分行（Excel/WPS 粘贴自动分列） */
+async function copyHighlightedRows(): Promise<void> {
+  contextMenuVisible.value = false
+
+  const ides = rowSelIdes.value
+  const rows = ides.size > 0
+      ? displayData.value.filter((r: any) => ides.has(r.IdeTraffic))
+      : (currentRow.value ? [currentRow.value] : [])
+  if (!rows.length) return
+
+  const cols = visibleColumns.value
+  const cell = (v: string) => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim()
+  const lines = [cols.map((c: any) => colLabel(c)).join('\t')]
+  for (const r of rows) lines.push(cols.map((c: any) => cell(rowCellText(r, c))).join('\t'))
+
+  try {
+    await navigator.clipboard.writeText(lines.join('\r\n'))
+    Log(t('common.copiedRows', { n: rows.length }), '', 0)
+  } catch (e: any) {
+    $alert.warning(t('common.tip'), e?.message || String(e))
+  }
+}
+
+function tableHasFocus(): boolean {
+  const el = tableContainerRef.value
+  return !!el && document.activeElement === el
+}
+
+function onTableKeydown(e: KeyboardEvent): void {
+  if (!tableHasFocus()) return
+
+  const plainMod = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey
+  if (plainMod && e.key.toLowerCase() === 'a') {
+    if (!displayData.value.length) return
+    e.preventDefault()
+    e.stopPropagation()
+    selectAllRows()
+    return
+  }
+  if (plainMod && e.key.toLowerCase() === 'c') {
+    e.preventDefault()
+    e.stopPropagation()
+    copyHighlightedRows()
+    return
+  }
+  if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault()
+    moveRowSelFocus(e.key === 'ArrowDown' ? 1 : -1)
+  }
+}
+
 function GetHttpPackSelectRow(IdeTraffic: any): void {
   const row = displayData.value.find((item: any) => item.IdeTraffic === IdeTraffic)
   if (!row) return
@@ -1243,6 +1486,12 @@ function GetHttpPackSelectRow(IdeTraffic: any): void {
   // 2026-11-28（用户口径）：切行**先清空**两侧报文框再异步装载。
   // 完整包的 Worker 解码/大文本分块插入有延迟，不清空的话上一行内容会在解码期间一直挂在框里，
   // 快速连点两行时就会看到"点第 5 行还显示第 3 行"；配合 req/resLoadSeq 序号丢弃晚完成的旧装载。
+  // 2026-12-15：清空前先作废两侧序号 + 已解码缓存——上一行仍在飞的解码立即失效（不会再把
+  // 旧内容写回刚清空的编辑器），旧缓存也不可能被切页签的回放路径命中。
+  ++reqLoadSeq
+  ++resLoadSeq
+  decodedReqCache = null
+  decodedResCache = null
   editor1?.clear()
   editor2?.clear()
   requestText.value = ''
@@ -1328,6 +1577,23 @@ const { loading: resLoading, begin: beginResLoad } = usePacketSideLoading()
 // 装载完成；序号不一致的旧装载一律丢弃（编码徽章/编辑器都不能再写），保证框里永远是最新一次选中。
 let reqLoadSeq = 0
 let resLoadSeq = 0
+
+// 已解码文本缓存（2026-12-15）：切行时两侧各解码一次；此后切「请求内容/响应内容」页签
+// **不再重复走 Worker 解码**，直接同步回放缓存文本 + refresh。用户口径：点页签必须立即显示。
+// 根因链：①切页签此前会完整重解码一次（弱机上要数秒，期间编辑器停留在上一包/空白）；
+// ②CodeMirror 在 display:none 的 pane 里 setValue 后不会自动重绘，切回来不 refresh 就
+// 呈现"必须再点一下才刷新"的假死画面。缓存 + refresh 两条一起断掉。
+let decodedReqCache: { key: string; text: string } | null = null
+let decodedResCache: { key: string; text: string } | null = null
+
+/** 缓存键：行 IdeTraffic + 侧 + 原始/修改 + 编码（本包显式/全局页码编码）+ 视图模式。
+ *  任一影响解码结果的输入变化（切行/切换 modified/original/编码胶囊/页面编码）都会让旧缓存失配。 */
+function packetCacheKey(row: any, side: 'request' | 'response'): string {
+  const mode = side === 'request' ? requestMode.value : responseMode.value
+  const charset = side === 'request' ? requestCharsetOverride.value : responseCharsetOverride.value
+  const view = side === 'request' ? requestViewMode.value : responseViewMode.value
+  return `${row?.IdeTraffic || ''}|${side}|${mode}|${charset}|${pageEncoding.value}|${view}`
+}
 const leftPaneFlex = ref<string>('1 1 50%')
 const rightPaneFlex = ref<string>('1 1 50%')
 
@@ -1452,12 +1718,104 @@ const responseBytes = computed(() => {
 })
 
 // ----------------------------------------------------------------
+// 渲染视图查找（2026-12-27，用户报障：渲染视图里按 Ctrl+F 查不了）
+//
+// 渲染 iframe 内的键盘/右键事件**不会冒泡到父文档** ⇒ CodeMirror 的 Ctrl-F 绑定收不到，
+// 报文框右键菜单也弹不出来。这里在 iframe 文档上挂同样的入口（onRenderFrameLoad）：
+//   · Ctrl+F / 右键「查找」→ 拉起渲染查找条，用 window.find 在 iframe 文档内查找（Chromium/Electron 支持）；
+//   · 右键 → 弹出与报文框同一张菜单（target 仍记为该侧编辑器，各项照常可用）。
+// iframe 是 srcdoc + allow-same-origin ⇒ 与父页面同源，可直接访问；若页面脚本把自己导航成
+// 跨域，contentDocument 访问会抛错 ⇒ 静默跳过（只是没有查找/菜单，不影响渲染）。
+// ----------------------------------------------------------------
+type RenderSide = 'request' | 'response'
+const renderFrameReq = ref<HTMLIFrameElement | null>(null)
+const renderFrameRes = ref<HTMLIFrameElement | null>(null)
+const renderFindInput = ref<HTMLInputElement | null>(null)
+// side 同时只能有一侧显示查找条；hit = 上次查找是否有匹配（无匹配时输入框标红）
+const renderFind = reactive<{ side: '' | RenderSide, query: string, hit: boolean }>({ side: '', query: '', hit: true })
+
+function renderFrameOf(side: RenderSide): HTMLIFrameElement | null {
+  return side === 'request' ? renderFrameReq.value : renderFrameRes.value
+}
+
+function renderFrameWin(side: RenderSide): Window | null {
+  try {
+    return renderFrameOf(side)?.contentWindow || null
+  } catch {
+    return null
+  }
+}
+
+function openRenderFind(side: RenderSide): void {
+  renderFind.side = side
+  nextTick(() => {
+    renderFindInput.value?.focus()
+    renderFindInput.value?.select()
+    // 换包后 iframe 重建：沿用上次关键词再查一次，避免"无匹配"的残留状态
+    if (renderFind.query) runRenderFind(false)
+  })
+}
+
+function runRenderFind(reverse: boolean): void {
+  const w = renderFrameWin(renderFind.side as RenderSide)
+  const q = renderFind.query
+  if (!w || !q) { renderFind.hit = false; return }
+  try {
+    // window.find(aString, aCaseSensitive, aBackwards, aWrapAround, aWholeWord, aSearchInFrames, aShowDialog)
+    const fn = (w as any).find
+    if (typeof fn !== 'function') { renderFind.hit = false; return }
+    renderFind.hit = !!fn.call(w, q, false, !!reverse, true, false, false, false)
+    // 不要 w.focus()：会把焦点从查找框抢走，连按 Enter 查下一个就失效；匹配高亮由 find 自己落在 iframe 文档里
+  } catch {
+    renderFind.hit = false
+  }
+}
+
+function closeRenderFind(): void {
+  try { renderFrameWin(renderFind.side as RenderSide)?.getSelection()?.removeAllRanges() } catch { /* 跨域/已卸载 */ }
+  renderFind.side = ''
+  renderFind.hit = true
+}
+
+function onRenderFrameLoad(ev: Event, side: RenderSide): void {
+  const el = ev.target as HTMLIFrameElement | null
+  let doc: Document | null = null
+  try { doc = el?.contentDocument || null } catch { return }
+  if (!doc) return
+  const flagged = doc as Document & { __tssFindHooked?: boolean }
+  if (flagged.__tssFindHooked) return
+  flagged.__tssFindHooked = true
+  // 捕获阶段：抢在页面脚本自己的按键处理之前接走 Ctrl+F
+  doc.addEventListener('keydown', (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
+      e.preventDefault()
+      e.stopPropagation()
+      openRenderFind(side)
+    }
+  }, true)
+  // iframe 里的点击到不了父文档的 handleClickOutside ⇒ 菜单要在这里关
+  // （mousedown 先于 contextmenu 触发：右键时先关旧的、再在 contextmenu 里开新的，互不影响）
+  doc.addEventListener('mousedown', () => { ctxMenu.show = false })
+  doc.addEventListener('contextmenu', (e: MouseEvent) => {
+    e.preventDefault()
+    const rect = el?.getBoundingClientRect()
+    if (!rect) return
+    ctxMenu.show = true
+    ctxMenu.x = Math.round(rect.left + e.clientX)
+    ctxMenu.y = Math.round(rect.top + e.clientY)
+    ctxMenu.target = side === 'request' ? 'editor1' : 'editor2'
+  })
+}
+
+// ----------------------------------------------------------------
 // 视图模式切换
 // ----------------------------------------------------------------
 function setViewMode(side: 'request' | 'response', mode: 'normal' | 'hex' | 'render'): void {
   if (side === 'request') {
     const prev = requestViewMode.value
     requestViewMode.value = mode
+    // 离开渲染视图：查找条随 iframe 一起收起
+    if (mode !== 'render' && renderFind.side === 'request') closeRenderFind()
     if (mode === 'normal') {
       nextTick(async () => {
         editor1?.updateHeight()
@@ -1468,6 +1826,7 @@ function setViewMode(side: 'request' | 'response', mode: 'normal' | 'hex' | 'ren
   } else {
     const prev = responseViewMode.value
     responseViewMode.value = mode
+    if (mode !== 'render' && renderFind.side === 'response') closeRenderFind()
     if (mode === 'normal') {
       nextTick(async () => {
         editor2?.updateHeight()
@@ -1500,8 +1859,28 @@ function setActiveTab(tab: 'request' | 'response'): void {
   activeTab.value = tab
   if (!currentRow.value) return
   nextTick(() => {
-    if (tab === 'request') updateRequestEditor()
-    if (tab === 'response') updateResponseEditor()
+    // 2026-12-15：切页签优先走**已解码缓存**的同步回放，不再重复走 Worker 解码。
+    // 旧行为是切页签完整重解码一次：弱机上要数秒，期间编辑器停留在上一包内容/空白，
+    // 表现为"点了响应 tab 还显示上一个数据包、过一会才变"；有时解码排队/失败则一直不刷新。
+    // 同时，CodeMirror 在 display:none 的 pane 里被 setValue 后切回来不会自动重绘
+    // （用户口径"必须再点一下才刷新"），所以回放后强制 updateHeight()（内部 refresh + setSize）。
+    if (tab === 'request') {
+      const hit = decodedReqCache && decodedReqCache.key === packetCacheKey(currentRow.value, 'request')
+      if (hit) {
+        editor1?.setValue(decodedReqCache.text)
+        editor1?.updateHeight()
+        return
+      }
+      updateRequestEditor()
+    } else {
+      const hit = decodedResCache && decodedResCache.key === packetCacheKey(currentRow.value, 'response')
+      if (hit) {
+        editor2?.setValue(decodedResCache.text)
+        editor2?.updateHeight()
+        return
+      }
+      updateResponseEditor()
+    }
   })
 }
 
@@ -1538,7 +1917,7 @@ async function updateRequestEditor(): Promise<void> {
       requestCharsetUsed.value = reqEnc2 && reqEnc2 !== 'Auto' ? reqEnc2.toUpperCase() : ''
       // 兼容旧字段：其它组件仍读 detectedCharset（显示用）——写回**本行**（快照），不再污染新选中行
       row.detectedCharset = requestCharsetUsed.value
-      await applyDecodedToEditor(editor1, b64, reqEnc2, row?.Domain, 'request', local, () => seq !== reqLoadSeq)
+      await applyDecodedToEditor(editor1, b64, reqEnc2, row?.Domain, 'request', local, () => seq !== reqLoadSeq, row)
     } finally {
       done()
     }
@@ -1563,7 +1942,7 @@ async function updateResponseEditor(): Promise<void> {
       if (seq !== resLoadSeq) return
       responseCharsetUsed.value = respEnc2 && respEnc2 !== 'Auto' ? respEnc2.toUpperCase() : ''
       row.detectedCharset = responseCharsetUsed.value
-      await applyDecodedToEditor(editor2, b64, respEnc2, row?.Domain, 'response', local, () => seq !== resLoadSeq)
+      await applyDecodedToEditor(editor2, b64, respEnc2, row?.Domain, 'response', local, () => seq !== resLoadSeq, row)
     } finally {
       done()
     }
@@ -1748,8 +2127,16 @@ const isJsonFormatVisible = computed<boolean>(() => {
   return true
 })
 
+/** 「格式化 Json」/「还原 Json」：文案与动作同源（useHttpEditor.toggleJsonFormat），每次打开菜单重算 */
+const ctxJsonLabel = computed<string>(() => {
+  void ctxMenu.show
+  const inst: any = ctxMenu.target === 'editor1' ? editor1 : editor2
+  return t(inst?.isJsonFormatted?.() ? 'common.restoreJson' : 'common.formatJson')
+})
+
 /** 标准编辑动作（撤销 剪切·复制·粘贴 全选，3.567）——命令实现全应用唯一一份 */
 const ctxEditItems = computed<any[]>(() => {
+  void ctxMenu.show // 每次打开都重算实时选区/撤销栈（否则同一 target 再次打开会读到上次缓存）
   const inst: any = ctxMenu.target === 'editor2' ? editor2 : editor1
   const cm: any = inst?.getEditor?.() || null
   let canUndo = false
@@ -1792,6 +2179,8 @@ function setupEditorContextMenu(): void {
     cm.getWrapperElement().addEventListener('contextmenu', (e: MouseEvent) => {
       e.preventDefault()
       e.stopPropagation()
+      // 2026-12-17：已有选区保留（编码/解码/剪切/复制都作用于它）；无选区才把光标移到右键处
+      preparePacketContextMenu(cm, e)
       ctxMenu.show = true
       ctxMenu.x = e.clientX
       ctxMenu.y = e.clientY
@@ -1803,30 +2192,27 @@ function setupEditorContextMenu(): void {
   attachMenu(editor2?.getEditor?.(), 'editor2')
 }
 
+/**
+ * 格式化 Json ↔ 还原 Json（2026-12-27 修复）：统一走 useHttpEditor.toggleJsonFormat。
+ * 旧实现直接 `doc.setValue(...)`：① 整篇替换把自定义高亮标记清空后没人重新调度高亮 ⇒ 格式化后
+ * JSON 着色消失；② 只格式化不还原。非 JSON 报文给出提示（旧实现只 console.error，点了像没反应）。
+ */
 function ctxFormatJson(): void {
   ctxMenu.show = false
   const inst = ctxMenu.target === 'editor1' ? editor1 : editor2
-  const cm = inst?.getEditor?.()
-  if (!cm) return
-
-  const doc = cm.getDoc()
-  const full = doc.getValue()
-  const sep = full.includes('\r\n\r\n') ? '\r\n\r\n' : '\n\n'
-  const parts = full.split(sep)
-
-  if (parts.length < 2) {
-    try { doc.setValue(JSON.stringify(JSON.parse(full), null, 2)) } catch {}
-    return
+  if (inst?.toggleJsonFormat() === null) {
+    $alert.warning(t('common.tip'), t('Replay.Alert.InvalidJson'))
   }
+}
 
-  const body = parts.slice(1).join(sep).trim()
-  if (!body) return
-
-  try {
-    doc.setValue(parts[0] + sep + JSON.stringify(JSON.parse(body), null, 2))
-  } catch (e) {
-    console.error('Body 不是有效 JSON', e)
-  }
+/** 右键「查找 (Ctrl+F)」：报文框 = 编辑器自带搜索面板；渲染视图 = 渲染查找条（见 openRenderFind） */
+function ctxFind(): void {
+  ctxMenu.show = false
+  const isRequest = ctxMenu.target === 'editor1'
+  const side: RenderSide = isRequest ? 'request' : 'response'
+  const inRender = isRequest ? requestViewMode.value === 'render' : responseViewMode.value === 'render'
+  if (inRender) { openRenderFind(side); return }
+  ;(isRequest ? editor1 : editor2)?.toggleSearch(true)
 }
 
 async function ctxPasteHex(): Promise<void> {
@@ -1929,13 +2315,21 @@ function hideSubMenu(): void {
 // 菜单操作
 // ================================================================
 
+/**
+ * 当前行的完整地址（2026-12-14 统一走 fullUrlOfRow → canonicalJoin）。
+ *
+ * 原实现用 `joinUrl(Domain, URL, RequestHeadersRaw)`，历史脏数据（URL 列里带着 `https://域名/`
+ * 前缀、或 Domain 没有协议）会拼出 `https://a.com/https://a.com/x` 这类地址——用户报障的
+ * "右键重新请求拼接有 bug"。canonicalJoin 统一按抓包口径拼，两份都已规范化时就是幂等的
+ * `Domain + URL`。
+ */
+function currentRowFullUrl(): string {
+  return fullUrlOfRow(currentRow.value)
+}
+
 //菜单右键打开URL地址
 async function openUrl(): Promise<void> {
-  const url = joinUrl(
-      currentRow.value?.Domain,
-      currentRow.value?.URL,
-      currentRow.value?.RequestHeadersRaw
-  )
+  const url = currentRowFullUrl()
 
   contextMenuVisible.value = false
   if (!url) return
@@ -1945,11 +2339,7 @@ async function openUrl(): Promise<void> {
 
 //菜单右键复制Url地址
 async function copyUrl(): Promise<void> {
-  const url = joinUrl(
-      currentRow.value?.Domain,
-      currentRow.value?.URL,
-      currentRow.value?.RequestHeadersRaw
-  )
+  const url = currentRowFullUrl()
 
   contextMenuVisible.value = false
   if (!url) return
@@ -1957,28 +2347,236 @@ async function copyUrl(): Promise<void> {
   await navigator.clipboard.writeText(url)
   Log('已复制 URL' + url, "", 0)
 }
-async function exportURL(): Promise<void> {
-  contextMenuVisible.value = false
+
+// ================================================================
+// 批量导入文件（2026-12-14）
+// ================================================================
+//
+// 用户口径：拖文件进列表 = 右键「批量导入URL」；导入的 URL 必须规范成抓包口径
+// （Domain = 协议+域名+端口；URL = 不带域名/协议的路径），否则"重新请求/复制/重放"到处拼错。
+// 支持四种格式并自动识别（格式层见 components/js/utils/urlImport.ts）：
+//   纯 URL 文本（.txt）、CSV、JSON（显示列/完整字段导出）、XLSX（本模块右键导出。
+//   xlsx 需要 deflate 解压；Content-Encoding 场景浏览器原生有 DecompressionStream，
+//   Electron 打包时再走 IPC 兜底）。
+
+const IMPORT_MAX_BYTES = 256 * 1024 * 1024 // 256MB：超过就是误拖的可执行文件/视频，直接拒
+/** 拖拽离开的嵌套计数（dragenter/dragleave 会在子元素间来回触发，用计数防闪烁） */
+let dragDepth = 0
+
+/**
+ * xlsx 的 deflate 解压器（同步接口）：`parseImportedFile` 同步调用它。
+ * 优先主进程 node:zlib（Electron 里一定有，见 preload 的 inflateRawSync）；
+ * 没有时抛错 → 提示用户环境异常（浏览器原生 DecompressionStream 是异步的，这里不用）。
+ */
+function makeInflateForXlsx(): (data: Uint8Array) => Uint8Array {
+  return (data: Uint8Array): Uint8Array => {
+    const fn = (window.api as any)?.inflateRawSync
+    if (typeof fn !== 'function') throw new Error('inflateRawSync unavailable')
+    const r = fn(Array.from(data))
+    return r instanceof Uint8Array ? r : new Uint8Array(r)
+  }
+}
+
+/** 统一的 AddUrl 下发（所有导入路径：拖拽 / 按钮 / 右键批量导入） */
+async function sendAddUrl(text: string): Promise<void> {
+  if (props.webTaskConf.TaskIde === '' || props.webTaskConf.TaskIde === null) {
+    $alert.error('添加错误', '任务当前任务Id为空,请确认是否连接集群控制器成功后再添加或重启程序后重试!', 3000)
+    return
+  }
+  await window.api?.TcpSend('MainGui', 'AddUrl', '', '', JSON.stringify({
+    CommandA: 'AddUrl',
+    Data: { TaskIde: props.webTaskConf.TaskIde, AddUrl: text },
+  }))
+}
+
+/**
+ * 统一导入入口（2026-12-14）：拖拽 / 按钮 / 右键「批量导入URL」共用。
+ * txt / csv / json / xlsx 自动识别，导入前一律规范化成抓包口径的完整地址。
+ */
+async function importFileBytes(bytes: Uint8Array, fileName: string): Promise<boolean> {
+  if (props.webTaskConf.TaskIde === '' || props.webTaskConf.TaskIde === null) {
+    $alert.error('添加错误', '任务当前任务Id为空,请确认是否连接集群控制器成功后再添加或重启程序后重试!', 3000)
+    return false
+  }
+  if (!bytes.length) return false
+  if (bytes.length > IMPORT_MAX_BYTES) {
+    $alert.warning(t('common.tip'), t('common.importFileTooLarge'))
+    return false
+  }
+
+  let kind: ImportFileKind = 'text'
+  let records: ImportedUrlRecord[] = []
+  try {
+    kind = sniffImportKind(bytes, fileName)
+    records = kind === 'xlsx'
+        ? parseImportedFile(bytes, fileName, makeInflateForXlsx()).records
+        : parseImportedFile(bytes, fileName).records
+  } catch (e: any) {
+    $alert.warning(t('common.tip'), t('common.importParseFailed', { msg: e?.message || String(e) }))
+    return false
+  }
+
+  if (!records.length) {
+    $alert.warning(t('common.tip'), t('common.importEmpty'))
+    return false
+  }
+
+  const lines = records.map((r) => r.fullUrl!).filter(Boolean)
+  await sendAddUrl(lines.join('\n'))
+  Log(t('common.importDone', { n: lines.length, kind }), '', 0)
+  return true
+}
+
+/** 按钮「导入文件」：系统文件选择框 → 统一导入 */
+async function pickImportFile(): Promise<void> {
   const filePath = await window.api?.replay?.selectFile()
   if (!filePath) return
+  try {
+    const result = await readFileBytes(filePath)
+    await importFileBytes(new Uint8Array(result.bytes), filePath)
+  } catch (e: any) {
+    $alert.warning(t('VulnWasm.Alert.ReadFileFailed'), e?.message || String(e))
+  }
+}
+
+/**
+ * 右键「批量导入URL」（2026-12-14 升级）：原来只按纯文本读文件，现在与拖拽同一解析链
+ * —— txt / csv / json / xlsx 自动识别，导入前规范成抓包口径。
+ */
+async function exportURL(): Promise<void> {
+  contextMenuVisible.value = false
+  await pickImportFile()
+}
+
+// ── 拖拽导入（2026-12-14）：拖文件进扫描URL 表格 = 批量导入URL ──
+const dropActive = ref<boolean>(false)
+
+function dragHasFiles(e: DragEvent): boolean {
+  const dt = e.dataTransfer
+  if (!dt) return false
+  const types = Array.from(dt.types || [])
+  return types.includes('Files') || (dt.files?.length ?? 0) > 0
+}
+
+function onDragEnter(e: DragEvent): void {
+  if (!dragHasFiles(e)) return
+  dragDepth++
+  dropActive.value = true
+}
+
+function onDragOver(e: DragEvent): void {
+  if (!dragHasFiles(e)) return
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+}
+
+function onDragLeave(e: DragEvent): void {
+  if (!dragHasFiles(e)) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dropActive.value = false
+}
+
+async function onDrop(e: DragEvent): Promise<void> {
+  dragDepth = 0
+  dropActive.value = false
+  const files = Array.from(e.dataTransfer?.files || [])
+  if (!files.length) return
+
+  // 多选拖入时逐个解析、合并到同一批；Electron 32+ File 没有 .path，走 preload 的 webUtils
+  const lines: string[] = []
+  const seen = new Set<string>()
+  let lastError = ''
+  for (const f of files) {
+    try {
+      const path = (window.api as any)?.getPathForFile?.(f) || (f as any).path || ''
+      const bytes = path
+          ? new Uint8Array((await readFileBytes(path)).bytes)
+          : new Uint8Array(await f.arrayBuffer())
+      const name = path || f.name
+      const kind = sniffImportKind(bytes, name)
+      const recs = kind === 'xlsx'
+          ? parseImportedFile(bytes, name, makeInflateForXlsx()).records
+          : parseImportedFile(bytes, name).records
+      for (const r of recs) {
+        if (!r.fullUrl) continue
+        const key = r.fullUrl.toLowerCase()
+        if (seen.has(key)) continue
+        seen.add(key)
+        lines.push(r.fullUrl)
+      }
+    } catch (err: any) {
+      lastError = err?.message || String(err)
+    }
+  }
+
+  if (!lines.length) {
+    $alert.warning(t('common.tip'), lastError ? t('common.importParseFailed', { msg: lastError }) : t('common.importEmpty'))
+    return
+  }
+
+  await sendAddUrl(lines.join('\n'))
+  Log(t('common.importDone', { n: lines.length, kind: 'file' }), '', 0)
+}
+
+// ── 行 → 抓包口径 Domain / URL（显示与导出共用，2026-12-14）──
+//
+// 手工导入的行（AddUrl）控制器没给报文头，Domain/URL 列是空字符串 ⇒ 显示与导出都从完整地址
+// 现推，口径与 mitm 抓包一致：Domain = 协议+域名+端口，URL = 以 / 开头、不含域名与协议的路径。
+// 已是抓包口径的行原样返回（幂等）。
+function resolveRowUrlFields(row: any): { domain: string, path: string } {
+  if (!row) return { domain: '', path: '' }
+  const rawDomain = String(row.Domain ?? '').trim()
+  const rawPath = String(row.URL ?? '').trim()
+  const looksCanonical = /^https?:\/\//i.test(rawDomain) && rawPath.startsWith('/') && !/^https?:\/\//i.test(rawPath)
+  if (looksCanonical) return { domain: rawDomain.replace(/\/+$/, ''), path: rawPath }
+
+  const parts = formatUrlParts(fullUrlOfRow(row))
+  if (parts) return { domain: parts.domain, path: parts.url }
+  return { domain: rawDomain, path: rawPath }
+}
+
+/** 任意行的完整地址（不依赖 currentRow） */
+function fullUrlOfRow(row: any): string {
+  if (!row) return ''
+  const joined = canonicalJoin(row.Domain, row.URL, row.TLS === 'HTTP' ? 'http' : 'https')
+  if (joined) return joined
+  // 兜底：极少数非 http(s) 行（ws/sse）仍交给旧的 joinUrl
+  return joinUrl(row.Domain, row.URL, row.RequestHeadersRaw)
+}
+
+// ── 导出为 XLSX（2026-12-14）──
+function batchExportXlsx(): void {
+  contextMenuVisible.value = false
+
+  const rows = displayData.value.filter((r: any) => r.Selected)
+  const source = rows.length ? rows : displayData.value
+
+  if (!source.length) {
+    $alert.warning(t('common.tip'), '列表为空')
+    return
+  }
+
+  // 列与抓包口径一致（Domain/URL），导入时 Domain+URL 能原样还原成完整地址 ⇒ 导出→导入闭环
+  const columns: ExportColumn[] = [
+    { key: 'Domain', title: 'Domain', value: (r: any) => resolveRowUrlFields(r).domain },
+    { key: 'URL', title: 'URL', value: (r: any) => resolveRowUrlFields(r).path },
+    { key: 'Method', title: 'Method', value: (r: any) => String(r.Method ?? '') },
+    { key: 'Title', title: 'Title', value: (r: any) => String(r.Title ?? '') },
+  ]
 
   try {
-    const result = await readFileBytes(filePath) //读入文件
-    const text = new TextDecoder().decode(result.bytes)
-
-    const sendResult = {
-      CommandA: "AddUrl",
-      Data: {
-        TaskIde: props.webTaskConf.TaskIde,
-        AddUrl: text
-      }
-    }
-
-    const jsonStr = JSON.stringify(sendResult)
-    await window.api?.TcpSend("MainGui", "AddUrl", "", "", jsonStr)
-
+    const bytes = buildXlsx([{
+      name: 'ScanURL',
+      header: columns.map((c) => c.title),
+      rows: source.map((r: any) => columns.map((c) => c.value(r))),
+      widths: [38, 60, 10, 40],
+    }])
+    _downloadBlob(
+        new Blob([bytes as any], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        'scan_url.xlsx',
+    )
   } catch (e: any) {
-    $alert.warning(t('VulnWasm.Alert.ReadFileFailed'), e.message)
+    console.error('[扫描URL]导出 xlsx 失败:', e)
+    $alert.warning(t('common.tip'), e?.message || String(e))
   }
 }
 
@@ -2046,9 +2644,11 @@ function batchExportUrls(): void {
     return
   }
 
-  const lines = source
-      .map(buildFullURL)
-      .filter(Boolean)
+  // 2026-12-14：统一按抓包口径规范化（原 buildFullURL 会把「URL 列已带完整地址」的行原样返回，
+  // 手工导入行（Domain/URL 为空）又会导出成空串 —— 现在一律走 fullUrlOfRow）
+  const lines = [...new Set(
+      source.map(fullUrlOfRow).filter(Boolean)
+  )]
 
   _downloadText(lines.join('\n'), 'urls.txt')
 }
@@ -2066,7 +2666,7 @@ function batchExportDomains(): void {
   }
 
   const domains = [...new Set(
-      source.map(buildBaseURL).filter(Boolean)
+      source.map((r: any) => resolveRowUrlFields(r).domain).filter(Boolean)
   )]
 
   _downloadText(domains.join('\n'), 'domains.txt')
@@ -2174,7 +2774,11 @@ function batchExportJson(): void {
 
 // ── 内部：触发浏览器下载文本文件 ──
 function _downloadText(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+  _downloadBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), filename)
+}
+
+// ── 内部：触发浏览器下载任意 Blob（xlsx 也走它）──
+function _downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -2214,6 +2818,40 @@ async function forwardToGuiNode(node: any): Promise<void> {
   await window.api?.TcpSend("MainGui", "forwardToGuiNode", node.NodeUUID, "", jsonStr)
 }
 
+/**
+ * 清空「请求内容/响应内容」两个报文明细框（2026-12-14 用户报障）。
+ *
+ * 用户口径："清空列表数据 / 删除选中后，下方高亮代码包框里还显示上一个选中（已被删掉）的包，
+ * 此时应该显示空内容或选中下一个包"。
+ *
+ * 为什么原 clearData 设了 currentRow=null 框里还留着：编辑器是 CodeMirror 实例，
+ * `currentRow.value = null` 只影响模板里的 v-if 标签，**不会清空实例内容**；
+ * 之前内容靠"点新行 → GetHttpPackSelectRow → editor.clear()"刷新，删完没有下一行就留下旧内容。
+ * 这里统一：作废在途装载序号（丢弃晚到的解码结果）→ 清空两侧实例与 requestText/responseText。
+ */
+function clearPacketEditors(): void {
+  reqLoadSeq++
+  resLoadSeq++
+  editor1?.clear()
+  editor2?.clear()
+  requestText.value = ''
+  responseText.value = ''
+  emit('rowSelected', null)
+}
+
+/** 清空后选中"下一个包"：优先原位置（删除后该位置就是原下一行），否则上一行；空列表则不选 */
+function selectNeighborRow(prevIndex: number): void {
+  const list: any[] = displayData.value
+  if (!list.length) {
+    currentRow.value = null
+    clearPacketEditors()
+    return
+  }
+  const idx = Math.min(Math.max(prevIndex, 0), list.length - 1)
+  const next = list[idx]
+  if (next) GetHttpPackSelectRow(next.IdeTraffic)
+}
+
 function clearData(): void {
   contextMenuVisible.value = false
   // 清空**源数组**即可：displayData 是 filteredData 的 computed（2026-10-15 起），
@@ -2221,17 +2859,25 @@ function clearData(): void {
   // 对只读值的写入（Vue 只打印一句告警、不生效），已删除。
   props.HttpTaskListTableData?.splice(0, props.HttpTaskListTableData?.length)
   currentRow.value = null
+  clearPacketEditors() // 2026-12-14：两个报文明细框同步清空（原来会残留上一个包）
   scrollTop.value = 0
 
   if (tableContainerRef.value)
     tableContainerRef.value.scrollTop = 0
 }
+
 function deleteSelected(): void {
   contextMenuVisible.value = false
 
   const checkedIds = new Set(
       displayData.value.filter((r: any) => r.Selected).map((r: any) => r.IdeTraffic)
   )
+
+  // 当前选中行在 displayData 中的位置（删除前记录，删除后同位置就是"下一个包"）
+  const currentIde = currentRow.value?.IdeTraffic
+  const beforeIndex = currentIde
+      ? displayData.value.findIndex((r: any) => r.IdeTraffic === currentIde)
+      : -1
 
   if (checkedIds.size > 0) {
     const before = props.HttpTaskListTableData?.length
@@ -2243,7 +2889,10 @@ function deleteSelected(): void {
     }
 
     if (currentRow.value && checkedIds.has(currentRow.value.IdeTraffic)) {
+      // 2026-12-14：删掉的正是当前选中的包 ⇒ 明细框切到"下一个包"（没有则清空）
       currentRow.value = null
+      if (beforeIndex >= 0) selectNeighborRow(beforeIndex)
+      else clearPacketEditors()
     }
 
     Log(`已删除 ${before - props.HttpTaskListTableData?.length} 条`, '', 0)
@@ -2257,6 +2906,8 @@ function deleteSelected(): void {
     if (idx !== -1) props.HttpTaskListTableData.splice(idx, 1)
 
     currentRow.value = null
+    if (beforeIndex >= 0) selectNeighborRow(beforeIndex)
+    else clearPacketEditors()
     Log('已删除当前行', '', 0)
 
   } else {
@@ -2433,6 +3084,7 @@ onMounted(async (): Promise<void> => {
   document.addEventListener('click', handleClickOutside)
   document.addEventListener('click', handleColumnMenuOutside)
   document.addEventListener('keydown', onEditorCtxEsc, true)
+  document.addEventListener('keydown', onTableKeydown)
   document.addEventListener('mouseup', resetGlobalCursor)
 
   if (window.api) {
@@ -2457,6 +3109,7 @@ onUnmounted((): void => {
   document.removeEventListener('click', handleClickOutside)
   document.removeEventListener('click', handleColumnMenuOutside)
   document.removeEventListener('keydown', onEditorCtxEsc, true)
+  document.removeEventListener('keydown', onTableKeydown)
 
   clearTimeout(subMenuTimer)
 

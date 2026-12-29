@@ -573,7 +573,7 @@ func verifyFindingWithPoc(ctx context.Context, caller *llmCaller,
 			}
 
 			// 任务级页面编码（2026-10-11）：请求体编成站点字节再发（恒等时逐字节原样）
-			err2, hr := T.HttpUrl(pocURL, method, cs.Encode(body), strings.TrimSpace(vt.TaskCookies),
+			err2, hr := T.HttpUrl(httpToolEncodeSemicolons(pocURL), method, cs.Encode(body), strings.TrimSpace(vt.TaskCookies),
 				headersText, false, strings.TrimSpace(vt.TaskProxy), caPocTimeoutSec, caPocMaxReadBytes, true)
 			if err2 != nil || hr == nil {
 				msg := "POC 请求发送失败"

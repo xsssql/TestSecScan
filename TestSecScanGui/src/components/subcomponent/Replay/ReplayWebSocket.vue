@@ -960,6 +960,7 @@ onBeforeUnmount((): void => {
 // ── 暴露给父组件调用的方法 ──
 defineExpose({
   wsDisconnect,
+  wsConnect,     // 握手包重放拿到 101 后由父模块直接建会话（2026-12-27）
   wsConnState,   // 现在是 computed，父组件读到的是当前 packet 的状态
   applyConfig,//父组件设置当前选择页面输入框内容
   disconnectAll: (): void => {

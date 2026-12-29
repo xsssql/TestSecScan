@@ -10,32 +10,8 @@
       <span class="banner-text">{{ $t('NewWebTask.EditingTaskLabel') }} {{ editTaskData?.taskName }} {{ editTaskData?.TaskIde }}</span>
     </div>
 
-    <!-- 编辑任务：此前识别的站点指纹画像（2026-10-24）。URL 加载完成后按域名查控制器缓存画像，
-         链路展示 WordPress › PHP › Nginx 式技术栈；无缓存时整卡隐藏。
-         2026-11-22 样式美化 + 行 key 加固（Domain 可能为空的兜底）+ 空态提示扫描后自动更新。 -->
-    <div v-if="editTaskData && (editProfilesLoading || editProfiles.length)" class="edit-finger-card">
-      <div class="edit-finger-head">
-        <span class="edit-finger-title">
-          <svg class="edit-finger-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 15 11"/></svg>
-          {{ $t('NewWebTask.FingerProfileCard') }}
-          <span class="edit-finger-count">{{ editProfiles.length }}</span>
-        </span>
-        <span v-if="editProfilesLoading" class="edit-finger-loading"><span class="edit-finger-spinner" aria-hidden="true"></span>{{ $t('NewWebTask.FingerProfileLoading') }}</span>
-        <button v-else class="finger-refresh-btn" :title="$t('Fingerprint.Common.Refresh')" @click="loadEditTaskProfiles">⟳</button>
-      </div>
-      <div v-if="editProfilesTruncated" class="edit-finger-truncated">{{ $t('NewWebTask.FingerProfileTruncated', { n: 50 }) }}</div>
-      <div class="edit-finger-list">
-        <div v-for="(p, pi) in editProfiles" :key="String(p.Domain || '') + '-' + pi" class="edit-finger-row">
-          <span class="edit-finger-domain" :title="p.Domain">{{ p.Domain || '-' }}</span>
-          <span class="edit-finger-state" :class="p.HasData ? 'is-ok' : 'is-empty'">
-            {{ p.HasData ? $t('NewWebTask.FingerProfileOk') : $t('NewWebTask.FingerProfileEmpty') }}
-          </span>
-          <FingerChainView v-if="p.HasData" class="edit-finger-chain" :main="p.MainChain" :badges="p.Badges"
-            compact :empty-text="$t('NewWebTask.FingerProfileEmpty')" />
-          <span v-else class="edit-finger-empty">{{ $t('NewWebTask.FingerProfileHint') }}</span>
-        </div>
-      </div>
-    </div>
+    <!-- 2026-12-16 用户要求：删除「此前识别的站点指纹」画像卡（编辑任务页顶部的 edit-finger-card）。
+         画像改由任务列表右键「查看任务详细信息」→ 扫描结果域名详情弹窗（DomainModal）展示。 -->
 
     <!-- 编辑任务：扫描URL加载进度（2026-10-22）。控制器会先发 packDetailsStart，
          再逐类发进度，最后发 packDetailsEnd；旧控制器没有这些帧时按超时/空闲兜底。 -->
@@ -179,12 +155,12 @@
 import { useI18n } from 'vue-i18n'
 import { ref, reactive, computed, onMounted, onUnmounted, onBeforeUnmount, watch, toRaw, nextTick } from 'vue'
 import type { WebTaskConf,GConfigState,HttpTrafficRow,ScanNode,MatchReplacementRule,DomainItem,ScheduleTask,FilterSettings,WebsocketRow,SSERow,TcpMessage,CollectResult,VulnTemplateCalc,VulnSelectionHistory } from '@/components/type/WebTaskType'
-import FingerChainView from '@/components/Fingerprint/FingerChainView.vue'
 import { loadTranslations, LanguageDefData } from './js/language'
 import { eventBus }  from '@/components/js/utils/eventBus';
 import { $alert } from '@/components/js/utils/alert'
 import tcpBus from '@/components/js/utils/tcpBus'
 import { guardIncomingAutoCrawlFields, normalizeAutoCrawlDepth } from '@/components/js/utils/webTaskConfGuard'
+import { formatUrlParts } from '@/components/js/utils/urlImport'
 import { extractHostTargetsFromDomains } from '@/components/js/utils/hostScanTemplate'
 import { sendTcpCommand, waitTcpResponse } from '@/services/tcpRequest' // 禁止扫描清单预检（2026-11-09，见 CLAUDE.md 3.1044）
 // 自动安装根证书的结果明细：节点只回语言无关短代码，文案按界面语言从这里映射
@@ -376,44 +352,8 @@ let scheduleTaskCache: ScheduleTask = structuredClone(toRaw(webTaskConf.Schedule
 // ---- 表格数据（HTTP流量，共享给 ScanUrlTab > ScanUrlHttpTab）----
 const HttpTaskListTableData        = ref<HttpTrafficRow[]>([])
 
-// ── 编辑任务：此前识别的站点指纹画像（2026-10-24） ──
-const editProfiles          = ref<any[]>([])
-const editProfilesTruncated = ref(false)
-const editProfilesLoading = ref(false)
-let   editProfilesTimer: ReturnType<typeof setTimeout> | null = null
-
-/** 从扫描URL表格提取去重域名 → 查控制器缓存画像（编辑模式专用）。 */
-function loadEditTaskProfiles(): void {
-  if (!props.editTaskData || !webTaskConf.TaskIde) return
-  const domains: string[] = []
-  const seen = new Set<string>()
-  for (const row of HttpTaskListTableData.value) {
-    const d = String(row.Domain || '').trim()
-    if (!d || seen.has(d)) continue
-    seen.add(d)
-    domains.push(d)
-    if (domains.length >= 50) break
-  }
-  editProfilesTruncated.value = seen.size > 50
-  if (domains.length === 0) return
-  editProfilesLoading.value = true
-  window.api?.TcpSend('MainGui', 'FingerProfileLookup', '', '', JSON.stringify({
-    CommandA: 'FingerProfileLookup',
-    Data: { TaskIde: webTaskConf.TaskIde, Domains: domains },
-  }))
-  // 回包超时兜底：不阻塞界面
-  if (editProfilesTimer) clearTimeout(editProfilesTimer)
-  editProfilesTimer = setTimeout(() => { editProfilesLoading.value = false }, 5000)
-}
-
-// 2026-11-22：编辑弹窗打开后主动查画像（此前只依赖 packDetailsEnd——包加载慢或旧控制器
-// 不发该帧时画像卡一直不出现）；URL 行就绪（0→N）后再补查一次，保证域名列表已取到。
-watch(() => props.editTaskData, (v) => {
-  if (v && webTaskConf.TaskIde) setTimeout(loadEditTaskProfiles, 300)
-}, { immediate: true })
-watch(() => HttpTaskListTableData.value.length, (n, o) => {
-  if (props.editTaskData && n > 0 && !o) loadEditTaskProfiles()
-})
+// 2026-12-16 用户要求：编辑任务页「此前识别的站点指纹」画像卡已删除（含 loadEditTaskProfiles
+// 查询与 FingerProfileLookup 回包处理）。画像改由任务列表右键「查看任务详细信息」展示。
 const WebsocketTaskListTableData   = ref<WebsocketRow[]>([])
 const SSETaskListTableData         = ref<SSERow[]>([])
 // ---- 监听状态 ----
@@ -1260,11 +1200,26 @@ function HttpAddUrl(jsonData: unknown, sendToReplayMod: boolean): void {
     if (!data || !Array.isArray(data.UrlData)) return
 
     data.UrlData.forEach((item) => {
+      // 2026-12-15（用户口径）：URL 字段必须是抓包口径的**纯路径**——不允许包含协议(http://、https://)、
+      // 域名/IP、端口；根路径是 "/" 或空。控制器正常链路（FormatURL）已归一，但老版本控制器 /
+      // 第三方 UrlData / 转发链路可能给完整地址 —— 这里统一防御性拆回 Domain+路径，
+      // 保证「扫描URL」表格 URL 列永远不显示协议+域名+端口（完整地址由 Domain 列承载）。
+      let urlVal = String(item.URL ?? '').trim()
+      let domainVal = String(item.Domain ?? '').trim()
+      if (/^https?:\/\//i.test(urlVal) || urlVal.startsWith('//')) {
+        const tlsHint = String(item.TLS ?? '').toLowerCase() === 'http' ? 'http' : 'https'
+        const parts = formatUrlParts(urlVal, tlsHint)
+        if (parts) {
+          if (!domainVal || !/^https?:\/\//i.test(domainVal)) domainVal = parts.domain
+          urlVal = parts.url // 根路径归一成 "/"（formatUrlParts 对无路径输入返回 "/"）
+        }
+      }
+
       const traffic: HttpTrafficRow = {
         TaskIde:    item.TaskIde    as string,  //任务Ide
         IdeTraffic: item.IdeTraffic as string,
-        Domain:     item.Domain     as string,
-        URL:        item.URL        as string,
+        Domain:     domainVal,
+        URL:        urlVal,
         TLS:        'HTTP',
         Selected:   false,
         Title:      '',
@@ -2060,15 +2015,7 @@ function TcpOnReceiveGoData(): void {
               break
             case 'packDetailsEnd':
               if (msg.Data) finishPackDetails('end', msg.Data as Record<string, unknown>)
-              loadEditTaskProfiles() // URL 加载完成后查该任务域名此前识别的指纹画像（2026-10-24）
               break
-            case 'FingerProfileLookup': {
-              const pl = (msg.Data as { Profiles?: any[] } | undefined)?.Profiles
-              if (Array.isArray(pl)) editProfiles.value = pl
-              editProfilesLoading.value = false
-              if (editProfilesTimer) { clearTimeout(editProfilesTimer); editProfilesTimer = null }
-              break
-            }
             case 'proxyHttpData':
               if (msg.Data) {
                 HttpForwardTraffic(msg.Data, false)
@@ -2175,55 +2122,5 @@ onBeforeUnmount(() => {
 </script>
 
 <style src="@/components/css/NewWebTask.css" scoped>
-/* ── 编辑任务：此前识别的站点指纹画像卡（2026-10-24，2026-11-22 样式美化） ── */
-.edit-finger-card {
-  display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; margin-bottom: 4px;
-  background: linear-gradient(180deg, var(--tss-card), var(--tss-card));
-  border: 1px solid var(--tss-border); border-left: 3px solid var(--tss-primary);
-  border-radius: 10px; box-sizing: border-box;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-}
-.edit-finger-head { display: flex; align-items: center; gap: 10px; }
-.edit-finger-title {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-weight: 700; font-size: 13.5px; color: var(--tss-fg);
-}
-.edit-finger-icon { color: var(--tss-primary); }
-.edit-finger-count {
-  min-width: 20px; height: 18px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 700; border-radius: 9px;
-  background: var(--tss-primary); color: #fff;
-}
-.edit-finger-loading { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tss-fg-dim); }
-.edit-finger-spinner {
-  width: 12px; height: 12px; border-radius: 50%;
-  border: 2px solid var(--tss-border); border-top-color: var(--tss-primary);
-  animation: edit-finger-spin 0.8s linear infinite;
-}
-@keyframes edit-finger-spin { to { transform: rotate(360deg); } }
-.edit-finger-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow: auto; }
-.edit-finger-row {
-  display: flex; align-items: center; gap: 12px; padding: 7px 12px;
-  border: 1px solid var(--tss-border); border-radius: 8px; flex-wrap: wrap;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.edit-finger-row:hover { background: var(--tss-hover); border-color: var(--tss-primary); }
-.edit-finger-domain {
-  font-weight: 700; font-size: 13px; min-width: 180px; max-width: 340px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: Consolas, 'Courier New', monospace;
-}
-.edit-finger-state {
-  flex: none; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 9px; line-height: 1.6;
-}
-.edit-finger-state.is-ok { background: #e8f7ee; color: #1c7c33; }
-.edit-finger-state.is-empty { background: var(--tss-hover); color: var(--tss-fg-dim); }
-.edit-finger-chain { flex: 1; min-width: 260px; }
-.edit-finger-empty { flex: 1; font-size: 12px; color: var(--tss-fg-dim); font-style: italic; }
-.edit-finger-head .finger-refresh-btn {
-  margin-left: auto; border: 1px solid var(--tss-border); background: var(--tss-hover);
-  color: var(--tss-fg-dim); border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 14px; line-height: 1;
-}
-.edit-finger-head .finger-refresh-btn:hover { color: var(--tss-primary); border-color: var(--tss-primary); }
-.edit-finger-truncated { font-size: 11.5px; color: var(--tss-fg-dim); }
+/* 2026-12-16：编辑任务页「此前识别的站点指纹」画像卡样式已随卡片删除（改由任务列表右键查看任务详细信息展示）。 */
 </style>

@@ -355,7 +355,7 @@ import { useI18n } from 'vue-i18n'
 import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useHttpEditor } from '@/components/js/useHttpEditor'
 // 3.567：报文框标准编辑动作（撤销/剪切/复制/粘贴/全选）的唯一实现
-import { buildEditMenuItems } from '@/components/js/utils/httpEditMenu.ts'
+import { buildEditMenuItems, preparePacketContextMenu } from '@/components/js/utils/httpEditMenu.ts'
 // 报文框右键「编码/解码」二级菜单（算法与「编码解码」模块同源；Ctrl+Z 可撤销）
 import { attachPacketCodecRows, detachPacketCodecRows } from '@/components/js/utils/packetCodecMenu.ts'
 import HexEditor from '@/components/js/HexEditor.vue'
@@ -717,6 +717,7 @@ const handleEnterSearch = () => {
 // ==================== 右键菜单 ====================
 /** 标准编辑动作（撤销 剪切·复制·粘贴 全选，3.567）——命令实现全应用唯一一份 */
 const ctxEditItems = computed<any[]>(() => {
+  void ctxMenu.show // 每次打开都重算实时选区/撤销栈（否则同一 target 再次打开会读到上次缓存）
   const inst: any = ctxMenu.target === 'editor2' ? editor2 : editor1
   const cm: any = inst?.getEditor?.() || null
   let canUndo = false
@@ -762,6 +763,8 @@ const setupEditorContextMenu = () => {
       wrapper1.addEventListener('contextmenu', (e: MouseEvent) => {
         e.preventDefault()
         e.stopPropagation()
+        // 2026-12-17：已有选区保留（编码/解码/剪切/复制都作用于它）；无选区才把光标移到右键处
+        preparePacketContextMenu(editor1?.getEditor?.(), e)
         ctxMenu.show = true
         ctxMenu.x = e.clientX
         ctxMenu.y = e.clientY
@@ -773,6 +776,7 @@ const setupEditorContextMenu = () => {
       wrapper2.addEventListener('contextmenu', (e: MouseEvent) => {
         e.preventDefault()
         e.stopPropagation()
+        preparePacketContextMenu(editor2?.getEditor?.(), e)
         ctxMenu.show = true
         ctxMenu.x = e.clientX
         ctxMenu.y = e.clientY

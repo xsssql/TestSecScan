@@ -180,6 +180,10 @@ func (e *entry) start() error {
 	}
 
 	log.Infof("Proxy start listen at %v\n", e.server.Addr)
+	if e.proxy.Opts != nil && e.proxy.Opts.OnListening != nil {
+		// 监听已建立：通知业务侧"可以开始收流量了"（见 Options.OnListening 说明）
+		e.proxy.Opts.OnListening(ln.Addr().String())
+	}
 	pln := &wrapListener{
 		Listener: ln,
 		proxy:    e.proxy,
@@ -227,6 +231,16 @@ func (e *entry) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 				res.WriteHeader(400)
 				io.WriteString(res, "此为代理服务器，不能直接发起请求")
 			}
+		}
+		return
+	}
+
+	// WebSocket 升级握手（明文 ws://）：必须走透传通道，不能交给 attack()——
+	// Go Transport 收到 101 后把连接当响应体返回，读 body 永远不结束
+	//（2026-12-27，见 websocket.go handlePlain）
+	if isWebSocketUpgrade(req) {
+		if err := proxy.webSocketHandler.handlePlain(res, req); err != nil {
+			log.Errorf("WebSocket handle error: %v", err)
 		}
 		return
 	}

@@ -109,8 +109,9 @@
 
       <BrutePayloadTab
           v-show="activeTab === 'payload'"
-          :variable-names="variableNames"
-          :var-steps="varStepMap"
+          :variable-names="payloadVarNames"
+          :var-steps="attackMode === 'sharedDict' ? {} : varStepMap"
+          :shared="attackMode === 'sharedDict'"
           :bindings="bindings"
           :sources="sources"
           :json-vars="jsonVars"
@@ -119,9 +120,13 @@
           :starting="startBusy"
           :plan-info="planInfo"
           :stress="stressConf"
+          :split="attackMode === 'splitDict'"
+          :split-source-id="settings.splitSourceId"
+          :split-delimiter="settings.sharedDelimiter"
           @start="startAttack"
           @stop="stopAttack"
           @set-json-escape="setJsonEscape"
+          @update:split-source-id="settings.splitSourceId = $event"
       />
 
       <!-- 返回包处理（3.500）：返回匹配字符（3.503 重做） + 其他设置（3.504 起节点/模式/HTTPS 不再重复显示） -->
@@ -750,25 +755,49 @@ const varStepMap = computed<Record<string, number[]>>(() => {
 
 const sourceById = (id: string): PayloadSource | undefined => sources.value.find((s) => s.id === id)
 
+/**
+ * 「使用同一字典」的通用变量（2026-12-26 重做，用户口径）：该模式下②Payload 设置的变量栏
+ * **只有这一个变量**，它绑定的载荷源就是全部变量共用的字典 —— 报文里不管有几个 §变量§，
+ * 每一轮都取同一行载荷填进所有变量，请求数 = 字典行数。
+ * 它只是 bindings 的键，不进报文；带前导双下划线，避免与报文里的真实变量名撞键。
+ */
+const SHARED_VAR = '__shared__'
+
 /** 变量 → 载荷源（未绑定时退回第一个载荷源，界面上会提示未绑定） */
 function boundSource(name: string): PayloadSource | undefined {
+  if (attackMode.value === 'sharedDict') return sharedSource()
   return sourceById(bindings[name] || '') || sources.value[0]
 }
 
-/** 使用同一字典时选用的载荷源（未指定则用第一个） */
+/** 使用同一字典时选用的载荷源（②里「通用变量」绑定的那个；未指定则用第一个） */
 function sharedSource(): PayloadSource | undefined {
-  return sourceById(settings.sharedSourceId || '') || sources.value[0]
+  return sourceById(bindings[SHARED_VAR] || '') || sources.value[0]
 }
+
+/** 按分隔符拆分时选用的载荷源（①执行栏下拉；未指定则用第一个） */
+function splitSource(): PayloadSource | undefined {
+  return sourceById(settings.splitSourceId || '') || sources.value[0]
+}
+
+/** 按分隔符拆分 / 使用同一字典：都在 GUI 侧展开成 N 个等长数组，节点按"行行对齐"跑 */
+function usesEqualArrays(): boolean {
+  return attackMode.value === 'sharedDict' || attackMode.value === 'splitDict'
+}
+
+/** ②Payload 设置变量栏显示的变量：使用同一字典 = 只有「通用变量」；其余模式 = 报文里的真实变量 */
+const payloadVarNames = computed<string[]>(() =>
+  attackMode.value === 'sharedDict' ? (variableNames.value.length ? [SHARED_VAR] : []) : variableNames.value
+)
 
 /**
  * 攻击计划预览（变量数 / 各载荷条数 / 总请求数 / 错误码）。
- * 「使用同一字典」的条数 = 该字典的行数（每个变量同序号取值），等价于"行行对齐"。
+ * 「使用同一字典」的条数 = 该字典的行数（所有变量每一轮取同一行），等价于"行行对齐"。
  */
 const planInfo = computed(() => {
   const names = variableNames.value
   const limit = effectiveMaxRows()
-  if (attackMode.value === 'sharedDict') {
-    const src = sharedSource()
+  if (usesEqualArrays()) {
+    const src = attackMode.value === 'splitDict' ? splitSource() : sharedSource()
     const lines = src ? sourceSize(src) : 0
     const sizes = names.map(() => lines)
     const plan = buildPlan(names, sizes, 'pitchfork', limit)
@@ -880,7 +909,7 @@ function clearVariables() {
 
 /** 变量集合变化时：给新变量补默认绑定，清掉已不存在的变量的绑定 */
 function syncBindings() {
-  const names = variableNames.value
+  const names = payloadVarNames.value
   for (const n of names) {
     if (!bindings[n]) bindings[n] = sources.value[0]?.id || ''
   }
@@ -1176,7 +1205,10 @@ async function loadConfig() {
     // 3.522 关键字匹配范围默认勾选步骤 1：旧配置（无 matchSteps 字段）补 [0]；
     // 已有字段（含用户特意清空的 [] = 仅判定步）原样保留，尊重用户选择
     if (!Array.isArray((d.settings as any)?.matchSteps)) settings.matchSteps = [0]
-    if (d.attackMode === 'pitchfork' || d.attackMode === 'clusterBomb') attackMode.value = d.attackMode
+    // 2026-12-26：「使用同一字典」改成不拆分语义，旧的"按分隔符拆分"归到 splitDict —— 老配置迁移
+    const savedMode = d.attackMode === 'sharedDict' && !d.settings?.splitSourceId && d.settings?.sharedDelimiter
+      ? 'splitDict' : d.attackMode
+    if (savedMode === 'pitchfork' || savedMode === 'clusterBomb' || savedMode === 'sharedDict' || savedMode === 'splitDict') attackMode.value = savedMode
     if (typeof d.isHttps === 'boolean') isHttps.value = d.isHttps
     // 3.523 步骤级 https 迁移：旧配置的步骤无 isHttps 字段，统一按旧全局值回填（等价旧行为）；
     // 新配置里步骤已带各自 isHttps 的不动
@@ -1625,6 +1657,16 @@ function finishBruteRecord(status: number) {
   void api.TcpSend('MainGui', 'BruteRecordSave', '', '', JSON.stringify({ CommandA: 'BruteRecordSave', Data: req }))
 }
 
+/**
+ * 切到「使用同一字典」时给「通用变量」补一个默认字典（2026-12-26）：沿用第一个变量已绑定的载荷源
+ * （没有就退回第一个载荷源），省得②里自动新建一个空源、用户一跑就报"载荷源为空"。
+ */
+watch(attackMode, (mode) => {
+  if (mode !== 'sharedDict' || bindings[SHARED_VAR]) return
+  const first = variableNames.value[0]
+  bindings[SHARED_VAR] = (first && bindings[first]) || sources.value[0]?.id || ''
+})
+
 async function startAttack() {
   // startBusy（2026-11-01 用户需求）：启动流程本身是异步的（载荷构建/压测 Start 往返），
   // 期间 running/stressRunning 仍为 false，必须靠 startBusy 挡住重复点击
@@ -1681,9 +1723,12 @@ async function buildPayloads(names: string[]): Promise<{ raw: string[][]; final:
   const raw: string[][] = []
   const final: string[][] = []
 
-  // ── 使用同一字典：一行拆成 N 段，一一对应各变量（分隔符可在①右侧面板设置） ──
-  if (attackMode.value === 'sharedDict') {
-    const src = sharedSource()
+  // ── 使用同一字典：全部变量共用「通用变量」绑定的那一个载荷源，每一轮取同一行 ──
+  //    字典只生成/处理一次（N 个变量 × 百万行字典时不做 N 倍开销），JSON 转义仍按**变量**各算各的
+  // ── 按分隔符拆分（2026-12-26 从"使用同一字典"里拆出成独立模式）：字典每行按分隔符拆成 N 段，
+  //    依次填入 N 个变量（如 `admin:123456` + `:` → 用户名/口令），一行发起一次请求 ──
+  if (attackMode.value === 'splitDict') {
+    const src = splitSource()
     if (!src) {
       $alert.warning(t('common.tip'), t('Brute.Alert.NoSource', { name: names[0] }))
       return null
@@ -1718,6 +1763,51 @@ async function buildPayloads(names: string[]): Promise<{ raw: string[][]; final:
     }
     prepText.value = ''
     return { raw: rawCols, final: cols }
+  }
+
+  if (attackMode.value === 'sharedDict') {
+    const src = sharedSource()
+    if (!src) {
+      $alert.warning(t('common.tip'), t('Brute.Alert.NoSource', { name: names[0] }))
+      return null
+    }
+    const lines = generateFromSource(src)
+    if (lines.length === 0) {
+      $alert.warning(t('common.tip'), t('Brute.Alert.EmptySource', { name: names[0] }))
+      return null
+    }
+    let processed: string[] = []
+    try {
+      processed = []
+      if (canProcessSync(src.process)) {
+        for (let i = 0; i < lines.length; i++) {
+          processed.push(applyProcessorsSync(lines[i], src.process) ?? lines[i])
+          if (i > 0 && i % 20000 === 0) {
+            prepText.value = t('Brute.Status.Preparing', { name: src.id, done: i.toLocaleString(), total: lines.length.toLocaleString() })
+            await new Promise((r) => setTimeout(r, 0))
+          }
+        }
+      } else {
+        for (let i = 0; i < lines.length; i++) {
+          processed.push(await applyProcessors(lines[i], src.process))
+          if (i > 0 && i % 5000 === 0) {
+            prepText.value = t('Brute.Status.Preparing', { name: src.id, done: i.toLocaleString(), total: lines.length.toLocaleString() })
+            await new Promise((r) => setTimeout(r, 0))
+          }
+        }
+      }
+    } catch (e: any) {
+      prepText.value = ''
+      $alert.warning(t('common.tip'), t('Brute.Alert.ProcessError', { name: src.id, msg: e?.message || String(e) }))
+      return null
+    }
+    prepText.value = ''
+    // 每个变量一份等长数组（节点按"行行对齐"展开 → 每一轮所有变量取同一行）；
+    // JSON 转义按**变量**：同一个值落在报文里位置不同，有的在 JSON 串里、有的不在
+    return {
+      raw: names.map(() => lines.slice()),
+      final: names.map((name) => (jsonEscapeOf(name) ? processed.map((v) => jsonEscapeValue(v)) : processed.slice())),
+    }
   }
 
   for (const name of names) {
@@ -1782,10 +1872,10 @@ async function runAttackFlow(names: string[]) {
     $alert.warning(t('common.tip'), truncated.join(' | '))
   }
 
-  // ② 计划校验（sharedDict 的载荷已被拆成 N 个等长数组 → 按"行行对齐"展开）
+  // ② 计划校验（sharedDict / splitDict 的载荷是 N 个等长数组 → 按"行行对齐"展开）
   // 硬顶 = 结果保留上限：超过它节点 MaxResults 与存储都装不下，必须拒绝；
   // 「建议值 50 万」是**软限制**——超过时确认后可继续（3.509：不再一刀切拦死）
-  const planMode: AttackMode = attackMode.value === 'sharedDict' ? 'pitchfork' : attackMode.value
+  const planMode: AttackMode = usesEqualArrays() ? 'pitchfork' : attackMode.value
   const limit = effectiveMaxRows()
   const plan = buildPlan(names, final.map((a) => a.length), planMode, limit)
   if (plan.error) {
@@ -1988,8 +2078,8 @@ function startOnNode(names: string[], final: string[][], total: number, nodeUuid
     // 单包（非链式）「真实连接地址」覆写（2026-12-03）：链式模式各步骤走 Steps[i].TargetHost
     TargetHost: normalizeConnectHost(mainStepForWire()?.targetHost || '') || undefined,
     Vars: vars,
-    // sharedDict 已在 GUI 侧拆成 N 个等长数组，节点按"行行对齐"跑即可（节点侧零改动）
-    AttackMode: attackMode.value === 'sharedDict' ? 'pitchfork' : attackMode.value,
+    // sharedDict / splitDict 已在 GUI 侧展开成 N 个等长数组，节点按"行行对齐"跑即可（节点侧零改动）
+    AttackMode: usesEqualArrays() ? 'pitchfork' : attackMode.value,
     Threads: Math.max(1, Math.min(200, Math.trunc(settings.threads) || 10)),
     RetryCount: Math.max(0, Math.trunc(settings.retryCount) || 0),
     RetryPauseMs: Math.max(0, Math.trunc(settings.retryPauseMs) || 0),
@@ -2019,6 +2109,9 @@ function startOnNode(names: string[], final: string[][], total: number, nodeUuid
     // 显式编码 → 强制生效；'Auto' → 用**本包探测到的编码**（与「数据包重放」自动识别同口径），
     // 探测不到则空串 = 节点不强制编码（响应头 charset 优先）。见 effectiveBodyCharset()。
     BodyCharset: effectiveBodyCharset(),
+    // 自动计算 Content-Length（2026-12-29，右键「设置 → 自动计算 Content-Length」，默认开）：
+    // 节点渲染（载荷替换）后按实际 body 长度重算 CL。只影响发送字节，不改保存的模板。
+    AutoContentLength: !!settings.autoContentLen,
     // 链式步骤（3.506）：未启用链式时为 undefined，节点按旧单包协议执行
     Steps: buildStepWires(),
   })
@@ -2112,6 +2205,8 @@ function dryRun() {
     UrlEncodePayload: !!settings.urlEncodePayload,
     TimeoutSec: 30,
     BodyCharset: effectiveBodyCharset(),
+    // 试跑与正式爆破同口径（2026-12-29）：自动计算 Content-Length
+    AutoContentLength: !!settings.autoContentLen,
   }
   dryRunId.value = spec.ID
   dryRunning.value = true

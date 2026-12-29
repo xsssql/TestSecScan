@@ -93,7 +93,7 @@ func TestHistoryCarriedAcrossFormats(t *testing.T) {
 
 	// ① OpenAI Chat Completions：直接序列化，逐字段核对
 	raw, err := buildLLMRequest(newTestCtx(t), "openai",
-		conf.AiProviderConfig{BaseUrl: "http://x/v1", Model: "m"}, hist, nil)
+		conf.AiProviderConfig{BaseUrl: "http://x/v1", Model: "m"}, hist, nil, "")
 	if err != nil {
 		t.Fatalf("构建 openai 请求失败: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestHistoryCarriedAcrossFormats(t *testing.T) {
 
 	// ② Anthropic：系统提示提到顶层 system，工具调用转为 tool_use、结果转为 tool_result
 	raw, err = buildLLMRequest(newTestCtx(t), "anthropic",
-		conf.AiProviderConfig{BaseUrl: "http://x", Model: "claude"}, hist, nil)
+		conf.AiProviderConfig{BaseUrl: "http://x", Model: "claude"}, hist, nil, "")
 	if err != nil {
 		t.Fatalf("构建 anthropic 请求失败: %v", err)
 	}
@@ -143,7 +143,7 @@ func TestHistoryCarriedAcrossFormats(t *testing.T) {
 
 	// ③ OpenAI Responses：input 数组里保留同一条历史
 	raw, err = buildLLMRequest(newTestCtx(t), "openai-responses",
-		conf.AiProviderConfig{BaseUrl: "http://x/v1", Model: "o4"}, hist, nil)
+		conf.AiProviderConfig{BaseUrl: "http://x/v1", Model: "o4"}, hist, nil, "")
 	if err != nil {
 		t.Fatalf("构建 responses 请求失败: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestSwitchFormatMidConversationKeepsContext(t *testing.T) {
 	}
 	// 第一轮：默认（OpenAI 格式）
 	first := s.EffectiveProvider()
-	if r, err := buildLLMRequest(newTestCtx(t), normalizeLLMFormat(first.Format), first, s.Messages, nil); err != nil {
+	if r, err := buildLLMRequest(newTestCtx(t), normalizeLLMFormat(first.Format), first, s.Messages, nil, ""); err != nil {
 		t.Fatalf("第一轮请求构建失败: %v", err)
 	} else if b := readRequestBody(t, r); !strings.Contains(string(b), "发现疑似注入点") {
 		t.Fatal("第一轮请求应带完整历史")
@@ -187,7 +187,7 @@ func TestSwitchFormatMidConversationKeepsContext(t *testing.T) {
 	if normalizeLLMFormat(second.Format) != "anthropic" {
 		t.Fatalf("第二轮应使用 anthropic 格式，实际 %q", second.Format)
 	}
-	r, err := buildLLMRequest(newTestCtx(t), normalizeLLMFormat(second.Format), second, s.Messages, nil)
+	r, err := buildLLMRequest(newTestCtx(t), normalizeLLMFormat(second.Format), second, s.Messages, nil, "")
 	if err != nil {
 		t.Fatalf("第二轮请求构建失败: %v", err)
 	}

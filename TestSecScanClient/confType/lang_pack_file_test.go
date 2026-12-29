@@ -57,7 +57,12 @@ func mutatedScanPack(t *testing.T, embedded []byte, drop string, set map[string]
 	for k, v := range set {
 		sec[k] = v
 	}
-	if version != "" {
+	// 内容指纹口径下（2026-10-04 起）："版本是否一致"比较的是**内嵌包**的 PackFingerprint(embedded)，
+	// 与磁盘内容是否被用户改过无关——磁盘改过但版本号仍是内嵌指纹 → 走 skipped（用户改动保留）。
+	// 因此空串时必须写内嵌包的指纹（不是改后内容的指纹），传入具体 version 则模拟"版本落后"。
+	if version == "" {
+		doc[PackVersionKey] = PackFingerprint(embedded)
+	} else {
 		doc[PackVersionKey] = version
 	}
 	out, err := json.MarshalIndent(doc, "", "  ")

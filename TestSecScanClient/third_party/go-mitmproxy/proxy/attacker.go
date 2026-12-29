@@ -191,7 +191,35 @@ func (a *attacker) serveConnWithProto(clientConn net.Conn, connCtx *ConnContext,
 	}
 	pc := &peekedConn{Conn: clientConn, r: br}
 
-	isH2 := connCtx.ClientConn.NegotiatedProtocol == "h2" || firstLine == "PRI * HTTP/2.0"
+	// 分流判据（2026-12-14 修复「首开 502、刷新就好」）：
+	//
+	// 旧实现只看 ALPN 协商结果（`NegotiatedProtocol == "h2"`）就认定客户端会发 h2 帧，
+	// 于是把连接交给 http2.Server。真实浏览器（Firefox/Chrome）虽然 ALPN 协商出 h2，
+	// **首个请求却可能仍是 HTTP/1.1 形态**（连接被复用到新站点、代理层重发、预连接后降级等），
+	// http2.Server 读到 `GET /...` 判为 bogus greeting，直接断开连接、不回任何响应
+	// ⇒ 浏览器显示 502/连接重置；刷新后重新握手并真正发 h2 帧就正常了。
+	// 这正是"第一次打不开、刷新就好"的真实现象。
+	//
+	// 现改为**以首个请求的实际字节形态为准**：
+	//   · 首行是 `PRI * HTTP/2.0`（h2 连接前言）⇒ h2；
+	//   · 首行是合法 HTTP/1.x 请求行 ⇒ h1（即使 ALPN 协商的是 h2，也要按字节走 h1）；
+	//   · 拿不到可用首行（空/超长）时退回 ALPN 判断。
+	isHTTP1 := looksLikeHTTP1RequestLine(firstLine)
+	isH2 := false
+	if isHTTP1 {
+		isH2 = false
+	} else if firstLine == "PRI * HTTP/2.0" {
+		isH2 = true
+	} else {
+		isH2 = connCtx.ClientConn.NegotiatedProtocol == "h2"
+	}
+	if isHTTP1 && connCtx.ClientConn.NegotiatedProtocol == "h2" {
+		// 诊断：ALPN 说是 h2、实际发的是 h1 —— 旧版本在这里直接断连（用户看到的 502）
+		if a.proxy.Opts.OnAlpnProtoMismatch != nil {
+			a.proxy.Opts.OnAlpnProtoMismatch(connCtx.targetHost, "h2", firstLine)
+		}
+		connCtx.ClientConn.NegotiatedProtocol = "http/1.1"
+	}
 	if isH2 {
 		// 统一记录为 h2（prior knowledge 时 ALPN 为空）：下游关闭逻辑据此判断
 		// "不能因为某条上游连接关闭就关掉客户端连接"（h2 一条客户端连接对应多条上游连接）。
@@ -231,7 +259,8 @@ func (a *attacker) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		req.URL.Host = req.Host
 	}
 
-	if strings.EqualFold(req.Header.Get("Connection"), "Upgrade") && strings.EqualFold(req.Header.Get("Upgrade"), "websocket") {
+	// 按 token 列表判断（`Connection: keep-alive, Upgrade` 也是升级握手），见 isWebSocketUpgrade
+	if isWebSocketUpgrade(req) {
 		f := newFlow()
 		f.Request = newRequest(req)
 		f.ConnContext = req.Context().Value(connContextKey).(*ConnContext)
@@ -1438,4 +1467,28 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 	}
 
 	reply(f.Response, resBody)
+}
+
+// looksLikeHTTP1RequestLine 判断首行是否是合法的 HTTP/1.x 请求行：
+// `METHOD SP TARGET SP HTTP/1.0|1.1`（METHOD 只含可见 ASCII 字母）。
+func looksLikeHTTP1RequestLine(line string) bool {
+	if line == "" {
+		return false
+	}
+	parts := strings.SplitN(line, " ", 3)
+	if len(parts) != 3 {
+		return false
+	}
+	if !strings.HasPrefix(parts[2], "HTTP/1.") {
+		return false
+	}
+	if parts[1] == "" {
+		return false
+	}
+	for _, r := range parts[0] {
+		if r < 'A' || r > 'Z' {
+			return false
+		}
+	}
+	return true
 }

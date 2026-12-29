@@ -203,6 +203,10 @@ type autoCrawlTask struct {
 	// 时 available() 恒 false，行为与纯 HTTP 爬取完全一致。
 	browser      *autoCrawlBrowser
 	browserPages int //已走浏览器渲染的页数（仅统计，2026-10-24 取消页数上限）
+	// guardSeen 本轮已出现的「疑似防护页」类别（2026-12-26）：直接访问拿到状态码 ≥300 的
+	// 响应时登记；不同地址反复落到高度相似的页面是 CF/瑞数类挑战页的典型形态，
+	// 凑够 autoCrawlGuardRepeat 次才回退浏览器。零散的 404/5xx 不构成该形态。
+	guardSeen []autoCrawlGuardBucket
 	// ── 插件接管模式（2026-11-06）──
 	// takeover 本轮爬取开始时对 wasmApp.ActiveCrawlerTakeover() 的**快照**：
 	// 进行中的任务不受配置热更新影响（多任务隔离的一半；另一半是每任务独立浏览器实例）。
@@ -585,9 +589,10 @@ func autoCrawlRequestTimeout(task *conf.NewWebScanTaskConfig) time.Duration {
 // fetchAndExtract 抓取一个页面：产出数据包 + 抽取可继续爬取的链接。
 //
 // 抓取有两级引擎（2026-10-24 智能化回退）：先直接 GET；命中「直接访问拿不到内容」
-// 的特征（请求失败 / 4xx+ / 3xx 跳转链 / HTML 但抽不出任何链接——反爬指纹校验、
-// JS 挑战、SPA 前端渲染站）时，回退无头浏览器渲染后重取，两条路径都走任务的
-// 安全测试代理，产出同格式数据包。
+// 的特征时，回退无头浏览器渲染后重取，两条路径都走任务的安全测试代理，产出同格式数据包。
+// 触发条件（2026-12-26 收紧，见 shouldFallbackToBrowser）：请求失败 / 响应带已知
+// JS·访问挑战特征 / 多个地址反复落到高度相似页面（CF 类防护）/ 200 的 HTML 抽不出
+// 任何链接（SPA 前端渲染站）。零散的 3xx·404·5xx 不再触发。
 //
 // 返回1 需要继续爬取的链接（已过同源/范围/写操作/全局过滤规则）
 // 返回2 页面 HTML 文本（非 HTML 或抓取失败返回空串）
@@ -713,7 +718,7 @@ func (ct *autoCrawlTask) fetchAndExtract(pageURL string, headers http.Header, is
 	// 浏览器不可用或达上限时静默跳过，按直接 GET 的结果继续。
 	// 2026-11-06：接管模式本轮已渲染过的页面不再回退（browserRendered 幂等闸），
 	// 避免同一 URL 双渲染。
-	if !browserRendered && ct.shouldFallbackToBrowser(getFailed, status, len(links), isHTMLDoc) {
+	if !browserRendered && ct.shouldFallbackToBrowser(getFailed, status, len(links), isHTMLDoc, respHeader, body) {
 		if bStatus, bHeader, bFinalURL, bBody, ok := ct.browser.render(pageURL, headers); ok {
 			//重定向落点也必须过同源/范围/过滤门（浏览器不是越界的借口）
 			if ct.allow(bFinalURL) {
@@ -804,21 +809,142 @@ func (ct *autoCrawlTask) extractPageLinks(pageURL string, respHeader http.Header
 	return out, true
 }
 
-// shouldFallbackToBrowser 是否应回退无头浏览器（2026-10-24）：
+// autoCrawlGuardRepeat 相似防护页回退阈值：含当前响应在内，本轮至少这么多个不同地址
+// 落到高度相似页面才判定为防护挑战页。取 3 兼顾两端——真正的 CF 挑战页有明确特征串，
+// 首个响应就会命中 autoCrawlHasChallengeMarker，不靠这里兜底；这里只接未知的同类防护，
+// 阈值太小（2）会把「两条坏链接落在同一张 404 页」误判成防护。
+const autoCrawlGuardRepeat = 3
+
+// autoCrawlGuardSimilarity / autoCrawlGuardSharedMin 两份疑似防护页判为「高度相似」的口径：
+// 词集 Jaccard ≥ 0.8 且共用词 ≥ 4。挑战页之间只差 ray id/随机数等极少量的词，正常业务页
+// 之间词集差异远大于此；共用词下限是为了防止两份只有两三个词的短页被比例「碰巧」判相似。
+// （不用 simhash：挑战页正文只有几十个词，simhash 每一位的权重和太小，差一个 ray id
+// 就会翻起十几个比特，反而把真正的高相似页判开——实测踩坑。）
+const (
+	autoCrawlGuardSimilarity = 0.8
+	autoCrawlGuardSharedMin  = 4
+)
+
+// autoCrawlGuardMaxBuckets 相似防护页登记上限：彼此不同的疑似防护页各占一桶，
+// 封顶后不再登记新的（已登记的照常累加），避免大站大量互不相同的错误页把内存撑大。
+const autoCrawlGuardMaxBuckets = 256
+
+// autoCrawlChallengeMarkerBodyMax 通用 JS 挑战页的正文上限：挑战页只有一段设置 Cookie
+// 再跳转的脚本，正文极短；超过它仍含 document.cookie + location 的多半是正常业务页。
+const autoCrawlChallengeMarkerBodyMax = 8 << 10
+
+// autoCrawlChallengeMarkers 已知 JS·访问挑战页的特征串（正文转小写后包含匹配）。
+var autoCrawlChallengeMarkers = []string{
+	"cf_chl_opt",                      // Cloudflare JS 挑战
+	"cdn-cgi/challenge-platform",      // Cloudflare 挑战平台资源
+	"<title>just a moment",            // Cloudflare「Just a moment...」
+	"checking your browser",           // 通用「正在检查您的浏览器」
+	"_jsl_clearance", "jsl_challenge", // 加速乐
+	"wzwschallenge", // 知道创宇抗 D
+}
+
+// autoCrawlHasChallengeMarker 响应正文是否带已知 JS·访问挑战特征：
+// 命中特征串清单，或（正文极短且同时出现 document.cookie 与 location 跳转——
+// 「种 Cookie 再重定向」的通用挑战脚本形态）。
+func autoCrawlHasChallengeMarker(body []byte) bool {
+	lower := autoCrawlASCIILower(string(body))
+	for _, m := range autoCrawlChallengeMarkers {
+		if strings.Contains(lower, m) {
+			return true
+		}
+	}
+	if len(body) > 0 && len(body) <= autoCrawlChallengeMarkerBodyMax &&
+		strings.Contains(lower, "<script") &&
+		strings.Contains(lower, "document.cookie") &&
+		strings.Contains(lower, "location.") {
+		return true
+	}
+	return false
+}
+
+// autoCrawlGuardBucket 一类高相似疑似防护页：代表词集 + 本轮出现次数
+type autoCrawlGuardBucket struct {
+	toks map[string]bool
+	n    int
+}
+
+// autoCrawlGuardTokens 疑似防护页的词集：正文词 + 跳转落点路径。
+// 3xx 的正文是 net/http 的固定短页，信息量在 Location 里，故落点路径一并计入
+// （不带查询串——挑战页落点的查询参数每请求都变，带了就永远不相似）。
+func autoCrawlGuardTokens(respHeader http.Header, body []byte) map[string]bool {
+	toks := crawlTokenize(string(body))
+	if loc := respHeader.Get("Location"); loc != "" {
+		if u, err := url.Parse(loc); err == nil {
+			toks = append(toks, crawlTokenize(u.Path)...)
+		}
+	}
+	set := make(map[string]bool, len(toks))
+	for _, t := range toks {
+		set[t] = true
+	}
+	return set
+}
+
+// autoCrawlGuardSimilar 两份词集是否「高度相似」（口径见 autoCrawlGuardSimilarity）。
+func autoCrawlGuardSimilar(a, b map[string]bool) bool {
+	shared := 0
+	for t := range a {
+		if b[t] {
+			shared++
+		}
+	}
+	union := len(a) + len(b) - shared
+	if shared < autoCrawlGuardSharedMin || union == 0 {
+		return false
+	}
+	return float64(shared)/float64(union) >= autoCrawlGuardSimilarity
+}
+
+// guardRepeated 本轮是否已有多个不同地址落到与当前响应高度相似的页面。
+// 每次调用都把当前响应并入最接近的既有桶（没有且未封顶则新建），返回该类累计是否达阈值。
+func (ct *autoCrawlTask) guardRepeated(respHeader http.Header, body []byte) bool {
+	toks := autoCrawlGuardTokens(respHeader, body)
+	for i := range ct.guardSeen {
+		b := &ct.guardSeen[i]
+		if autoCrawlGuardSimilar(b.toks, toks) {
+			b.n++
+			return b.n >= autoCrawlGuardRepeat
+		}
+	}
+	if len(ct.guardSeen) < autoCrawlGuardMaxBuckets {
+		ct.guardSeen = append(ct.guardSeen, autoCrawlGuardBucket{toks: toks, n: 1})
+	}
+	return false
+}
+
+// shouldFallbackToBrowser 是否应回退无头浏览器（2026-10-24；2026-12-26 收紧）。
+// 原则是「内置 HTTP 请求优先」，浏览器只留给直接请求确实拿不到内容的页面：
 //   - 直接 GET 失败（网络层被拒/超时——反爬指纹校验、TLS 挑战的典型表现）；
-//   - 状态码 ≥ 300：3xx 浏览器自动跟随到最终页，4xx/5xx 真实浏览器再试一次；
+//   - 状态码 ≥300 且正文带已知 JS·访问挑战特征（CF/加速乐/抗 D 等，见 autoCrawlChallengeMarkers）；
+//   - 状态码 ≥300 且本轮已有多个不同地址落到高度相似的页面（未知的同类防护形态）；
 //   - 200 的 HTML 文档却抽不出任何链接：SPA/前端渲染站的典型特征。
 //
+// 不再触发（2026-12-26）：零散的 3xx/4xx/5xx——跳转、缺页、服务端错误用浏览器重取
+// 结果一样，只是白白多渲染一页；404/410 即使重复出现也不触发（那是软 404，不是防护）。
 // 浏览器不可用（本机没有 Chrome/Edge、启动失败）时恒 false。
 // 2026-10-24 取消渲染页数上限（3.797）。
-func (ct *autoCrawlTask) shouldFallbackToBrowser(getFailed bool, status, linkCount int, isHTMLDoc bool) bool {
+func (ct *autoCrawlTask) shouldFallbackToBrowser(getFailed bool, status, linkCount int, isHTMLDoc bool, respHeader http.Header, body []byte) bool {
 	if ct.browser == nil || !ct.browser.available() {
 		return false
 	}
-	if getFailed || status >= 300 {
+	if getFailed {
 		return true
 	}
-	return status == 200 && isHTMLDoc && linkCount == 0
+	if status < 300 {
+		return status == 200 && isHTMLDoc && linkCount == 0
+	}
+	if status == http.StatusNotFound || status == http.StatusGone {
+		return false
+	}
+	if autoCrawlHasChallengeMarker(body) {
+		return true
+	}
+	return ct.guardRepeated(respHeader, body)
 }
 
 // synthResponse 把（直接 GET 或浏览器渲染得到的）状态码与响应头合成为 buildFlow

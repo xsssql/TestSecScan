@@ -117,7 +117,11 @@ func (s *MitmAddon) Request(f *proxy.Flow) {
 	// 3. 暂停拦截（2026-09-29 MITM 拦截功能）：GUI 开启拦截且勾选"捕获请求"时，
 	// 在这里组包推给 GUI 并阻塞等待「发送/丢弃/下一个」动作——回调同步阻塞即挂起该 flow，
 	// 放行后用户修改过的请求才会发往远端服务器
-	s.interceptRequest(f, newWebScanTask)
+	// 2026-12-14：拦截面板的编辑也要计入 edit，否则改过的包 IsRequestModified=false，
+	// 「扫描URL」不会出现「修改后/原始」下拉框。
+	if s.interceptRequest(f, newWebScanTask) {
+		edit = true
+	}
 
 	// 构建 CapturedFlow（修改前快照 vs 修改后的 f.Request）
 	// 构建 CapturedFlow 请求部分
@@ -287,7 +291,9 @@ func (s *MitmAddon) Response(f *proxy.Flow) {
 
 	// 暂停拦截（2026-09-29 MITM 拦截功能）：GUI 开启拦截且勾选"捕获响应"时，
 	// 在这里组包推给 GUI 并阻塞等待动作；放行后用户修改过的响应才回给浏览器
-	s.interceptResponse(f, newWebScanTask)
+	if s.interceptResponse(f, newWebScanTask) {
+		edit = true
+	}
 
 	// 从上下文取出 Request 阶段创建的 CapturedFlow
 
@@ -340,6 +346,10 @@ func (s *MitmAddon) Response(f *proxy.Flow) {
 	conf.GConf.PassiveTraffic[newWebScanTask.TaskIde] = passiveeTra
 	totalCaptured := len(passiveeTra.AllHttpCap)
 	conf.L.Unlock()
+	// info 级（2026-12-14）：这是判定"502 是否经过 MITM"的关键证据——
+	// 浏览器报 502 但这里**有**记录 ⇒ 502 来自上游/目标；**没有**记录 ⇒ 请求根本没进来
+	// （证书未被信任 / CONNECT 失败，见 MitmDiag-22）。
+	conf.LogInfo(conf.LogOption{LangKey: "scan.MitmDiag-23"}, "", cf.Method, cf.URL)
 	conf.LogDebug(conf.LogOption{LangKey: "scan.MitmDiag-13"}, "", newWebScanTask.TaskIde, f.Id.String(), totalCaptured)
 
 	// cf 已完整，可以入库或推送
@@ -480,9 +490,17 @@ func (s *MitmAddon) RequestError(f *proxy.Flow, err error) {
 }
 
 // HTTPConnectError CONNECT隧道失败时的处理
+//
+// 2026-12-14：原来整条链路用 **debug 级** 输出，默认日志级别下用户只看得到浏览器里的
+// 「502 Bad Gateway」，节点日志一条线索都没有。改为 warn 级并带上目标主机——
+// 这是"首开 502、刷新就好"这类问题唯一的现场证据。
 func (s *MitmAddon) HTTPConnectError(f *proxy.Flow, err error) {
 	defer recoverPanic("mitm-HTTPConnectError")
-	conf.LogDebug(conf.LogOption{LangKey: "scan.MitmHTTP-13"}, "")
+	host := ""
+	if f != nil && f.Request != nil && f.Request.URL != nil {
+		host = f.Request.URL.Host
+	}
+	conf.LogWarn(conf.LogOption{LangKey: "scan.MitmDiag-22"}, "", host, err)
 	if f != nil && f.Request != nil {
 		conf.LogDebug(conf.LogOption{LangKey: "scan.MitmHTTP-14"}, "", f.Request.URL.String())
 	}
@@ -585,14 +603,12 @@ func ForTraffic() {
 				if capData.RemoteIp == "" {
 					capData.RemoteIp = common.GetOneIP(capData.Domain)
 				}
-				if capData.IsRequestModified {
-					capData.RequestLength = len(capData.RequestBody)
-				} else {
-					capData.RequestLength = len(capData.RawRequestModified)
-				}
-				if capData.IsRequestModified {
+				// 长度/标题口径（2026-12-14 纠正）：请求长度恒为实际发出的请求体；
+				// 响应长度/标题取"实际回给浏览器"的报文（修改过就是 RawResponseModified）。
+				capData.RequestLength = len(capData.RequestBody)
+				if capData.IsResponseModified && len(capData.RawResponseModified) > 0 {
 					capData.ResponseLength = len(capData.RawResponseModified)
-					capData.Title = common.GetTitleFromRawPacket([]byte(capData.RawResponseModified), capData.ResponseHeadersRaw)
+					capData.Title = common.GetTitleFromRawPacket(capData.RawResponseModified, capData.ResponseHeadersRaw)
 				} else {
 					capData.ResponseLength = len(capData.ResponseBody)
 					capData.Title = common.GetTitleFromRawPacket(capData.ResponseBody, capData.ResponseHeadersRaw)

@@ -12,6 +12,18 @@
 -->
 <template>
   <div class="vuln-evidence">
+    <!-- ⓪ POC判定提示（2026-12-16）：模板声明的判定原理 + 关键片段**渲染值**（与实际发出的请求
+         同一渲染上下文，逐字节一致）。模板未声明时按 HitPayload / 命中留痕自动兜底组装。 -->
+    <div v-if="pocJudgeSentence" class="ev-block">
+      <div class="ev-title">{{ $t('VulnDetail.PocJudge.Title') }}</div>
+      <div class="ev-body">
+        <div class="poc-judge-sentence">
+          <span v-if="pocJudgeKindLabel" class="judge-tag poc-judge-kind">{{ pocJudgeKindLabel }}</span>
+          {{ pocJudgeParts.before }}<code v-if="pocJudgeParts.code" class="judge-code judge-code-hit">{{ pocJudgeParts.code }}</code>{{ pocJudgeParts.after }}
+        </div>
+      </div>
+    </div>
+
     <!-- ① 命中内容高亮：原文片段按命中关键字高亮 + 匹配公式 + 命中关键字 -->
     <div v-if="sensitiveText" class="ev-block">
       <div class="ev-title">{{ $t('VulnDetail.Plain.HitHighlight') }}</div>
@@ -109,6 +121,91 @@ function sensitiveRangesForLine(_lineNo: number, line: string): CharRange[] {
 // —— 判定规则（扫描节点逐条采集的匹配留痕） ——
 const judgeRules = computed(() => normalizeMatchEvidence(props.selectedUrlData?.matchEvidence))
 
+// —— POC判定提示（2026-12-16）——
+// 数据来源：引擎把命中步骤 RequestConfig.PayloadJudge* 的**渲染值**写进漏洞明细
+//（与请求 URL 同一渲染上下文），ScanResult.vue 透传 payloadJudgeKind/Item/Hint + hitPayload。
+const judgeKindRaw = computed(() => String(props.selectedUrlData?.payloadJudgeKind || '').trim().toLowerCase())
+const judgeItemVal = computed(() => String(props.selectedUrlData?.payloadJudgeItem || '').trim())
+const judgeHintVal = computed(() => String(props.selectedUrlData?.payloadJudgeHint || '').trim())
+const hitPayloadVal = computed(() => String(props.selectedUrlData?.hitPayload || '').trim())
+
+// 判定原理句式：kind → 语言包句式键（kind 未知时回退兜底句式）
+const JUDGE_SENTENCE_KEYS: Record<string, string> = {
+  rce: 'VulnDetail.PocJudge.SentenceRce',
+  traversal: 'VulnDetail.PocJudge.SentenceTraversal',
+  xss: 'VulnDetail.PocJudge.SentenceXss',
+  ssrf: 'VulnDetail.PocJudge.SentenceSsrf',
+  sqli: 'VulnDetail.PocJudge.SentenceSqli',
+  'file-read': 'VulnDetail.PocJudge.SentenceFileRead',
+  upload: 'VulnDetail.PocJudge.SentenceUpload',
+  dnslog: 'VulnDetail.PocJudge.SentenceDnslog',
+  oob: 'VulnDetail.PocJudge.SentenceOob',
+  deserialize: 'VulnDetail.PocJudge.SentenceDeserialize',
+  redirect: 'VulnDetail.PocJudge.SentenceRedirect',
+}
+
+/** 判定原理胶囊标签（复用编辑器侧枚举文案；未知 kind 显示原始标识） */
+const pocJudgeKindLabel = computed(() => {
+  const map: Record<string, string> = {
+    rce: 'VulnReq.PayloadJudge.KindRce',
+    traversal: 'VulnReq.PayloadJudge.KindTraversal',
+    xss: 'VulnReq.PayloadJudge.KindXss',
+    ssrf: 'VulnReq.PayloadJudge.KindSsrf',
+    sqli: 'VulnReq.PayloadJudge.KindSqli',
+    'file-read': 'VulnReq.PayloadJudge.KindFileRead',
+    upload: 'VulnReq.PayloadJudge.KindUpload',
+    dnslog: 'VulnReq.PayloadJudge.KindDnslog',
+    oob: 'VulnReq.PayloadJudge.KindOob',
+    deserialize: 'VulnReq.PayloadJudge.KindDeserialize',
+    redirect: 'VulnReq.PayloadJudge.KindRedirect',
+    custom: 'VulnReq.PayloadJudge.KindCustom',
+  }
+  const key = map[judgeKindRaw.value]
+  if (!key) return ''
+  return t(key)
+})
+
+/** 兜底 payload：模板未声明判定提示时，取命中 payload，其次第一条命中留痕的实际内容 */
+function fallbackJudgePayload(): string {
+  if (hitPayloadVal.value) return hitPayloadVal.value
+  const ev = normalizeMatchEvidence(props.selectedUrlData?.matchEvidence)
+  for (const r of ev) {
+    if (r.hit && r.evidence) return String(r.evidence).trim()
+  }
+  return ''
+}
+
+/** 组装完整句子（保证永远有提示：未声明也自动生成，用户口径"未填写时需要自动处理"） */
+const pocJudgeSentence = computed<string>(() => {
+  const kind = judgeKindRaw.value
+  const item = judgeItemVal.value
+  if (kind === 'custom') {
+    const hint = judgeHintVal.value
+    if (hint && item) return t('VulnDetail.PocJudge.CustomWithItem', { hint, item })
+    if (hint) return t('VulnDetail.PocJudge.CustomOnly', { hint })
+  }
+  const key = JUDGE_SENTENCE_KEYS[kind]
+  if (key && item) return t(key, { item })
+  // 兜底：kind 缺失 / 未知 / 关键片段未填
+  const payload = fallbackJudgePayload()
+  if (payload) return t('VulnDetail.PocJudge.Fallback', { payload })
+  return ''
+})
+
+/** 把句子拆成 前文 + 关键片段(code 高亮) + 后文：片段落在句子里时用等宽高亮呈现 */
+const pocJudgeParts = computed<{ before: string; code: string; after: string }>(() => {
+  const sentence = pocJudgeSentence.value
+  const needle = judgeItemVal.value || fallbackJudgePayload()
+  if (!needle) return { before: sentence, code: '', after: '' }
+  const pos = sentence.indexOf(needle)
+  if (pos < 0) return { before: sentence, code: '', after: '' }
+  return {
+    before: sentence.slice(0, pos),
+    code: needle,
+    after: sentence.slice(pos + needle.length),
+  }
+})
+
 // 协议枚举 → 界面文案：语言包缺该枚举键时回退显示原始标识符（新增匹配类型时不会显示空白）
 const judgeEnumText = (keyMap: Record<string, string>, raw: string): string => {
   const key = keyMap[raw]
@@ -198,4 +295,7 @@ const responseIndexText = (index: number): string => {
 .judge-code-hit { background: #fef9c3; color: #854d0e; }
 .judge-basis { font-size: 12px; color: #334155; white-space: pre-wrap; word-break: break-all; }
 .judge-empty { font-size: 12px; color: #94a3b8; }
+/* —— POC判定提示 —— */
+.poc-judge-sentence { font-size: 12px; color: #334155; line-height: 1.9; word-break: break-all; }
+.poc-judge-kind { margin-right: 8px; font-weight: 600; }
 </style>

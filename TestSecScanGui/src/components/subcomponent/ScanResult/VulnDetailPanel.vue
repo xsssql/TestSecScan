@@ -127,6 +127,15 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
                 <span>{{ $t('VulnDetail.Action.AiVerify') }}</span>
               </button>
+              <!-- 复测闭环（2026-12-20）：只观测、留记录，不改漏洞状态 -->
+              <button class="verify-btn retest-btn" @click="$emit('retest-vuln')" :title="$t('VulnDetail.Action.RetestTip')" :disabled="verifyBusy || retestBusy">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>{{ retestBusy ? $t('VulnDetail.Status.Retesting') : $t('VulnDetail.Action.Retest') }}</span>
+              </button>
+              <button class="history-btn" @click="$emit('retest-history')" :title="$t('VulnDetail.Action.RetestHistoryTip')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+                <span>{{ $t('VulnDetail.Action.RetestHistory') }}</span>
+              </button>
             </div>
 
             <!-- 元信息（2026-10-16 改版）：**单一网格**承载全部字段，列与列上下对齐
@@ -229,11 +238,12 @@
             <span class="packet-role-no">{{ packCounterText }}</span>
             <span v-if="currentPacketOriginal && originalLoading" class="packet-role-hint">{{ $t('VulnDetail.Packet.LoadingOriginal') }}</span>
             <span v-else-if="currentPacketOriginal && originalUnavailable" class="packet-role-hint">{{ $t('VulnDetail.Packet.OriginalUnavailable') }}</span>
+            <span v-if="currentPacketSmuggled" class="packet-role-chip smuggled" :title="$t('VulnDetail.Packet.SmuggledResponseTip')">{{ $t('VulnDetail.Packet.SmuggledResponse') }}</span>
             <!-- 请求报文编辑（2026-11-07，见 CLAUDE.md 3.1001）：仅第一个数据包可编辑——
                  「验证漏洞」重建目标流量包只读 Requests[0]（rebuildVerifyFlow），典型场景是
                  协议头 Cookie/Token 过期后手工换新再验证。保存落控制器 req_0.txt 并打
                  IsRequestModified 标记，随后的验证自动使用修改后的报文。 -->
-            <span v-if="packIndex === 0 && !packetMissing && !showHex && !showRender && packetSourceMode !== 'verify'" class="req-edit-actions">
+            <span v-if="packIndex === 0 && !packetMissing && !currentPacketSmuggled && !showHex && !showRender && packetSourceMode !== 'verify'" class="req-edit-actions">
               <template v-if="!reqEditing">
                 <button class="req-edit-btn" :title="$t('VulnDetail.Request.EditTip')" @click="beginReqEdit">
                   {{ $t('VulnDetail.Request.Edit') }}
@@ -263,7 +273,13 @@
             <span class="pmh-main">{{ $t('VulnDetail.Label.NoHttpPacket', { source: packetMissingSource }) }}</span>
             <span class="pmh-sub">{{ $t('VulnDetail.Empty.NoPacket') }}</span>
           </div>
-          <div class="editor-wrapper" @contextmenu.prevent.stop="openPktCtxMenu($event, 'req')">
+          <!-- 被走私请求的响应（2026-12-26，见 CLAUDE.md 3.1147）：请求走私检测一次写入可能读回多个响应，
+               多出来的响应没有对应的已发送请求——请求侧不给空白编辑器，直接说明来由，响应在「响应」页签。 -->
+          <div v-else-if="currentPacketSmuggled" class="packet-missing-hint packet-smuggled-hint">
+            <span class="pmh-main">{{ $t('VulnDetail.Packet.SmuggledNoRequest') }}</span>
+            <span class="pmh-sub">{{ $t('VulnDetail.Packet.SmuggledResponseTip') }}</span>
+          </div>
+          <div v-show="!currentPacketSmuggled" class="editor-wrapper" @contextmenu.prevent.stop="openPktCtxMenu($event, 'req')">
             <PacketLoadingBar :loading="pktReqLoading" />
             <div v-show="!showHex && !showRender" class="editor-inner">
               <textarea ref="reqEditorSingle"></textarea>
@@ -300,6 +316,7 @@
             <span class="packet-role-no">{{ packCounterText }}</span>
             <span v-if="currentPacketOriginal && originalLoading" class="packet-role-hint">{{ $t('VulnDetail.Packet.LoadingOriginal') }}</span>
             <span v-else-if="currentPacketOriginal && originalUnavailable" class="packet-role-hint">{{ $t('VulnDetail.Packet.OriginalUnavailable') }}</span>
+            <span v-if="currentPacketSmuggled" class="packet-role-chip smuggled" :title="$t('VulnDetail.Packet.SmuggledResponseTip')">{{ $t('VulnDetail.Packet.SmuggledResponse') }}</span>
           </div>
             <!-- 数据包视图切换（2026-11-07）：扫描原始包 ↔ 验证漏洞数据包（有验证包时才显示） -->
             <div v-if="verifyHasPackets" class="packet-source-row">
@@ -457,6 +474,10 @@
             <span class="phh-tag">{{ protocolLabel }}</span>
             <span class="phh-main">以下为 {{ protocolLabel }} 对应的 POC 数据（Hex）</span>
           </div>
+          <div v-if="currentPacketSmuggled" class="packet-missing-hint packet-smuggled-hint">
+            <span class="pmh-main">{{ $t('VulnDetail.Packet.SmuggledNoRequest') }}</span>
+            <span class="pmh-sub">{{ $t('VulnDetail.Packet.SmuggledResponseTip') }}</span>
+          </div>
         </div>
 
         <div class="vertical-divider" @mousedown.prevent="startHorizontalDrag"></div>
@@ -503,8 +524,8 @@
         <span class="ps-label">{{ $t('VulnDetail.Packet.StripLabel') }}</span>
         <div class="pm-packets">
           <button v-for="p in packetSlots" :key="p.index" class="pm-pkt"
-                  :class="{ active: p.index === packIndex, original: p.kind === 'original', judge: p.judge }"
-                  :title="p.kind === 'original' ? $t('VulnDetail.Packet.OriginalTip') : (p.judge ? $t('VulnDetail.Packet.JudgeTip') : $t('VulnDetail.Packet.StripTip'))"
+                  :class="{ active: p.index === packIndex, original: p.kind === 'original', judge: p.judge, smuggled: p.smuggled }"
+                  :title="p.smuggled ? $t('VulnDetail.Packet.SmuggledResponseTip') : (p.kind === 'original' ? $t('VulnDetail.Packet.OriginalTip') : (p.judge ? $t('VulnDetail.Packet.JudgeTip') : $t('VulnDetail.Packet.StripTip')))"
                   @click="jumpToPacket(p.index)">
             <span class="pm-pkt-no">{{ p.index + 1 }}</span>
           </button>
@@ -554,6 +575,7 @@
                其它位置（导航栏/编辑器头/数据包条）不再重复显示。 -->
           <span v-if="currentPacketOriginal" class="packet-role-chip original" :title="$t('VulnDetail.Packet.OriginalTip')">{{ $t('VulnDetail.Packet.Original') }}</span>
           <span v-else-if="currentPacketJudge" class="packet-role-chip judge" :title="$t('VulnDetail.Packet.JudgeTip')">{{ $t('VulnDetail.Packet.Judge') }}</span>
+          <span v-if="currentPacketSmuggled && currentPacketJudge" class="packet-role-chip smuggled" :title="$t('VulnDetail.Packet.SmuggledResponseTip')">{{ $t('VulnDetail.Packet.SmuggledResponse') }}</span>
           <span class="pm-value">{{ formatBytes(respPacketBytes) }}</span>
         </div>
         <div class="pm-flex"></div>
@@ -603,7 +625,7 @@ import { sendPacketToBrute, textToBase64, isHttpsFromUrl, parseMethodFromRequest
 import { $alert } from '@/components/js/utils/alert'
 // 3.567：报文框标准编辑动作（撤销/剪切/复制/粘贴/全选）的唯一实现
 import { formatPacketJsonText } from '@/components/js/utils/packetJsonFormat'
-import { buildEditMenuItems } from '@/components/js/utils/httpEditMenu.ts'
+import { buildEditMenuItems, preparePacketContextMenu } from '@/components/js/utils/httpEditMenu.ts'
 // 报文框右键「编码/解码」二级菜单（算法与「编码解码」模块同源；Ctrl+Z 可撤销）
 import { attachPacketCodecRows, detachPacketCodecRows } from '@/components/js/utils/packetCodecMenu.ts'
 import { pageEncoding, decodePacketB64 } from '@/components/js/utils/pageEncoding'
@@ -669,6 +691,7 @@ const props = defineProps<{
   rankSelectRef: any
   activeTab: string
   verifyBusy: boolean // 是否正在执行漏洞验证（由父组件控制，验证期间按钮置灰）
+  retestBusy: boolean // 是否正在执行漏洞复测（2026-12-20，由父组件控制）
   taskIde?: string    // 归属任务 ID（「原始」切换视图拉取原始被动流量包用，2026-09-10）
   // 当前是否处于「漏洞详情」顶部 Tab（v-show 隐藏时仍会跑 watcher，
   // 避免用户在任务详情里浏览树时后台为每条漏洞拉原始包）
@@ -775,6 +798,8 @@ const emit = defineEmits([
   'start-edit-rank', 'rank-change', 'show-history',
   'verify-vuln', // 用户点击t('VulnDetail.Action.VerifyVuln')按钮，重新执行POC判断漏洞是否仍存在
   'ai-verify-vuln', // 用户点击「发起 AI 验证」按钮（2026-11-01，仅版本指纹类发现显示）
+  'retest-vuln', // 用户点击「复测」按钮（2026-12-20）：重放 POC 只观测、留记录，不改漏洞状态
+  'retest-history', // 用户点击「复测历史」按钮（2026-12-20）
   'prev-vuln', 'next-vuln', // 上一个/下一个漏洞（只刷新内容，不切 tab）
   'reload-detail' // 请求报文编辑保存成功后通知父组件强制重拉明细（2026-11-07）
 ])
@@ -933,6 +958,7 @@ const pktCtxSide = ref<'req' | 'resp'>('req')
 
 /** 标准编辑动作（撤销 剪切·复制·粘贴 全选，3.567）——命令实现全应用唯一一份 */
 const pktCtxEditItems = computed<any[]>(() => {
+  void pktCtx.value.show // 每次打开都重算实时选区/撤销栈（否则同一侧再次打开会读到上次缓存）
   const inst: any = pktCtxSide.value === 'resp' ? getCurrentRespEditor() : getCurrentReqEditor()
   const cm: any = inst?.getEditor?.() || null
   let canUndo = false
@@ -968,6 +994,9 @@ watch(() => pktCtx.value.show, (show: boolean) => {
 })
 
 function openPktCtxMenu(e: MouseEvent, side: 'req' | 'resp' = 'req'): void {
+  // 2026-12-17：已有选区保留（编码/解码/剪切/复制都作用于它）；无选区才把光标移到右键处
+  const inst: any = side === 'resp' ? getCurrentRespEditor() : getCurrentReqEditor()
+  preparePacketContextMenu(inst?.getEditor?.(), e)
   pktCtxSide.value = side
   pktCtx.value = { show: true, x: e.clientX, y: e.clientY }
   window.addEventListener('click', closePktCtxMenu, { once: true })
@@ -1122,6 +1151,8 @@ const currentPacket = computed<PacketSlot | null>(() => {
 })
 const currentPacketOriginal = computed(() => currentPacket.value?.kind === 'original')
 const currentPacketJudge = computed(() => currentPacket.value?.judge === true)
+// 被走私请求的响应（请求走私检测）：没有对应请求的独立响应条目
+const currentPacketSmuggled = computed(() => currentPacket.value?.smuggled === true)
 const packCounterText = computed(() => packetCount.value ? `${packIndex.value + 1}/${packetCount.value}` : '0/0')
 // 漏洞序列计数（1 基展示；没有选中项时 0/0）
 const vulnCounterText = computed(() => props.vulnTotal > 0
@@ -2330,6 +2361,7 @@ onBeforeUnmount(() => {
 }
 .packet-role-chip.original { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
 .packet-role-chip.judge { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.packet-role-chip.smuggled { background: #fffbeb; border-color: #fde68a; color: #b45309; }
 .packet-role-row {
   display: flex; align-items: center; gap: 6px; flex-shrink: 0;
   padding: 4px 12px; background: #fafbfc; border-bottom: 1px solid #eef2f7;
@@ -2399,6 +2431,11 @@ onBeforeUnmount(() => {
 .pm-pkt.original { border-color: #bfdbfe; }
 .pm-pkt.judge { border-color: #fecaca; background: #fff7f7; color: #b91c1c; }
 .pm-pkt.active.judge { background: #fef2f2; border-color: #f87171; }
+/* 被走私请求的响应：虚线边框琥珀色，区别于原始包/判定包 */
+.pm-pkt.smuggled { border-style: dashed; border-color: #fde68a; background: #fffbeb; color: #b45309; }
+.pm-pkt.active.smuggled { border-color: #f59e0b; background: #fef3c7; }
+.packet-smuggled-hint { background: #fffbeb; border-color: #fde68a; }
+.packet-smuggled-hint .pmh-main { color: #b45309; }
 .pm-pkt-no { font-weight: 700; }
 
 /* ===== 数据包信息栏（2026-09-09）：普通文档流位于编辑器下方，不覆盖数据包内容 ===== */

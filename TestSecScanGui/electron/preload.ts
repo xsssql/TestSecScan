@@ -1,5 +1,5 @@
 //文件名:preload.ts
-const { contextBridge, ipcRenderer }: typeof import('electron') = require('electron');
+const { contextBridge, ipcRenderer, webUtils }: typeof import('electron') = require('electron');
 const NodeWebSocket = require('ws');
 const nodeFs: typeof import('fs').promises = require('fs').promises;
 const fsSync: typeof import('fs') = require('fs');
@@ -115,6 +115,8 @@ contextBridge.exposeInMainWorld('api', {
     // 代码审计包流式上传（按路径，主进程读流直传，不 base64、不进内存）
     uploadAuditPackByPath: (taskIde: string, fileName: string, filePath: string, description: string) =>
         ipcRenderer.invoke('UploadAuditPackByPath', taskIde, fileName, filePath, description),
+    // AI 历史任务聊天框：选择文件 / 目录作为提示附件（系统对话框在主进程弹出；返回 { ok, cancelled, items, skipped }）
+    aiPickAttachments: (title: string, kind?: 'file' | 'folder') => ipcRenderer.invoke('AiPickAttachments', title, kind),
 
     // TcpSend: (command1Str,command2Str, command3Str,command4Str, message) => ipcRenderer.send('TcpSendData',command1Str,command2Str,command3Str,command4Str, message),
     send: (channel: string, data: any) => ipcRenderer.send(channel, data),
@@ -280,6 +282,7 @@ contextBridge.exposeInMainWorld('api', {
 httpRequest: (options: any) => ipcRenderer.invoke('http-request', options),
 
 
+
     // ② 结构化 HTTP 请求（高层封装，无需手动拼 HTTP 报文）
     //    对应 main.js 里的 ipcMain.handle('http-request-struct', ...)
     //    直接传 urlStr / method / postData / headersText 等参数
@@ -351,6 +354,9 @@ httpRequest: (options: any) => ipcRenderer.invoke('http-request', options),
     onPluginUninstalled: (cb: (payload: any) => void) => ipcRenderer.on('plugin:uninstalled', (_e, payload) => cb(payload)),
     // WASM 模板页：选择本地源码目录（返回文件清单，供树形展示与上传构建）
     selectDirectory: () => ipcRenderer.invoke('select-directory'),
+    // MD 渲染「分组另存为」：只选目录（返回 { canceled, path }），标题由渲染侧按语言传入
+    selectSaveDirectory: (title?: string, defaultName?: string) =>
+        ipcRenderer.invoke('select-save-directory', title, defaultName),
     // 编码/解码工具：弹出系统"保存文件"对话框（返回用户选择的保存路径）
     selectSaveFile: (defaultFileName?: string) => ipcRenderer.invoke('select-save-file', defaultFileName),
     // 扫描结果「导出报告 → PDF」：把控制器产出的 HTML 交给主进程用 Chromium 打印成 PDF。
@@ -444,6 +450,22 @@ httpRequest: (options: any) => ipcRenderer.invoke('http-request', options),
 },
 
 openExternal: (url: string) => ipcRenderer.invoke('open-external', url),//调用系统浏览器打开Url地址
+
+    // 拖拽导入（2026-12-14）：Electron 32+ 的 File 对象不再有 .path，必须经 webUtils 取真实路径；
+    // 拿到路径后由渲染层读文件（扫描URL 列表拖文件 = 右键「批量导入URL」）
+    getPathForFile: (file: File) => {
+        try {
+            return webUtils.getPathForFile(file);
+        } catch {
+            return '';
+        }
+    },
+    // xlsx 导入解压兜底：渲染层没有 DecompressionStream('deflate-raw') 时走 node:zlib
+    inflateRawSync: (bytes: number[] | Uint8Array) => {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const zlib = require('zlib');
+        return new Uint8Array(zlib.inflateRawSync(Buffer.from(bytes as any)));
+    },
 
     // 暴露css样式
     getSkinPath: (name: string) => {
@@ -561,6 +583,12 @@ openExternal: (url: string) => ipcRenderer.invoke('open-external', url),//调用
         appendFile: async (path: string, data: any) => {
             const clean = String(path || '').replace(/^file:\/\/\/?/, '');
             return await ipcRenderer.invoke('fs-append-file', clean, data);
+        },
+        // 「导出/另存为」专用落盘（2026-12-27）：与 writeFile 的区别是**不做 .bak 自动备份** ——
+        // 导出到用户目录时在旁边留一堆 .bak 只会是垃圾；覆盖与否由调用方（另存为对话框 / 冲突确认）把关。
+        writeFilePlain: async (path: string, data: any) => {
+            const clean = String(path || '').replace(/^file:\/\/\/?/, '');
+            return await ipcRenderer.invoke('fs-write-file', clean, data);
         },
         writeFile: async (path: string, data: any) => {
             // 修复：写入前递归创建父目录，避免目标目录不存在时报 ENOENT

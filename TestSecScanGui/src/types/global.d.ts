@@ -11,6 +11,11 @@ declare global {
     TcpSend: (c1: string, c2: string, c3: string, c4: string, msg: any) => Promise<boolean>
             // 代码审计包流式上传（按路径直传，不 base64、不进内存；返回 { ok, error? }）
             uploadAuditPackByPath: (taskIde: string, fileName: string, filePath: string, description: string) => Promise<{ ok: boolean, error?: string }>
+            // AI 历史任务聊天框：选择文件 / 目录作为提示附件（2026-12-27）
+            aiPickAttachments: (title: string, kind?: 'file' | 'folder') => Promise<{
+                ok: boolean; cancelled: boolean; skipped: number; error?: string;
+                items: Array<{ name: string; size: number; base64: string }>;
+            }>
             send: (channel: string, data: any) => void
             receive: (channel: string, func: (...args: any[]) => void) => void
             onReceive: (callback: (data: any) => void) => void

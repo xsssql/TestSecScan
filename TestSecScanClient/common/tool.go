@@ -62,8 +62,26 @@ func GetUrlAdd(raw string) string {
 // 旧实现对 `"http"` 会补成 `"http://http"`（Host 被当成 `http`），导致 flow.Domain
 // 变成 `http://http`、扫描基址与健康探测目标全部指向不存在的主机，任务反复被挂起
 // （节点日志表现为 `域名[http]`）。
+// NormalizeWSScheme 把 ws:// / wss:// 前缀归一成 http:// / https://。
+//
+// WebSocket 升级握手在 HTTP 语义上就是一个普通请求（101 是它的响应）：被动流量的 Domain、
+// 扫描基址、重放目标一律用 http/https（与 Burp 一致）。扫描节点的 POC 引擎只发 HTTP 请求，
+// 目标是 ws:// 时基址会被拼成 http://ws://host、整包扫描失败（2026-12-27）。
+// 只认前缀、大小写不敏感；其它输入原样返回。
+func NormalizeWSScheme(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	lower := strings.ToLower(trimmed)
+	switch {
+	case strings.HasPrefix(lower, "wss://"):
+		return "https://" + trimmed[len("wss://"):]
+	case strings.HasPrefix(lower, "ws://"):
+		return "http://" + trimmed[len("ws://"):]
+	}
+	return raw
+}
+
 func GetDomain(raw string) string {
-	raw = strings.TrimSpace(raw)
+	raw = NormalizeWSScheme(strings.TrimSpace(raw))
 	if raw == "" {
 		return ""
 	}

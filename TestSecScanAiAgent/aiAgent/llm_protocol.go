@@ -94,14 +94,14 @@ func (c *llmClient) sendWithRetry(ctx context.Context, cfg conf.AiProviderConfig
 				backoff *= 2
 				continue
 			}
-			return nil, fmt.Errorf("LLM 请求失败: %w", err)
+			return nil, fmt.Errorf("LLM 请求失败: %w", &llmNetError{err: err})
 		}
 		if resp.StatusCode == http.StatusOK {
 			return resp, nil
 		}
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
 		resp.Body.Close()
-		statusErr := fmt.Errorf("LLM 返回 HTTP %d: %s", resp.StatusCode, truncateText(string(body), 500))
+		statusErr := &llmStatusError{Code: resp.StatusCode, Body: string(body)}
 		if (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500) && attempt < 2 && ctx.Err() == nil {
 			wait := backoff
 			if resp.StatusCode == http.StatusTooManyRequests {
@@ -124,7 +124,7 @@ func (c *llmClient) sendWithRetry(ctx context.Context, cfg conf.AiProviderConfig
 }
 
 // buildLLMRequest 按协议格式构造一次性请求（含鉴权头与 Accept）
-func buildLLMRequest(ctx context.Context, format string, cfg conf.AiProviderConfig, messages []chatMessage, tools []llmToolDef) (*http.Request, error) {
+func buildLLMRequest(ctx context.Context, format string, cfg conf.AiProviderConfig, messages []chatMessage, tools []llmToolDef, promptCacheKey string) (*http.Request, error) {
 	url := llmEndpoint(format, cfg.BaseUrl)
 	var bodyBytes []byte
 	var err error
@@ -137,6 +137,7 @@ func buildLLMRequest(ctx context.Context, format string, cfg conf.AiProviderConf
 		bodyBytes, err = json.Marshal(llmChatRequest{
 			Model: cfg.Model, Messages: messages, Tools: tools,
 			Temperature: cfg.Temperature, MaxTokens: cfg.MaxTokens, Stream: true,
+			PromptCacheKey: promptCacheKey,
 		})
 	}
 	if err != nil {

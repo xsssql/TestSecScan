@@ -185,7 +185,8 @@ const rankFilterItems = [
 // 标签过滤条目（key = scanTreeFilter TAG_FILTER_KEYS；label 复用树上来源胶囊同款词条）
 const tagFilterItems = [
   { key: 'ai-pentest', key2: 'WebScanResult.SrcTagAiPentest' },
-  { key: 'ai-confirmed', key2: 'WebScanResult.SrcTagAiConfirmed' },
+  { key: 'ai-confirmed', key2: 'ScanResult.Filter.TagAiConfirmed' },
+  { key: 'ai-false', key2: 'ScanResult.Filter.TagAiFalse' },
   { key: 'cvelib', key2: 'ScanResult.Tag.CveLibMatch' },
   { key: 'web', key2: 'ScanResult.Tag.WebScan' },
   { key: 'host', key2: 'ScanResult.Tag.HostScan' },

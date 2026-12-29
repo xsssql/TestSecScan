@@ -20,6 +20,7 @@
     python TestSecScanGui/scripts/repack_plugin_zips.py --dry-run  # 只报告，不写盘
 """
 import argparse
+import json
 import os
 import shutil
 import sys
@@ -43,6 +44,35 @@ PATCH = {
 }
 
 
+def read_top_author(doc):
+    """从 info.yaml 文本里取顶层 author（行首无缩进的 `author: xxx`）。
+
+    与 GUI 安装器 electron/eleMain/plugin/guiPluginInstaller.ts::extractPluginAuthor 同一口径：
+    只认顶层 author（languages 块内的 author 是漏洞作者，不是插件作者）；值去引号后为空则返回 ""。
+    """
+    for raw in doc.replace('\r\n', '\n').split('\n'):
+        if not raw.strip() or raw.lstrip().startswith('#'):
+            continue
+        if raw != raw.lstrip():
+            continue  # 有缩进 = 非顶层
+        if raw.startswith('author:'):
+            val = raw[len('author:'):].strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in '"' + "'":
+                val = val[1:-1]
+            return val.strip()
+    return ''
+
+
+def extract_author(info_path):
+    """读取插件 info.yaml 的 author；文件缺失时回退默认作者（与安装器 fill 口径一致）。"""
+    try:
+        with open(info_path, 'r', encoding='utf-8', errors='replace') as f:
+            doc = f.read()
+    except OSError:
+        return 'TestSecScan Plugin Store'
+    return read_top_author(doc) or 'TestSecScan Plugin Store'
+
+
 def walk_files(root):
     out = []
     for dirpath, dirnames, filenames in os.walk(root):
@@ -64,9 +94,19 @@ def repack_whole(uuid, dry):
     if dry:
         return
     shutil.copyfile(zip_path, zip_path + '.bak')
+    info_path = os.path.join(root, 'Plugin', 'Controller', uuid, 'info.yaml')
+    author = extract_author(info_path)
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
         for rel in files:
-            z.write(os.path.join(root, rel), rel)
+            full = os.path.join(root, rel)
+            if rel == 'plugin.json':
+                # 包内 manifest 的作者必须与 info.yaml 一致（安装器 manifest.author 取 info.yaml）
+                with open(full, 'r', encoding='utf-8') as f:
+                    meta = json.load(f)
+                meta['author'] = author
+                z.writestr(rel, json.dumps(meta, ensure_ascii=False, indent=2))
+                continue
+            z.write(full, rel)
     print('    已写入 %s（%.0f KB，旧包留 .bak）' % (os.path.relpath(zip_path, WS), os.path.getsize(zip_path) / 1024.0))
 
 

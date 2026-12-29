@@ -22,6 +22,8 @@ func (s *MitmAddon) WebSocketStart(f *proxy.Flow) {
 	}
 
 	// ---- 2. 提取请求信息 ----
+	// 2026-12-27：握手请求/响应已先经 Request / Response 钩子进 HTTP 列表（101，与 Burp 一致）；
+	// 这里补齐 WebSocket 页的建连记录：请求带请求行，响应取上游真实的握手响应头。
 	if f.Request != nil {
 		head := cloneHeader(f.Request.Header)
 		host := head.Get("Host")
@@ -41,8 +43,8 @@ func (s *MitmAddon) WebSocketStart(f *proxy.Flow) {
 			host = f.Request.URL.Host
 		}
 
-		// 拼接完整 URL（路径不为 "/" 时追加）
-		urlAdd := f.Request.URL.String()
+		// 完整 URL（与消息帧记录同口径：ws:// / wss://）
+		urlAdd := buildWSUrl(f, host)
 
 		// 获取远端 IP
 		remoteIp := ""
@@ -57,23 +59,28 @@ func (s *MitmAddon) WebSocketStart(f *proxy.Flow) {
 		traffic.Proto = f.Request.Proto
 		traffic.RemoteIp = remoteIp
 		traffic.StatusCode = 101 // WebSocket 握手成功状态码
-		traffic.RawRequestOriginal = sb.String()
+		// 请求行 + 协议头 + 空行（getRawRequestHeader）
+		traffic.RawRequestOriginal = getRawRequestHeader(f.Request)
 		// 握手阶段通常没有请求 Body，但保留字段以防万一
 		traffic.WebSocketSendMessage = cloneBytes(f.Request.Body)
 		traffic.RequestLength = int64(len(traffic.RawRequestOriginal))
 	}
 
 	// ---- 3. 提取响应信息（握手响应头）----
+	// 响应首行 HTTP/1.1 101 Switching Protocols 由前端拼接，此处只存 Header 部分。
+	// fork 的握手透传/handleWSS 会把上游真实响应头放进 f.Response（2026-12-27）；拿不到时留空。
 	if f.Response != nil {
 		var respSb strings.Builder
-		// 响应首行：HTTP/1.1 101 Switching Protocols（由前端拼接，此处只存 Header 部分）
 		for key, values := range f.Response.Header {
 			for _, val := range values {
 				respSb.WriteString(fmt.Sprintf("%s: %s\r\n", key, val))
 			}
 		}
 		traffic.RawResponseOriginal = respSb.String()
-		traffic.StatusCode = f.Response.StatusCode
+		if f.Response.StatusCode > 0 {
+			traffic.StatusCode = f.Response.StatusCode
+		}
+		traffic.ResponseLength = int64(len(traffic.RawResponseOriginal))
 	}
 
 	fmt.Printf("[MITM-Websocket] WebSocketStart IdeTraffic=%s Domain=%s URL=%s\n",

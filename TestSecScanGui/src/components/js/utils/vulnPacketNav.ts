@@ -34,6 +34,8 @@ export interface PacketSlot {
   timeMs: number
   /** 是否为判定包（扫描器依据该响应判定漏洞成立） */
   judge: boolean
+  /** 被走私请求的响应（2026-12-26）：请求走私检测里同一连接上多出来的响应，没有对应的已发送请求 */
+  smuggled?: boolean
 }
 
 /**
@@ -120,6 +122,8 @@ export function buildPacketSlots(input: {
       protocol: String(protocols[i] || ''),
       timeMs: Number(times[i] || 0),
       judge: judge.has(i),
+      // 请求为空、响应非空 = 走私检测里被走私请求产生的响应（节点 buildDetailForSnapshots 拆出的独立条目）
+      smuggled: !String(requests[i] || '').trim() && !!String(responses[i] || '').trim(),
     })
   }
   return out

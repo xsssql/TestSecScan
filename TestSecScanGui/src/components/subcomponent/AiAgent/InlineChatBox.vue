@@ -39,10 +39,23 @@
       </template>
     </div>
 
+    <!-- 附件条（2026-12-27）：已选择、等待随下一条提示一起发送的文件 / 目录里的文件 -->
+    <div v-if="attachments.length" class="ic-attach-list">
+      <span v-for="(a, i) in attachments" :key="a.name + '#' + i" class="ic-attach-chip" :title="a.name + '（' + fmtSize(a.size) + '）'">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        <span class="ic-attach-name">{{ a.name }}</span>
+        <button class="ic-attach-x" :disabled="locked" title="×" @click="attachments.splice(i, 1)">×</button>
+      </span>
+    </div>
+
+    <!-- 输入框高度调节条（2026-12-27）：拖动改变输入框高度，结果记在 localStorage，下次打开沿用 -->
+    <div class="ic-resize" :title="$t('AiChat.Attach.ResizeInput')" @mousedown.prevent="startResize"><i></i></div>
+
     <!-- 输入框 -->
     <textarea
       v-model="inputText"
       class="inline-chat-input"
+      :style="{ height: inputH + 'px' }"
       :disabled="locked || !sessionId"
       :placeholder="placeholder"
       rows="2"
@@ -55,43 +68,51 @@
            改为 触发按钮（SVG 盾牌图标+文案+箭头）+ Teleport 弹层菜单，每项带专属 SVG 图标） -->
       <div class="ic-perm-select">
         <button
+          ref="permTriggerRef"
           class="ic-perm-trigger"
           :disabled="locked || !sessionId"
-          :title="'沙盒权限：安全模式=危险动作需确认；完全访问=自动执行；无人值守默认=按任务属性；只读模式=仅允许只读操作'"
-          @click="permMenuOpen = !permMenuOpen"
+          :title="permTitle"
+          @click="togglePermMenu"
         >
           <span class="ic-perm-ico" :class="'perm-' + sandboxMode">
             <svg v-if="sandboxMode === 'safe'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             <svg v-else-if="sandboxMode === 'full'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <svg v-else-if="sandboxMode === 'unattended'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="12" cy="14" r="2.5"/></svg>
+            <svg v-else-if="sandboxMode === 'confirm'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 14l2 2 4-4"/></svg>
             <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           </span>
           <span class="ic-perm-text">{{ permLabel(sandboxMode) }}</span>
           <svg class="ic-perm-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
+        <!-- 2026-12-27 修复「点了选不了 / 被上方会话遮挡」：菜单此前留在聊天框的层叠上下文里（z-index 999），
+             而全屏遮罩 mm-mask 是 fixed + z-index 9998 —— 盖在菜单之上，点击全落在遮罩上，菜单瞬间关闭。
+             现与模型菜单同构：遮罩 + Teleport 到 body 的 fixed 弹层（z-index 9999 > 遮罩），任何层叠上下文都盖不住 -->
         <template v-if="permMenuOpen">
           <div class="mm-mask" @click="permMenuOpen = false"></div>
-          <div class="ic-perm-menu">
-            <div
-              v-for="m in PERM_OPTIONS"
-              :key="m.value"
-              class="ic-perm-item"
-              :class="{ selected: sandboxMode === m.value }"
-              @click="pickPerm(m.value)"
-            >
-              <span class="ic-perm-ico" :class="'perm-' + m.value">
-                <svg v-if="m.value === 'safe'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <svg v-else-if="m.value === 'full'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                <svg v-else-if="m.value === 'unattended'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="12" cy="14" r="2.5"/></svg>
-                <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-              </span>
-              <span class="ic-perm-item-text">
-                <span class="ic-perm-item-name">{{ m.label }}</span>
-                <span class="ic-perm-item-desc">{{ m.desc }}</span>
-              </span>
-              <svg v-if="sandboxMode === m.value" class="ic-perm-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <Teleport to="body">
+            <div class="ic-perm-menu" :style="permMenuStyle">
+              <div
+                v-for="m in PERM_OPTIONS"
+                :key="m.value"
+                class="ic-perm-item"
+                :class="{ selected: sandboxMode === m.value }"
+                @click="pickPerm(m.value)"
+              >
+                <span class="ic-perm-ico" :class="'perm-' + m.value">
+                  <svg v-if="m.value === 'safe'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <svg v-else-if="m.value === 'full'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <svg v-else-if="m.value === 'unattended'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="12" cy="14" r="2.5"/></svg>
+                  <svg v-else-if="m.value === 'confirm'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 14l2 2 4-4"/></svg>
+                  <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                </span>
+                <span class="ic-perm-item-text">
+                  <span class="ic-perm-item-name">{{ m.label }}</span>
+                  <span class="ic-perm-item-desc">{{ m.desc }}</span>
+                </span>
+                <svg v-if="sandboxMode === m.value" class="ic-perm-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
             </div>
-          </div>
+          </Teleport>
         </template>
       </div>
 
@@ -279,9 +300,48 @@
         <span class="ic-reasoning-text">{{ reasoningOn ? $t('AiChat.Label.ThinkingOn') : $t('AiChat.Label.ThinkingOff') }}</span>
       </button>
 
+      <!-- 附件（2026-12-27）：选择文件或目录随提示发送。对话框在 Electron 主进程弹出（系统原生），
+           三端不在同一机器时文件由 GUI 读取后经控制器转发给 AiAgent，不需要用户装任何工具 -->
+      <div class="ic-attach-wrap">
+        <button
+          ref="attachBtnRef"
+          class="inline-chat-attach"
+          :class="{ active: attachMenuOpen }"
+          :disabled="locked || !sessionId || picking"
+          :title="$t('AiChat.Attach.Pick')"
+          @click="toggleAttachMenu"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          <span v-if="attachments.length" class="ic-attach-count">{{ attachments.length }}</span>
+        </button>
+        <!-- 二级菜单（2026-12-27）：分开选「文件」和「文件夹」——系统对话框把两者混在一个入口时，
+             Windows 下双击只会进目录，很难表达"我要的就是这个文件夹"。遮罩 + Teleport 到 body，同沙盒菜单 -->
+        <template v-if="attachMenuOpen">
+          <div class="mm-mask" @click="attachMenuOpen = false"></div>
+          <Teleport to="body">
+            <div class="ic-attach-menu" :style="attachMenuStyle">
+              <div class="ic-attach-item" @click="pickAttachments('file')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span class="ic-attach-item-text">
+                  <span class="ic-attach-item-name">{{ $t('AiChat.Attach.PickFile') }}</span>
+                  <span class="ic-attach-item-desc">{{ $t('AiChat.Attach.PickFileDesc') }}</span>
+                </span>
+              </div>
+              <div class="ic-attach-item" @click="pickAttachments('folder')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span class="ic-attach-item-text">
+                  <span class="ic-attach-item-name">{{ $t('AiChat.Attach.PickFolder') }}</span>
+                  <span class="ic-attach-item-desc">{{ $t('AiChat.Attach.PickFolderDesc') }}</span>
+                </span>
+              </div>
+            </div>
+          </Teleport>
+        </template>
+      </div>
+
       <button
         class="inline-chat-send"
-        :disabled="locked || !sessionId || !inputText.trim()"
+        :disabled="locked || !sessionId || (!inputText.trim() && !attachments.length)"
         :title="$t('AiChat.Action.Send')"
         @click="send"
       >
@@ -494,16 +554,43 @@ watch(() => props.status, (v) => {
 // safe=安全模式 / full=完全访问 / unattended=无人值守默认 / readonly=只读模式
 // 2026-09-11 原生 select 改自绘下拉（emoji 选项渲染丑 + 不可带图标/说明），
 // PERM_OPTIONS 承载 图标文案+一行说明，选中即下发（语义与旧 select 完全一致）
-type SandboxMode = 'safe' | 'full' | 'unattended' | 'readonly'
+type SandboxMode = 'safe' | 'full' | 'unattended' | 'readonly' | 'confirm'
 const sandboxMode = ref<SandboxMode>('safe')
 const permMenuOpen = ref(false)
+// confirm=变更前确认（2026-12-27）：变更类动作前 AI 必须先用 propose_plan 给出多个方案（推荐的排第一）让用户选
 const PERM_OPTIONS = computed<Array<{ value: SandboxMode; label: string; desc: string }>>(() => ([
   { value: 'safe', label: t('AiSet.Sandbox.Safe'), desc: t('AiSet.Sandbox.NeedConfirm') },
+  { value: 'confirm', label: t('AiSet.Sandbox.Confirm'), desc: t('AiSet.Sandbox.ConfirmDesc') },
   { value: 'full', label: t('AiSet.Sandbox.Full'), desc: t('AiSet.Sandbox.AutoAllowLogged') },
   { value: 'unattended', label: t('AiSet.Sandbox.Unattended'), desc: t('AiSet.Sandbox.AutoByTask') },
   { value: 'readonly', label: t('AiSet.Sandbox.ReadOnly'), desc: t('AiSet.Sandbox.ReadOnlyOnly') },
 ]))
 const permLabel = (m: string): string => PERM_OPTIONS.value.find(o => o.value === m)?.label || m
+const permTitle = computed(() => PERM_OPTIONS.value.map(o => `${o.label}：${o.desc}`).join('\n'))
+
+// 弹层定位（沙盒菜单 / 附件菜单共用）：向上弹出、左对齐触发按钮、贴边防溢出、最高不越过按钮上方空间
+const popStyleFor = (el: HTMLElement | null, width: number, wantMaxH: number): Record<string, string> => {
+  if (!el) return {}
+  const r = el.getBoundingClientRect()
+  let left = r.left
+  if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8)
+  const maxH = Math.max(120, Math.min(wantMaxH, r.top - 12))
+  return {
+    position: 'fixed',
+    left: left + 'px',
+    bottom: (window.innerHeight - r.top + 6) + 'px',
+    width: width + 'px',
+    maxHeight: maxH + 'px',
+    zIndex: '9999',
+  }
+}
+const permTriggerRef = ref<HTMLElement | null>(null)
+const permMenuStyle = ref<Record<string, string>>({})
+const togglePermMenu = (): void => {
+  permMenuOpen.value = !permMenuOpen.value
+  attachMenuOpen.value = false
+  if (permMenuOpen.value) permMenuStyle.value = popStyleFor(permTriggerRef.value, 268, 420)
+}
 const pickPerm = (m: SandboxMode): void => {
   sandboxMode.value = m
   permMenuOpen.value = false
@@ -596,6 +683,74 @@ const pickModel = (group: string, model: string): void => {
   sendModelSwitch()
 }
 
+// ===== 附件（2026-12-27 新增）=====
+// 用户选择的文件 / 目录里的文件，暂存在这里，点发送时随提示一起发给控制器 → AiAgent。
+// 文件内容由 Electron 主进程读取并以 base64 返回（见 eleMain/aiAttachments.ts）。
+interface PendingAttachment { name: string; size: number; base64: string }
+const attachments = ref<PendingAttachment[]>([])
+const picking = ref(false)
+const attachMenuOpen = ref(false)
+const attachBtnRef = ref<HTMLElement | null>(null)
+const attachMenuStyle = ref<Record<string, string>>({})
+const toggleAttachMenu = (): void => {
+  attachMenuOpen.value = !attachMenuOpen.value
+  permMenuOpen.value = false
+  if (attachMenuOpen.value) attachMenuStyle.value = popStyleFor(attachBtnRef.value, 250, 200)
+}
+
+// ===== 输入框高度（2026-12-27）：上边缘拖拽条调节，40~窗口 60% 之间，记忆到 localStorage =====
+const INPUT_H_KEY = 'aiChat.inputHeight'
+const inputH = ref(58)
+try {
+  const saved = Number(window.localStorage.getItem(INPUT_H_KEY))
+  if (saved >= 40 && saved <= 1200) inputH.value = saved
+} catch { /* 隐私模式等 localStorage 不可用时用默认值 */ }
+const startResize = (e: MouseEvent): void => {
+  const startY = e.clientY
+  const startH = inputH.value
+  const maxH = Math.max(120, Math.floor(window.innerHeight * 0.6))
+  const onMove = (ev: MouseEvent) => {
+    inputH.value = Math.min(maxH, Math.max(40, startH + (startY - ev.clientY)))
+  }
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove)
+    window.removeEventListener('mouseup', onUp)
+    try { window.localStorage.setItem(INPUT_H_KEY, String(inputH.value)) } catch { /* 同上 */ }
+  }
+  window.addEventListener('mousemove', onMove)
+  window.addEventListener('mouseup', onUp)
+}
+
+const fmtSize = (n: number): string => {
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB'
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB'
+  return n + ' B'
+}
+
+// 选择文件或目录：系统原生对话框在主进程弹出；取消不改动现有附件
+const pickAttachments = async (kind: 'file' | 'folder' = 'file'): Promise<void> => {
+  if (!props.sessionId || locked.value || picking.value) return
+  attachMenuOpen.value = false
+  picking.value = true
+  try {
+    const res = await window.api?.aiPickAttachments?.(t('AiChat.Attach.PickTitle'), kind)
+    if (!res || !res.ok) {
+      if (res?.error) tcpBus.emitMsgTips(t('AiChat.Attach.PickFailed'), String(res.error), 2)
+      return
+    }
+    if (res.cancelled) return
+    if (res.items?.length) attachments.value = attachments.value.concat(res.items)
+    if (res.skipped > 0) {
+      tcpBus.emitMsgTips(t('AiChat.Attach.Pick'), t('AiChat.Attach.Skipped', { n: res.skipped, file: 20, total: 60, count: 200 }), 1)
+    }
+    if (!res.items?.length && !res.skipped) tcpBus.emitMsgTips(t('AiChat.Attach.Pick'), t('AiChat.Attach.Nothing'), 1)
+  } catch (err: any) {
+    tcpBus.emitMsgTips(t('AiChat.Attach.PickFailed'), String(err), 2)
+  } finally {
+    picking.value = false
+  }
+}
+
 // 发送引导提示（不在本地伪造气泡——用户消息由 AiAgent 的 user_hint 事件回显并落盘，
 // 是"用户说过什么"的唯一来源，回放历史同样可见）
 //
@@ -606,14 +761,19 @@ const pickModel = (group: string, model: string): void => {
 // 否则用户打完一段引导语，投递失败后那段话就被清空丢失了。
 const send = (): void => {
   const text = inputText.value.trim()
-  if (!text || !props.sessionId || locked.value) return
+  const files = attachments.value.slice()
+  // 带附件时允许不打字；纯文字时附件为空数组
+  if ((!text && !files.length) || !props.sessionId || locked.value) return
   const sessionAtSend = props.sessionId
   inputText.value = ''
+  attachments.value = []
 
   window.api?.TcpSend('MainGui', 'sendUserHint', '', '',
-    JSON.stringify({ CommandA: 'sendUserHint', Data: { sessionId: sessionAtSend, hint: text } }))?.catch((err: any) => {
+    JSON.stringify({ CommandA: 'sendUserHint', Data: { sessionId: sessionAtSend, hint: text, attachments: files } }))?.catch((err: any) => {
       // 仅当用户仍停留在同一会话时回填（已切走则不应把文本塞进另一个会话的输入框）
       if (props.sessionId === sessionAtSend && !inputText.value) inputText.value = text
+      // 附件同样还给用户（否则选好的一批文件投递失败后就没了，得重选一遍）
+      if (props.sessionId === sessionAtSend) attachments.value = files.concat(attachments.value)
       tcpBus.emitMsgTips(t('AiChat.Alert.SendFailedColon'), String(err), 2)
     })
 }
@@ -903,18 +1063,16 @@ onUnmounted(() => {
 .perm-full       { background: #fef3c7; color: #b45309; } /* 完全访问：琥珀闪电 */
 .perm-unattended { background: #e0ecff; color: #2563eb; } /* 无人值守：蓝机器人 */
 .perm-readonly   { background: #f1f5f9; color: #64748b; } /* 只读模式：灰锁 */
-/* 权限弹层（向上） */
+.perm-confirm    { background: #ede9fe; color: #7c3aed; } /* 变更前确认：紫清单 */
+/* 权限弹层（向上；Teleport 到 body，position/left/bottom/width/maxHeight/zIndex 由内联 style 注入） */
 .ic-perm-menu {
-  position: absolute !important;
-  bottom: calc(100% + 6px);
-  left: 0;
-  min-width: 210px;
+  box-sizing: border-box;
+  overflow: auto;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
   padding: 4px;
-  z-index: 999;
 }
 .ic-perm-item {
   display: flex;
@@ -1142,6 +1300,60 @@ onUnmounted(() => {
   border-color: #cbd5e1;
   cursor: not-allowed;
 }
+
+/* 附件（2026-12-27）：发送按钮左侧的回形针按钮 + 输入框上方的附件条 */
+.inline-chat-attach {
+  position: relative; flex-shrink: 0; width: 26px; height: 26px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; color: #475569; cursor: pointer;
+  transition: border-color .15s ease, color .15s ease;
+}
+.inline-chat-attach:hover:not(:disabled) { border-color: #4a80f0; color: #4a80f0; }
+.inline-chat-attach.active:not(:disabled) { border-color: #4a80f0; color: #4a80f0; background: #eef3ff; }
+.inline-chat-attach:disabled { opacity: .5; cursor: not-allowed; }
+.ic-attach-wrap { position: relative; flex-shrink: 0; display: inline-flex; }
+
+/* 附件二级菜单（Teleport 到 body；定位由内联 style 注入，样式与沙盒菜单一致） */
+.ic-attach-menu {
+  box-sizing: border-box; overflow: auto; background: #fff;
+  border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 10px 28px rgba(15, 23, 42, .16); padding: 4px;
+}
+.ic-attach-item {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px;
+  color: #64748b; cursor: pointer;
+}
+.ic-attach-item:hover { background: #eef4ff; color: #4a80f0; }
+.ic-attach-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ic-attach-item-name { font-size: 12px; font-weight: 600; color: #1e293b; }
+.ic-attach-item-desc { font-size: 10px; color: #94a3b8; }
+
+/* 输入框高度调节条：贴在输入框上边缘的细条，悬停 / 拖动时高亮 */
+.ic-resize {
+  height: 7px; margin: 0 -2px -3px; cursor: ns-resize; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.ic-resize i { display: block; width: 36px; height: 3px; border-radius: 2px; background: #dbe3ef; transition: background .15s ease; }
+.ic-resize:hover i, .ic-resize:active i { background: #4a80f0; }
+.inline-chat-input { min-height: 40px; resize: none !important; overflow: auto; }
+.ic-attach-count {
+  position: absolute; top: -5px; right: -5px; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 7px; background: #4a80f0; color: #fff; font-size: 10px; line-height: 14px; text-align: center;
+}
+.ic-attach-list {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; max-height: 76px; overflow: auto;
+}
+.ic-attach-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 2px 4px 2px 8px; border: 1px solid #dbe3ef; border-radius: 6px;
+  background: #f5f8ff; color: #3b5bdb; font-size: 11px; line-height: 16px;
+}
+.ic-attach-chip svg { flex-shrink: 0; }
+.ic-attach-name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic-attach-x {
+  flex-shrink: 0; width: 16px; height: 16px; padding: 0; border: none; border-radius: 4px;
+  background: transparent; color: #8a94a6; font-size: 13px; line-height: 16px; cursor: pointer;
+}
+.ic-attach-x:hover:not(:disabled) { background: #e3e9f5; color: #dc2626; }
 
 /* ── 推理开关（2026-09-16 新增，2026-09-17 改为"图标+状态文字"胶囊）─────────────
    用户反馈"看不出是开还是关"，故不再只靠颜色/斜线表达：

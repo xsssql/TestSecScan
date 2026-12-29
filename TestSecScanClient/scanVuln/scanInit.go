@@ -229,6 +229,74 @@ func DirScanLevels(rawURL string) []string {
 	return levels
 }
 
+// packAbsoluteURL 把流量包还原成完整地址 `scheme://host/path[?query]`。
+//
+// ★为什么需要（2026-12-26 用户报障，任务 t-3c8ad846）：被动抓包（mitmProxyClient）落库的包固定是
+// **URL=纯路径（`/ping.php?host=1`）、Domain=`scheme://host`** 两个分开的字段。此前 ConvertPackByDepth
+// 遇到"URL 没有 scheme/host"直接原样返回 ⇒ 域名扫描（single-domain）的包**从未收敛成 `scheme://host/`**，
+// 同一主机的每个 URL 各算一个 Hash（`GET|/ping.php|query:host` vs `GET|/111111/style.css`），
+// 分发去重全部落空：每个 single-domain POC 被投递 N 次（N=同主机选中 URL 数），而 yaml 引擎
+// 实际每次都打主机根 —— 用户在 Burp 里看到同一 POC 的同一地址被请求了两遍。
+//
+// 口径：
+//   - URL 已是完整地址（GUI 手填 `http://host/`）⇒ 原样返回；
+//   - URL 是纯路径 ⇒ 用 Domain 补主机；Domain 不带 scheme（历史/第三方数据）时按 TLS 标记补 http/https。
+//   - 定位不到主机 ⇒ 返回空串（调用方原样返回原包）。
+func packAbsoluteURL(pack conf.HttpCapturedFlow) string {
+	rawURL := strings.TrimSpace(pack.URL)
+	if rawURL == "" {
+		rawURL = "/"
+	}
+	if u, err := url.Parse(rawURL); err == nil && u.Scheme != "" && u.Host != "" {
+		return rawURL
+	}
+	domain := common.NormalizeWSScheme(strings.TrimSpace(pack.Domain))
+	if domain == "" {
+		return ""
+	}
+	if !strings.Contains(domain, "://") {
+		scheme := "http"
+		switch strings.ToLower(strings.TrimSpace(pack.TLS)) {
+		case "https", "tls":
+			scheme = "https"
+		}
+		domain = scheme + "://" + strings.TrimRight(domain, "/")
+	}
+	if !strings.HasPrefix(rawURL, "/") {
+		rawURL = "/" + rawURL
+	}
+	return strings.TrimRight(domain, "/") + rawURL
+}
+
+// dispatchDedupKey 分发去重键（ForTaskStart 的 localProcessedHistory 用）。
+//
+// 常规：裁剪后包的结构 Hash（方法 | 路径 | 参数名，**不含请求头与参数值**——同 URL 同参数名、值不同视为同一目标）。
+// yaml + single-dir 例外：这类模版在派发侧**不裂变**（目录层级由 yaml 引擎按 URL 逐级展开），
+// 包里仍带着原始路径，若按路径算 Hash，`/ping.php` 与 `/aaa/bbb.php` 这种"裂出来层级完全相同
+// （都只有域名根）"的包会各投一次、域名根被引擎重复探测 ⇒ 改按「主机 + 逐级目录清单」去重。
+func dispatchDedupKey(targetPack conf.HttpCapturedFlow, poc conf.VulnFormYaml) string {
+	if strings.TrimSpace(poc.TestDepth) == "single-dir" && !isNonYamlPoc(poc.PocType) && poc.PrivilegeVuln != 1 {
+		u, err := url.Parse(packAbsoluteURL(targetPack))
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			// 主机定位不到：退回原包 Hash（按 Domain 区分，2026-12-16 口径）
+			return T.CalcRequestPackHash(targetPack.Method, targetPack.Domain+targetPack.URL,
+				common.ParseHeaders(T.ToStr(targetPack.RequestHeadersRaw)), targetPack.RequestBody)
+		}
+		return "dirlevels:" + u.Scheme + "://" + u.Host + "|" + strings.Join(DirScanLevels(u.EscapedPath()), ",")
+	}
+	// Hash 输入纳入 Domain：URL 是纯路径时只看 URL 会让两个不同主机的包算出同一个 Hash（2026-12-16）。
+	targetHashURL := targetPack.URL
+	if !strings.Contains(targetHashURL, "://") && strings.TrimSpace(targetPack.Domain) != "" {
+		targetHashURL = strings.TrimRight(strings.TrimSpace(targetPack.Domain), "/") + targetHashURL
+	}
+	return T.CalcRequestPackHash(
+		targetPack.Method,
+		targetHashURL,
+		common.ParseHeaders(T.ToStr(targetPack.RequestHeadersRaw)),
+		targetPack.RequestBody,
+	)
+}
+
 // ConvertPackByDepth 根据漏洞要求 扫描深度 TestDepth 转换并生成新的流量包
 // 注意：该函数会返回一个切片，因为 single-dir 模式下，一个 URL 会裂变为多个目录层级的包
 //
@@ -241,13 +309,13 @@ func DirScanLevels(rawURL string) []string {
 // ⚠️ yaml 模版的 single-dir **不走这里**：派发侧用 ConvertPackByDepthForPoc，目录层级由 yaml 引擎
 // 自己逐级展开（见 scanner.go）。本函数仍供 go/wasm 模版与工作量估算使用。
 func ConvertPackByDepth(origPack conf.HttpCapturedFlow, depth string) []conf.HttpCapturedFlow {
-	parsedURL, err := url.Parse(origPack.URL)
+	parsedURL, err := url.Parse(packAbsoluteURL(origPack))
 	if err != nil {
 		// 解析失败退回原包
 		return []conf.HttpCapturedFlow{origPack}
 	}
-	// 相对 URL（没有 scheme/host）拼不出 `scheme://host/path`，裂变只会产出 ":///…" 这种垃圾地址 ⇒ 原样返回，
-	// 由引擎按 Flow.Domain 兜底判定目标（与旧实现相比只是少了一次必然失败的构造）。
+	// 主机定位不到（URL 是纯路径且 Domain 为空）⇒ 拼不出 `scheme://host/path`，原样返回，
+	// 由引擎按 Flow 兜底判定目标。
 	if parsedURL.Scheme == "" || parsedURL.Host == "" {
 		return []conf.HttpCapturedFlow{origPack}
 	}
@@ -964,15 +1032,12 @@ func ForTaskStart(newTaskWebConf conf.NewWebScanTaskConfig) {
 				// ─── 步骤 4：对转换后的每一条子流量进行 Hash 计算与精准去重 ─────────
 				for _, targetPack := range targetPacks {
 
-					// 【重新计算专属 Hash】
-					// 必须对【转换/裁切后】的包重新计算 Hash 指纹！
-					// 否则 single-domain/single-dir 场景下无法过滤内容相同的裁切包。
-					targetHash := T.CalcRequestPackHash(
-						targetPack.Method,
-						targetPack.URL,
-						common.ParseHeaders(T.ToStr(targetPack.RequestHeadersRaw)),
-						targetPack.RequestBody,
-					)
+					// 【计算专属 Hash】
+					// 必须对【转换/裁切后】的包重新计算 Hash 指纹，否则 single-domain/single-dir 场景下
+					// 无法过滤裁剪后相同的包。口径见 dispatchDedupKey（2026-12-26）：方法 | 路径 | 参数名，
+					// 不含请求头与参数值；纯路径包先按 Domain 补全（2026-12-16：主机必须进 Hash，
+					// 否则 http://a/ 与 http://a:811/ 两个主机会被当成同一个包只扫一个）。
+					targetHash := dispatchDedupKey(targetPack, poc)
 
 					// 【网站指纹过滤】（2026-10-22，仅 on 模式）：
 					// 按**转换后的目标路径**选择画像（混合部署 /blog/ 用路径级画像），

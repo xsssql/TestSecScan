@@ -206,6 +206,26 @@ async function parseHttpResponse(buf: Buffer) {
 // ─────────────────────────────────────────────
 // SOCKS5 & TCP 核心
 // ─────────────────────────────────────────────
+/** 把 IPv6 字面量展开成 8 组 16 位十六进制（支持 :: 缩写与内嵌 IPv4） */
+function expandIPv6(ip: string): string {
+    let s: string = String(ip || '').replace(/^\[|\]$/g, '');
+    const v4 = s.match(/(\d+\.\d+\.\d+\.\d+)$/);
+    if (v4) {
+        const p: number[] = v4[1].split('.').map((n: string) => parseInt(n, 10));
+        s = s.slice(0, -v4[1].length) + ((p[0] << 8) | p[1]).toString(16) + ':' + ((p[2] << 8) | p[3]).toString(16);
+    }
+    const parts: string[] = s.split('::');
+    if (parts.length === 2) {
+        const left: string[] = parts[0] ? parts[0].split(':') : [];
+        const right: string[] = parts[1] ? parts[1].split(':') : [];
+        const zeros: string[] = new Array(Math.max(0, 8 - left.length - right.length)).fill('0');
+        s = left.concat(zeros, right).join(':');
+    }
+    const groups: string[] = s.split(':');
+    while (groups.length < 8) groups.push('0');
+    return groups.slice(0, 8).join(':');
+}
+
 function connectViaSocks5(
     { proxyHost, proxyPort, proxyUser, proxyPass, targetHost, targetPort }:
     {
@@ -263,10 +283,29 @@ function connectViaSocks5(
 
             function sendConnect(): void {
                 log('PROXY-SOCKS5', `请求连接目标: ${targetHost}:${targetPort}`);
-                const host: Buffer = Buffer.from(targetHost);
+                // 目标为 IP 字面量时用 ATYP=0x01/0x04，域名才用 0x03（部分代理拒绝 IP 以域名形式提交）
+                let addrPart: Buffer;
+                const ipVer: number = net.isIP(targetHost);
+                if (ipVer === 4) {
+                    const parts: number[] = targetHost.split('.').map((n: string) => parseInt(n, 10) & 0xFF);
+                    addrPart = Buffer.from([0x01, parts[0], parts[1], parts[2], parts[3]]);
+                } else if (ipVer === 6) {
+                    // IPv6：展开成 16 字节
+                    const full: string = expandIPv6(targetHost);
+                    const bytes: number[] = [0x04];
+                    const groups: string[] = full.split(':');
+                    for (const g of groups) {
+                        const val: number = parseInt(g || '0', 16);
+                        bytes.push((val >> 8) & 0xFF, val & 0xFF);
+                    }
+                    addrPart = Buffer.from(bytes);
+                } else {
+                    const host: Buffer = Buffer.from(targetHost);
+                    addrPart = Buffer.concat([Buffer.from([0x03, host.length]), host]);
+                }
                 socket.write(Buffer.concat([
-                    Buffer.from([0x05, 0x01, 0x00, 0x03, host.length]),
-                    host,
+                    Buffer.from([0x05, 0x01, 0x00]),
+                    addrPart,
                     Buffer.from([(targetPort >> 8) & 0xFF, targetPort & 0xFF]),
                 ]));
             }

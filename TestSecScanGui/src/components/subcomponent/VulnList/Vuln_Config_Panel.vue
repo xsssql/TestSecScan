@@ -168,7 +168,8 @@ function collapseField() {
 
 const EMPTY_REQUEST = (): any => ({
   Method: 'GET', Url: '', Headers: '', PostData: '', AdditionalParams: '', Remark: '',
-  ExecuteCondition: '', Payloads: [], PayloadVar: '', PayloadNoStop: false
+  ExecuteCondition: '', Payloads: [], PayloadVar: '', PayloadNoStop: false,
+  Unsafe: false, ReuseConn: ''
 })
 const EMPTY_MATCH_RULE = (): any => ({
   // ResponseIndex 默认 -100 =「不判断」（任意一个包命中即可；2026-11-07 用户口径，

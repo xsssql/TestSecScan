@@ -135,6 +135,16 @@ func (s *Scanner) evalMatchRules(responses []*T.HttpResponse) (bool, error) {
 			s.mergeRuleResult(&finalResult, i, rule, false)
 			continue
 		}
+		// XSS 判断：对比值留空时自动使用请求阶段 xss 函数写入上下文的随机标记
+		if strings.TrimSpace(renderedContent) == "" &&
+			(strings.EqualFold(strings.TrimSpace(rule.MatchType), "xss") ||
+				strings.EqualFold(strings.TrimSpace(rule.Condition), "xss")) {
+			if v, ok := ctx.get("_xss_marker"); ok && v != "" {
+				renderedContent = v
+			} else if v, ok := ctx.get("xssMarker"); ok && v != "" {
+				renderedContent = v
+			}
+		}
 
 		// 对指定响应包执行匹配
 		res, matchErr := s.evalSingleRule(rule, renderedContent, responses)
@@ -652,6 +662,13 @@ func (s *Scanner) matchResponse(rule conf.MatchRule, content string, resp *T.Htt
 	targetStr := s.extractTarget(rule.Target, resp)
 	matchType := strings.ToLower(strings.TrimSpace(rule.MatchType))
 	condition := strings.ToLower(strings.TrimSpace(rule.Condition))
+
+	// XSS 判断（MatchType=xss 或 Condition=xss）：HTML DOM 可执行上下文判定
+	if matchType == "xss" || condition == "xss" {
+		res := s.matchXSSRule(rule, content, resp, targetStr)
+		s.notePocHit(res, targetStr)
+		return res, nil
+	}
 
 	switch matchType {
 	case "text":

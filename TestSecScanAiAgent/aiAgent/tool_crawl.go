@@ -287,13 +287,20 @@ func executeCrawlSite(ctx context.Context, args map[string]any, s *Session) Tool
 func crawlFetch(s *Session, rawURL string) (string, string, bool) {
 	headersText := strings.TrimSpace(s.Task.TaskHeaders)
 	if !strings.Contains(strings.ToLower(headersText), "user-agent") {
-		headersText = strings.TrimSpace(headersText + "\nUser-Agent: " + defaultUserAgent())
+		headersText = strings.TrimSpace(headersText + "\nUser-Agent: " + s.taskUserAgent())
 	}
 	if !strings.Contains(strings.ToLower(headersText), "accept:") {
 		headersText = strings.TrimSpace(headersText + "\nAccept: */*")
 	}
+	release := s.egressAcquire(rawURL) // R8：出站节流（默认 off，零改动）
 	err, resp := T.HttpUrl(rawURL, "GET", nil, strings.TrimSpace(s.Task.TaskCookies), headersText,
 		false, s.Task.TaskProxy, crawlReqTimeoutSec, crawlMaxRespBytes, true)
+	if release != nil {
+		release()
+	}
+	if resp != nil {
+		s.egressObserve(rawURL, resp.StatusCode, resp.Headers)
+	}
 	if err != nil || resp == nil {
 		return "", "", false
 	}

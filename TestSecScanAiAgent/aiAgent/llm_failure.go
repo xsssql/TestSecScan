@@ -81,6 +81,13 @@ func (s *Session) llmPhaseName() string {
 	return s.llmPhase
 }
 
+// llmPhaseRaw 当前阶段名原文（空 = 主循环；台账用，不套「AI 会话」默认文案）
+func (s *Session) llmPhaseRaw() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return strings.TrimSpace(s.llmPhase)
+}
+
 // chatLLM 以会话身份调用 LLM 并记账（所有会话内 LLM 调用的统一入口）。
 // 调用方在 err != nil 时可用 s.LLMAbortReason() 判断是否已被判定"服务商持续失败"。
 //
@@ -92,7 +99,19 @@ func (s *Session) llmPhaseName() string {
 func (s *Session) chatLLM(ctx context.Context, provider conf.AiProviderConfig,
 	messages []chatMessage, tools []llmToolDef, onDelta func(string), onReasoning func(string)) (chatMessage, int, error) {
 	caller := s.newLLMCaller(provider)
+	start := time.Now()
 	msg, tokens, err := caller.Call(ctx, messages, tools, onDelta, onReasoning)
+	// 估算计费（2026-12-20，见 llm_usage_estimate.go）：服务商不返回 / 明显少报用量时按请求体估算，
+	// 否则 maxTokensPerTask 熔断对这类服务商形同虚设。只对成功调用生效——失败调用（网络断、限流）
+	// 在服务商侧多半没有计费，重试期间按估算计会把预算白白烧光。
+	estimated := false
+	if err == nil {
+		tokens, estimated = reconcileCallTokens(tokens, messages, tools, msg)
+	}
+	// 用量台账（2026-12-20，见 llm_usage_ledger.go）：每次调用一行，攒批上报控制器落库
+	noteLLMUsageRow(s.Task.SessionId, s.Task.TaskIde, provider.Model, s.llmPhaseRaw(), tokens, estimated, time.Since(start), err)
+	// 按模型记一次用量（第三轮 T7，见 telemetry.go）：失败也记，结果卡里能看到各模型的花销
+	s.noteModelUsage(provider.Model, tokens, err != nil)
 	if err != nil {
 		s.noteLLMFailure(err)
 		return msg, tokens, err

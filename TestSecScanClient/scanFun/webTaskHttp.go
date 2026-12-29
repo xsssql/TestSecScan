@@ -66,12 +66,14 @@ func WaitSaveBatchAddUrlFileStatus(taskIde string) bool {
 				var Traffic conf.HttpCapturedFlow
 				Traffic.TaskIde = taskIde
 				if oneUrl != "" {
-
-					Traffic.Domain, _, Traffic.URL = FormatURL(oneUrl)
+					// 2026-12-15（用户口径修正）：addUrl.Hash 行存的是完整地址，URL 字段取 FormatURL 的
+					// uri（纯路径）——旧实现取 fullURL，节点侧 Domain+URL 拼接/去重/目录裂变全部错位。
+					Traffic.Domain, Traffic.URL, _ = FormatURL(oneUrl)
 					Traffic.IdeTraffic = IdeTraffic //IdeTraffic 开始构建一个扫描的数据包
 					Traffic.Method = "GET"
 					Traffic.TLS = "HTTP"
-					if strings.Contains(strings.ToLower(Traffic.URL), "https://") {
+					// TLS 判定改看 Domain（URL 已是纯路径，不再含协议）
+					if strings.Contains(strings.ToLower(Traffic.Domain), "https://") {
 						Traffic.TLS = "HTTPS"
 					}
 					//补全数据包的时候,扫描节点传过来的是数据包唯一标识符
@@ -355,6 +357,31 @@ func AddHttpCapPack(conn net.Conn, tcpData conf.TcpDataType) {
 	conf.L.Unlock()
 }
 
+// AddHttpCapPackBatch 批量添加 Http 被动流量数据包（2026-12-17，批量补包协议）。
+// 与逐包 AddHttpCapPack 共用同一份内存表写入逻辑（SendSuss=true、按 TaskIde append）。
+func AddHttpCapPackBatch(conn net.Conn, tcpData conf.TcpDataType) {
+	var batch conf.ReRequestHttpBatchData
+	taskIde := tcpData.JsonCommandAndData.CommandA
+	if err := json.Unmarshal(tcpData.JsonCommandAndData.Data, &batch); err != nil {
+		conf.TaskError(taskIde, conf.LogOption{TargetUUID: tcpData.UUID, LangKey: "scan.AddHttpCapPack-01"}, "", taskIde, T.ToStr(tcpData.JsonCommandAndData.Data), err)
+		return
+	}
+	if batch.TaskIde != "" {
+		taskIde = batch.TaskIde
+	}
+	conf.L.Lock()
+	allCap := conf.GConf.PassiveTraffic[taskIde]
+	for _, httpCap := range batch.Items {
+		if httpCap == nil {
+			continue
+		}
+		httpCap.SendSuss = true //无需将这个数据包发送给Gui节点
+		allCap.AllHttpCap = append(allCap.AllHttpCap, httpCap)
+	}
+	conf.GConf.PassiveTraffic[taskIde] = allCap
+	conf.L.Unlock()
+}
+
 // AddWsCapPack 添加Ws被动流量扫描数据包
 func AddWsCapPack(conn net.Conn, tcpData conf.TcpDataType) {
 	var wsCap conf.WebSocketTraffic
@@ -370,6 +397,54 @@ func AddWsCapPack(conn net.Conn, tcpData conf.TcpDataType) {
 	allCap := conf.GConf.PassiveTraffic[taskIde]
 	wsCap.SendSuss = true //无需将这个数据包发送给Gui节点
 	allCap.AllWebsocketCap = append(allCap.AllWebsocketCap, &wsCap)
+	conf.GConf.PassiveTraffic[taskIde] = allCap
+	conf.L.Unlock()
+}
+
+// AddWsCapPackBatch 批量添加 WebSocket 被动流量数据包（2026-12-17）。
+func AddWsCapPackBatch(conn net.Conn, tcpData conf.TcpDataType) {
+	var batch conf.ReRequestWsBatchData
+	taskIde := tcpData.JsonCommandAndData.CommandA
+	if err := json.Unmarshal(tcpData.JsonCommandAndData.Data, &batch); err != nil {
+		conf.TaskError(taskIde, conf.LogOption{TargetUUID: tcpData.UUID, LangKey: "scan.AddWsCapPack-01"}, "", taskIde, T.ToStr(tcpData.JsonCommandAndData.Data), err)
+		return
+	}
+	if batch.TaskIde != "" {
+		taskIde = batch.TaskIde
+	}
+	conf.L.Lock()
+	allCap := conf.GConf.PassiveTraffic[taskIde]
+	for _, wsCap := range batch.Items {
+		if wsCap == nil {
+			continue
+		}
+		wsCap.SendSuss = true
+		allCap.AllWebsocketCap = append(allCap.AllWebsocketCap, wsCap)
+	}
+	conf.GConf.PassiveTraffic[taskIde] = allCap
+	conf.L.Unlock()
+}
+
+// AddSSECapPackBatch 批量添加 SSE 被动流量数据包（2026-12-17）。
+func AddSSECapPackBatch(conn net.Conn, tcpData conf.TcpDataType) {
+	var batch conf.ReRequestSseBatchData
+	taskIde := tcpData.JsonCommandAndData.CommandA
+	if err := json.Unmarshal(tcpData.JsonCommandAndData.Data, &batch); err != nil {
+		conf.TaskError(taskIde, conf.LogOption{TargetUUID: tcpData.UUID, LangKey: "scan.AddSSECapPack-01"}, "", taskIde, T.ToStr(tcpData.JsonCommandAndData.Data), err)
+		return
+	}
+	if batch.TaskIde != "" {
+		taskIde = batch.TaskIde
+	}
+	conf.L.Lock()
+	allCap := conf.GConf.PassiveTraffic[taskIde]
+	for _, sseCap := range batch.Items {
+		if sseCap == nil {
+			continue
+		}
+		sseCap.SendSuss = true
+		allCap.AllSSECap = append(allCap.AllSSECap, sseCap)
+	}
 	conf.GConf.PassiveTraffic[taskIde] = allCap
 	conf.L.Unlock()
 }
@@ -1147,7 +1222,7 @@ func (capHttp *HttpNewRequest) TaskID() string { return capHttp.IdeTraffic }
 func (capHttp *HttpNewRequest) Run(ctx context.Context) (string, error) {
 	capRequest := capHttp.HttpCap
 
-	err, _ := T.HttpUrl(capRequest.Domain+capRequest.URL, capRequest.Method, capRequest.RequestBody, "", string(capRequest.RequestHeadersRaw), true, capHttp.ProxyUrl, 30, 0, true)
+	err, _ := T.HttpUrl(common.NormalizeWSScheme(capRequest.Domain)+capRequest.URL, capRequest.Method, capRequest.RequestBody, "", string(capRequest.RequestHeadersRaw), true, capHttp.ProxyUrl, 30, 0, true)
 	conf.LogDebug(conf.LogOption{LangKey: "scan.webTaskHttp-07"}, ""+capRequest.Domain+capRequest.URL, capRequest.Method)
 
 	return fmt.Sprintf("%s%s", capRequest.Domain, capRequest.URL), err

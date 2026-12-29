@@ -24,6 +24,7 @@
               :viewingHostAssets="viewingHostAssets"
               :viewingCaResults="viewingCaResults"
               :viewingAiHistory="viewingAiHistory"
+              :viewingTaskDetails="viewingTaskDetails"
               :plugins="pluginTabs"
               :plugin-mounts="pluginMounts"
               @open-plugin-mount="openPluginMount"
@@ -37,6 +38,7 @@
               @closeBrute="closeBrute"
               @closeCaResult="closeCaResult"
               @closeAiHistory="closeAiHistory"
+              @closeTaskDetail="closeTaskDetail"
               @closeHookList="closeHookList"
           />
         </div>
@@ -113,7 +115,7 @@
           <FingerprintPanel :active="selectedTab === 8200"/>
         </div>
         <div v-show="selectedTab === 4" class="app-content-panel">
-          <TaskList @editTask="handleEditTask" @viewScanResult="handleViewScanResult" @viewScanResultTestData="handleViewScanResultTestData" @viewCaResult="handleViewCaResult" @viewHookPack="handleViewHookPack" @viewAiHistory="handleViewAiHistory" @viewHostAssets="handleViewHostAssets"/>
+          <TaskList @editTask="handleEditTask" @viewScanResult="handleViewScanResult" @viewScanResultTestData="handleViewScanResultTestData" @viewCaResult="handleViewCaResult" @viewHookPack="handleViewHookPack" @viewAiHistory="handleViewAiHistory" @viewHostAssets="handleViewHostAssets" @viewTaskDetail="handleViewTaskDetail" @viewMcpQueue="handleViewMcpQueue"/>
         </div>
         <!-- SCA 组件库（2026-10-25，tab 8400）：左侧树「任务列表」与「POC模板列表」之间。
              :active 必传：本面板 v-show 常驻挂载，切回本页时要主动 reload，
@@ -179,7 +181,7 @@
           <PluginStorePanel/>
         </div>
         <div v-show="selectedTab === 9000" class="app-content-panel">
-          <McpConfigPanel/>
+          <McpConfigPanel ref="mcpPanelRef"/>
         </div>
 
         <!-- 综合外部调用工具（2026-09-26 起为纯插件）：tab 8200 内置面板删除，
@@ -276,6 +278,18 @@
           <AiAgentPanel :focus-task-ide="result.TaskIde"/>
         </div>
 
+        <!-- 动态任务详情标签页（任务列表右键「查看详情」打开，8000+ 序号，2026-12-16）
+             页签里是该任务的完整配置（TaskIde + 全部任务/扫描参数，GetTaskDetails 同源）。 -->
+        <div
+            v-for="(result, index) in viewingTaskDetails"
+            :key="'taskdetail-' + result.TaskIde"
+            v-show="selectedTab === 8000 + index"
+            class="app-content-panel"
+        >
+          <TaskDetailView :task="result" :active="selectedTab === 8000 + index" @close="closeTaskDetail(result.TaskIde)"/>
+        </div>
+
+
         <!-- 插件标签页 -->
         <div
             v-for="(plugin, index) in plugins"
@@ -324,6 +338,7 @@ import ScanResult from '@/components/ScanResult.vue';
 import NewWebTask from '@/components/NewWebTask.vue';
 import NewHostScanPanel from '@/components/HostScan/NewHostScanPanel.vue'; // 主机扫描面板（tab 8300，2026-10-24）
 import HostAssetViewer from '@/components/HostScan/HostAssetViewer.vue';  // 主机资产明细查看器（6000+ 动态 Tab，2026-10-24）
+import TaskDetailView from '@/components/subcomponent/ScanResult/TaskDetailView.vue'; // 任务详情查看器（8000+ 动态 Tab，2026-12-16）
 import FingerprintPanel from '@/components/Fingerprint/FingerprintPanel.vue';
 import TaskList from '@/components/TaskList.vue';
 import ScaLibPanel from '@/components/subcomponent/VulnList/ScaLibPanel.vue'; // SCA 组件库独立页（tab 8400，2026-10-25 由 POC模板列表页签迁出）
@@ -596,6 +611,7 @@ const viewingScanResults = ref<any[]>([]); // 存储正在查看结果的任务�
 const viewingHostAssets = ref<any[]>([]);  // 存储正在查看主机资产的任务对象数组（6000+ 动态页签，2026-10-24）
 const viewingCaResults = ref<any[]>([]);   // 存储正在查看代码审计结果的任务对象数组（任务列表右键打开）
 const viewingAiHistory = ref<any[]>([]);   // 存储正在查看 AI 渗透历史的任务对象数组（7000+ 聚焦页签，2026-09-23）
+const viewingTaskDetails = ref<any[]>([]); // 存储正在查看任务详情的任务对象数组（8000+ 动态页签，2026-12-16）
 const viewingHookPack = ref<any[]>([]); // 存储正在查看Hook数据包的任务对象数组
 
 // ───────────────────────── 动态爆破列表页签（3.538） ─────────────────────────
@@ -959,6 +975,16 @@ function handleViewAiHistory(taskData: any): void {
   selectedTab.value = 7000 + (viewingAiHistory.value.length - 1);
 }
 
+// 查看 MCP 认领队列（2026-12-28 深链接）：任务列表右键 → 切到 MCP 接口面板（tab 9000）的
+// 「认领队列」页签并按该 TaskIde 筛选。面板 v-show 常驻挂载，nextTick 后 ref 必有效。
+const mcpPanelRef = ref<any>(null)
+async function handleViewMcpQueue(taskData: any): Promise<void> {
+  const targetId = String(taskData?.TaskIde || '')
+  selectTab(9000)
+  await nextTick()
+  try { await mcpPanelRef.value?.openQueueForTask?.(targetId) } catch (e) { console.error('[App.vue] 打开认领队列失败:', e) }
+}
+
 //关闭 AI 渗透历史页签
 function closeAiHistory(resultId: any): void {
   const index: number = viewingAiHistory.value.findIndex((r: any) => r.TaskIde === resultId);
@@ -1035,6 +1061,36 @@ function closeHostAssets(resultId: any): void {
       selectedTab.value -= 1; // 上界保护：不误减 7000+ 页签
     }
     viewingHostAssets.value.splice(index, 1);
+  }
+}
+
+// 查看详情（2026-12-16）：任务列表右键「查看详情」→ 8000+ 动态页签（多实例，按 TaskIde 去重）
+function handleViewTaskDetail(taskData: any): void {
+  const targetId = taskData?.TaskIde;
+  if (!targetId) return;
+  const existingIndex: number = viewingTaskDetails.value.findIndex((r: any) => r.TaskIde === targetId);
+  if (existingIndex !== -1) {
+    selectedTab.value = 8000 + existingIndex;
+    return;
+  }
+  viewingTaskDetails.value.push({
+    TaskIde: targetId,
+    taskName: taskData.TaskName || targetId,
+    ...taskData,
+  });
+  selectedTab.value = 8000 + (viewingTaskDetails.value.length - 1);
+}
+
+//关闭任务详情页签
+function closeTaskDetail(resultId: any): void {
+  const index: number = viewingTaskDetails.value.findIndex((r: any) => r.TaskIde === resultId);
+  if (index !== -1) {
+    if (selectedTab.value === 8000 + index) {
+      selectedTab.value = 4; // 切回任务列表
+    } else if (selectedTab.value > 8000 + index && selectedTab.value < 8100) {
+      selectedTab.value -= 1; // 上界保护：不误减 8100+ 静态页签
+    }
+    viewingTaskDetails.value.splice(index, 1);
   }
 }
 

@@ -64,6 +64,8 @@ type ProxyAuthGateway struct {
 	AuthUser    string
 	AuthPass    string
 	AllowIPs    []string
+	// TaskIde 网关所属任务（畸形 / 走私类请求原样透传时，整段录制的被动流量归属它，见 rawRelay.go）。
+	TaskIde string
 	// NoIPAuthCache 关闭"按来源 IP 记住已认证"的缓存。
 	// shared 模式下所有浏览器流量都由控制器经 TCP 管道送来，网关看到的来源恒为回环地址，
 	// 用 IP 做认证缓存等于"一个人输过密码，24 小时内谁都不用输"，必须关掉。
@@ -268,7 +270,8 @@ func NewCapturedFlowFromRequest(
 		RequestBody:        cloneBytes(f.Request.Body),
 		RawRequestOriginal: rawOriginal,
 		RawRequestModified: rawModified,
-		IsRequestModified:  bytes.Equal(rawOriginal, rawModified),
+		// 2026-12-14：改为 **不相等** 才算修改（原 bytes.Equal 把"没改"标成已修改）
+		IsRequestModified: !bytes.Equal(rawOriginal, rawModified),
 	}
 }
 
@@ -427,8 +430,8 @@ func FillResponseIntoCapturedFlow(
 	// 构建修改后的完整响应包
 	rawRespModified := BuildRawResponse(f.Response, cf.Proto)
 
-	// 判断是否被修改
-	isModified := bytes.Equal(rawRespOriginal, rawRespModified)
+	// 判断是否被修改（2026-12-14 修复：原 bytes.Equal 把"没改"标成已修改）
+	isModified := !bytes.Equal(rawRespOriginal, rawRespModified)
 
 	// 填入响应相关字段
 	cf.StatusCode = f.Response.StatusCode
@@ -520,6 +523,9 @@ const (
 )
 
 // mitmPickInternalPort 内部 go-mitmproxy 端口分配器（测试可替换：便于断言"启动失败后不留监听"）
+// mitmProxyReadyTimeout 内部 go-mitmproxy 启动就绪上限（2026-12-14，见 createMITMInstance）
+const mitmProxyReadyTimeout = 20 * time.Second
+
 var mitmPickInternalPort = func(avoid map[int]bool) (int, error) {
 	port, err := GetAvailablePortExcluding(mitmInternalPortMin, mitmInternalPortMax, avoid)
 	if err == nil {
@@ -1371,6 +1377,12 @@ var errProxyHeadTooLarge = errors.New("proxy request header too large")
 type proxyRequestHead struct {
 	requestLine string   // 不含 CRLF
 	headerLines []string // 不含请求行、不含结尾空行
+	// bareLF 头里有裸 LF 行尾（没有 CR）：net/http 会把它改写成 CRLF 再转发，
+	// 属于"原样透传"的触发条件之一（见 rawRelay.go）。
+	bareLF bool
+	// rawLines 含行尾的原始行（请求行 + 头字段 + 结尾空行）：原样透传时发给目标的就是这份字节，
+	// 裸 LF、头名大小写、行顺序都保持客户端原样（见 buildRawForwardHead）。
+	rawLines []string
 }
 
 func (h *proxyRequestHead) header(name string) string {
@@ -1414,8 +1426,9 @@ func (h *proxyRequestHead) headerNames() []string {
 // Proxy-Authorization 行中间，重组后会留下半行，内部 net/http 解析失败直接 400。
 // 这里按行读到空行为止，保证头部完整（上限 proxyGatewayMaxHeadBytes）。
 func readProxyRequestHead(r *bufio.Reader) (*proxyRequestHead, error) {
-	var lines []string
+	var lines, rawLines []string
 	total := 0
+	bareLF := false
 	for {
 		line, err := r.ReadString('\n')
 		if err != nil {
@@ -1424,6 +1437,10 @@ func readProxyRequestHead(r *bufio.Reader) (*proxyRequestHead, error) {
 		total += len(line)
 		if total > proxyGatewayMaxHeadBytes {
 			return nil, errProxyHeadTooLarge
+		}
+		rawLines = append(rawLines, line)
+		if !strings.HasSuffix(line, "\r\n") {
+			bareLF = true
 		}
 		trimmed := strings.TrimRight(line, "\r\n")
 		if trimmed == "" {
@@ -1434,7 +1451,7 @@ func readProxyRequestHead(r *bufio.Reader) (*proxyRequestHead, error) {
 	if len(lines) == 0 {
 		return nil, errors.New("empty proxy request head")
 	}
-	return &proxyRequestHead{requestLine: lines[0], headerLines: lines[1:]}, nil
+	return &proxyRequestHead{requestLine: lines[0], headerLines: lines[1:], bareLF: bareLF, rawLines: rawLines}, nil
 }
 
 func splitRequestLine(line string) (method, target, proto string, ok bool) {
@@ -1475,6 +1492,29 @@ func (h *proxyRequestHead) buildForwardHead(rewriteTarget bool) []byte {
 		b.WriteString("\r\n")
 	}
 	b.WriteString("\r\n")
+	return []byte(b.String())
+}
+
+// buildRawForwardHead 原样透传用的请求头：逐行保留客户端发来的原始字节（行尾、头名大小写、
+// 顺序都不动），只做与 buildForwardHead 相同的两处最小改写——去掉 Proxy-Authorization、
+// 必要时把 origin-form 请求行补全为 absolute-form（行尾沿用原请求行的）。
+func (h *proxyRequestHead) buildRawForwardHead(rewriteTarget bool) []byte {
+	var b strings.Builder
+	for i, line := range h.rawLines {
+		if i == 0 && rewriteTarget {
+			trimmed := strings.TrimRight(line, "\r\n")
+			if method, target, proto, ok := splitRequestLine(trimmed); ok {
+				if absTarget, changed := rewriteOriginFormTarget(method, target, h); changed {
+					b.WriteString(method + " " + absTarget + " " + proto + line[len(trimmed):])
+					continue
+				}
+			}
+		}
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(line)), "proxy-authorization:") {
+			continue
+		}
+		b.WriteString(line)
+	}
 	return []byte(b.String())
 }
 
@@ -1597,6 +1637,14 @@ func (g *ProxyAuthGateway) handleHTTP(clientConn *peekConn, clientAddr string) {
 		// 内部 go-mitmproxy —— 它只接受 absolute-form，否则直接 400「此为代理服务器」。
 		// 访问代理自身的请求已在上面分流，不会走到这里，下载页行为保持不变。
 		forwardHead := head.buildForwardHead(rewrite)
+
+		// 畸形 / 走私类请求（CL+TE、混淆 TE、不一致的 Content-Length、裸 LF…）：内层 net/http
+		// 要么直接 400/501（抓不到），要么规范化后重新序列化（走私特征被拆掉）。这类连接
+		// 按原始字节隧道到目标并整段录制（2026-12-27，见 rawRelay.go）。
+		if reason := head.rawRelayReason(); reason != "" {
+			g.handleRawRelay(clientConn, reader, head, head.buildRawForwardHead(rewrite), clientAddr, reason)
+			return
+		}
 
 		backendConn, err := net.Dial("tcp", g.BackendAddr)
 		if err != nil {
@@ -2139,6 +2187,27 @@ func (fun *ScanFunClient) createMITMInstance(
 		OnUpstreamRetry: func(url string, retryErr error) {
 			conf.LogWarn(conf.LogOption{LangKey: "scan.MitmDiag-19"}, "", url, retryErr)
 		},
+		// 「首开 502、刷新就好」排查链（2026-12-14）：这一组诊断回答三个问题——
+		//   ① 浏览器到底协商的是 h2 还是 http/1.1（OnClientHello/OnClientTLSHandshakeOK）；
+		//   ② 前置请求（preflight）走没走到 MITM（OnClientTLSHandshakeOK 无请求记录）；
+		//   ③ CONNECT 阶段是否失败（HTTPConnectError，见 MitmHTTP.go）。
+		OnClientHello: func(host string, protos []string) {
+			conf.LogInfo(conf.LogOption{LangKey: "scan.MitmDiag-20"}, "", host, strings.Join(protos, " "))
+			if f := mitmTestOnClientHello; f != nil {
+				f(host, protos)
+			}
+		},
+		// ALPN 协商 h2、实际发 h1（2026-12-14）：「首开 502、刷新就好」的真实成因之一——
+		// 旧实现直接把连接交给 http2.Server，被判 bogus greeting 断开。
+		OnAlpnProtoMismatch: func(host, negotiated, firstLine string) {
+			conf.LogWarn(conf.LogOption{LangKey: "scan.MitmDiag-24"}, "", host, negotiated, firstLine)
+		},
+		OnClientTLSHandshakeOK: func(host, proto string) {
+			conf.LogInfo(conf.LogOption{LangKey: "scan.MitmDiag-21"}, "", host, proto)
+			if f := mitmTestOnClientTLSOK; f != nil {
+				f(host, proto)
+			}
+		},
 		// 国密证书源（2026-11-03）：与 RSA 根证书同端口，按 ClientHello 自动分流。
 		// 证书未下发时仍允许启动：普通 HTTPS 抓包不受影响，国密握手会报错并记日志。
 		GMCert: newGMCertSource(certPath),
@@ -2185,19 +2254,39 @@ func (fun *ScanFunClient) createMITMInstance(
 	engine.proxy.AddAddon(scanAddon)
 
 	// ===== 启动go-mitmproxy（内部，仅本地）=====
+	// 就绪信号（2026-12-14 修复「启动后偶发 502」）：旧实现固定 sleep 1s 就当就绪，
+	// 内部代理首启动（生成证书/机器繁忙）常超过 1s ⇒ 网关已在收流量、内部端口还没 listen。
+	// 改用 fork 的 OnListening 回调（net.Listen 成功后、进入 Serve 前触发）。
+	proxyReady := make(chan error, 1)
+	opts.OnListening = func(addr string) {
+		select {
+		case proxyReady <- nil:
+		default:
+		}
+		conf.LogDebug(conf.LogOption{LangKey: "scan.mitmProxyClient-36"}, "", addr)
+	}
 	safeGo("mitm-proxy-start", func() {
-		conf.LogDebug(conf.LogOption{LangKey: "scan.mitmProxyClient-36"}, "", mitmInternalPort)
-		engine.isRunning = true
 		engine.startAt = time.Now()
-
 		if err := engine.proxy.Start(); err != nil {
+			select {
+			case proxyReady <- fmt.Errorf("内部MITM代理启动失败: %w", err):
+			default:
+			}
 			conf.LogDebug(conf.LogOption{LangKey: "scan.mitmProxyClient-37"}, "", err)
 			engine.isRunning = false
 		}
 	})
 
-	// 等待go-mitmproxy启动
-	time.Sleep(1 * time.Second)
+	select {
+	case perr := <-proxyReady:
+		if perr != nil {
+			return perr
+		}
+		engine.isRunning = true
+	case <-time.After(mitmProxyReadyTimeout):
+		engine.isRunning = false
+		return fmt.Errorf("内部MITM代理 %s 内未就绪", mitmProxyReadyTimeout)
+	}
 
 	// ===== 启动TCP认证网关（对外暴露）=====
 	// 解析网关监听的host部分（0.0.0.0 或指定IP）
@@ -2250,6 +2339,7 @@ func (fun *ScanFunClient) createMITMInstance(
 		AuthUser:      newWebScanTask.MitmProxyAuthUser,
 		AuthPass:      newWebScanTask.MitmProxyAuthPass,
 		AllowIPs:      allowIPs,
+		TaskIde:       newWebScanTask.TaskIde,
 		NoIPAuthCache: newWebScanTask.ProxyMode == "shared",
 	}
 
@@ -2529,8 +2619,32 @@ func mitmEngineAlive(engine *MITMProxyEngine) bool {
 	if engine.gatewayListener.Addr() == nil {
 		return false
 	}
+	if !engine.isRunning {
+		return false
+	}
+	// 2026-12-14：网关端口真实可达性探测（休眠/网络重置后句柄可能仍在而端口已死）
+	return engine.gatewayDialProbe()
+}
+
+// gatewayDialProbe 短超时拨号探活网关端口（只建连、不写字节、立刻关闭）
+func (engine *MITMProxyEngine) gatewayDialProbe() bool {
+	addr := engine.gatewayDialAddr
+	if addr == "" && engine.gatewayPort > 0 {
+		addr = net.JoinHostPort("127.0.0.1", fmt.Sprintf("%d", engine.gatewayPort))
+	}
+	if addr == "" {
+		return false
+	}
+	conn, err := net.DialTimeout("tcp", addr, mitmAliveProbeTimeout)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
 	return true
 }
+
+// mitmAliveProbeTimeout 探活拨号超时
+const mitmAliveProbeTimeout = 800 * time.Millisecond
 
 // mitmAliveEngines 当前**真正存活**的实例数（供状态展示/自检用，不复用 isRunning 布尔）
 func mitmAliveEngines() int {

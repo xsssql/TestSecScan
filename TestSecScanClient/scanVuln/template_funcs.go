@@ -1287,6 +1287,8 @@ func registerBuiltinFuncs() {
 
 	// nuclei 语料兼容别名（见 registerNucleiAliases）
 	registerNucleiAliases()
+	// XSS payload 专用函数族（见 template_xss.go）
+	registerXSSFuncs()
 }
 
 // registerNucleiAliases 注册 nuclei 风格的兼容别名（2026-11-19，消除"模版片段未求值"告警的主力）。

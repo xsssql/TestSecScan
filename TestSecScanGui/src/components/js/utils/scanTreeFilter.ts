@@ -71,7 +71,8 @@ export function filterRankSet(activeFilters: string[]): Set<string> {
 /** 标签过滤的全部可选键（顺序即右键菜单显示顺序；全勾 = 不过滤） */
 export const TAG_FILTER_KEYS: string[] = [
   'ai-pentest',   // AI自动渗透（SourceTag）
-  'ai-confirmed', // AI实测POC成功（AiVerifyTag）
+  'ai-confirmed', // AI验证成功（AiVerifyTag）
+  'ai-false',     // AI验证误报（AiVerifyTag）
   'cvelib',       // 版本匹配（CVE 漏洞库命中）
   'web',          // Web扫描（scanKind）
   'host',         // 主机扫描（scanKind）
@@ -82,21 +83,17 @@ export const TAG_FILTER_KEYS: string[] = [
 /** 收集单个 URL（回退漏洞级字段）身上命中的全部标签键 */
 export function urlTagSet(urlData: any, vuln?: any): Set<string> {
   const tags = new Set<string>()
-  const src = normSourceTag(urlData?.sourceTag ?? vuln?.sourceTag)
+  const src = normSourceTag(urlData?.sourceTag || vuln?.sourceTag)
   if (src) tags.add(src)
-  const av = normAiVerifyTag(urlData?.aiVerifyTag ?? vuln?.aiVerifyTag)
+  const av = normAiVerifyTag(urlData?.aiVerifyTag || vuln?.aiVerifyTag)
   if (av) tags.add(av)
-  const kind = String(urlData?.scanKind ?? vuln?.scanKind ?? '').trim().toLowerCase()
-  if (kind === 'web' || kind === 'host') tags.add(kind)
+  const kind = String(urlData?.scanKind || vuln?.scanKind || '').trim().toLowerCase()
+  // 来源为 AI / SCA 的条目不再叠加 web/host 扫描类型标签：
+  // 否则“只看 AI 自动渗透”（取消勾选 Web 扫描）会把 AI 条目也一起隐藏。
+  // 普通 POC 扫描（sourceTag 为空或 poc）仍按 web/host 归类。
+  if ((!src || src === 'poc') && (kind === 'web' || kind === 'host')) tags.add(kind)
   if (urlData?.cveLibMatch ?? vuln?.cveLibMatch) tags.add('cvelib')
   return tags
-}
-
-function setsIntersect(a: Set<string>, b: Set<string>): boolean {
-  for (const v of a) {
-    if (b.has(v)) return true
-  }
-  return false
 }
 
 /** 树过滤索引：原漏洞对象 → 可见 URL 列表（保持对象身份，不影响右键改等级等既有逻辑） */
@@ -112,9 +109,13 @@ export interface ScanTreeFilterIndex {
  *
  * activeFilters 为空 = 用户清空了全部等级条件 → 等级不设限（与旧行为一致：
  * 清除过滤应显示所有结果，包括误报/忽略）。
- * tagFilters 为空数组 = 一个标签都没勾 → 没有任何条目满足标签条件（全部隐藏）；
- * 勾满全部 TAG_FILTER_KEYS 时按"不过滤"快路径处理（与默认全勾一致）。
- * 两者同时给出时取**交集**：URL 必须等级在勾选集合内 **且** 带有任一勾选标签。
+ * tagFilters 语义（2026-12-22 修复）：勾选 = 允许带该标签的条目；**取消勾选 = 排除带该标签的条目**。
+ *   条目只要命中任意一个未勾选标签就隐藏——修复“取消勾选 版本匹配 后，同时带 web/poc 标签的
+ *   版本匹配条目仍显示”的问题。
+ *   - tagFilters 为空数组 = 一个标签都没勾 → 没有任何条目可见（严格语义，保持既有行为）；
+ *   - 勾满全部 TAG_FILTER_KEYS = 不过滤；
+ *   - 未带任何标签的旧数据在部分勾选时不会被误隐藏（无未勾选标签命中）。
+ * 两者同时给出时取**交集**：URL 必须等级在勾选集合内 **且** 不带任何未勾选标签。
  */
 export function buildScanTreeFilterIndex(
     scanResults: any[],
@@ -124,12 +125,17 @@ export function buildScanTreeFilterIndex(
   const visibleUrlsByVuln = new Map<any, any[]>()
   const countByDomain = new Map<string, number>()
   const allowed = (activeFilters || []).length > 0 ? filterRankSet(activeFilters) : null
-  const tagAllowed = (() => {
+  const tagFilter = (() => {
     if (tagFilters === undefined) return null // 调用方未启用标签过滤（旧调用/单测兼容：不设限）
     const arr = tagFilters.filter(Boolean)
-    if (arr.length === 0) return new Set<string>() // 全不勾 = 无条目可见
-    if (arr.length >= TAG_FILTER_KEYS.length) return null // 全勾 = 不过滤
-    return new Set(arr)
+    if (arr.length === 0) return { allowNone: true, unchecked: new Set<string>() } // 全不勾 = 无条目可见
+    const checked = new Set(arr)
+    const unchecked = new Set<string>()
+    for (const k of TAG_FILTER_KEYS) {
+      if (!checked.has(k)) unchecked.add(k)
+    }
+    if (unchecked.size === 0) return null // 全勾 = 不过滤
+    return { allowNone: false, unchecked }
   })()
 
   for (const domainNode of Array.isArray(scanResults) ? scanResults : []) {
@@ -138,7 +144,13 @@ export function buildScanTreeFilterIndex(
       const urls = Array.isArray(vuln?.urls) ? vuln.urls : []
       const visible = urls.filter((urlData: any) => {
         if (allowed && !allowed.has(urlStatusRank(urlData, vuln))) return false
-        if (tagAllowed && !setsIntersect(urlTagSet(urlData, vuln), tagAllowed)) return false
+        if (tagFilter) {
+          if (tagFilter.allowNone) return false
+          const tags = urlTagSet(urlData, vuln)
+          for (const t of tags) {
+            if (tagFilter.unchecked.has(t)) return false
+          }
+        }
         return true
       })
       if (visible.length > 0) {
@@ -168,4 +180,48 @@ export function visibleUrlsOf(index: ScanTreeFilterIndex, vuln: any): any[] {
 export function visibleUrlCount(index: ScanTreeFilterIndex, vuln: any): number {
   const urls = index.visibleUrlsByVuln.get(vuln)
   return urls ? urls.length : 0
+}
+
+// ============================================================================
+// 左侧树节点图标类型（2026-12-22，用户需求）
+// ============================================================================
+// 漏洞节点图标不再只看等级，而是按“发现来源/类型”区分：
+//   - ai     ：AI 渗透代理 / MCP 上报（SourceTag=ai-pentest/ai-audit，或 VulnHash 以 ai- 开头）
+//   - cvelib ：版本匹配（VulnID=vuln-cvelib，cveLibMatch=true）
+//   - host   ：主机扫描（scanKind=host；主机组件聚合节点 isComponent）
+//   - poc    ：POC 扫描（其余普通扫描结果）
+// 等级仍由节点左侧色条与图标底色表达（.icon-critical/.icon-high/...），两者互不冲突。
+
+export type SourceIconKind = 'ai' | 'poc' | 'cvelib' | 'host'
+
+const AI_SOURCE_CODES = new Set(['ai-pentest', 'ai-audit'])
+
+function isAiVulnHash(v: any): boolean {
+  return String(v?.vulnHash || v?.VulnHash || '').startsWith('ai-')
+}
+
+/** 单个 URL 节点的图标类型（URL 自身字段优先，回退所属漏洞节点） */
+export function urlSourceIconKind(urlData: any, vuln?: any): SourceIconKind {
+  const src = normSourceTag(urlData?.sourceTag || vuln?.sourceTag)
+  if (AI_SOURCE_CODES.has(src)) return 'ai'
+  if (isAiVulnHash(urlData) || isAiVulnHash(vuln)) return 'ai'
+  if (urlData?.cveLibMatch ?? vuln?.cveLibMatch) return 'cvelib'
+  const kind = String(urlData?.scanKind || vuln?.scanKind || '').trim().toLowerCase()
+  if (kind === 'host') return 'host'
+  return 'poc'
+}
+
+/** 漏洞节点的图标类型（聚合节点：任一 URL 为 AI 则 AI 优先；组件聚合节点 = 主机扫描） */
+export function vulnSourceIconKind(vuln: any): SourceIconKind {
+  const urls = Array.isArray(vuln?.urls) ? vuln.urls : []
+  const srcs = [vuln?.sourceTag, ...urls.map((u: any) => u?.sourceTag)]
+      .map((s: any) => normSourceTag(s))
+      .filter(Boolean)
+  if (srcs.some((s: string) => AI_SOURCE_CODES.has(s))) return 'ai'
+  if (isAiVulnHash(vuln) || urls.some((u: any) => isAiVulnHash(u))) return 'ai'
+  if (vuln?.isComponent) return 'host'
+  if (vuln?.cveLibMatch || urls.some((u: any) => u?.cveLibMatch)) return 'cvelib'
+  const kind = String(vuln?.scanKind || '').trim().toLowerCase()
+  if (kind === 'host' || urls.some((u: any) => String(u?.scanKind || '').trim().toLowerCase() === 'host')) return 'host'
+  return 'poc'
 }

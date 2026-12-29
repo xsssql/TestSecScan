@@ -137,6 +137,7 @@
           :rank-select-ref="rankSelectRef"
           :active-tab="activeTab"
           :verify-busy="verifyBusy"
+          :retest-busy="retestBusy"
           :task-ide="taskData?.TaskIde"
           :active="mainTab === 'vuln'"
           :can-prev-vuln="canPrevVuln"
@@ -152,9 +153,35 @@
           @rank-change="handleRankChange"
           @show-history="handleShowHistory"
           @verify-vuln="handleVerifyVuln"
+          @retest-vuln="handleRetestVuln"
+          @retest-history="handleRetestHistory"
           @ai-verify-vuln="aiVerifyFromDetail"
           @reload-detail="reloadVulnDetail"
       />
+    <!-- 复测历史（2026-12-20）：每次复测的快照与三值结论 -->
+    <div v-if="retestHistory.visible" class="retest-mask" @click.self="retestHistory.visible = false">
+      <div class="retest-box">
+        <div class="retest-head">
+          <span>{{ $t('VulnDetail.Action.RetestHistory') }}</span>
+          <span class="retest-sub">{{ retestHistory.vulnName }}</span>
+          <button class="retest-close" @click="retestHistory.visible = false">×</button>
+        </div>
+        <div v-if="retestHistory.loading" class="retest-empty">{{ $t('common.loading') }}</div>
+        <div v-else-if="!retestHistory.records.length" class="retest-empty">{{ $t('VulnDetail.Retest.NoHistory') }}</div>
+        <table v-else class="retest-table">
+          <thead><tr><th>#</th><th>{{ $t('VulnDetail.Retest.StartedAt') }}</th><th>{{ $t('VulnDetail.Retest.Conclusion') }}</th><th>{{ $t('VulnDetail.Retest.RankBefore') }}</th><th>{{ $t('VulnDetail.Retest.Evidence') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="r in retestHistory.records" :key="r.RetestKey">
+              <td>{{ r.Seq }}</td>
+              <td>{{ r.StartedAt }}</td>
+              <td><span class="retest-tag" :class="'retest-tag--' + retestTagOf(r)">{{ retestTextOf(r) }}</span></td>
+              <td>{{ r.RankBefore }}</td>
+              <td><pre class="retest-evidence">{{ r.Evidence || r.ErrorMessage || '-' }}</pre></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
     </div>
     <!-- URL 右键菜单 -->
     <ContextMenu
@@ -285,6 +312,7 @@ const props = defineProps<{
 // TCP 订阅退订函数（onMounted 时订阅，onUnmounted 时退订）
 let unsubscribeTcp: any = null
 let unsubscribeVerifyTcp: any = null
+let unsubscribeRetestTcp: any[] = [] // 复测结果 + 复测历史（2026-12-20）
 let unsubscribeHistoryTcp: any = null
 let unsubscribeAiResultTcp: any = null
 // 2026-09-25：控制器自动误报标记推送（VulnFalsePositiveUpdated）
@@ -334,14 +362,25 @@ const scanResults = shallowRef<any[]>([])
 // （此前 3.1086 的已知限制①：会话级、重启回默认）。存储键按"模块级"而非任务级——
 // 过滤是用户排查习惯，跨任务保持比逐任务记忆更实用。读取失败（隐私模式/脏数据）一律回默认。
 const FILTER_LS_KEY = 'tss.scanResult.filters'
+// 标签过滤存储版本（2026-12-22）：新增 ai-false 等标签后，旧版本存储里没有该键——
+// 旧数据迁移时把「新增的标签键」补为默认勾选，避免升级后新标签默认处于“未勾选=排除”状态。
+const FILTER_TAG_VERSION = 2
+const LEGACY_TAG_FILTER_KEYS = ['ai-pentest', 'ai-confirmed', 'cvelib', 'web', 'host', 'sca', 'ai-audit']
 const DEFAULT_RANK_FILTERS = ['critical', 'high', 'medium', 'low', 'info', 'fixed']
 function loadStoredFilters(): { ranks: string[]; tags: string[] } {
   try {
     const raw = JSON.parse(localStorage.getItem(FILTER_LS_KEY) || 'null')
     if (raw && typeof raw === 'object') {
       const ranks = Array.isArray(raw.ranks) ? raw.ranks.filter((x: any) => typeof x === 'string') : null
-      const tags = Array.isArray(raw.tags) ? raw.tags.filter((x: any) => TAG_FILTER_KEYS.includes(x)) : null
-      if (ranks && tags) return { ranks, tags }
+      let tags = Array.isArray(raw.tags) ? raw.tags.filter((x: any) => TAG_FILTER_KEYS.includes(x)) : null
+      if (ranks && tags) {
+        if (raw.tagVersion !== FILTER_TAG_VERSION && tags.length > 0) {
+          // 旧版存储：保留用户已取消勾选的旧键，只把新增键补为勾选（默认显示）
+          const added = TAG_FILTER_KEYS.filter(k => !LEGACY_TAG_FILTER_KEYS.includes(k))
+          tags = Array.from(new Set([...tags, ...added]))
+        }
+        return { ranks, tags }
+      }
     }
   } catch { /* 脏数据/隐私模式：回默认 */ }
   return { ranks: [...DEFAULT_RANK_FILTERS], tags: [...TAG_FILTER_KEYS] }
@@ -367,7 +406,7 @@ const toggleTagFilter = (key: string): void => {
 watch([activeFilters, activeTagFilters], () => {
   try {
     localStorage.setItem(FILTER_LS_KEY, JSON.stringify({
-      ranks: activeFilters.value, tags: activeTagFilters.value,
+      ranks: activeFilters.value, tags: activeTagFilters.value, tagVersion: FILTER_TAG_VERSION,
     }))
   } catch { /* 隐私模式/配额满：忽略，不影响功能 */ }
 }, { deep: true })
@@ -1392,6 +1431,12 @@ function applyVulnDetailFields(urlNode: any, detail: any, updateSelection = true
     sensitiveKeywords: Array.isArray(detail.SensitiveKeywords) ? detail.SensitiveKeywords : [],
     sensitiveMatchRule: detail.SensitiveMatchRule || '',
     matchEvidence: Array.isArray(detail.MatchEvidence) ? detail.MatchEvidence : [],
+    // POC 判定提示（2026-12-16）：模板声明的判定原理/关键片段**渲染值**随明细下发，
+    // 证据面板「POC判定提示」区块展示；三者全空时面板按 hitPayload 自动兜底组装
+    payloadJudgeKind: String(detail.PayloadJudgeKind || ''),
+    payloadJudgeItem: String(detail.PayloadJudgeItem || ''),
+    payloadJudgeHint: String(detail.PayloadJudgeHint || ''),
+    hitPayload: String(detail.HitPayload || '').trim(),
     testDepth: detail.TestDepth || '',
     // 验证漏洞数据包（2026-11-07，用户需求）：最新一次「验证漏洞」实际收发的请求/响应
     //（控制器 UpdateVulnVerifyResult 覆盖写入，只保留最新一次）；详情页下拉切换展示
@@ -1746,6 +1791,11 @@ const buildScanResultTree = (taskResult: any): void => {
       // 判定规则留痕（2026-10-16）：POC 匹配阶段逐条采集的"规则定义 + 是否成立 + 实际命中内容"，
       // 供「纯文本」页「判定规则」区块展示（规整与文案映射见 js/utils/vulnJudge.ts）
       matchEvidence: Array.isArray(v.MatchEvidence) ? v.MatchEvidence : [],
+      // POC 判定提示（2026-12-16）：详情加载前的树节点先透传，证据面板可即时兜底展示
+      payloadJudgeKind: String(v.PayloadJudgeKind || ''),
+      payloadJudgeItem: String(v.PayloadJudgeItem || ''),
+      payloadJudgeHint: String(v.PayloadJudgeHint || ''),
+      hitPayload: String(v.HitPayload || '').trim(),
       // 模板属性（2026-10-16）：控制器读取结果时按 VulnID 实时回查模板库回填（不在 JsonText 里），
       // 供「问题描述」页元信息展示（模板类型/测试深度/特权漏洞/匹配指纹）
       testDepth: v.TestDepth || '',
@@ -2262,6 +2312,95 @@ const handleTaskBatchTcp = (_c1: string, commStr2: string, _c3: string, _c4: str
   }
 }
 
+// ── 复测闭环（2026-12-20）──
+// 与「验证漏洞」走同一条下发链路（VerifyVuln + Mode=retest），但控制器只落复测记录、不改漏洞状态；
+// 结果从独立通道 RetestVulnResult 回来，这里只提示并刷新历史。
+const retestBusy = ref(false)
+let retestTimer: any = null
+const clearRetestTimer = () => { if (retestTimer) { clearTimeout(retestTimer); retestTimer = null } }
+const retestHistory = ref<{ visible: boolean; loading: boolean; vulnName: string; records: any[] }>(
+  { visible: false, loading: false, vulnName: '', records: [] })
+
+// 复测结论 → 标签档位与文案（status=busy 是同一漏洞已有复测在途时的即时回执）
+const retestTagOf = (r: any): string => (r.Status === 'busy' ? 'unknown' : String(r.Conclusion || 'unknown'))
+const retestTextOf = (r: any): string => {
+  if (r.Status === 'busy') return t('VulnDetail.Retest.Busy')
+  const map: Record<string, string> = { reproduced: 'VulnDetail.Retest.Reproduced', fixed: 'VulnDetail.Retest.Fixed', unknown: 'VulnDetail.Retest.Unknown' }
+  return map[String(r.Conclusion)] ? t(map[String(r.Conclusion)]) : String(r.Conclusion || '-')
+}
+
+const currentVulnHashForRetest = (): string => {
+  const vuln = selectedVulnerability.value
+  return String(selectedUrlData.value?.vulnHash || vuln?.vulnHash || '')
+}
+
+// handleRetestVuln 点击「复测」：发起一次只观测的复测
+const handleRetestVuln = (): void => {
+  const vuln = selectedVulnerability.value
+  const taskIde = props.taskData?.TaskIde
+  const vulnHash = currentVulnHashForRetest()
+  if (!vuln || !vulnHash || !taskIde) {
+    $alert.warning(t('VulnDetail.Action.Retest'), t('ScanResult.Alert.MissingTaskOrHashVerify'))
+    return
+  }
+  retestBusy.value = true
+  clearRetestTimer()
+  retestTimer = setTimeout(() => {
+    retestTimer = null
+    if (!retestBusy.value) return
+    retestBusy.value = false
+    $alert.warning(t('VulnDetail.Action.Retest'), t('ScanResult.Alert.RetestTimeout'), 6000)
+  }, 60000)
+  const payload = JSON.stringify({ CommandA: 'VerifyVuln', Data: { TaskIde: taskIde, VulnHash: vulnHash, Mode: 'retest' } })
+  window.api?.TcpSend('MainGui', 'VerifyVuln', '', '', payload)
+    ?.catch(() => { retestBusy.value = false })
+    ?.finally?.(() => {})
+}
+
+// handleRetestResult 接收控制器转发的复测记录（RetestVulnResult 通道）
+const handleRetestResult = (_c1: string, c2: string, _c3: string, _c4: string, _src: string, data: any): void => {
+  if (c2 !== 'RetestVulnResult' || !data) return
+  const body: any = tcpBus.parseData(data)
+  const r = body?.Data
+  if (!r || !r.RetestKey) return
+  if (r.TaskIde && props.taskData?.TaskIde && r.TaskIde !== props.taskData.TaskIde) return
+  retestBusy.value = false
+  clearRetestTimer()
+  const title = t('VulnDetail.Action.Retest')
+  const detail = `${r.VulnName || ''} #${r.Seq || ''}`
+  if (r.Conclusion === 'reproduced') $alert.success(title, `${detail}：${t('VulnDetail.Retest.Reproduced')}`, 6000)
+  else if (r.Conclusion === 'fixed') $alert.success(title, `${detail}：${t('VulnDetail.Retest.Fixed')}`, 6000)
+  else if (r.Status === 'busy') $alert.warning(title, `${detail}：${t('VulnDetail.Retest.Busy')}`, 6000)
+  else $alert.warning(title, `${detail}：${t('VulnDetail.Retest.Unknown')}${r.ErrorCode ? `（${r.ErrorCode}）` : ''}`, 6000)
+  if (retestHistory.value.visible) loadRetestHistory()
+}
+
+// handleRetestHistory 打开复测历史并拉取
+const loadRetestHistory = (): void => {
+  const taskIde = props.taskData?.TaskIde
+  const vulnHash = currentVulnHashForRetest()
+  if (!taskIde || !vulnHash) return
+  retestHistory.value.loading = true
+  window.api?.TcpSend('MainGui', 'GetVulnRetestHistory', '', '',
+    JSON.stringify({ CommandA: 'GetVulnRetestHistory', Data: { TaskIde: taskIde, VulnHash: vulnHash } }))
+    ?.catch(() => { retestHistory.value.loading = false })
+}
+const handleRetestHistory = (): void => {
+  retestHistory.value.visible = true
+  retestHistory.value.vulnName = String(selectedVulnerability.value?.vulnName || '')
+  retestHistory.value.records = []
+  loadRetestHistory()
+}
+const handleRetestHistoryResult = (_c1: string, c2: string, _c3: string, _c4: string, _src: string, data: any): void => {
+  if (c2 !== 'GetVulnRetestHistory' || !data) return
+  const body: any = tcpBus.parseData(data)
+  const d = body?.Data
+  if (!d || !d.Success) return
+  if (d.VulnHash && d.VulnHash !== currentVulnHashForRetest()) return
+  retestHistory.value.loading = false
+  retestHistory.value.records = Array.isArray(d.Records) ? d.Records : []
+}
+
 // handleVerifyVuln 点击"验证漏洞"按钮：向控制器发起验证请求
 // 控制器会把请求转发给在线扫描节点，重新执行POC判断漏洞是否仍存在。
 const handleVerifyVuln = (): void => {
@@ -2413,6 +2552,9 @@ onMounted(() => {
   // replayHistory=false：验证结果只在用户点击"验证漏洞"后实时到达才有意义，
   // 历史缓存回放会把之前的验证结果重新弹窗提示，造成弹窗刷屏
   unsubscribeVerifyTcp = tcpBus.on('VerifyVulnResult', handleVerifyVulnResult, false)
+  // 复测闭环（2026-12-20）：结果与历史都只在用户操作后实时到达，不回放缓存
+  unsubscribeRetestTcp = [tcpBus.on('RetestVulnResult', handleRetestResult, false),
+    tcpBus.on('GetVulnRetestHistory', handleRetestHistoryResult, false)]
   // 订阅漏洞等级修改历史通道（GetVulnHistories），打开历史弹窗时从数据库拉取时间线
   // replayHistory=false：历史只在用户点击"历史"按钮后实时请求，无需回放旧数据
   unsubscribeHistoryTcp = tcpBus.on('GetVulnHistories', handleVulnHistoriesTcp, false)
@@ -2471,6 +2613,8 @@ onUnmounted(() => {
   clearVerifyTimer()
   unsubscribeTcp?.()
   unsubscribeVerifyTcp?.()
+  clearRetestTimer()
+  unsubscribeRetestTcp?.forEach((fn: any) => fn())
   unsubscribeHistoryTcp?.()
   unsubscribeAiResultTcp?.()
   unsubscribeFpTcp?.()
@@ -2492,6 +2636,21 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* 复测历史弹窗（2026-12-20） */
+.retest-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 3000; }
+.retest-box { background: #fff; border-radius: 8px; width: 760px; max-width: 92vw; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.retest-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 14px; font-weight: 600; color: #0f172a; }
+.retest-sub { font-size: 12px; font-weight: 400; color: #64748b; }
+.retest-close { margin-left: auto; border: none; background: none; font-size: 20px; cursor: pointer; color: #64748b; }
+.retest-empty { padding: 32px; text-align: center; color: #94a3b8; font-size: 12px; }
+.retest-table { width: 100%; border-collapse: collapse; font-size: 12px; overflow: auto; }
+.retest-table th, .retest-table td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; text-align: left; vertical-align: top; }
+.retest-table th { background: #f8fafc; color: #475569; font-weight: 600; position: sticky; top: 0; }
+.retest-evidence { margin: 0; max-width: 360px; max-height: 72px; overflow: auto; white-space: pre-wrap; word-break: break-all; font-size: 11px; color: #475569; background: #f8fafc; padding: 4px 6px; border-radius: 4px; }
+.retest-tag { font-size: 11px; padding: 1px 8px; border-radius: 9px; font-weight: 600; background: #e2e8f0; color: #334155; white-space: nowrap; }
+.retest-tag--reproduced { background: #fee2e2; color: #b91c1c; }
+.retest-tag--fixed { background: #dcfce7; color: #166534; }
+.retest-tag--unknown { background: #fef3c7; color: #92400e; }
 .scan-result-container {
   display: flex;
   height: 100%;

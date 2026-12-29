@@ -67,10 +67,32 @@
           <!-- 请求URL -->
           <div class="vuln-list-form-row-inline">
             <label class="vuln-list-form-row-label">{{ $t('common.requestUrl') }}</label>
-            <input v-model="safeCurrentRequest.Url"
-                   @paste="e => onPasteTrigger(e, 'Url')"
-                   type="text" class="vuln-list-field-input" placeholder="如: /api/test">
+            <!-- 2026-12-20：由裸 input 换成补全编辑器——此前只有「附加参数」支持 Ctrl+Q，
+                 请求 URL 里想插 oobDomain()/随机串时没有任何入口。单行形态（rows=1）保持原输入框的高度。 -->
+            <CondEditor v-model="safeCurrentRequest.Url" :rows="1" :min-height="0"
+                        input-class="vuln-list-field-input" placeholder="如: /api/test"
+                        @paste="e => onPasteTrigger(e, 'Url')"
+                        :extra-vars="tplVars" />
             <HintIcon :text="$t('VulnReq.Hint.Url')" />
+          </div>
+
+          <!-- 发送方式（2026-12-26）：原始报文 + 连接复用。
+               勾选「原始报文」后本步骤的 POST 数据要写完整请求原文，引擎按字节直发（不经 HTTP 客户端规范化），
+               HTTP 请求走私等需要发畸形/粘包报文的检测靠它；「复用上一连接」在同一条 TCP 连接上继续写。 -->
+          <div class="vuln-list-form-row-inline">
+            <label class="vuln-list-form-row-label">{{ $t('VulnReq.Field.ReuseConn') }}</label>
+            <label class="vuln-list-smart-paste-label">
+              <input type="checkbox" v-model="safeCurrentRequest.Unsafe" @change="onUnsafeChange">
+              <span>{{ $t('VulnReq.Field.Unsafe') }}</span>
+            </label>
+            <HintIcon :text="$t('VulnReq.Hint.Unsafe')" />
+            <template v-if="safeCurrentRequest.Unsafe">
+              <select v-model="safeCurrentRequest.ReuseConn" class="vuln-list-field-input vuln-list-field-input-short">
+                <option value="">{{ $t('VulnReq.Reuse.New') }}</option>
+                <option value="reuse">{{ $t('VulnReq.Reuse.Reuse') }}</option>
+              </select>
+              <HintIcon :text="$t('VulnReq.Hint.ReuseConn')" />
+            </template>
           </div>
 
           <!-- 备注 -->
@@ -83,25 +105,28 @@
           <!-- 附加协议头 -->
           <div class="vuln-list-form-row-inline vuln-list-form-row-inline-top">
             <label class="vuln-list-form-row-label">{{ $t('common.extraRequestHeaders') }}</label>
-            <textarea v-model="safeCurrentRequest.Headers"
-                      @paste="e => onPasteTrigger(e, 'Headers')"
-                      class="vuln-list-field-textarea"
-                      :class="{ 'vuln-list-expanded': expandedField === 'Headers' }"
-                      @focus="$emit('expand-field', 'Headers')"
-                      @blur="$emit('collapse-field')"></textarea>
+            <!-- 补全编辑器（2026-12-20）：保留原来的 vuln-list-field-textarea 高度/边框与展开态样式 -->
+            <CondEditor v-model="safeCurrentRequest.Headers"
+                        :input-class="headersInputClass"
+                        @paste="e => onPasteTrigger(e, 'Headers')"
+                        @focus="$emit('expand-field', 'Headers')"
+                        @blur="$emit('collapse-field')"
+                        :extra-vars="tplVars" />
             <HintIcon :text="$t('VulnReq.Hint.Headers')" />
           </div>
 
-          <!-- POST数据 -->
-          <div v-if="['POST', 'PUT'].includes(safeCurrentRequest.Method) || displayMethod === 'CUSTOM'"
+          <!-- POST数据（原始报文模式下为完整请求原文，任何方法都可编辑） -->
+          <div v-if="safeCurrentRequest.Unsafe || ['POST', 'PUT'].includes(safeCurrentRequest.Method) || displayMethod === 'CUSTOM'"
                class="vuln-list-form-row-inline vuln-list-form-row-inline-top">
-            <label class="vuln-list-form-row-label">{{ $t('common.postData') }}</label>
-            <textarea v-model="safeCurrentRequest.PostData"
-                      @paste="e => onPasteTrigger(e, 'PostData')"
-                      class="vuln-list-field-textarea"
-                      :class="{ 'vuln-list-expanded': expandedField === 'PostData' }"
-                      @focus="$emit('expand-field', 'PostData')"
-                      @blur="$emit('collapse-field')"></textarea>
+            <label class="vuln-list-form-row-label">
+              {{ safeCurrentRequest.Unsafe ? $t('VulnReq.Field.RawRequest') : $t('common.postData') }}
+            </label>
+            <CondEditor v-model="safeCurrentRequest.PostData"
+                        :input-class="postDataInputClass"
+                        @paste="e => onPasteTrigger(e, 'PostData')"
+                        @focus="$emit('expand-field', 'PostData')"
+                        @blur="$emit('collapse-field')"
+                        :extra-vars="tplVars" />
             <!-- 二进制载荷插入：选一个本地文件 → 转成 hexDecode(<hex>) 追加到请求体。
                  二进制载荷没法直接写进 YAML（控制字符会让 YAML 解析失败），
                  引擎侧用 hexDecode/unquote 在渲染时还原成原始字节（见 CLAUDE.md 3.225）。 -->
@@ -117,8 +142,19 @@
           <div class="vuln-list-form-row-inline vuln-list-form-row-inline-top">
             <label class="vuln-list-form-row-label">{{ $t('common.additionalParams') }}</label>
             <CondEditor v-model="safeCurrentRequest.AdditionalParams" mode="template"
-                        placeholder="定义变量，如 $username = randInt(1, 9999)" />
+                        placeholder="定义变量，如 $username = randInt(1, 9999)" :extra-vars="tplVars" />
             <HintIcon :text="$t('VulnReq.Hint.AdditionalParams')" />
+            <!-- 常用片段一键追加（2026-12-20 用户诉求：想用 dnslog / 随机 XSS 标记验证漏洞，
+                 却不知道该写什么）。只是把下面两段文本追加到附加参数，不引入新的模板语法。 -->
+            <div class="vuln-list-inline-actions">
+              <button type="button" class="vuln-list-btn vuln-list-btn-small"
+                      @click="appendAdditionalParams(XSS_PAYLOAD_SNIPPET)">{{ $t('VulnReq.Field.XssPayloadSnippet') }}</button>
+              <button type="button" class="vuln-list-btn vuln-list-btn-small"
+                      @click="appendAdditionalParams(XSS_MARK_SNIPPET)">{{ $t('VulnReq.Field.XssMarkSnippet') }}</button>
+              <button type="button" class="vuln-list-btn vuln-list-btn-small"
+                      @click="appendAdditionalParams(DNSLOG_MARK_SNIPPET)">{{ $t('VulnReq.Field.DnslogSnippet') }}</button>
+              <HintIcon :text="$t('VulnReq.Hint.SnippetButtons')" />
+            </div>
           </div>
 
           <!-- POC执行条件（裸函数调用 isJson() + 多层括号嵌套） -->
@@ -164,6 +200,46 @@
               <HintIcon :text="$t('VulnReq.Hint.PayloadNoStop')" />
             </div>
 
+            <!-- payload 判定原理（2026-12-16）：这个 POC 凭什么判定命中的可读提示。
+                 Kind 与关键片段随模板保存（引擎把渲染值写进漏洞明细），扫描结果→漏洞详情
+                 →「POC判定提示」区块展示；未声明时 GUI 按 HitPayload 自动兜底组装。 -->
+            <div class="vuln-list-form-row-inline">
+              <label class="vuln-list-form-row-label">{{ $t('VulnReq.Field.PayloadJudgeKind') }}</label>
+              <select v-model="safeCurrentRequest.PayloadJudgeKind"
+                      class="vuln-list-field-input vuln-list-field-input-short">
+                <option value="">{{ $t('VulnReq.PayloadJudge.KindNone') }}</option>
+                <option value="rce">{{ $t('VulnReq.PayloadJudge.KindRce') }}</option>
+                <option value="traversal">{{ $t('VulnReq.PayloadJudge.KindTraversal') }}</option>
+                <option value="xss">{{ $t('VulnReq.PayloadJudge.KindXss') }}</option>
+                <option value="ssrf">{{ $t('VulnReq.PayloadJudge.KindSsrf') }}</option>
+                <option value="sqli">{{ $t('VulnReq.PayloadJudge.KindSqli') }}</option>
+                <option value="file-read">{{ $t('VulnReq.PayloadJudge.KindFileRead') }}</option>
+                <option value="upload">{{ $t('VulnReq.PayloadJudge.KindUpload') }}</option>
+                <option value="dnslog">{{ $t('VulnReq.PayloadJudge.KindDnslog') }}</option>
+                <option value="oob">{{ $t('VulnReq.PayloadJudge.KindOob') }}</option>
+                <option value="deserialize">{{ $t('VulnReq.PayloadJudge.KindDeserialize') }}</option>
+                <option value="redirect">{{ $t('VulnReq.PayloadJudge.KindRedirect') }}</option>
+                <option value="custom">{{ $t('VulnReq.PayloadJudge.KindCustom') }}</option>
+              </select>
+              <HintIcon :text="$t('VulnReq.Hint.PayloadJudgeKind')" />
+
+              <!-- 选「自定义」时补充判定原理名称（支持 $var / {{fn}} 变量绑定，与请求同口径渲染） -->
+              <template v-if="safeCurrentRequest.PayloadJudgeKind === 'custom'">
+                <CondEditor v-model="safeCurrentRequest.PayloadJudgeHint" mode="template"
+                            :placeholder="$t('VulnReq.Ph.PayloadJudgeHint')" />
+                <HintIcon :text="$t('VulnReq.Hint.PayloadJudgeHint')" />
+              </template>
+            </div>
+
+            <!-- 判定关键片段：只写关键部分（XSS 放弹窗 payload、命令执行放要执行的命令），
+                 渲染值与实际发出的请求一致（引擎同一上下文渲染） -->
+            <div class="vuln-list-form-row-inline">
+              <label class="vuln-list-form-row-label">{{ $t('VulnReq.Field.PayloadJudgeItem') }}</label>
+              <CondEditor v-model="safeCurrentRequest.PayloadJudgeItem" mode="template"
+                          :placeholder="$t('VulnReq.Ph.PayloadJudgeItem')" />
+              <HintIcon :text="$t('VulnReq.Hint.PayloadJudgeItem')" />
+            </div>
+
             <div v-if="unboundPayloadRef" class="vuln-list-payload-warn">
               {{ $t('VulnReq.Payloads.UnboundWarn', { v: '$' + unboundPayloadRef }) }}
             </div>
@@ -182,6 +258,10 @@ import { ref, computed,watch} from 'vue'
 import CondEditor from '@/components/subcomponent/VulnList/CondEditor.vue'
 import HintIcon from '@/components/other/HintIcon.vue'
 import { payloadsToText, textToPayloads, findUnboundPayloadRef } from '@/components/js/utils/vulnPayloads'
+import { collectTplVars, XSS_MARK_SNIPPET, XSS_PAYLOAD_SNIPPET } from '@/components/js/utils/condFuncs'
+
+/** DNSLog 片段：把反连域绑定到变量，请求里用 $dnslog 引用；匹配规则把「匹配方式」选为 反连(oob) */
+const DNSLOG_MARK_SNIPPET = '$dnslog = oobDomain()'
 
 
 const { t } = useI18n()
@@ -202,6 +282,22 @@ const emit = defineEmits([
 ])
 
 const enableSmartPaste = ref<boolean>(true)
+
+/**
+ * 勾选「原始报文」时给一份请求原文骨架（请求行 + Host + 空行），用户在其上改成走私探测报文；
+ * 取消勾选时清掉连接复用选项（它只对原始报文步骤有意义）。已有内容不覆盖。
+ */
+function onUnsafeChange(): void {
+  const req = safeCurrentRequest.value
+  if (!req) return
+  if (req.Unsafe) {
+    if (!String(req.PostData || '').trim()) {
+      req.PostData = 'POST / HTTP/1.1\r\nHost: {{Host}}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 0\r\n\r\n'
+    }
+  } else {
+    req.ReuseConn = ''
+  }
+}
 
 // ============================================================
 // 1. 安全获取当前请求对象
@@ -260,6 +356,35 @@ const unboundPayloadRef = computed<string>(() => {
   const idx = steps.indexOf(safeCurrentRequest.value)
   return findUnboundPayloadRef(steps, idx >= 0 ? idx : 0)
 })
+
+/**
+ * 本步骤已定义的变量：附加参数里的 `$name = ...`，加上 payload 枚举绑定的变量名。
+ * 传给各补全编辑器——输入 `$` 时列出这些变量，高亮也不把它们标成"未知变量"
+ * （此前只有定义处知道这些名字，URL/Body 里引用 $xssMark 会被标红，像是写错了）。
+ */
+const tplVars = computed<string[]>(() => {
+  const req = safeCurrentRequest.value
+  if (!req) return []
+  const vars = collectTplVars(req.AdditionalParams)
+  if (Array.isArray(req.Payloads) && req.Payloads.length > 0) {
+    const pv = String(req.PayloadVar || 'payload').replace(/^\$/, '').trim()
+    if (pv && !vars.includes(pv)) vars.push(pv)
+  }
+  return vars
+})
+
+/** 片段按钮：追加到附加参数末尾（换行分隔；已存在同一片段时不重复追加） */
+function appendAdditionalParams(snippet: string): void {
+  const req = safeCurrentRequest.value
+  if (!req) return
+  const cur = String(req.AdditionalParams || '')
+  if (cur.includes(snippet)) return
+  req.AdditionalParams = cur ? cur.replace(/\s*$/, '\n') + snippet : snippet
+}
+
+/** 协议头 / POST 数据的输入层样式：原来的 textarea 类名 + 「展开中」绿色描边态（样式类必须落在输入层上才生效） */
+const headersInputClass = computed<string>(() => 'vuln-list-field-textarea' + (props.expandedField === 'Headers' ? ' vuln-list-expanded' : ''))
+const postDataInputClass = computed<string>(() => 'vuln-list-field-textarea' + (props.expandedField === 'PostData' ? ' vuln-list-expanded' : ''))
 
 // ============================================================
 // 提示气泡文案（一律在函数体内取 t()：切换语言才会重译；不能在模块顶层固化）
@@ -355,6 +480,8 @@ function handleDeleteClick(): void {
       req.PostData = ''
       req.AdditionalParams = ''
       req.ExecuteCondition = ''
+      req.Unsafe = false
+      req.ReuseConn = ''
       req.Payloads = []
       req.PayloadVar = ''
       req.PayloadNoStop = false

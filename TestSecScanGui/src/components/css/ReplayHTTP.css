@@ -228,6 +228,18 @@
   50%     { box-shadow: 0 0 0 5px rgba(229,57,53,0); }
 }
 
+/* 复用连接发送（2026-12-22）：紫色系，与普通发送/录制区分 */
+.toolbar-toggle-reuse {
+  color: #6d28d9; border-color: #d8b4fe; background: #faf5ff;
+}
+.toolbar-toggle-reuse:hover:not(:disabled) { background: #f3e8ff; border-color: #a855f7; color: #5b21b6; }
+.toolbar-toggle-reuse.active {
+  color: #5b21b6; background: linear-gradient(180deg, #faf5ff, #ede9fe);
+  border-color: #a855f7; box-shadow: 0 0 0 1px #a855f7 inset;
+}
+.toolbar-toggle-reuse:disabled { opacity: .55; cursor: not-allowed; }
+.toolbar-toggle-reuse .sending-dot { background: #7c3aed; }
+
 /* 上一个 / 下一个（录制快照切换） */
 .replay-hist-nav {
   display: flex; align-items: center; height: 32px; box-sizing: border-box;
@@ -706,3 +718,107 @@
    注入到 iframe srcdoc 的 <style> 中，非宿主页 CSS
    ============================================================ */
 /* 此段通过 JS 注入到 iframe 内部，见下方 getScrollbarStyle() */
+/* ── 复用连接附加响应提示条 + 查看面板（2026-12-26）── */
+.replay-reuse-extra-banner {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 5px 12px; flex-shrink: 0;
+  background: linear-gradient(180deg, #f6f0ff, #ede2ff);
+  border-bottom: 1px solid #d4bcf5;
+  color: #5b21b6; font-size: 12px;
+}
+.replay-reuse-extra-banner svg { flex-shrink: 0; }
+.reuse-extra-title { font-weight: 700; }
+.reuse-extra-list { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.reuse-extra-chip {
+  padding: 1px 7px; border-radius: 9px; font-size: 10px; font-weight: 700;
+  background: #fff; color: #5b21b6; border: 1px solid #d4bcf5;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+}
+.reuse-extra-view {
+  margin-left: auto; cursor: pointer; font-size: 11px; font-weight: 700;
+  padding: 2px 10px; border-radius: 10px; border: 1px solid #a78bfa;
+  background: #7c3aed; color: #fff;
+}
+.reuse-extra-view:hover { background: #6d28d9; }
+.reuse-extra-mask {
+  position: absolute; inset: 0; z-index: 60;
+  background: rgba(15, 10, 30, 0.45);
+  display: flex; align-items: center; justify-content: center;
+}
+.reuse-extra-panel {
+  width: min(820px, 86%); max-height: 80%;
+  display: flex; flex-direction: column;
+  background: #fff; border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  overflow: hidden;
+}
+.reuse-extra-head {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+  background: #f3e8ff; border-bottom: 1px solid #d4bcf5; color: #4c1d95;
+}
+.reuse-extra-head-title { font-weight: 700; font-size: 13px; }
+.reuse-extra-head-meta { font-size: 11px; color: #7c3aed; font-family: 'JetBrains Mono', Consolas, monospace; }
+.reuse-extra-close {
+  margin-left: auto; cursor: pointer; border: none; background: transparent;
+  color: #6d28d9; font-size: 14px; font-weight: 700; padding: 0 4px;
+}
+.reuse-extra-body { overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; }
+.reuse-extra-item-head { font-size: 12px; font-weight: 700; color: #5b21b6; margin-bottom: 4px; }
+.reuse-extra-pre {
+  margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto;
+  background: #f7f5fb; border: 1px solid #e3d8f7; border-radius: 6px;
+  font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-all; color: #2e1065;
+}
+.reuse-extra-hint {
+  padding: 7px 14px; font-size: 11px; color: #6b7280;
+  border-top: 1px solid #eee; background: #fafafa;
+}
+
+/* ══════════ 右键菜单二级子菜单（2026-12-28）：编辑器右键「发送设置」 ══════════ */
+.ctx-has-sub {
+  position: relative;
+}
+.ctx-has-sub::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid #a0a8b8;
+}
+.ctx-submenu {
+  display: none;
+  position: absolute;
+  left: 100%;
+  top: -4px;
+  min-width: 200px;
+  width: max-content;
+  background: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
+  padding: 4px;
+  z-index: 10000;
+}
+.ctx-has-sub:hover > .ctx-submenu { display: block; }
+.ctx-submenu .ctx-item {
+  max-width: 340px;
+  white-space: normal;
+  line-height: 1.35;
+  gap: 8px;
+}
+/* 勾选图标：圆角方框 + 对勾，未选中浅灰描边，选中主题蓝 + 淡蓝底 */
+.ctx-check-icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: #b6bcc6;
+  transition: color .12s ease, transform .12s ease;
+}
+.ctx-check-icon.ctx-check-on {
+  color: #4a80f0;
+}
+.ctx-submenu .ctx-item:hover .ctx-check-icon { color: #8fb3d9; }
+.ctx-submenu .ctx-item:hover .ctx-check-icon.ctx-check-on { color: #6b9bf5; }

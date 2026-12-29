@@ -195,6 +195,9 @@ func (fun *ScanFunClient) handleCommand2(conn net.Conn, tcpData conf.TcpDataType
 	case "newWebTaskStopListen":
 		safeGo("cmd-MitmStop", func() { fun.MitmStop(conn, tcpData) })
 
+	case "mitmHealthCheck": //询问被动代理实例是否真的可用，不可用则按需重建（2026-12-14，见 MitmSelfHeal.go）
+		safeGo("cmd-MitmHealthCheck", func() { fun.HandleMitmHealthCheck(conn, tcpData) })
+
 	case "SaveMitmRootCert": //控制器下发 MITM 根证书（2026-09-23）：所有节点必须用同一张，否则多节点抓包"时好时坏"
 		if err := SaveMitmRootCert(tcpData.JsonCommandAndData.Data, tcpData.Command4Str); err != nil {
 			conf.LogError(conf.LogOption{TargetUUID: tcpData.Command4Str, LangKey: "scan.MitmCert-19"}, "", err)
@@ -263,10 +266,16 @@ func (fun *ScanFunClient) handleCommand2(conn net.Conn, tcpData conf.TcpDataType
 		safeGo("cmd-ReRequest", func() { ReRequest(conn, tcpData) })
 	case "ctlReRequestHttpData": //收到控制器申请添加数据包到扫描节点里面
 		AddHttpCapPack(conn, tcpData) //添加Http数据包到全局被动流量数组
+	case "ctlReRequestHttpDataBatch": //收到控制器批量补包（2026-12-17，批量协议）
+		AddHttpCapPackBatch(conn, tcpData)
 	case "ctlReRequestWsData": //收到控制器申请添加websocket数据包到扫描节点里面
 		AddWsCapPack(conn, tcpData) //添加websocket数据包到全局被动流量数组
+	case "ctlReRequestWsDataBatch": //收到控制器批量补包（2026-12-17，批量协议）
+		AddWsCapPackBatch(conn, tcpData)
 	case "ctlReRequestSSEData": //收到控制器申请添加SSE数据包到扫描节点里面
 		AddSSECapPack(conn, tcpData) //添加SSE数据包到全局被动流量数组
+	case "ctlReRequestSSEDataBatch": //收到控制器批量补包（2026-12-17，批量协议）
+		AddSSECapPackBatch(conn, tcpData)
 	case "QueueTask": //收到一个扫描任务
 		QueueTaskInit(conn, tcpData) //准备开始启动扫描任务
 	case "SaveBatchAddUrlFile": //控制器发送远程批量添加URL文件数据完成

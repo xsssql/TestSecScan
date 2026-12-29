@@ -1,12 +1,13 @@
 <template>
   <div class="cond-editor">
     <!-- 高亮层：转义后着色函数名 / 变量 / AND/OR（文字可见，textarea 文字透明只留光标） -->
-    <pre class="cond-highlight" v-html="highlightHtml" :style="{ minHeight: minHeight + 'px' }"></pre>
+    <pre class="cond-highlight" :class="inputClass" v-html="highlightHtml" :style="{ minHeight: minHeight + 'px' }"></pre>
     <!-- 真实输入层：文字透明、光标可见，滚动与高亮层同步 -->
-    <textarea ref="ta" :value="modelValue" class="cond-textarea" rows="2" spellcheck="false"
+    <textarea ref="ta" :value="modelValue" class="cond-textarea" :class="[inputClass, { 'cond-singlerow': rows === 1 }]"
+              :rows="rows" spellcheck="false"
               :style="{ minHeight: minHeight + 'px' }" :placeholder="placeholder"
               @input="onInput" @keydown="onKeydown" @scroll="syncScroll"
-              @blur="hideAuto" @click="maybeCheckAuto" />
+              @focus="emit('focus')" @blur="hideAuto(); emit('blur')" @click="maybeCheckAuto" />
     <!-- 函数/变量 自动补全下拉 -->
     <div v-if="auto.visible" ref="acEl" class="cond-autocomplete" :class="{ 'cond-ac-all': auto.forceAll }"
          :style="{ top: auto.top + 'px', left: '0px' }">
@@ -58,14 +59,23 @@ const props = withDefaults(defineProps<{
   mode?: 'expr' | 'template'
   // extraVars: 额外提示的变量（如 AdditionalParams 中用户已定义的 $变量）
   extraVars?: string[]
+  // inputClass: 追加到输入层（与高亮层——两者必须同一个盒子才对得齐）的样式类。
+  // 请求 URL / 协议头 / POST 数据换成补全编辑器后，沿用它们原来的高度/边框/展开态样式。
+  inputClass?: string
+  // rows: 可见行数。1 = 单行框（请求 URL 那种）：不换行、不可纵向拉伸、横向滚动。
+  rows?: number
 }>(), {
   modelValue: '',
   placeholder: '',
   minHeight: 140,
   mode: 'template',
-  extraVars: () => []
+  extraVars: () => [],
+  inputClass: '',
+  rows: 2
 })
-const emit = defineEmits(['update:modelValue'])
+// focus / blur 转发给父组件（父面板靠它做「展开中的字段」高亮）；
+// paste 刻意不声明：监听器经 attrs 落到根元素，textarea 的原生 paste 冒泡上来即触发（匹配规则面板依赖此行为）。
+const emit = defineEmits(['update:modelValue', 'focus', 'blur'])
 
 // ============================================================
 // 函数/变量列表（镜像扫描节点 template_funcs.go + execCondition.go）
@@ -266,6 +276,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onClickOutside))
   background: #fff;
   pointer-events: none;
   border-color: transparent;
+  resize: none;                    /* 带 inputClass 时全局样式可能带 resize，高亮层不需要拉伸柄 */
 }
 .cond-textarea {
   position: relative;
@@ -277,6 +288,9 @@ onUnmounted(() => document.removeEventListener('mousedown', onClickOutside))
   overflow: auto;
 }
 .cond-textarea:focus { outline: none; border-color: #4a80f0; box-shadow: 0 0 0 3px rgba(74,128,240,0.12); }
+/* 单行框（请求 URL）：不换行、去掉拉伸柄、只在横向滚动；滚动位置由 syncScroll 同步到高亮层 */
+.cond-textarea.cond-singlerow { white-space: pre; overflow-x: auto; overflow-y: hidden; resize: none; }
+.cond-highlight.cond-singlerow { white-space: pre; }
 
 /* v-html 注入的高亮 span 必须用 :deep()，scoped 样式默认对注入内容不生效 */
 .cond-highlight :deep(.cond-fn)  { color: #4f46e5; font-weight: 600; }

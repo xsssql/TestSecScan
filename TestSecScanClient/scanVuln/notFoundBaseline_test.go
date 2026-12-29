@@ -130,6 +130,10 @@ func TestSameBaselineDomain(t *testing.T) {
 		{"http://abc.com", "http://abc.com", true},
 		{"http://abc.com", "https://abc.com", true},   // scheme 不同
 		{"abc.com:8080", "http://abc.com:8080", true}, // baseHost 形态 vs Domain 形态
+		{"http://abc.com:8080/x", "abc.com:8080", true},
+		// 2026-12-14：端口**不**参与同域比较（漏洞 DomainName 来自流量包、不带端口；
+		// 比端口会让同域样本全部失配 → 闸门静默失效）。跨端口风险由 sameBaselineOrigin 兜住。
+		{"http://127.0.0.1:9001", "127.0.0.1:9002", true},
 		{"http://abc.com", "http://def.com", false},
 		{"", "http://abc.com", false},
 	}
@@ -166,9 +170,6 @@ func TestSuppressByTaskBaselines(t *testing.T) {
 	if !hasBaseline || !suppress {
 		t.Fatalf("响应与任务基线一致必须抑制: sim=%.2f hasBaseline=%v suppress=%v", sim, hasBaseline, suppress)
 	}
-	if sim < fpBaselineSimilarity {
-		t.Fatalf("相似度%.2f应≥阈值%.2f", sim, fpBaselineSimilarity)
-	}
 
 	// 2. baseHost 形态（无 scheme）也要能匹配上样本
 	_, hasBaseline, _ = suppressByTaskBaselines(taskIde, host, baseline)
@@ -181,6 +182,26 @@ func TestSuppressByTaskBaselines(t *testing.T) {
 	_, _, suppress = suppressByTaskBaselines(taskIde, host, evidence)
 	if suppress {
 		t.Fatal("与基线完全不同的真实证据页不得抑制")
+	}
+
+	// 3.1 同构但**不相等**的页面（2026-12-14 口径）→ 保留。
+	// 真实事故：S3 兄弟桶列表页 XML 只差桶名，相似度 0.95 ≥ 0.80 被整条误杀；
+	// 收紧后只按"逐字节完全相同"判定。
+	sibling := []byte("<html><body>统一404页：页面不存在Not Found！</body></html>")
+	if sim, hasBaseline, suppress := suppressByTaskBaselines(taskIde, host, sibling); !hasBaseline || suppress {
+		t.Fatalf("同域相似但不相同的页面不得抑制: sim=%.2f hasBaseline=%v suppress=%v", sim, hasBaseline, suppress)
+	}
+
+	// 3.2 跨端口：别的服务（8081）没有自己的基线样本时，不得用 8080 的基线（即使正文逐字节相同）
+	const otherPortHost = "fp-task.example.com:8081"
+	srcURL := "http://" + otherPortHost + "/probe"
+	if sim, hasBaseline, suppress := classifyByTaskBaselines(taskIde, otherPortHost, srcURL, baseline); hasBaseline || suppress {
+		t.Fatalf("跨端口样本不得判定抑制: sim=%.2f hasBaseline=%v suppress=%v", sim, hasBaseline, suppress)
+	}
+	// 3.3 同端口（同源）逐字节相同 → 抑制
+	srcURL2 := "http://" + host + "/probe"
+	if _, hasBaseline, suppress := classifyByTaskBaselines(taskIde, host, srcURL2, baseline); !hasBaseline || !suppress {
+		t.Fatalf("同源样本逐字节相同必须抑制: hasBaseline=%v suppress=%v", hasBaseline, suppress)
 	}
 
 	// 4. 无任务基线 → hasBaseline=false（调用方回退旧逻辑）

@@ -268,7 +268,9 @@ const handlePlatformChange = () => {
 const savePluginSettings = async () => {
   try {
     // 1. 提取被勾选的内置选型 Payload 数组
-    const selectedBuiltInPayloads = availableStrategies
+    // availableStrategies 是 computed ref，必须取 .value 才能调用数组方法
+    // （直接 .filter 会抛 "r.filter is not a function"，表现为点保存报「保存失败」）
+    const selectedBuiltInPayloads = availableStrategies.value
         .filter((_, idx) => pluginState.strategies[idx])
         .map(opt => opt.payload)
 

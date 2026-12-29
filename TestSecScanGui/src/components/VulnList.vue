@@ -1955,8 +1955,13 @@ async function editVuln(): Promise<void> {
     Data: snapshot,
   }
   const jsonStr: string = JSON.stringify(result)
-  // 发送到 Go
-  await window.api?.TcpSend("MainGui", result.CommandA, "", "", jsonStr)
+  // 发送到 Go（TcpSend 发送成功返回 true，见 electron/preload.ts）
+  const sendOk = await window.api?.TcpSend("MainGui", result.CommandA, "", "", jsonStr) === true
+  if (sendOk !== true) {
+    // 2026-12-14 用户报障：修改/添加漏洞无任何提示，用户以为没保存成功 —— 失败必须弹窗
+    $alert.error(t('VulnCfg.Action.UpdateVuln'), t('VulnList.Alert.VulnSaveFailed'))
+    return
+  }
   // 前端本地列表同步
   if (!isAdd) {
     // 修改
@@ -1976,6 +1981,7 @@ async function editVuln(): Promise<void> {
   }
   // 保存成功（已下发 AddVuln / UpdateVuln）⇒ 退出编辑态，页签胶囊消失
   endEditVuln()
+  $alert.success(t('VulnCfg.Action.UpdateVuln'), t('VulnList.Alert.VulnUpdateSaved'))
 }
 
 async function saveVuln(): Promise<void> {
@@ -1995,14 +2001,20 @@ async function saveVuln(): Promise<void> {
     Data: snapshot,
   }
   const jsonStr: string = JSON.stringify(result)
-  // 发送到 Go
-  await window.api?.TcpSend("MainGui", result.CommandA, "", "", jsonStr)
+  // 发送到 Go（TcpSend 发送成功返回 true，见 electron/preload.ts）
+  const sendOk = await window.api?.TcpSend("MainGui", result.CommandA, "", "", jsonStr) === true
+  if (sendOk !== true) {
+    // 2026-12-14 用户报障：添加/修改漏洞无任何提示，用户以为没保存成功 —— 失败必须弹窗
+    $alert.error(t('VulnWasm.Action.AddSaveVuln'), t('VulnList.Alert.VulnSaveFailed'))
+    return
+  }
   // 前端本地列表同步
     snapshot.Id =  (currentPage.value - 1) * pageSize.value + vulnerabilities.value.length + 1
     vulnerabilities.value.push(snapshot)
     selectedVuln.value = vulnerabilities.value[vulnerabilities.value.length - 1]
   // 保存成功（漏洞配置 / Go模板 / WASM模板 三个页签共用这个保存入口）⇒ 退出编辑态，胶囊消失
   endEditVuln()
+  $alert.success(t('VulnWasm.Action.AddSaveVuln'), t('VulnList.Alert.VulnAddSaved'))
 }
 
 function runTest(): void {

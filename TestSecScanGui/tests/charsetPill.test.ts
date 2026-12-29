@@ -176,8 +176,12 @@ test('C4 重放：接收时落每侧编码字段，解码/发送/缓存都按它
     const http = SRC('components/subcomponent/Replay/ReplayHTTP.vue')
     assert.ok(/charset:\s*pkt\?\.requestCharset \|\| 'Auto'/.test(http), '请求侧 Worker 解码必须带本包编码')
     assert.ok(/charset:\s*pkt\?\.responseCharset \|\| 'Auto'/.test(http), '响应侧 Worker 解码必须带本包编码')
-    assert.ok(/const explicitReqCs: string = charsetForTextDecode\(localReqCharset\)/.test(http),
-        '发送编码必须优先用本包本侧显式编码')
+    // 2026-12-27「字节为真」：发送不再从文本按显式编码整体重编，直接发 rawBytes（看到什么字节就发什么字节）；
+    // 显式编码的优先级改体现在「回写编码」上 —— 编辑改动的行按本包本侧显式编码编回字节
+    assert.ok(/const name: string = charsetForTextDecode\(explicit\)/.test(http),
+        '回写编码必须优先用本包本侧显式编码')
+    assert.ok(/finalBytes = pkt\.rawBytes/.test(http) && /await flushRequestEdits\(\)/.test(http),
+        '发送必须直接用真实字节 rawBytes（且先等编辑器回写完成）')
     assert.ok(/reqEncKey/.test(http) && /resEncKey/.test(http), '解码缓存 key 必须含显式编码')
     assert.ok(/function onPickCharset/.test(http), '重放也必须有编码胶囊的选择处理')
     // 2026-11-28：胶囊从 tab 旁迁入 ReplayModule 底部状态栏（.replay-statusbar），

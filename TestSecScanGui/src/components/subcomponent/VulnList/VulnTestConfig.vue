@@ -291,7 +291,7 @@ import { usePacketSideLoading } from '@/components/js/utils/packetLoading'
 import { nextVulnTestSample } from '@/components/js/utils/vulnTest/vulnTestSamples.ts'
 // 3.567：报文框标准编辑动作（撤销/剪切/复制/粘贴/全选）的唯一实现
 import { formatPacketJsonText } from '@/components/js/utils/packetJsonFormat'
-import { buildEditMenuItems, type EditMenuItem } from '@/components/js/utils/httpEditMenu.ts'
+import { buildEditMenuItems, preparePacketContextMenu, type EditMenuItem } from '@/components/js/utils/httpEditMenu.ts'
 // 2026-11-10：报文框右键 编码/解码 二级浮层（与「数据包重放」同一份实现，见 utils/packetCodecMenu.ts）
 import { attachPacketCodecRows, detachPacketCodecRows } from '@/components/js/utils/packetCodecMenu.ts'
 // 2026-11-10：默认请求包 / Host 识别与改写 / 原始报文解析 / 响应取体（纯函数，见 vulnTestPacket.ts）
@@ -603,6 +603,7 @@ const pktCtxTarget = ref<'req' | 'resp'>('req')
 
 /** 标准编辑动作（撤销 剪切·复制·粘贴 全选）——命令实现全应用唯一一份，见 utils/httpEditMenu.ts */
 const pktEditItems = computed<EditMenuItem[]>(() => {
+  void pktCtx.value.show // 每次打开都重算实时选区/撤销栈（否则同一侧再次打开会读到上次缓存）
   const inst: any = pktCtxTarget.value === 'resp' ? editorRes : editorReq
   const cm: any = inst?.getEditor?.() || null
   let canUndo = false
@@ -620,6 +621,9 @@ function pickEditItem(it: EditMenuItem): void {
 }
 
 function openPktCtxMenu(e: MouseEvent, target: 'req' | 'resp' = 'req'): void {
+  // 2026-12-17：已有选区保留（编码/解码/剪切/复制都作用于它）；无选区才把光标移到右键处
+  const inst: any = target === 'resp' ? editorRes : editorReq
+  preparePacketContextMenu(inst?.getEditor?.(), e)
   pktCtxTarget.value = target
   pktCtx.value = { show: true, x: e.clientX, y: e.clientY }
   window.addEventListener('click', closePktCtxMenu, { once: true })

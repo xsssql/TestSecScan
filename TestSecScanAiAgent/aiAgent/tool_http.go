@@ -81,7 +81,7 @@ func executeHTTPRequest(ctx context.Context, args map[string]any, s *Session) To
 
 	// 默认补基础头（模型与任务配置都未指定时）
 	if !strings.Contains(strings.ToLower(headersText), "user-agent") {
-		headersText = strings.TrimSpace(headersText + "\nUser-Agent: " + defaultUserAgent())
+		headersText = strings.TrimSpace(headersText + "\nUser-Agent: " + s.taskUserAgent())
 	}
 	if !strings.Contains(strings.ToLower(headersText), "accept:") {
 		headersText = strings.TrimSpace(headersText + "\nAccept: */*")
@@ -110,20 +110,25 @@ func executeHTTPRequest(ctx context.Context, args map[string]any, s *Session) To
 		body = argsGetString(args, "body")
 		body = unescapeBody(body)
 	}
-	current := rawURL
+	current := httpToolEncodeSemicolons(rawURL)
 	var resp *T.HttpResponse
 	var lastErr error
 	for redirect := 0; redirect <= 3; redirect++ {
 		// 任务级页面编码（2026-10-11）：出站按目标站点编码 —— AI 发出的中文 POC/验证载荷
 		// 在 GBK 站点上必须编成 GBK 字节，否则目标收到的是乱码，验证必然失败。
 		// 恒等（UTF-8 站点 / 未启用 / Auto 未探明）时逐字节原样，行为零改动。
+		release := s.egressAcquire(current) // R8：出站节流（默认 off，零改动）
 		err, r := T.HttpUrl(current, method, s.encodeRequestBody(body), cookie, headersText, false,
 			s.Task.TaskProxy, httpToolTimeoutSec, httpToolMaxRespBytes, true)
+		if release != nil {
+			release()
+		}
 		if err != nil {
 			lastErr = err
 			break
 		}
 		resp = r
+		s.egressObserve(current, r.StatusCode, r.Headers)
 		if redirect < 3 && isRedirectStatus(r.StatusCode) {
 			location := ""
 			if vs, ok := r.Headers["Location"]; ok && len(vs) > 0 {
@@ -143,6 +148,9 @@ func executeHTTPRequest(ctx context.Context, args map[string]any, s *Session) To
 		break
 	}
 	if lastErr != nil {
+		if isDialDeniedErr(lastErr) { // 拨号时锁定（R4）：连接时解析到元数据地址
+			return ToolResult{Success: false, URL: current, Output: dialDeniedText(current)}
+		}
 		return ToolResult{Success: false, Output: "错误: 请求失败 " + lastErr.Error(), URL: rawURL}
 	}
 	if resp == nil {
@@ -226,6 +234,21 @@ func requestHost(rawURL string) string {
 		return ""
 	}
 	return u.Host
+}
+
+// httpToolEncodeSemicolons 把 query / fragment 里的裸 ";" 预编码成 "%3B"。
+//
+// 背景（2026-12-19 在线联调发现）：出站用的共享库 xsssql/tools.HttpUrl 会在**第一个裸分号处截断**
+// 整个 URL——`?host=127.0.0.1;id` 实际发出的是 `?host=127.0.0.1`，命令执行 / 拼接类 payload 只要
+// 用到分号就**静默失效**，AI 拿到的是正常响应，于是把真实漏洞判成不存在（假阴性）。
+// 预编码后目标解码得到的值不变（HTTP 服务器按 %3B 解出 ";"），语义等价、不影响匹配。
+// 已编码的 %3B / %3b 不动；路径里的分号（matrix 参数）不动。
+func httpToolEncodeSemicolons(rawURL string) string {
+	i := strings.IndexAny(rawURL, "?#")
+	if i < 0 || !strings.Contains(rawURL[i:], ";") {
+		return rawURL
+	}
+	return rawURL[:i] + strings.ReplaceAll(rawURL[i:], ";", "%3B")
 }
 
 // isRedirectStatus 是否重定向状态码

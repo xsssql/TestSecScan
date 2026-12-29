@@ -22,6 +22,8 @@ import {
   visibleUrlCount,
   isVulnVisible,
   TAG_FILTER_KEYS,
+  urlSourceIconKind,
+  vulnSourceIconKind,
 } from '../src/components/js/utils/scanTreeFilter.ts'
 
 function makeTree() {
@@ -164,7 +166,7 @@ test('信息级过滤：value=info 映射 rank 5，URL 级 rank=5 可被正确�
 
 test('TAG_FILTER_KEYS 全集与顺序锁定（右键菜单显示顺序）', () => {
   assert.deepEqual(TAG_FILTER_KEYS,
-      ['ai-pentest', 'ai-confirmed', 'cvelib', 'web', 'host', 'sca', 'ai-audit']);
+      ['ai-pentest', 'ai-confirmed', 'ai-false', 'cvelib', 'web', 'host', 'sca', 'ai-audit']);
 });
 
 test('全勾（默认）= 不过滤：与既有行为完全一致', () => {
@@ -198,11 +200,14 @@ test('按标签筛选：只显示带勾选标签的 URL（sourceTag/AiVerifyTag/
   // 只勾 SCA：无命中
   let idx = buildScanTreeFilterIndex(results, ['4'], ['sca']);
   assert.equal(visibleUrlsOf(idx, vuln).length, 0);
-  // 勾 AI自动渗透 + AI实测成功：u1/u2
+  // 勾 AI自动渗透 + AI验证成功：u1/u2
   idx = buildScanTreeFilterIndex(results, ['4'], ['ai-pentest', 'ai-confirmed']);
   assert.deepEqual(visibleUrlsOf(idx, vuln).map((u: any) => u.url), ['u1', 'u2']);
-  // 勾 主机扫描：u3（scanKind）
+  // 新语义（取消勾选=排除）：u3 同时带 host+cvelib，只勾 host 时 cvelib 未勾选 → 被排除
   idx = buildScanTreeFilterIndex(results, ['4'], ['host']);
+  assert.equal(visibleUrlsOf(idx, vuln).length, 0);
+  // 同时勾选 主机扫描 + 版本匹配：u3
+  idx = buildScanTreeFilterIndex(results, ['4'], ['host', 'cvelib']);
   assert.deepEqual(visibleUrlsOf(idx, vuln).map((u: any) => u.url), ['u3']);
   // 勾 代码审计：u5（历史中文 sourceTag 归一为 ai-audit）
   idx = buildScanTreeFilterIndex(results, ['4'], ['ai-audit']);
@@ -235,4 +240,72 @@ test('URL 无标签字段时回退漏洞级字段（与等级回退同口径）'
   const results = [{ domain: 'a.com', vulnerabilities: [vuln] }];
   const idx = buildScanTreeFilterIndex(results, ['3'], ['host']);
   assert.equal(visibleUrlsOf(idx, vuln).length, 1);
+});
+
+// ============================================================================
+// 标签过滤修复（2026-12-22）
+// ============================================================================
+
+test('取消勾选「版本匹配」：同时带 web/poc 标签的版本匹配条目必须隐藏（本次报障）', () => {
+  const vuln = {
+    name: 'v1',
+    scanKind: 'web',
+    urls: [
+      { url: 'u-ver', currentRank: '4', sourceTag: 'poc', scanKind: 'web', cveLibMatch: true },
+      { url: 'u-poc', currentRank: '4', sourceTag: 'poc', scanKind: 'web' },
+    ],
+  };
+  const results = [{ domain: 'a.com', vulnerabilities: [vuln] }];
+  const withoutCvelib = TAG_FILTER_KEYS.filter(k => k !== 'cvelib');
+  const idx = buildScanTreeFilterIndex(results, ['4'], withoutCvelib);
+  assert.deepEqual(visibleUrlsOf(idx, vuln).map((u: any) => u.url), ['u-poc']);
+});
+
+test('AI验证成功 / AI验证误报 标签可过滤（短代码与历史中文值均生效）', () => {
+  const vuln = {
+    name: 'v1',
+    urls: [
+      { url: 'u-ok', currentRank: '4', aiVerifyTag: 'ai-confirmed' },
+      { url: 'u-false', currentRank: '4', aiVerifyTag: 'AI验证误报' },
+      { url: 'u-poc', currentRank: '4', scanKind: 'web' },
+    ],
+  };
+  const results = [{ domain: 'a.com', vulnerabilities: [vuln] }];
+  // 取消勾选 AI验证误报 → 隐藏误报条目
+  const withoutFalse = TAG_FILTER_KEYS.filter(k => k !== 'ai-false');
+  let idx = buildScanTreeFilterIndex(results, ['4'], withoutFalse);
+  assert.deepEqual(visibleUrlsOf(idx, vuln).map((u: any) => u.url), ['u-ok', 'u-poc']);
+  // 只勾 AI验证成功 → 仅 u-ok
+  idx = buildScanTreeFilterIndex(results, ['4'], ['ai-confirmed']);
+  assert.deepEqual(visibleUrlsOf(idx, vuln).map((u: any) => u.url), ['u-ok']);
+});
+
+test('AI 来源条目不再叠加 Web扫描 标签：只勾 AI自动渗透 也能显示', () => {
+  const vuln = {
+    name: 'v1',
+    scanKind: 'web',
+    urls: [
+      { url: 'u-ai', currentRank: '4', sourceTag: 'ai-pentest', scanKind: 'web' },
+      { url: 'u-poc', currentRank: '4', scanKind: 'web' },
+    ],
+  };
+  const results = [{ domain: 'a.com', vulnerabilities: [vuln] }];
+  const idx = buildScanTreeFilterIndex(results, ['4'], ['ai-pentest']);
+  assert.deepEqual(visibleUrlsOf(idx, vuln).map((u: any) => u.url), ['u-ai']);
+});
+
+test('树节点来源图标类型：AI / 版本匹配 / 主机扫描 / POC扫描', () => {
+  // 漏洞节点
+  assert.equal(vulnSourceIconKind({ sourceTag: 'ai-pentest', urls: [] }), 'ai');
+  assert.equal(vulnSourceIconKind({ sourceTag: 'AI代码审计POC', urls: [] }), 'ai');
+  assert.equal(vulnSourceIconKind({ vulnHash: 'ai-abc', urls: [] }), 'ai');
+  assert.equal(vulnSourceIconKind({ cveLibMatch: true, scanKind: 'host', urls: [] }), 'cvelib');
+  assert.equal(vulnSourceIconKind({ scanKind: 'host', urls: [] }), 'host');
+  assert.equal(vulnSourceIconKind({ isComponent: true, scanKind: 'host', urls: [{ cveLibMatch: true }] }), 'host');
+  assert.equal(vulnSourceIconKind({ scanKind: 'web', urls: [] }), 'poc');
+  // URL 节点
+  assert.equal(urlSourceIconKind({ sourceTag: 'ai-pentest' }, { scanKind: 'web' }), 'ai');
+  assert.equal(urlSourceIconKind({ cveLibMatch: true }, { scanKind: 'host' }), 'cvelib');
+  assert.equal(urlSourceIconKind({}, { scanKind: 'host' }), 'host');
+  assert.equal(urlSourceIconKind({}, { scanKind: 'web' }), 'poc');
 });

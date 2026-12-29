@@ -9,12 +9,13 @@
  */
 'use strict';
 
-const { ipcMain, BrowserWindow, globalShortcut,shell }: any = require('electron');
+const { ipcMain, BrowserWindow, globalShortcut,shell,dialog }: any = require('electron');
 const crypto: any  = require('crypto');
 const fs: any      = require('fs');
 const path: any    = require('path');
 const http: any  = require('http');
 const https: any = require('https');
+const { collectAiAttachments }: any = require('./aiAttachments');
 
 const axios: any   = require('axios');
 const fontService: any = require('./fontService');
@@ -65,6 +66,32 @@ function registerIpcHandlers({ getMainWindow, tcpClient, sendToMsg, refs, onAppR
             return { ok: true };
         } catch (err: any) {
             return { ok: false, error: err?.message || String(err) };
+        }
+    });
+
+    // AI 渗透代理「历史任务」聊天框的附件选择（2026-12-27）：系统自带的文件 / 目录对话框，
+    // 选中后在主进程读取并 base64 返回给渲染层，由渲染层随 sendUserHint 一起发。
+    // 只用 Electron 自带 dialog 与 Node 内置 fs，三平台一致，用户无需安装任何工具。
+    // kind：'file' 只能选文件 / 'folder' 只能选文件夹 / 其它 = 文件与文件夹混选。
+    // 分开的原因：混选模式下 Windows 双击只会进入目录，用户很难表达"我要的就是这个文件夹"。
+    ipcMain.handle('AiPickAttachments', async (_event: Electron.IpcMainInvokeEvent, title: string, kind?: string) => {
+        try {
+            const win: any = getMainWindow();
+            const props: string[] = ['multiSelections', 'dontAddToRecent'];
+            if (kind === 'file') props.push('openFile');
+            else if (kind === 'folder') props.push('openDirectory');
+            else props.push('openFile', 'openDirectory');
+            const res = await dialog.showOpenDialog(win, {
+                title: title || '选择文件或目录',
+                properties: props,
+            });
+            if (res.canceled || !res.filePaths || res.filePaths.length === 0) {
+                return { ok: true, cancelled: true, items: [], skipped: 0 };
+            }
+            const collected = collectAiAttachments(res.filePaths);
+            return { ok: true, cancelled: false, items: collected.items, skipped: collected.skipped };
+        } catch (err: any) {
+            return { ok: false, cancelled: false, items: [], skipped: 0, error: err?.message || String(err) };
         }
     });
     

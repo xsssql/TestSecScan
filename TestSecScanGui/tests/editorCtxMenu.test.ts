@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs'
 import {
   EDIT_ACTION_ORDER, EDIT_KEYS, EDIT_LABEL_KEY, EDIT_ICON_KEY,
   toLfEdit, toCrlfEdit, editUndo, editDelete, editSelectAll, editCopy, editCut, editPaste,
-  buildEditMenuItems,
+  buildEditMenuItems, preparePacketContextMenu,
 } from '../src/components/js/utils/httpEditMenu.ts'
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
@@ -351,6 +351,74 @@ test('代码审计结果报文框（只读渲染视图）：复制/全选可用�
     '全选必须选中完整报文（虚拟滚动 DOM 里只有可视行，选容器会静默漏内容）')
   assert.ok(!src.includes('selectNodeContents(el)'),
     '不得再只选可视 DOM 容器（会漏掉未渲染行）')
+})
+
+// ───────────────────────── D. 右键不得塌陷选区（2026-12-17 拦截页签事故） ─────────────────────────
+
+/**
+ * 事故现象：新建Web任务 > 拦截数据包，选中一段字符后点鼠标右键，选区变成未选中，
+ * 右键菜单里的「编码/解码」不可用。
+ * 根因（两层，必须同时堵住）：
+ *   ① 拦截页签 openCtxMenu 无条件 `cm.setCursor(coordsChar(...))` —— setCursor 会把选区塌陷成光标；
+ *   ② CodeMirror 默认 `resetSelectionOnContextMenu: true` —— 右键落点位于选区外时 CM 自己也会
+ *      把选区收成光标（其他报文框同样中招）。
+ * 修复：共享 `preparePacketContextMenu`（有选区保留、无选区才定位光标）+ useHttpEditor 统一
+ *      关掉 `resetSelectionOnContextMenu`，所有报文框右键入口都接同一 helper。
+ */
+test('preparePacketContextMenu：有选区不移动光标（不得塌陷选区）；无选区才把光标移到右键处', () => {
+  const calls: string[] = []
+  const withSel: any = {
+    somethingSelected: () => true,
+    coordsChar: () => { calls.push('coordsChar'); return { line: 9, ch: 9 } },
+    setCursor: () => { calls.push('setCursor') },
+  }
+  preparePacketContextMenu(withSel, { clientX: 10, clientY: 20 })
+  assert.deepEqual(calls, [], '已有选区时绝不能 setCursor（会塌陷选区，编码/解码随即失效）')
+
+  const noSelCalls: string[] = []
+  const noSel: any = {
+    somethingSelected: () => false,
+    coordsChar: (pos: any) => { noSelCalls.push(`coordsChar:${pos.left},${pos.top}`); return { line: 3, ch: 4 } },
+    setCursor: (pos: any) => { noSelCalls.push(`setCursor:${pos.line},${pos.ch}`) },
+  }
+  preparePacketContextMenu(noSel, { clientX: 10, clientY: 20 })
+  assert.deepEqual(noSelCalls, ['coordsChar:10,20', 'setCursor:3,4'],
+    '无选区时保留原行为：光标定位到右键位置（粘贴 / 在光标处插入文件仍落在用户右键处）')
+
+  assert.doesNotThrow(() => preparePacketContextMenu(null, { clientX: 0, clientY: 0 }))
+  assert.doesNotThrow(() => preparePacketContextMenu(undefined, { clientX: 0, clientY: 0 }))
+})
+
+test('useHttpEditor：CodeMirror 关掉 resetSelectionOnContextMenu，内置菜单右键先走共享选区 helper', () => {
+  assert.match(USE_EDITOR, /resetSelectionOnContextMenu:\s*false/,
+    '必须关掉 CM 默认的右键塌陷选区（否则右键落在选区外时选区仍会消失）')
+  assert.match(USE_EDITOR, /getWrapperElement\(\)\.addEventListener\('contextmenu'[\s\S]{0,400}?preparePacketContextMenu\(editor, e\)/,
+    '内置编辑菜单的 contextmenu 入口必须调用 preparePacketContextMenu（有选区保留、无选区定位）')
+})
+
+test('全部报文框右键入口统一走 preparePacketContextMenu，且拦截页签不得再无条件 setCursor', () => {
+  const hosts: Array<[string, string]> = [
+    ['../src/components/subcomponent/NewWebTask/InterceptTab.vue', '拦截数据包'],
+    ['../src/components/subcomponent/NewWebTask/HTTP_ScanUrl.vue', '扫描URL'],
+    ['../src/components/subcomponent/Replay/ReplayHTTP.vue', '数据包重放'],
+    ['../src/components/subcomponent/Hook/HookTrafficList.vue', '全局Hook'],
+    ['../src/components/subcomponent/ScanResult/VulnDetailPanel.vue', '扫描结果'],
+    ['../src/components/subcomponent/VulnList/VulnTestConfig.vue', '测试验证'],
+    ['../src/components/subcomponent/BruteForce/BrutePacketTab.vue', '爆破①数据包'],
+  ]
+  for (const [rel, name] of hosts) {
+    const src = read(rel)
+    assert.ok(src.includes('preparePacketContextMenu('), `${name} 的右键入口必须调用 preparePacketContextMenu`)
+    assert.ok(!stripJsComments(src).includes('cm.setCursor(cm.coordsChar('),
+      `${name} 不得在右键时无条件 setCursor(coordsChar(...))（会塌陷用户选区）`)
+  }
+  // 拦截页签是本次事故点：openCtxMenu 必须已换成共享 helper，不能是"自己写一份 if (!selected)"
+  const intercept = read('../src/components/subcomponent/NewWebTask/InterceptTab.vue')
+  assert.match(intercept, /function openCtxMenu[\s\S]{0,600}?preparePacketContextMenu\(cm, e\)/,
+    '拦截页签 openCtxMenu 必须走共享 helper')
+  // 右键菜单的可用性计算每次打开都要重算（computed 依赖 show，否则同侧再次打开读到上次缓存）
+  assert.match(intercept, /const ctxHasSel = computed<boolean>\(\(\) => \{[\s\S]{0,120}?void ctxMenu\.show/,
+    'ctxHasSel 需依赖 ctxMenu.show 以在每次打开时重算选区')
 })
 
 test('快捷键提示一律 Windows 口径（全仓不得出现 Cmd+ 的菜单提示）', () => {

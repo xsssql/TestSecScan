@@ -1,6 +1,7 @@
 package scanVuln
 
 import (
+	"bytes"
 	"sync"
 	"sync/atomic"
 )
@@ -23,8 +24,11 @@ import (
 // 404 基线比对，且它们是**直接上报**（不走 `onVulnFound`）。本文件是给**普通 POC 结果**
 // 补上同一道闸门，并在"大面积命中"时把特权结果也纳入比对范围。
 const (
-	// fpBaselineSimilarity 与 404 基线的相似度阈值（2026-09-25 由 0.85 统一为 0.80，
-	// 与用户口径"相似度超过 80% 判定误报"一致；任务级基线闸门与旧惰性基线共用该阈值）。
+	// fpBaselineSimilarity 与 404 基线的相似度参考值（2026-09-25 由 0.85 统一为 0.80）。
+	// ⚠ 2026-12-14 起**不再作为抑制阈值**：两道基线闸门（任务级 suppressByTaskBaselines /
+	// 旧惰性 shouldSuppressByBaseline）改为"同域 + 响应体逐字节完全相等才抑制"，
+	// 相似度只写进日志留痕（用户实机：S3 兄弟桶列表页相似度 0.95 被误杀）。
+	// 保留该常量供日志口径与既有调用点引用。
 	fpBaselineSimilarity = 0.80
 
 	// fpMassHitThreshold 站点命中数超过该值 → 进入"全量比对"模式（连特权结果也比对）。
@@ -54,6 +58,23 @@ func autoJudgeSkipVulnId(vulnIde string) bool {
 	return autoJudgeSkipVulnIdes[vulnIde]
 }
 
+// pageSimSkipVulnIdes 只豁免「404 基线相似度」误报比对、不豁免自动判已修复的模板 ID（2026-12-26）。
+//
+// HTTP 请求走私检测（vuln-smug-100x）的判定依据是"一次写入在同一连接上读回多个响应"，证据页是目标站
+// 自己的普通响应——被走私请求的 404 响应与基线 404 页逐字节相同是正常现象，参与基线比对会被判误报。
+// ⚠ 控制器侧镜像：TestSecController/common/VulnAutoJudgeSkip.go 的 pageSimSkipVulnIdes。
+var pageSimSkipVulnIdes = map[string]bool{
+	"vuln-smug-1001": true,
+	"vuln-smug-1002": true,
+	"vuln-smug-1003": true,
+	"vuln-smug-1004": true,
+}
+
+// pageSimSkipVulnId 该模板 ID 是否豁免 404 基线相似度误报比对
+func pageSimSkipVulnId(vulnIde string) bool {
+	return pageSimSkipVulnIdes[vulnIde]
+}
+
 var (
 	// domainVulnHits 域名 → 已上报（未被抑制）的漏洞条数。包级共享：一个域名会被多个
 	// Scanner（每个流量包一个）扫描，计数必须跨 Scanner 累计，否则永远到不了阈值。
@@ -80,6 +101,17 @@ func (s *Scanner) lastResponseBody() []byte {
 		}
 	}
 	return nil
+}
+
+// lastResponseURL 取 lastResponseBody 同一条快照的请求 URL（2026-12-14）：
+// 任务级基线判定用它做"同源保护"（同主机不同端口是不同服务，样本不得跨端口比正文）。
+func (s *Scanner) lastResponseURL() string {
+	for i := len(s.lastSnapshots) - 1; i >= 0; i-- {
+		if r := s.lastSnapshots[i].Response; r != nil && len(r.Body) > 0 {
+			return s.lastSnapshots[i].RequestURL
+		}
+	}
+	return ""
 }
 
 // shouldSuppressByBaseline 判定该结果是否因"与随机页面基线相似"而不应上报。
@@ -119,7 +151,9 @@ func (s *Scanner) shouldSuppressByBaseline(isPrivilege bool) FpFilterResult {
 
 	res.HasBaseline = true
 	res.Similarity = bodySimilarity(body, baseline)
-	if res.Similarity >= fpBaselineSimilarity {
+	// 2026-12-14 口径与任务级闸门（suppressByTaskBaselines）对齐：逐字节完全相等才算误报。
+	// 旧口径"相似度 >= 0.80"会把同构的正常页面（S3 桶列表、统一模板页）误杀成误报。
+	if bytes.Equal(body, baseline) {
 		res.Suppress = true
 	}
 	return res

@@ -70,6 +70,11 @@ export function eventOrigin(ev: { Type?: string; Kind?: string } | null | undefi
     return { side: 'system', label: '系统 · 审计自动POC', hint: '系统按审计流程自动发起的 POC 构建（非模型自主选择）' }
   }
 
+  // ②b 提示词事件（2026-12-20）：控制器入队/下发时生成的 system/user 提示词，供历史回看
+  if (type === 'prompt') {
+    return { side: 'system', label: '系统 · 提示词', hint: '程序为本次任务生成并下发给 AI 的提示词（system/user）' }
+  }
+
   // ③ 系统信息类事件（沙盒/权限拦截、LLM 重试、审计同步提示、错误等）
   if (SYSTEM_TYPES[type]) {
     return { side: 'system', label: SYSTEM_TYPES[type], hint: '系统自动产生的信息（非 AI 回复）' }

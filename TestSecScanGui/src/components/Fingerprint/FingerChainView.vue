@@ -12,7 +12,7 @@
     <div v-if="badges.length" class="fcv-badges">
       <span v-for="b in badges" :key="b.dim" class="fcv-badge" :class="'fcv-badge-' + b.dim"
         :title="badgeTitle(b)">
-        {{ badgeLabel(b.dim) }}: {{ b.names.join(' / ') }}
+        {{ badgeLabel(b.dim) }}: {{ segNames(b) }}
       </span>
     </div>
   </div>
@@ -48,22 +48,45 @@ const props = withDefaults(defineProps<{
 
 const { t, locale } = useI18n()
 
-const main = computed(() => props.main)
-const badges = computed(() => props.badges)
+// 2026-12-16 修复：`Cannot read properties of undefined (reading 'join')`（FingerChainView.vue:66）。
+// 调用方（控制器 / 扫描结果画像）可能传 `MainChain: [{Dim, Names: null}]` 这种空 Names，
+// 或 names 不是数组（字符串/对象）——旧实现直接 `seg.names.join(' / ')` 在 computed 里抛错，
+// 让整个组件渲染中断（并被 Vue 打印 uncaught in promise）。这里统一清洗成字符串数组。
+function normalizeNames(v: unknown): string[] {
+  if (Array.isArray(v)) {
+    return v
+      .map((x) => (x === null || x === undefined) ? '' : String(x).trim())
+      .filter((s) => s !== '')
+  }
+  if (typeof v === 'string') {
+    const s = v.trim()
+    return s ? [s] : []
+  }
+  return []
+}
+
+function segNames(seg: FingerChainSeg | null | undefined): string {
+  if (!seg) return ''
+  return normalizeNames((seg as any).names).join(' / ')
+}
+
+const main = computed(() => (Array.isArray(props.main) ? props.main : []).filter((s) => !!s))
+const badges = computed(() => (Array.isArray(props.badges) ? props.badges : []).filter((s) => !!s))
 
 // 主链扁平渲染项：分段与箭头都预展开成普通 span（v-for 内无任何条件渲染，
 // 规避 Vue 3.5 template-v-for 内嵌 v-if 的块树错位崩溃）
 interface MainItem { key: string; cls: string; text: string; title: string }
 const mainItems = computed<MainItem[]>(() => {
   const items: MainItem[] = []
-  props.main.forEach((seg, si) => {
+  main.value.forEach((seg, si) => {
+    const dim = String((seg as any).dim || '')
     if (si > 0) {
       items.push({ key: 'arrow-' + si, cls: 'fcv-arrow', text: '›', title: '' })
     }
     items.push({
-      key: 'seg-' + si + '-' + seg.dim,
-      cls: 'fcv-seg fcv-dim-' + seg.dim,
-      text: seg.names.join(' / '),
+      key: 'seg-' + si + '-' + dim,
+      cls: 'fcv-seg fcv-dim-' + dim,
+      text: segNames(seg),
       title: '',
     })
   })

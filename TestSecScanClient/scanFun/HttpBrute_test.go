@@ -481,3 +481,43 @@ func TestBruteMatchKeywordTarget(t *testing.T) {
 		t.Fatalf("缺省域应保持旧口径: %v", hits)
 	}
 }
+
+// 2026-12-29：自动计算 Content-Length（载荷替换后按实际 body 长度重算）
+func TestFixBruteContentLength(t *testing.T) {
+	// body 6 字节，CL 写错成 99 → 重算为 6
+	in := "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 99\r\nX: y\r\n\r\nHELLO!"
+	got := fixBruteContentLength(in)
+	want := "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 6\r\nX: y\r\n\r\nHELLO!"
+	if got != want {
+		t.Fatalf("重算失败: got %q", got)
+	}
+	// CL 已正确 → 原样返回
+	ok := "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 6\r\n\r\nHELLO!"
+	if got := fixBruteContentLength(ok); got != ok {
+		t.Fatalf("已正确时不得改动: %q", got)
+	}
+	// 无 Content-Length 头 → 原样
+	noCL := "GET / HTTP/1.1\r\nHost: a\r\n\r\n"
+	if got := fixBruteContentLength(noCL); got != noCL {
+		t.Fatalf("无 CL 头不得改动: %q", got)
+	}
+	// 无头块结束符 → 原样
+	noSep := "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 99"
+	if got := fixBruteContentLength(noSep); got != noSep {
+		t.Fatalf("无头块结束符不得改动: %q", got)
+	}
+	// 大小写 + 前导空白 + 载荷替换后长度变化（§变量§ 被替换成更长/更短的值）
+	tpl := tpl_CLTE_ForCLTest()
+	got2 := fixBruteContentLength(tpl)
+	// body = "0\r\n\r\nGET /x HTTP/1.1\r\nHost: a\r\n\r\n" 长度
+	body := "0\r\n\r\nGET /x HTTP/1.1\r\nHost: a\r\n\r\n"
+	want2 := "POST / HTTP/1.1\r\nHost: a\r\n  content-length:   " + itoa(len(body)) + "\r\nTransfer-Encoding: chunked\r\n\r\n" + body
+	if got2 != want2 {
+		t.Fatalf("大小写/前导空白场景不符:\ngot  %q\nwant %q", got2, want2)
+	}
+}
+
+func tpl_CLTE_ForCLTest() string {
+	body := "0\r\n\r\nGET /x HTTP/1.1\r\nHost: a\r\n\r\n"
+	return "POST / HTTP/1.1\r\nHost: a\r\n  content-length:   5\r\nTransfer-Encoding: chunked\r\n\r\n" + body
+}

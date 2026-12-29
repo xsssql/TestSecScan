@@ -6,7 +6,7 @@
  *
  * 失败/环境不支持 Worker 时回退到 packetCharset.decodePacketToText（完整解码，不截断）。
  */
-import { decodePacketToText, resolveDisplayEncoding, isBinaryCharset, charsetForTextDecode, packetBodyBase64 } from './packetCharset.ts'
+import { decodePacketToText, resolveDisplayEncoding, isBinaryCharset, charsetForTextDecode, packetBodyBase64, isRawLatin1Charset } from './packetCharset.ts'
 import { isBase64Text } from './base64Text.ts'
 import { AutoToDecode } from '@/components/js/tools'
 import { buildReplayRenderHtml } from '@/components/js/htmlProcessor'
@@ -218,12 +218,12 @@ export function decodePacketInWorker(
     : (charsetForTextDecode(local)
       || (opts.host ? resolveDisplayEncoding(opts.host, b64, opts.encoding, opts.side) : (opts.encoding || 'Auto')))
   const w = ensureWorker()
-  if (!w) return fallbackDecode(b64, { ...opts, encoding })
+  if (!w) return fallbackDecode(b64, { ...opts, encoding, rawLatin1: isRawLatin1Charset(local) })
   return sendWorker<WorkerDecodeResult>(
     w,
-    { kind: 'decode', b64, encoding, header: opts.header },
+    { kind: 'decode', b64, encoding, header: opts.header, rawLatin1: isRawLatin1Charset(local) },
     [],
-    () => fallbackDecode(b64, { ...opts, encoding }),
+    () => fallbackDecode(b64, { ...opts, encoding, rawLatin1: isRawLatin1Charset(local) }),
   )
 }
 
@@ -240,14 +240,14 @@ export function decodeBytesInWorker(
     : (charsetForTextDecode(local)
       || (opts.host ? resolveDisplayEncoding(opts.host, opts.header || '', opts.encoding) : (opts.encoding || 'Auto')))
   const w = ensureWorker()
-  if (!w) return fallbackDecodeBytes(bytes, { ...opts, encoding })
+  if (!w) return fallbackDecodeBytes(bytes, { ...opts, encoding, rawLatin1: isRawLatin1Charset(local) })
   // 复制一份再转移：调用方可能仍持有原 Uint8Array（不能让它变成 detached buffer）
   const copy = bytes.slice()
   return sendWorker<WorkerDecodeResult>(
     w,
-    { kind: 'decodeBytes', bytes: copy.buffer, encoding, header: opts.header },
+    { kind: 'decodeBytes', bytes: copy.buffer, encoding, header: opts.header, rawLatin1: isRawLatin1Charset(local) },
     [copy.buffer],
-    () => fallbackDecodeBytes(bytes, { ...opts, encoding }),
+    () => fallbackDecodeBytes(bytes, { ...opts, encoding, rawLatin1: isRawLatin1Charset(local) }),
   )
 }
 
@@ -474,7 +474,7 @@ export async function renderReplayAutoInWorker(opts: RenderAutoOptions): Promise
 }
 
 /** Worker 不可用时的兜底：优先让 Electron 主进程解码（不阻塞渲染线程），再退回本地完整解码 */
-async function fallbackDecode(b64: string, opts: { encoding?: string; header?: string }): Promise<WorkerDecodeResult> {
+async function fallbackDecode(b64: string, opts: { encoding?: string; header?: string; rawLatin1?: boolean }): Promise<WorkerDecodeResult> {
   const api: any = typeof window !== 'undefined' ? (window as any).api : null
   if (api?.decodePacketBase64) {
     try {
@@ -496,8 +496,12 @@ async function fallbackDecode(b64: string, opts: { encoding?: string; header?: s
 
 async function fallbackDecodeBytes(
   bytes: Uint8Array,
-  opts: { encoding?: string; header?: string },
+  opts: { encoding?: string; header?: string; rawLatin1?: boolean },
 ): Promise<WorkerDecodeResult> {
+  // 显式 Latin1 族：1 字节 = 1 字符无损直显（与 Worker / 主进程 iconv 'binary' 同口径，2026-12-27）
+  if (opts.rawLatin1) {
+    return { text: bytesToLatin1Text(bytes), binary: true, charset: 'LATIN1', totalBytes: bytes.length, bytes }
+  }
   if (typeof window !== 'undefined' && (window as any).api?.decode) {
     try {
       const text = await AutoToDecode({
@@ -523,6 +527,15 @@ async function fallbackDecodeBytes(
     parts.push(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CHUNK, bytes.length)) as unknown as number[]))
   }
   return { text: parts.join(''), binary: false, charset: '', totalBytes: bytes.length, bytes }
+}
+
+/** 字节 → latin1 文本（分块拼接，任意字节无损） */
+function bytesToLatin1Text(bytes: Uint8Array): string {
+  const parts: string[] = []
+  for (let i = 0; i < bytes.length; i += 8192) {
+    parts.push(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + 8192, bytes.length)) as unknown as number[]))
+  }
+  return parts.join('')
 }
 
 /** 最后一级兜底：base64 → 字节分块转换，每 1MB 让出事件循环，避免渲染线程假死 */

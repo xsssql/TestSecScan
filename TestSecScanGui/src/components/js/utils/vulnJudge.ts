@@ -23,6 +23,7 @@ export const JUDGE_MATCH_TYPE_KEYS: Record<string, string> = {
   time: 'VulnDetail.Judge.MatchType.time',
   similarity: 'VulnDetail.Judge.MatchType.similarity',
   oob: 'VulnDetail.Judge.MatchType.oob',
+  xss: 'VulnDetail.Judge.MatchType.xss',
 }
 
 /** 匹配部位 → 语言包键（与扫描节点 matcher.go 的 matchTarget 枚举一致） */
@@ -61,6 +62,7 @@ export const JUDGE_TARGET_KEYS: Record<string, string> = {
   // 相似度比对（2026-10-22 与节点 matcher.go 的 matchSimilarityEvidence 同步）
   similarity_lt: 'VulnDetail.Judge.Condition.similarity_lt',
   similarity_gt: 'VulnDetail.Judge.Condition.similarity_gt',
+  xss: 'VulnDetail.Judge.Condition.xss',
 }
 
 /**

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	conf "github.com/TestSecScanClient/confType"
+	"github.com/TestSecScanClient/common"
 	"mime"
 	"mime/multipart"
 	"net/http"
@@ -529,7 +530,7 @@ func FormatURL(raw string) (host, uri, fullURL string) {
 		return "", "", ""
 	}
 
-	raw = strings.TrimSpace(raw)
+	raw = common.NormalizeWSScheme(strings.TrimSpace(raw))
 
 	//  默认补 https
 	if !strings.Contains(raw, "://") {

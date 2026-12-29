@@ -87,6 +87,8 @@ const EXPECTED_ORDER = [
   // 格式化 JSON（2026-11-07，用户需求：报文框右键统一提供）：插在「发送到重放」之前并加分隔
   'formatjson',
   'div-jsonfmt',
+  // 设置（2026-12-29）：发送设置（自动计算 Content-Length），子菜单挂在「发送到重放」之前
+  'settings',
   'sendreplay',
   'div-3',
   'undo',
@@ -121,7 +123,7 @@ test('8 条分隔线都是 divider: true（不是靠空格或空 label 假装分
     'BrutePacketTab 应导入 packetCodecMenu.ts')
 })
 
-test('每一项都有 SVG 图标，且图标键都在图标表里真实存在（14 项 / 14 图标 / 无重复）', () => {
+test('每一项都有 SVG 图标，且图标键都在图标表里真实存在（15 项 / 15 图标 / 无重复）', () => {
   const used = [...ctxItemsBody().matchAll(/icon: '([A-Za-z][A-Za-z0-9]*)'/g)].map((m) => m[1])
   assert.equal(used.length, NON_DIVIDER.length,
     `非分隔项 ${NON_DIVIDER.length} 个，但 icon 只写了 ${used.length} 个（少写的项」会静默没有图标）`)
@@ -129,7 +131,7 @@ test('每一项都有 SVG 图标，且图标键都在图标表里真实存在（
   const declared = declaredIcons()
   assert.deepEqual([...new Set(used)].sort(), [...declared].sort(),
     '菜单用到的图标集合 必须与 bruteCtxIcons.ts 声明的集合完全一致')
-  assert.equal(declared.length, 14, '图标表应恰好 14 个图标（3.567 新增 selectall；2026-11-07 新增 formatjson）')
+  assert.equal(declared.length, 15, '图标表应恰好 15 个图标（3.567 新增 selectall；2026-11-07 新增 formatjson；2026-12-29 新增 settings）')
 })
 
 test('BruteCtxMenu 渲染图标/快捷键/分隔线（v-html 注入内联形状 + 统一外壳属性）', () => {
@@ -160,9 +162,12 @@ test('撤销/删除/全选走 CodeMirror 自带命令；编辑动作**委托**�
   assert.ok(body.includes("void ctxSendToReplay()"), '发送到重放模块必须真的挂上 action')
   // 3.567：本页签的编辑类动作**委托**给 `js/utils/httpEditMenu.ts` —— 全应用只有一份实现，
   // 从而"点菜单"与"按快捷键"必然同源（不再各写一份撤消栈/剪贴板逻辑）。
-  assert.match(packetVue,
-    /import \{ editUndo, editCut, editCopy, editPaste, editSelectAll, editDelete \} from '@\/components\/js\/utils\/httpEditMenu\.ts'/,
-    '必须从共享模块导入编辑命令')
+  // 导入行允许追加其它共享 helper（如 preparePacketContextMenu），但这六个编辑命令必须都在
+  const editImp = /import \{([^}]*)\} from '@\/components\/js\/utils\/httpEditMenu\.ts'/.exec(packetVue)
+  assert.ok(editImp, '必须从共享模块导入编辑命令')
+  for (const name of ['editUndo', 'editCut', 'editCopy', 'editPaste', 'editSelectAll', 'editDelete']) {
+    assert.ok(new RegExp(`\\b${name}\\b`).test(editImp[1]), `必须从共享模块导入编辑命令 ${name}`)
+  }
   assert.match(packetVue, /function ctxUndo\(\)[\s\S]{0,200}?editUndo\(editor\)/)
   assert.match(packetVue, /function ctxDelete\(\)[\s\S]{0,200}?editDelete\(editor\)/)
   assert.match(packetVue, /function ctxPaste\(\)[\s\S]{0,200}?editPaste\(editor\)/)

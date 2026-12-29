@@ -520,17 +520,45 @@
         <div class="mcp-card-header">
           <span>{{ $t('MCP.Panel.CallsList') }}</span>
           <div class="mcp-header-actions">
-            <input class="form-control form-control-sm mcp-search" v-model.trim="callFilter"
-                   :placeholder="$t('MCP.Panel.SearchCalls')" @keyup.enter="loadCalls(1)" />
-            <button class="btn btn-sm btn-outline-primary" @click="loadCalls(1)">{{ $t('MCP.Panel.Search') }}</button>
             <button class="btn btn-sm btn-outline-primary" @click="loadCalls()">{{ $t('MCP.Panel.Refresh') }}</button>
             <button class="btn btn-sm btn-outline-danger" :disabled="callSelectedIds.length === 0" @click="deleteSelectedCalls">
               {{ $t('MCP.Panel.DeleteSelected') }}<template v-if="callSelectedIds.length"> ({{ callSelectedIds.length }})</template>
             </button>
-            <button class="btn btn-sm btn-outline-danger" @click="clearAllCalls">{{ $t('MCP.Panel.ClearAll') }}</button>
+            <button class="btn btn-sm btn-outline-danger" @click="clearAllCalls()">{{ $t('MCP.Panel.ClearAll') }}</button>
           </div>
         </div>
         <div class="mcp-card-body mcp-calls-list-body">
+          <!-- 筛选栏（2026-12-27）：关键字 + 域 / 结论 / 工具 / 报文 下拉，改动即查（回到第 1 页） -->
+          <div class="mcp-call-filters">
+            <input class="form-control form-control-sm mcp-search mcp-filter-keyword" v-model.trim="callFilter"
+                   :placeholder="$t('MCP.Panel.SearchCalls')" @keyup.enter="loadCalls(1)" />
+            <button class="btn btn-sm btn-outline-primary mcp-filter-btn" @click="loadCalls(1)">{{ $t('MCP.Panel.Search') }}</button>
+            <select class="form-select form-select-sm mcp-filter-select" v-model="callFilterDomain"
+                    :title="$t('MCP.Panel.FilterDomain')" @change="onCallDomainFilterChange">
+              <option value="">{{ $t('MCP.Panel.FilterDomain') }}: {{ $t('MCP.Panel.FilterAll') }}</option>
+              <option v-for="d in callDomainOptions" :key="d" :value="d">{{ d }}</option>
+            </select>
+            <select class="form-select form-select-sm mcp-filter-select" v-model="callFilterOutcome"
+                    :title="$t('MCP.Panel.FilterOutcome')" @change="loadCalls(1)">
+              <option value="">{{ $t('MCP.Panel.FilterOutcome') }}: {{ $t('MCP.Panel.FilterAll') }}</option>
+              <option v-for="o in callOutcomeOptions" :key="o" :value="o">{{ callOutcomeText(o) }}</option>
+            </select>
+            <select class="form-select form-select-sm mcp-filter-select mcp-filter-tool" v-model="callFilterTool"
+                    :title="$t('MCP.Panel.FilterTool')" @change="loadCalls(1)">
+              <option value="">{{ $t('MCP.Panel.FilterTool') }}: {{ $t('MCP.Panel.FilterAll') }}</option>
+              <option v-for="name in callToolOptions" :key="name" :value="name">{{ name }}</option>
+            </select>
+            <select class="form-select form-select-sm mcp-filter-select" v-model="callFilterPackets"
+                    :title="$t('MCP.Panel.FilterPackets')" @change="loadCalls(1)">
+              <option value="">{{ $t('MCP.Panel.FilterPackets') }}: {{ $t('MCP.Panel.FilterAll') }}</option>
+              <option value="has">{{ $t('MCP.Panel.FilterPacketsHas') }}</option>
+              <option value="none">{{ $t('MCP.Panel.FilterPacketsNone') }}</option>
+            </select>
+            <button class="btn btn-sm btn-outline-secondary mcp-filter-btn" :disabled="!callFilterActive" @click="resetCallFilters">
+              {{ $t('MCP.Panel.FilterReset') }}
+            </button>
+          </div>
+
           <!-- 自动清理设置 -->
           <div class="mcp-calllog-config">
             <label class="form-check form-switch mcp-switch-label">
@@ -547,18 +575,33 @@
             </span>
           </div>
 
-          <table class="table table-sm mcp-table">
+          <!-- 表格（2026-12-27 改版）：表头吸顶 + 点击排序；斑马纹；单元格单行省略。
+               右键：行上 = 详情 / 删除此条 / 删除勾选 / 清空；空白处 = 删除勾选 / 清空 -->
+          <table class="table table-sm mcp-table mcp-calls-table" @contextmenu.prevent="onCallTableCtxMenu">
             <thead>
             <tr>
-              <th style="width:32px"><input type="checkbox" :checked="allCallsSelected" @change="toggleAllCalls($event.target.checked)" /></th>
-              <th style="width:150px">{{ $t('MCP.Panel.CallTime') }}</th>
-              <th>{{ $t('MCP.Panel.CallTool') }}</th>
+              <th class="mcp-col-check"><input type="checkbox" :checked="allCallsSelected" @change="toggleAllCalls($event.target.checked)" /></th>
+              <th class="mcp-th-sort" :class="callThClass('CreateTime')" :title="$t('MCP.Panel.SortHint')"
+                  :style="{ width: '150px' }" @click="toggleCallSort('CreateTime')">
+                <span>{{ $t('MCP.Panel.CallTime') }}</span><span class="mcp-sort-caret">{{ callSortCaret('CreateTime') }}</span>
+              </th>
+              <th class="mcp-th-sort" :class="callThClass('Tool')" :title="$t('MCP.Panel.SortHint')" @click="toggleCallSort('Tool')">
+                <span>{{ $t('MCP.Panel.CallTool') }}</span><span class="mcp-sort-caret">{{ callSortCaret('Tool') }}</span>
+              </th>
               <th>{{ $t('MCP.Panel.CallName') }}</th>
-              <th>{{ $t('MCP.Panel.CallClient') }}</th>
-              <th style="width:90px">{{ $t('MCP.Panel.CallOutcome') }}</th>
-              <th style="width:70px">{{ $t('MCP.Panel.CallPackets') }}</th>
-              <th style="width:90px">{{ $t('MCP.Panel.CallCost') }}</th>
-              <th style="width:80px"></th>
+              <th class="mcp-th-sort" :class="callThClass('Client')" :title="$t('MCP.Panel.SortHint')" @click="toggleCallSort('Client')">
+                <span>{{ $t('MCP.Panel.CallClient') }}</span><span class="mcp-sort-caret">{{ callSortCaret('Client') }}</span>
+              </th>
+              <th class="mcp-th-sort" :class="callThClass('Outcome')" :title="$t('MCP.Panel.SortHint')"
+                  :style="{ width: '90px' }" @click="toggleCallSort('Outcome')">
+                <span>{{ $t('MCP.Panel.CallOutcome') }}</span><span class="mcp-sort-caret">{{ callSortCaret('Outcome') }}</span>
+              </th>
+              <th :style="{ width: '84px' }">{{ $t('MCP.Panel.CallPackets') }}</th>
+              <th class="mcp-th-sort" :class="callThClass('DurationMs')" :title="$t('MCP.Panel.SortHint')"
+                  :style="{ width: '92px' }" @click="toggleCallSort('DurationMs')">
+                <span>{{ $t('MCP.Panel.CallCost') }}</span><span class="mcp-sort-caret">{{ callSortCaret('DurationMs') }}</span>
+              </th>
+              <th :style="{ width: '72px' }"></th>
             </tr>
             </thead>
             <tbody>
@@ -568,11 +611,12 @@
             <tr v-for="c in calls" :key="c.Id"
                 class="mcp-call-row"
                 :class="{ 'call-row-error': c.Outcome !== 'ok', 'call-row-selected': selectedCallId === c.Id }"
-                :title="$t('MCP.Panel.RowClickHint')"
+                :data-call-id="c.Id"
+                :title="callRowTitle(c)"
                 @click="toggleCallDetail(c.Id)">
-              <td @click.stop><input type="checkbox" :value="c.Id" v-model="callSelectedIds" /></td>
-              <td>{{ c.CreateTime }}</td>
-              <td>
+              <td class="mcp-col-check" @click.stop><input type="checkbox" :value="c.Id" v-model="callSelectedIds" /></td>
+              <td class="mcp-cell-time">{{ c.CreateTime }}</td>
+              <td class="mcp-cell-tool" :title="c.Tool + (c.Domain ? ' · ' + c.Domain : '')">
                 <code class="mcp-domain-name">{{ c.Tool }}</code>
                 <div class="mcp-session-id">{{ c.Domain || '—' }}</div>
               </td>
@@ -580,21 +624,19 @@
               <td class="mcp-call-name-cell" :title="toolNameOf(c.Tool)">
                 {{ toolNameOf(c.Tool) || '—' }}
               </td>
-              <td>
+              <td class="mcp-cell-subject" :title="(c.Subject || '') + ' ' + (c.Client || '') + ' ' + (c.SessionId || '')">
                 {{ c.Subject || '—' }}
                 <div class="mcp-session-id">{{ c.Client || '—' }}<template v-if="c.SessionId"> · {{ c.SessionId }}</template></div>
               </td>
               <!-- 结论徽章（2026-11-10 配色修复）：原 bootstrap bg-* 类在本项目自绘主题下无样式 -->
               <td>
-                <span class="mcp-outcome" :class="'mcp-outcome-' + (c.Outcome || 'error')">
-                  {{ c.Outcome === 'ok' ? $t('MCP.Panel.CallOk') : (c.Outcome === 'denied' ? $t('MCP.Panel.CallDenied') : (c.Outcome === 'timeout' ? $t('MCP.Panel.CallTimeout') : $t('MCP.Panel.CallError'))) }}
-                </span>
+                <span class="mcp-outcome" :class="'mcp-outcome-' + (c.Outcome || 'error')">{{ callOutcomeText(c.Outcome) }}</span>
               </td>
               <td>
                 <span v-if="c.HasPackets" class="mcp-outcome mcp-outcome-packets">{{ $t('MCP.Panel.CallHasPackets') }}</span>
                 <span v-else class="mcp-session-id">—</span>
               </td>
-              <td>{{ c.DurationMs }} ms</td>
+              <td class="mcp-cell-cost">{{ c.DurationMs }} ms</td>
               <td @click.stop>
                 <button class="mcp-link-btn" @click="toggleCallDetail(c.Id)">
                   {{ selectedCallId === c.Id ? $t('MCP.Panel.Collapse') : $t('MCP.Panel.Detail') }}
@@ -604,69 +646,122 @@
             </tbody>
           </table>
 
-          <!-- 分页（2026-11-08 常显：让用户知道支持翻页；每页条数可选） -->
+          <!-- 分页（2026-11-08 常显；2026-12-27 重排：每页条数靠左、翻页靠右，各项定宽不收缩，修复下拉与文字重叠） -->
           <div class="mcp-pager">
-            <span class="mcp-pager-info">{{ $t('MCP.Panel.PageSizeLabel') }}</span>
-            <select class="form-select form-select-sm mcp-page-size" :value="callPageSize"
-                    @change="callPageSize = Number(($event.target as HTMLSelectElement).value); loadCalls(1)">
-              <option :value="20">20</option>
-              <option :value="50">50</option>
-              <option :value="100">100</option>
-            </select>
-            <button class="btn btn-sm btn-outline-secondary" :disabled="callPage <= 1" @click="loadCalls(callPage - 1)">«</button>
-            <span class="mcp-pager-info">{{ $t('MCP.Panel.PageInfo', { page: callPage, pages: callPages, total: callTotal }) }}</span>
-            <button class="btn btn-sm btn-outline-secondary" :disabled="callPage >= callPages" @click="loadCalls(callPage + 1)">»</button>
+            <div class="mcp-pager-group">
+              <span class="mcp-pager-info">{{ $t('MCP.Panel.PageSizeLabel') }}</span>
+              <select class="form-select form-select-sm mcp-page-size" :value="callPageSize"
+                      @change="callPageSize = Number(($event.target as HTMLSelectElement).value); loadCalls(1)">
+                <option :value="20">20</option>
+                <option :value="50">50</option>
+                <option :value="100">100</option>
+              </select>
+            </div>
+            <div class="mcp-pager-group">
+              <button class="btn btn-sm btn-outline-secondary mcp-pager-btn" :disabled="callPage <= 1" @click="loadCalls(callPage - 1)">‹</button>
+              <span class="mcp-pager-info">{{ $t('MCP.Panel.PageInfo', { page: callPage, pages: callPages, total: callTotal }) }}</span>
+              <button class="btn btn-sm btn-outline-secondary mcp-pager-btn" :disabled="callPage >= callPages" @click="loadCalls(callPage + 1)">›</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- ── 详情底部面板（2026-11-10）：请求/响应 双 Tab 高亮代码框 ── -->
+      <!-- 右键菜单（2026-12-27）：行上右键 = 详情 / 删除此条 / 删除勾选 / 清空；表格空白处 = 删除勾选 / 清空 -->
+      <div
+          v-if="callCtx.show"
+          class="mcp-ctx-menu"
+          :style="{ top: callCtx.y + 'px', left: callCtx.x + 'px' }"
+          @click.stop
+          @contextmenu.prevent.stop
+          v-ctx-fit
+      >
+        <div v-if="callCtx.rowId !== null" class="mcp-ctx-item" @click="ctxCallDetail">
+          <span class="mcp-ctx-text">{{ $t('MCP.Panel.CtxDetail') }}</span>
+        </div>
+        <div v-if="callCtx.rowId !== null" class="mcp-ctx-item mcp-ctx-item--danger" @click="ctxCallDeleteRow">
+          <span class="mcp-ctx-text">{{ $t('MCP.Panel.CtxDeleteRow') }}</span>
+        </div>
+        <div
+            class="mcp-ctx-item mcp-ctx-item--danger"
+            :class="{ 'mcp-ctx-item--disabled': callSelectedIds.length === 0 }"
+            @click="ctxCallDeleteSelected"
+        >
+          <span class="mcp-ctx-text">{{ $t('MCP.Panel.CtxDeleteSelected') }}</span>
+          <span v-if="callSelectedIds.length" class="mcp-ctx-badge mcp-ctx-badge--danger">{{ callSelectedIds.length }}</span>
+        </div>
+        <div class="mcp-ctx-divider"></div>
+        <div class="mcp-ctx-item mcp-ctx-item--danger" @click="ctxCallClearAll">
+          <span class="mcp-ctx-text">{{ $t('MCP.Panel.CtxClearAll') }}</span>
+        </div>
+      </div>
+
+      <!-- ── 详情底部面板（2026-11-10）：请求/响应 双 Tab 高亮代码框。
+           2026-12-27 改版（用户需求）：① 报文不再与参数/结果上下堆叠（占空间太大）——
+           有报文时在「请求 / 响应」右侧给出「请求报文 / 响应报文」切换按钮，同一时刻只显示一段；
+           ② 失败/被拒的行在头部醒目显示**失败原因 + 处理建议**（取自控制器落库的错误响应），
+           修复前的旧行明确提示"未保存原因"，不再让人对着空白猜。 ── -->
       <template v-if="selectedCall">
         <div class="mcp-split-bar" :title="$t('MCP.Panel.SplitDragTip')" @mousedown.prevent="startCallsSplitDrag"></div>
         <div class="mcp-card mcp-call-detail-panel" :style="{ height: callDetailPaneH + 'px' }">
           <div class="mcp-card-header mcp-call-detail-head">
             <div class="mcp-call-tabs">
-              <button class="mcp-call-tab" :class="{ active: callDetailTab === 'req' }" @click="callDetailTab = 'req'">
+              <button class="mcp-call-tab" :class="{ active: callDetailTab === 'req' }" @click="switchCallTab('req')">
                 {{ $t('MCP.Panel.CallTabReq') }}
               </button>
-              <button class="mcp-call-tab" :class="{ active: callDetailTab === 'resp' }" @click="callDetailTab = 'resp'">
+              <button class="mcp-call-tab" :class="{ active: callDetailTab === 'resp' }" @click="switchCallTab('resp')">
                 {{ $t('MCP.Panel.CallTabResp') }}
+              </button>
+              <!-- 报文切换按钮（2026-12-27）：仅有报文的行显示（列表行自带 HasPackets 标记，不必等详情回包）；
+                   再次点击回到参数/结果 -->
+              <button v-if="selectedCall.HasPackets || selectedCall.ReqPacket || selectedCall.RespPacket" class="mcp-call-tab mcp-call-tab-pkt"
+                      :class="{ active: callDetailView === 'reqpkt' }" @click="toggleCallView('reqpkt')">
+                {{ $t('MCP.Panel.CallReqPacketShort') }}
+              </button>
+              <button v-if="selectedCall.HasPackets || selectedCall.ReqPacket || selectedCall.RespPacket" class="mcp-call-tab mcp-call-tab-pkt"
+                      :class="{ active: callDetailView === 'resppkt' }" @click="toggleCallView('resppkt')">
+                {{ $t('MCP.Panel.CallRespPacketShort') }}
               </button>
             </div>
             <div class="mcp-header-actions mcp-call-detail-meta">
               <span class="mcp-calllog-tip">{{ selectedCall.Tool }} · {{ selectedCall.DurationMs }} ms · {{ selectedCall.CreateTime }}</span>
-              <button class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="formatCallJson(true)">{{ $t('MCP.Panel.FormatJson') }}</button>
-              <button class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="formatCallJson(false)">{{ $t('MCP.Panel.MinifyJson') }}</button>
+              <button class="btn btn-sm btn-outline-primary mcp-mini-btn" :disabled="callDetailView !== 'main'" @click="formatCallJson(true)">{{ $t('MCP.Panel.FormatJson') }}</button>
+              <button class="btn btn-sm btn-outline-primary mcp-mini-btn" :disabled="callDetailView !== 'main'" @click="formatCallJson(false)">{{ $t('MCP.Panel.MinifyJson') }}</button>
               <button class="btn btn-sm btn-outline-secondary mcp-mini-btn" @click="toggleCallDetail(selectedCall.Id)">{{ $t('common.close') }}</button>
             </div>
           </div>
+          <!-- 失败原因条（2026-12-27）：非 ok 行显示；原因取自控制器落库的错误响应 -->
+          <div v-if="selectedCall.Outcome && selectedCall.Outcome !== 'ok'" class="mcp-call-failbar" :class="'mcp-call-failbar-' + selectedCall.Outcome">
+            <div class="mcp-call-failbar-row">
+              <span class="mcp-call-failbar-label">{{ $t('MCP.Panel.CallFailReason') }}</span>
+              <span class="mcp-call-failbar-text" :title="callFailOf(selectedCall).reason">{{ callFailOf(selectedCall).reason }}</span>
+            </div>
+            <div v-if="callFailOf(selectedCall).hint" class="mcp-call-failbar-row mcp-call-failbar-hint">
+              <span class="mcp-call-failbar-label">{{ $t('MCP.Panel.CallFailHint') }}</span>
+              <span class="mcp-call-failbar-text" :title="callFailOf(selectedCall).hint">{{ callFailOf(selectedCall).hint }}</span>
+            </div>
+          </div>
           <div class="mcp-card-body mcp-call-detail-body">
-            <!-- 请求 Tab：请求参数（详情全量） + 请求报文（报文类工具，懒加载） -->
-            <div v-show="callDetailTab === 'req'" class="mcp-call-editor-stack">
-              <div class="mcp-call-editor-block">
-                <div class="mcp-call-detail-title">{{ $t('MCP.Panel.CallArgs') }}</div>
+            <!-- 同一时刻只显示一段：参数 / 结果（主视图）或 请求报文 / 响应报文（切换视图） -->
+            <div class="mcp-call-editor-stack">
+              <div v-show="callDetailView === 'main' && callDetailTab === 'req'" class="mcp-call-editor-block">
                 <PacketEditor ref="callArgsEd" :auto-create="false" :edit-menu="false" :readonly="true"
                               :placeholder="$t('MCP.Panel.CallArgs')" class="mcp-call-editor" />
               </div>
-              <div v-if="selectedCall.ReqPacket" class="mcp-call-editor-block">
-                <div class="mcp-call-detail-title">{{ $t('MCP.Panel.CallReqPacket') }}</div>
-                <PacketEditor ref="callReqPktEd" :auto-create="false" :edit-menu="false" :readonly="true"
-                              :placeholder="$t('MCP.Panel.CallReqPacket')" class="mcp-call-editor" />
-              </div>
-              <div v-if="selectedCall.HasPackets && !selectedCall.ReqPacket && callDetailLoading.has(selectedCall.Id)"
-                   class="mcp-call-detail-title">{{ $t('MCP.Panel.CallDetailLoading') }}</div>
-            </div>
-            <!-- 响应 Tab：返回结果（详情全量） + 响应报文（报文类工具，懒加载） -->
-            <div v-show="callDetailTab === 'resp'" class="mcp-call-editor-stack">
-              <div class="mcp-call-editor-block">
-                <div class="mcp-call-detail-title">{{ $t('MCP.Panel.CallResult') }}</div>
+              <div v-show="callDetailView === 'main' && callDetailTab === 'resp'" class="mcp-call-editor-block">
                 <PacketEditor ref="callResEd" :auto-create="false" :edit-menu="false" :readonly="true"
                               :placeholder="$t('MCP.Panel.CallResult')" class="mcp-call-editor" />
               </div>
-              <div v-if="selectedCall.RespPacket" class="mcp-call-editor-block">
-                <div class="mcp-call-detail-title">{{ $t('MCP.Panel.CallRespPacket') }}</div>
-                <PacketEditor ref="callRespPktEd" :auto-create="false" :edit-menu="false" :readonly="true"
+              <div v-show="callDetailView === 'reqpkt'" class="mcp-call-editor-block">
+                <PacketEditor v-if="selectedCall.ReqPacket" ref="callReqPktEd" :auto-create="false" :edit-menu="false" :readonly="true"
+                              :placeholder="$t('MCP.Panel.CallReqPacket')" class="mcp-call-editor" />
+                <div v-else-if="callDetailLoading.has(selectedCall.Id)" class="mcp-call-detail-title">{{ $t('MCP.Panel.CallDetailLoading') }}</div>
+                <div v-else class="mcp-call-detail-title">{{ $t('MCP.Panel.CallNoPacket') }}</div>
+              </div>
+              <div v-show="callDetailView === 'resppkt'" class="mcp-call-editor-block">
+                <PacketEditor v-if="selectedCall.RespPacket" ref="callRespPktEd" :auto-create="false" :edit-menu="false" :readonly="true"
                               :placeholder="$t('MCP.Panel.CallRespPacket')" class="mcp-call-editor" />
+                <div v-else-if="callDetailLoading.has(selectedCall.Id)" class="mcp-call-detail-title">{{ $t('MCP.Panel.CallDetailLoading') }}</div>
+                <div v-else class="mcp-call-detail-title">{{ $t('MCP.Panel.CallNoPacket') }}</div>
               </div>
             </div>
           </div>
@@ -725,6 +820,344 @@
         </div>
       </div>
     </div>
+
+    <!-- ══════════ Tab：认领队列（2026-12-27，MCP 认领队列设计方案 P0–P3）══════════
+         位置：历史调用右侧。数据通道：mcpManage queue.*（见 dispatch/McpQueueService.go）。
+         结构：KPI 条 →（任务分组栏 | 队列表格 | 选中项速览）→ 底部详情抽屉（概览/过程时间线/对话/报告/认领履历）。 -->
+    <div v-show="tab === 'queue'" class="mcp-tab-body mcp-q-body">
+      <!-- KPI 条 -->
+      <div class="mcp-q-kpi">
+        <span class="mcp-q-kpi-chip" :class="qStats.Enabled ? 'on' : 'off'">
+          {{ qStats.Enabled ? $t('MCP.Panel.Queue.EnabledOn') : $t('MCP.Panel.Queue.EnabledOff') }}
+        </span>
+        <span class="mcp-q-kpi-chip">{{ $t('MCP.Panel.Queue.ExecutorMode') }}: {{ qStats.ExecutorMode || '—' }}</span>
+        <button class="mcp-q-kpi-count" :class="{ active: qFilterStatus === 'pending' }" @click="qSetStatus('pending')">
+          {{ $t('MCP.Panel.Queue.KpiPending') }} <b>{{ qStats.ByStatus?.pending ?? 0 }}</b>
+        </button>
+        <button class="mcp-q-kpi-count" :class="{ active: qFilterStatus === 'claimed' }" @click="qSetStatus('claimed')">
+          {{ $t('MCP.Panel.Queue.KpiClaimed') }} <b>{{ qStats.ByStatus?.claimed ?? 0 }}</b>
+        </button>
+        <button class="mcp-q-kpi-count" :class="{ active: qFilterStatus === 'running' }" @click="qSetStatus('running')">
+          {{ $t('MCP.Panel.Queue.KpiRunning') }} <b>{{ qStats.ByStatus?.running ?? 0 }}</b>
+        </button>
+        <button class="mcp-q-kpi-count" :class="{ active: qFilterStatus === 'done' }" @click="qSetStatus('done')">
+          {{ $t('MCP.Panel.Queue.KpiDone') }} <b>{{ qStats.ByStatus?.done ?? 0 }}</b>
+        </button>
+        <button class="mcp-q-kpi-count" :class="{ active: qFilterStatus === 'failed' }" @click="qSetStatus('failed')">
+          {{ $t('MCP.Panel.Queue.KpiFailed') }} <b>{{ qStats.ByStatus?.failed ?? 0 }}</b>
+        </button>
+        <button class="mcp-q-kpi-count" :class="{ active: qFilterStatus === 'cancelled' }" @click="qSetStatus('cancelled')">
+          {{ $t('MCP.Panel.Queue.KpiCancelled') }} <b>{{ qStats.ByStatus?.cancelled ?? 0 }}</b>
+        </button>
+        <button v-if="qStats.HealthCount > 0" class="mcp-q-kpi-warn" :title="qHealthTitle" @click="qHealthOpen = !qHealthOpen">
+          ⚠ {{ qStats.HealthCount }}
+        </button>
+        <span class="mcp-q-kpi-oldest" v-if="qStats.OldestPendingSec > 0">
+          {{ $t('MCP.Panel.Queue.OldestPending') }}: {{ fmtDur(qStats.OldestPendingSec) }}
+        </span>
+        <span class="mcp-q-kpi-oldest">{{ $t('MCP.Panel.Queue.ExecutorsOnline') }}: <b>{{ qStats.ExecutorsOnline }}</b></span>
+        <span class="mcp-q-kpi-spacer"></span>
+        <button class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="qReloadAll()">{{ $t('MCP.Panel.Refresh') }}</button>
+      </div>
+      <!-- 健康提示展开 -->
+      <div v-if="qHealthOpen && qStats.Health?.length" class="mcp-q-health">
+        <div v-for="(h, hi) in qStats.Health" :key="hi" class="mcp-q-health-row">
+          <span class="mcp-q-health-rule">{{ h.Rule }}</span>
+          <span class="mcp-q-health-msg">{{ h.Message }}</span>
+          <span class="mcp-q-health-hint">{{ h.ActionHint }}</span>
+          <button v-if="h.JobId" class="mcp-link-btn" @click="qOpenDetail(h.JobId)">{{ $t('MCP.Panel.Queue.Open') }}</button>
+        </div>
+      </div>
+
+      <div class="mcp-q-main">
+        <!-- 左：扫描任务分组 -->
+        <div class="mcp-q-tasks">
+          <div class="mcp-q-tasks-head">
+            <span>{{ $t('MCP.Panel.Queue.TaskGroups') }} ({{ qTaskTotal }})</span>
+          </div>
+          <input class="form-control form-control-sm mcp-q-task-kw" v-model.trim="qTaskKeyword" @keyup.enter="qLoadTaskGroups()" :placeholder="$t('MCP.Panel.Queue.SearchTasks')" />
+          <div class="mcp-q-tasks-list">
+            <button class="mcp-q-task" :class="{ active: qFilterTask === '' }" @click="qSetTask('')">
+              <span class="mcp-q-task-name">{{ $t('MCP.Panel.Queue.AllTasks') }}</span>
+            </button>
+            <button v-for="g in qTaskGroups" :key="g.TaskIde" class="mcp-q-task" :class="{ active: qFilterTask === g.TaskIde }" @click="qSetTask(g.TaskIde)" :title="g.TaskIde">
+              <span class="mcp-q-task-name">{{ g.TaskName || g.TaskIde }}<span v-if="g.TaskDeleted" class="mcp-q-task-del">({{ $t('MCP.Panel.Queue.TaskDeleted') }})</span></span>
+              <span class="mcp-q-task-cnts">
+                <span v-if="g.Active" class="mcp-q-mini mcp-q-mini-run">{{ $t('MCP.Panel.Queue.KpiPending') }} {{ g.Counts?.pending || 0 }} · {{ $t('MCP.Panel.Queue.KpiRunning') }} {{ (g.Counts?.claimed || 0) + (g.Counts?.running || 0) }}</span>
+                <span v-if="g.Counts?.done" class="mcp-q-mini mcp-q-mini-done">{{ $t('MCP.Panel.Queue.KpiDone') }} {{ g.Counts.done }}</span>
+                <span v-if="g.Counts?.failed" class="mcp-q-mini mcp-q-mini-fail">{{ $t('MCP.Panel.Queue.KpiFailed') }} {{ g.Counts.failed }}</span>
+                <span v-if="g.Counts?.cancelled" class="mcp-q-mini mcp-q-mini-cancel">{{ g.Counts.cancelled }}</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 中：队列表格 -->
+        <div class="mcp-q-list-wrap">
+          <div class="mcp-q-filters">
+            <input class="form-control form-control-sm mcp-search mcp-q-filter-kw" v-model.trim="qFilterKeyword" :placeholder="$t('MCP.Panel.Queue.SearchJobs')" @keyup.enter="qLoadJobs(1)" />
+            <select class="form-select form-select-sm mcp-q-filter" v-model="qFilterKind" @change="qLoadJobs(1)">
+              <option value="">{{ $t('MCP.Panel.Queue.FilterKind') }}: {{ $t('MCP.Panel.FilterAll') }}</option>
+              <option value="vuln_verify">{{ $t('MCP.Panel.Queue.KindVulnVerify') }}</option>
+              <option value="interface_probe">{{ $t('MCP.Panel.Queue.KindInterfaceProbe') }}</option>
+              <option value="task_pentest">{{ $t('MCP.Panel.Queue.KindTaskPentest') }}</option>
+              <option value="free_pentest">{{ $t('MCP.Panel.Queue.KindFreePentest') }}</option>
+              <option value="chat">{{ $t('MCP.Panel.Queue.KindChat') }}</option>
+            </select>
+            <select class="form-select form-select-sm mcp-q-filter" v-model="qFilterExecutor" @change="qLoadJobs(1)">
+              <option value="">{{ $t('MCP.Panel.Queue.FilterExecutor') }}: {{ $t('MCP.Panel.FilterAll') }}</option>
+              <option value="mcp">{{ $t('MCP.Panel.Queue.ExecMcp') }}</option>
+              <option value="builtin">{{ $t('MCP.Panel.Queue.ExecBuiltin') }}</option>
+              <option value="manual">{{ $t('MCP.Panel.Queue.ExecManual') }}</option>
+            </select>
+            <button class="btn btn-sm btn-outline-secondary mcp-filter-btn" :disabled="!qFilterActive" @click="qResetFilters()">{{ $t('MCP.Panel.FilterReset') }}</button>
+            <span class="mcp-q-kpi-spacer"></span>
+            <span class="mcp-q-sel-info" v-if="qSelectedIds.length">{{ $t('MCP.Panel.Queue.Selected') }}: {{ qSelectedIds.length }}</span>
+            <button class="btn btn-sm btn-outline-danger mcp-filter-btn" :disabled="!qSelectedIds.length" @click="qCancelSelected()">{{ $t('MCP.Panel.Queue.CancelSelected') }}</button>
+          </div>
+          <div class="mcp-q-table-wrap">
+            <table class="table table-sm mcp-table mcp-q-table">
+              <thead>
+              <tr>
+                <th class="mcp-col-check"><input type="checkbox" :checked="qAllSelected" @change="qToggleAll(($event.target as HTMLInputElement).checked)" /></th>
+                <th style="width: 150px">{{ $t('MCP.Panel.Queue.ColStatus') }}</th>
+                <th>{{ $t('MCP.Panel.Queue.ColJob') }}</th>
+                <th style="width: 96px">{{ $t('MCP.Panel.Queue.ColKind') }}</th>
+                <th style="width: 118px">{{ $t('MCP.Panel.Queue.ColExecutor') }}</th>
+                <th style="width: 64px">{{ $t('MCP.Panel.Queue.ColAttempts') }}</th>
+                <th style="width: 84px">{{ $t('MCP.Panel.Queue.ColCounts') }}</th>
+                <th style="width: 112px">{{ $t('MCP.Panel.Queue.ColDuration') }}</th>
+                <th style="width: 150px">{{ $t('MCP.Panel.Queue.ColCreateTime') }}</th>
+                <th style="width: 60px"></th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr v-if="qJobs.length === 0">
+                <td colspan="10" class="mcp-empty">{{ $t('MCP.Panel.Queue.Empty') }}</td>
+              </tr>
+              <tr v-for="j in qJobs" :key="j.JobId" class="mcp-q-row" :class="{ 'q-row-selected': qSelJobId === j.JobId, 'q-row-terminal': qIsTerminal(j) }" @click="qOpenDetail(j.JobId)">
+                <td class="mcp-col-check" @click.stop><input type="checkbox" :value="j.JobId" v-model="qSelectedIds" /></td>
+                <td>
+                  <span class="mcp-q-badge" :class="'mcp-q-badge-' + (j.DisplayStatus || j.Status)">{{ qStatusText(j) }}</span>
+                  <span v-if="j.DisplayStatus === 'pending' && j.Status !== 'pending'" class="mcp-q-badge-sub">{{ $t('MCP.Panel.Queue.LeaseExpiredWait') }}</span>
+                </td>
+                <td class="mcp-q-title-cell">
+                  <div class="mcp-q-title" :title="j.Title">{{ j.Title || '—' }}</div>
+                  <div class="mcp-q-sub" :title="j.TaskName + ' · ' + j.JobId">
+                    {{ j.TaskName || j.TaskIde }}<template v-if="j.SourceUrl"> · {{ j.SourceUrl }}</template>
+                  </div>
+                </td>
+                <td>{{ qKindText(j.Kind) }}</td>
+                <td>
+                  <span class="mcp-q-exec" :class="'mcp-q-exec-' + (j.Executor || 'none')">{{ qExecutorText(j) }}</span>
+                </td>
+                <td>{{ j.Attempts }}</td>
+                <td>{{ j.RequestCount }}/{{ j.FindingCount }}</td>
+                <td class="mcp-q-dur">
+                  <template v-if="j.DisplayStatus === 'pending'">{{ $t('MCP.Panel.Queue.Wait') }} {{ fmtDur(j.WaitSec) }}</template>
+                  <template v-else>{{ fmtDur(j.RunSec) }}</template>
+                </td>
+                <td class="mcp-q-time">{{ j.CreateTime }}</td>
+                <td @click.stop><button class="mcp-link-btn" @click="qOpenDetail(j.JobId)">{{ $t('MCP.Panel.Detail') }}</button></td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mcp-pager">
+            <div class="mcp-pager-group">
+              <span class="mcp-pager-info">{{ $t('MCP.Panel.PageSizeLabel') }}</span>
+              <select class="form-select form-select-sm mcp-page-size" :value="qPageSize" @change="qPageSize = Number(($event.target as HTMLSelectElement).value); qLoadJobs(1)">
+                <option :value="20">20</option>
+                <option :value="50">50</option>
+                <option :value="100">100</option>
+              </select>
+            </div>
+            <div class="mcp-pager-group">
+              <button class="btn btn-sm btn-outline-secondary mcp-pager-btn" :disabled="qPage <= 1" @click="qLoadJobs(qPage - 1)">‹</button>
+              <span class="mcp-pager-info">{{ $t('MCP.Panel.PageInfo', { page: qPage, pages: qPages, total: qTotal }) }}</span>
+              <button class="btn btn-sm btn-outline-secondary mcp-pager-btn" :disabled="qPage >= qPages" @click="qLoadJobs(qPage + 1)">›</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 详情抽屉 -->
+      <template v-if="qDetail">
+        <div class="mcp-split-bar" @mousedown.prevent="startQueueSplitDrag"></div>
+        <div class="mcp-card mcp-q-detail" :style="{ height: qDetailPaneH + 'px' }">
+          <div class="mcp-card-header mcp-q-detail-head">
+            <div class="mcp-call-tabs">
+              <button class="mcp-call-tab" :class="{ active: qDetailTab === 'overview' }" @click="qSwitchDetailTab('overview')">{{ $t('MCP.Panel.Queue.TabOverview') }}</button>
+              <button class="mcp-call-tab" :class="{ active: qDetailTab === 'events' }" @click="qSwitchDetailTab('events')">
+                {{ $t('MCP.Panel.Queue.TabEvents') }} ({{ qDetail.Counts?.Events ?? 0 }})
+              </button>
+              <button class="mcp-call-tab" :class="{ active: qDetailTab === 'messages' }" @click="qSwitchDetailTab('messages')">
+                {{ $t('MCP.Panel.Queue.TabMessages') }} ({{ qDetail.Counts?.Messages ?? 0 }})
+              </button>
+              <button class="mcp-call-tab" :class="{ active: qDetailTab === 'report' }" @click="qSwitchDetailTab('report')">{{ $t('MCP.Panel.Queue.TabReport') }}</button>
+              <button class="mcp-call-tab" :class="{ active: qDetailTab === 'attempts' }" @click="qSwitchDetailTab('attempts')">
+                {{ $t('MCP.Panel.Queue.TabAttempts') }} ({{ qDetail.Attempts?.length ?? 0 }})
+              </button>
+            </div>
+            <div class="mcp-header-actions mcp-call-detail-meta">
+              <span class="mcp-calllog-tip">{{ qDetail.Job.JobId }} · {{ qDetail.Job.Title }}</span>
+              <button class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="qExportMd()">{{ $t('MCP.Panel.Queue.ExportMd') }}</button>
+              <button class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="qExportJson()">{{ $t('MCP.Panel.Queue.ExportJson') }}</button>
+              <button class="btn btn-sm btn-outline-secondary mcp-mini-btn" @click="qSelJobId = ''; qDetail = null">{{ $t('common.close') }}</button>
+            </div>
+          </div>
+          <div class="mcp-q-detail-actions">
+            <span class="mcp-q-badge" :class="'mcp-q-badge-' + (qDetail.Job.DisplayStatus || qDetail.Job.Status)">{{ qStatusText(qDetail.Job) }}</span>
+            <button v-if="qCanManualClaim" class="btn btn-sm btn-outline-success mcp-mini-btn" @click="qManualClaim()">{{ $t('MCP.Panel.Queue.ManualClaim') }}</button>
+            <button v-if="qCanHint" class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="qHintOpen = !qHintOpen">{{ $t('MCP.Panel.Queue.Hint') }}</button>
+            <button v-if="qCanCancel" class="btn btn-sm btn-outline-danger mcp-mini-btn" @click="qCancelOne()">{{ $t('MCP.Panel.Queue.Cancel') }}</button>
+            <button v-if="qCanRequeue" class="btn btn-sm btn-outline-warning mcp-mini-btn" @click="qRequeueOne()">{{ $t('MCP.Panel.Queue.Requeue') }}</button>
+            <button v-if="qCanPrioritize" class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="qPrioritizeOne()">{{ $t('MCP.Panel.Queue.Prioritize') }}</button>
+            <button v-if="qCanReenqueue" class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="qReenqueueOne()">{{ $t('MCP.Panel.Queue.Reenqueue') }}</button>
+            <button v-if="qIsTerminal(qDetail.Job)" class="btn btn-sm btn-outline-danger mcp-mini-btn" @click="qPurgeOne()">{{ $t('MCP.Panel.Queue.Purge') }}</button>
+          </div>
+          <!-- 追加指令表单 -->
+          <div v-if="qHintOpen" class="mcp-q-hint-row">
+            <input class="form-control form-control-sm" v-model.trim="qHintText" :placeholder="$t('MCP.Panel.Queue.HintPlaceholder')" @keyup.enter="qSendHint()" />
+            <button class="btn btn-sm btn-primary mcp-mini-btn" :disabled="!qHintText" @click="qSendHint()">{{ $t('MCP.Panel.Queue.HintSend') }}</button>
+            <button class="btn btn-sm btn-outline-secondary mcp-mini-btn" @click="qHintOpen = false">{{ $t('common.close') }}</button>
+          </div>
+          <!-- 提示词包（我来处理） -->
+          <div v-if="qPromptPack" class="mcp-q-pack">
+            <div class="mcp-q-pack-head">
+              <b>{{ $t('MCP.Panel.Queue.PromptPack') }}</b>
+              <button class="mcp-link-btn" @click="copyText(qPromptPack)">{{ $t('MCP.Panel.Copy') }}</button>
+              <button class="mcp-link-btn" @click="qPromptPack = ''">{{ $t('common.close') }}</button>
+            </div>
+            <pre class="mcp-q-pack-body">{{ qPromptPack }}</pre>
+          </div>
+
+          <div class="mcp-card-body mcp-q-detail-body">
+            <!-- 概览 -->
+            <div v-show="qDetailTab === 'overview'" class="mcp-q-pane">
+              <div class="mcp-q-kv">
+                <span>JobId</span><code>{{ qDetail.Job.JobId }}</code>
+                <span>{{ $t('MCP.Panel.Queue.ColKind') }}</span><span>{{ qKindText(qDetail.Job.Kind) }} · {{ qDetail.Job.TriggerType || '—' }}</span>
+                <span>{{ $t('MCP.Panel.Queue.Priority') }}</span><span>{{ qDetail.Job.Priority }}</span>
+                <span>{{ $t('MCP.Panel.Queue.ColExecutor') }}</span><span>{{ qExecutorText(qDetail.Job) }}<template v-if="qDetail.Job.OwnerSessionId"> · {{ qDetail.Job.OwnerSessionId }}</template></span>
+                <span>{{ $t('MCP.Panel.Queue.Attempts') }}</span><span>{{ qDetail.Job.Attempts }}</span>
+                <span>
+                  {{ $t('MCP.Panel.Queue.CreateTime') }}: {{ qDetail.Job.CreateTime || '—' }} ·
+                  {{ $t('MCP.Panel.Queue.ClaimedAt') }}: {{ qDetail.Job.ClaimedAt || '—' }} ·
+                  {{ $t('MCP.Panel.Queue.StartedAt') }}: {{ qDetail.Job.StartedAt || '—' }} ·
+                  {{ $t('MCP.Panel.Queue.FinishTime') }}: {{ qDetail.Job.FinishTime || '—' }}
+                </span>
+                <span>{{ $t('MCP.Panel.Queue.PromptGroups') }}</span>
+                <span>{{ (qDetail.Job.PromptGroups || []).join('、') || '—' }}<template v-if="qDetail.Job.InterfaceCount"> · {{ $t('MCP.Panel.Queue.InterfaceCount') }} {{ qDetail.Job.InterfaceCount }}</template></span>
+                <span v-if="qDetail.JobRaw.Payload?.PromptContent">{{ $t('MCP.Panel.Queue.PromptContent') }}</span>
+                <pre v-if="qDetail.JobRaw.Payload?.PromptContent" class="mcp-q-pre">{{ qDetail.JobRaw.Payload.PromptContent }}</pre>
+                <span v-if="qDetail.JobRaw.Payload?.Interfaces?.length">{{ $t('MCP.Panel.Queue.Interfaces') }}</span>
+                <div v-if="qDetail.JobRaw.Payload?.Interfaces?.length" class="mcp-q-ifc">
+                  <div v-for="(it, ii) in (qDetail.JobRaw.Payload.Interfaces || []).slice(0, 50)" :key="ii" class="mcp-q-ifc-row">
+                    <code>{{ it.Method }} {{ it.URL }}</code>
+                    <span class="mcp-q-ifc-score">{{ it.Score }}</span>
+                    <span class="mcp-q-ifc-reason">{{ it.Reason }}</span>
+                  </div>
+                </div>
+                <span v-if="qDetail.JobRaw.Payload?.Vuln">{{ $t('MCP.Panel.Queue.Vuln') }}</span>
+                <span v-if="qDetail.JobRaw.Payload?.Vuln">{{ qDetail.JobRaw.Payload.Vuln.VulnName }} · {{ qDetail.JobRaw.Payload.Vuln.URL }} · {{ qDetail.JobRaw.Payload.Vuln.Rank }}</span>
+                <span v-if="qDetail.Job.ErrorMsg">{{ $t('MCP.Panel.Queue.ErrorMsg') }}</span>
+                <span v-if="qDetail.Job.ErrorMsg" class="mcp-q-err">{{ qDetail.Job.ErrorMsg }}</span>
+              </div>
+            </div>
+            <!-- 过程时间线 -->
+            <div v-show="qDetailTab === 'events'" class="mcp-q-pane">
+              <div class="mcp-q-pane-bar">
+                <span class="mcp-q-src">{{ $t('MCP.Panel.Queue.EventsSource') }}: {{ qEventsSource === 'file' ? $t('MCP.Panel.Queue.EventsSourceFile') : $t('MCP.Panel.Queue.EventsSourceDb') }}</span>
+                <button class="btn btn-sm btn-outline-primary mcp-mini-btn" @click="qLoadEvents()">{{ $t('MCP.Panel.Refresh') }}</button>
+              </div>
+              <div v-if="qEvents.length === 0" class="mcp-empty">{{ $t('MCP.Panel.Queue.NoEvents') }}</div>
+              <div v-for="(e, ei) in qEvents" :key="ei" class="mcp-q-ev" :class="'mcp-q-ev-' + e.Type">
+                <div class="mcp-q-ev-head">
+                  <span class="mcp-q-ev-type">{{ e.Type }}</span>
+                  <span v-if="e.Tool" class="mcp-q-ev-tool">{{ e.Tool }}</span>
+                  <span v-if="e.DurationMs" class="mcp-q-ev-dur">{{ e.DurationMs }} ms</span>
+                  <span class="mcp-q-ev-time">{{ e.CreateTime }}</span>
+                </div>
+                <div v-if="e.Args" class="mcp-q-ev-args" :title="e.Args">{{ e.Args }}</div>
+                <div v-if="e.Content" class="mcp-q-ev-content">{{ e.Content }}</div>
+                <button v-if="e.CallLogId" class="mcp-link-btn mcp-q-ev-pkt" @click="qOpenCallPacket(e.CallLogId)">{{ $t('MCP.Panel.Queue.ViewPackets') }} ({{ e.CallLogId }})</button>
+                <div v-if="qPktCall && qPktCall.Id === e.CallLogId" class="mcp-q-pkt">
+                  <div class="mcp-q-pkt-tabs">
+                    <button class="mcp-call-tab" :class="{ active: qPktTab === 'req' }" @click="qPktTab = 'req'">{{ $t('MCP.Panel.CallReqPacketShort') }}</button>
+                    <button class="mcp-call-tab" :class="{ active: qPktTab === 'resp' }" @click="qPktTab = 'resp'">{{ $t('MCP.Panel.CallRespPacketShort') }}</button>
+                    <button class="mcp-link-btn" @click="qPktCall = null">{{ $t('common.close') }}</button>
+                  </div>
+                  <pre v-if="qPktTab === 'req'" class="mcp-q-pre">{{ qPktCall.ReqPacket || $t('MCP.Panel.CallNoPacket') }}</pre>
+                  <pre v-else class="mcp-q-pre">{{ qPktCall.RespPacket || $t('MCP.Panel.CallNoPacket') }}</pre>
+                </div>
+              </div>
+            </div>
+            <!-- 对话 -->
+            <div v-show="qDetailTab === 'messages'" class="mcp-q-pane">
+              <div v-if="qMessages.length === 0" class="mcp-empty">{{ $t('MCP.Panel.Queue.NoMessages') }}</div>
+              <div v-for="(m, mi) in qMessages" :key="mi" class="mcp-q-msg" :class="'mcp-q-msg-' + m.Role">
+                <div class="mcp-q-msg-head">{{ m.Role }} · {{ m.Kind }} · {{ m.CreateTime }}</div>
+                <pre class="mcp-q-msg-content">{{ m.Content }}</pre>
+              </div>
+            </div>
+            <!-- 报告 + 人工提交 -->
+            <div v-show="qDetailTab === 'report'" class="mcp-q-pane">
+              <div v-if="qDetail.Job.Status === 'failed' || qDetail.Job.Status === 'done'">
+                <div v-if="qDetail.Result" class="mcp-q-kv">
+                  <span>{{ $t('MCP.Panel.Queue.Conclusion') }}</span><span>{{ qDetail.Result.Conclusion }}</span>
+                  <span>{{ $t('MCP.Panel.Queue.RiskConfirmed') }}</span>
+                  <span>{{ qDetail.Result.RiskConfirmed ? $t('MCP.Panel.Queue.Yes') : $t('MCP.Panel.Queue.No') }}</span>
+                  <span v-if="qDetail.Result.Evidence">{{ $t('MCP.Panel.Queue.Evidence') }}</span>
+                  <pre v-if="qDetail.Result.Evidence" class="mcp-q-pre">{{ qDetail.Result.Evidence }}</pre>
+                </div>
+                <div v-if="qDetail.Result?.ReportMarkdown" class="mcp-q-kv">
+                  <span>{{ $t('MCP.Panel.Queue.ReportMarkdown') }}</span>
+                  <pre class="mcp-q-pre">{{ qDetail.Result.ReportMarkdown }}</pre>
+                </div>
+              </div>
+              <div v-if="qCanManualSubmit" class="mcp-q-submit">
+                <div class="mcp-q-submit-title">{{ $t('MCP.Panel.Queue.ManualSubmitTitle') }}</div>
+                <input class="form-control form-control-sm" v-model.trim="qSubmitConclusion" :placeholder="$t('MCP.Panel.Queue.ConclusionPlaceholder')" />
+                <label class="mcp-q-submit-check"><input type="checkbox" v-model="qSubmitRisk" /> {{ $t('MCP.Panel.Queue.RiskConfirmed') }}</label>
+                <textarea class="form-control form-control-sm" rows="3" v-model="qSubmitEvidence" :placeholder="$t('MCP.Panel.Queue.EvidencePlaceholder')"></textarea>
+                <textarea class="form-control form-control-sm" rows="5" v-model="qSubmitReport" :placeholder="$t('MCP.Panel.Queue.ReportPlaceholder')"></textarea>
+                <div class="mcp-q-submit-bar">
+                  <button class="btn btn-sm btn-primary" @click="qManualSubmit()">{{ $t('MCP.Panel.Queue.SubmitResult') }}</button>
+                  <button class="btn btn-sm btn-outline-danger" @click="qManualRelease()">{{ $t('MCP.Panel.Queue.Release') }}</button>
+                </div>
+              </div>
+              <div v-if="!qDetail.Result && !qCanManualSubmit" class="mcp-empty">{{ $t('MCP.Panel.Queue.NoReport') }}</div>
+            </div>
+            <!-- 认领履历 -->
+            <div v-show="qDetailTab === 'attempts'" class="mcp-q-pane">
+              <table class="table table-sm mcp-table mcp-q-attempts">
+                <thead>
+                <tr>
+                  <th>#</th><th>{{ $t('MCP.Panel.Queue.ColExecutor') }}</th><th>{{ $t('MCP.Panel.Queue.ClaimedAt') }}</th>
+                  <th>{{ $t('MCP.Panel.Queue.StartedAt') }}</th><th>{{ $t('MCP.Panel.Queue.FinishTime') }}</th>
+                  <th>{{ $t('MCP.Panel.Queue.EndReason') }}</th><th>{{ $t('MCP.Panel.Queue.RequestCount') }}</th><th>{{ $t('MCP.Panel.Queue.Remark') }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr v-if="(qDetail.Attempts || []).length === 0"><td colspan="8" class="mcp-empty">{{ $t('MCP.Panel.Queue.NoAttempts') }}</td></tr>
+                <tr v-for="a in qDetail.Attempts || []" :key="a.AttemptId">
+                  <td>{{ a.Seq }}</td>
+                  <td>{{ a.Executor || '—' }}<span v-if="a.OwnerClientId" class="mcp-session-id"> · {{ a.OwnerClientId }}</span></td>
+                  <td>{{ a.ClaimedAt || '—' }}</td>
+                  <td>{{ a.StartedAt || '—' }}</td>
+                  <td>{{ a.EndedAt || '—' }}</td>
+                  <td>{{ qEndReasonText(a.EndReason) }}</td>
+                  <td>{{ a.RequestCount }}</td>
+                  <td class="mcp-q-att-remark">{{ a.Remark || '—' }}</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -762,7 +1195,7 @@ import { formatPacketJsonText } from '@/components/js/utils/packetJsonFormat';
 
 const { t } = useI18n();
 
-type TabKey = 'service' | 'tools' | 'prompts' | 'resources' | 'sessions' | 'calls' | 'access';
+type TabKey = 'service' | 'tools' | 'prompts' | 'resources' | 'sessions' | 'calls' | 'queue' | 'access';
 const tab = ref<TabKey>('service');
 
 const status = ref<any>({
@@ -831,6 +1264,10 @@ function onTcpMessage(_c1: string, c2: string, _c3: string, _c4: string, _source
   }
   if (c2 === 'McpMitmControlResult') {
     resolveMitm(data);
+    return;
+  }
+  if (c2 === 'McpQueueChanged') {
+    onQueueChanged(data);
     return;
   }
   if (c2 !== 'mcpManageResult') return;
@@ -1147,6 +1584,7 @@ const tabs = computed(() => [
   { key: 'resources' as TabKey, label: 'MCP.Panel.TabResources', badge: resources.value.length ? String(resources.value.length) : null },
   { key: 'sessions' as TabKey, label: 'MCP.Panel.TabSessions', badge: String(sessions.value.length) },
   { key: 'calls' as TabKey, label: 'MCP.Panel.TabCalls', badge: null as any },
+  { key: 'queue' as TabKey, label: 'MCP.Panel.TabQueue', badge: (qStats.value.Total || null) as any },
   { key: 'access' as TabKey, label: 'MCP.Panel.TabAccess', badge: null as any },
 ]);
 
@@ -1168,6 +1606,9 @@ const callSelectedIds = ref<number[]>([]);
 const selectedCallId = ref<number | null>(null);
 const callDetailPaneH = ref<number>(320);
 const callDetailTab = ref<'req' | 'resp'>('req');
+// 2026-12-27：详情视图切换——main = 请求参数 / 返回结果；reqpkt / resppkt = 报文（有报文的行
+// 才出现切换按钮）。报文与参数**不再上下堆叠**，同一时刻只占一段高度。
+const callDetailView = ref<'main' | 'reqpkt' | 'resppkt'>('main');
 const callDetailLoading = ref(new Set<number>());   // calls.detail 在途（防重复拉取）
 const callLogEnabled = ref(true);
 const callLogDaysDraft = ref(30);
@@ -1189,6 +1630,142 @@ function toolNameOf(tool: string): string {
   return callToolNameMap.value.get(String(tool || '')) || '';
 }
 
+// ── 筛选 + 表头排序（2026-12-27，用户需求：按域 / 工具 / 结论 / 报文 筛选，表头点击排序）──
+// 下拉选项不单独请求后端：域 / 工具取「工具页签元数据 ∪ 当前列表行」的并集（元数据覆盖全部已注册
+// 工具；列表行兜底已注销 / 禁用域的历史工具）。筛选与排序随 calls.list 下发，SQL 侧执行。
+const callFilterDomain = ref('');
+const callFilterTool = ref('');
+const callFilterOutcome = ref('');
+const callFilterPackets = ref('');
+const callSortBy = ref('CreateTime');
+const callSortOrder = ref<'asc' | 'desc'>('desc');
+const callOutcomeOptions = ['ok', 'error', 'timeout', 'denied'];
+
+/** 结论码 → 文案（未知码按「错误」展示，与徽章 class 兜底一致） */
+function callOutcomeText(outcome: string): string {
+  if (outcome === 'ok') return t('MCP.Panel.CallOk');
+  if (outcome === 'denied') return t('MCP.Panel.CallDenied');
+  if (outcome === 'timeout') return t('MCP.Panel.CallTimeout');
+  return t('MCP.Panel.CallError');
+}
+
+const callFilterActive = computed<boolean>(() =>
+  callFilter.value !== '' || callFilterDomain.value !== '' || callFilterTool.value !== '' ||
+  callFilterOutcome.value !== '' || callFilterPackets.value !== '');
+
+/** 域选项：工具元数据的域 ∪ 当前列表行的域（去重排序） */
+const callDomainOptions = computed<string[]>(() => {
+  const set = new Set<string>();
+  for (const d of tools.value || []) {
+    const name = String(d?.Domain || '').trim();
+    if (name) set.add(name);
+  }
+  for (const c of calls.value || []) {
+    const name = String(c?.Domain || '').trim();
+    if (name) set.add(name);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+});
+
+/** 工具选项：选了域则只列该域的工具；来源 = 工具元数据 Name ∪ 当前列表行的 Tool */
+const callToolOptions = computed<string[]>(() => {
+  const set = new Set<string>();
+  const domain = callFilterDomain.value;
+  for (const d of tools.value || []) {
+    if (domain && String(d?.Domain || '') !== domain) continue;
+    for (const x of d?.Tools || []) {
+      const name = String(x?.Name || '').trim();
+      if (name) set.add(name);
+    }
+  }
+  for (const c of calls.value || []) {
+    if (domain && String(c?.Domain || '') !== domain) continue;
+    const name = String(c?.Tool || '').trim();
+    if (name) set.add(name);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+});
+
+/** 切换域后已选工具可能不在新域内：不在就清掉，避免「域 + 工具」组合查不到任何行 */
+function onCallDomainFilterChange(): void {
+  if (callFilterTool.value && !callToolOptions.value.includes(callFilterTool.value)) {
+    callFilterTool.value = '';
+  }
+  void loadCalls(1);
+}
+
+function resetCallFilters(): void {
+  callFilter.value = '';
+  callFilterDomain.value = '';
+  callFilterTool.value = '';
+  callFilterOutcome.value = '';
+  callFilterPackets.value = '';
+  void loadCalls(1);
+}
+
+/** 点击表头：同列翻转升降序；换列时时间默认降序（最新在前），其余默认升序 */
+function toggleCallSort(col: string): void {
+  if (callSortBy.value === col) {
+    callSortOrder.value = callSortOrder.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    callSortBy.value = col;
+    callSortOrder.value = col === 'CreateTime' ? 'desc' : 'asc';
+  }
+  void loadCalls(1);
+}
+
+function callThClass(col: string): Record<string, boolean> {
+  return { 'mcp-th-sorted': callSortBy.value === col, 'mcp-th-sorted-desc': callSortBy.value === col && callSortOrder.value === 'desc' };
+}
+
+/** 排序箭头：当前列 ▲（升序）/ ▼（降序），其余列留空占位保持表头不跳动 */
+function callSortCaret(col: string): string {
+  if (callSortBy.value !== col) return '';
+  return callSortOrder.value === 'asc' ? '▲' : '▼';
+}
+
+/** 切换「请求 / 响应」Tab：回到主视图（参数 / 结果） */
+function switchCallTab(tab: 'req' | 'resp'): void {
+  callDetailTab.value = tab;
+  callDetailView.value = 'main';
+}
+
+/** 报文切换：点「请求报文 / 响应报文」进入对应报文，再点一次回到参数 / 结果 */
+function toggleCallView(view: 'reqpkt' | 'resppkt'): void {
+  callDetailView.value = callDetailView.value === view ? 'main' : view;
+}
+
+/**
+ * 失败行的原因 / 处理建议（2026-12-27）：解析控制器落库的错误响应 ResultText。
+ *   - JSON-RPC 层拒绝：{"error":{"message","data":{"reason","hint"}}}
+ *   - 工具层失败：{"isError":true,"content":[{"text"}],"structuredContent":{"message","hint"}}
+ * 解析不出结构时回退原文；修复前的旧行 ResultText 为空 → 明确提示"未保存原因"。
+ */
+function callFailOf(c: any): { reason: string; hint: string } {
+  const raw = String(c?.ResultText || '').trim();
+  if (!raw) {
+    return { reason: c?._detailLoaded ? t('MCP.Panel.CallFailNoReason') : t('MCP.Panel.CallFailReasonLoading'), hint: '' };
+  }
+  try {
+    const j = JSON.parse(raw);
+    const err = j?.error;
+    const sc = j?.structuredContent;
+    const text = Array.isArray(j?.content) ? String(j.content[0]?.text || '') : '';
+    const reason = String(err?.message || sc?.message || text || '').trim();
+    const hint = String(err?.data?.hint || sc?.hint || '').trim();
+    if (reason) return { reason, hint };
+  } catch { /* 非 JSON（极少）：按原文展示 */ }
+  return { reason: raw, hint: '' };
+}
+
+/** 行 tooltip：正常行提示"点击查看详情"，失败行直接带原因（不开详情也能定位） */
+function callRowTitle(c: any): string {
+  const base = t('MCP.Panel.RowClickHint');
+  if (!c?.Outcome || c.Outcome === 'ok') return base;
+  const r = callFailOf(c).reason;
+  return r ? base + '\n' + t('MCP.Panel.CallOutcome') + ': ' + callOutcomeText(c.Outcome) + '\n' + t('MCP.Panel.CallFailReason') + ': ' + r : base;
+}
+
 const loadCalls = async (page?: number) => {
   const target = page && page > 0 ? page : callPage.value;
   try {
@@ -1196,6 +1773,12 @@ const loadCalls = async (page?: number) => {
       Keyword: callFilter.value,
       Page: target,
       PageSize: callPageSize.value,
+      Domain: callFilterDomain.value,
+      Tool: callFilterTool.value,
+      Outcome: callFilterOutcome.value,
+      Packets: callFilterPackets.value,
+      SortBy: callSortBy.value,
+      SortOrder: callSortOrder.value,
     });
     calls.value = Array.isArray(data?.List) ? data.List : [];
     callTotal.value = Number(data?.Total || 0);
@@ -1218,6 +1801,7 @@ const toggleCallDetail = async (id: number) => {
   }
   selectedCallId.value = id;
   callDetailTab.value = 'req';
+  callDetailView.value = 'main';
   const row = calls.value.find((c: any) => Number(c.Id) === Number(id));
   if (!row || row._detailLoaded || row._detailLoading) return;
   row._detailLoading = true;
@@ -1292,7 +1876,7 @@ watch([selectedCallId, () => selectedCall.value?.ArgsJson, () => selectedCall.va
   () => { void loadCallDetailTexts(); });
 // 面板两个 Tab 用 v-show 常驻：在隐藏态创建/填充的 CodeMirror 尺寸可能不准，
 // 切换 Tab 后 refresh 一次（轻量操作，不重建 DOM）
-watch(callDetailTab, async () => {
+watch([callDetailTab, callDetailView], async () => {
   await nextTick();
   for (const ed of [callArgsEd.value, callResEd.value, callReqPktEd.value, callRespPktEd.value]) {
     ed?.refresh?.();
@@ -1349,28 +1933,101 @@ function startCallsSplitDrag(e: MouseEvent): void {
   document.addEventListener('mouseup', onUp);
 }
 
+
+// ── 右键菜单（2026-12-27，用户需求：历史调用支持右键删除 / 清空）──
+// rowId = 右键所在行（表格空白处 / 表头上为 null，此时不显示「详情 / 删除此条」）。
+// 右键未勾选的行 → 自动只选中该行（与全局扫描过滤规则列表同款约定）。
+const callCtx = reactive({ show: false, x: 0, y: 0, rowId: null as number | null });
+
+function closeCallCtx(): void {
+  callCtx.show = false;
+}
+
+function onCallTableCtxMenu(e: MouseEvent): void {
+  const tr = (e.target as HTMLElement | null)?.closest?.('tr[data-call-id]') as HTMLElement | null;
+  const id = tr ? Number(tr.dataset.callId) : NaN;
+  if (tr && Number.isFinite(id)) {
+    if (!callSelectedIds.value.includes(id)) callSelectedIds.value = [id];
+    callCtx.rowId = id;
+  } else {
+    callCtx.rowId = null;
+  }
+  callCtx.x = e.clientX;
+  callCtx.y = e.clientY;
+  callCtx.show = true;
+}
+
+// 菜单打开期间：文档任意点击 / 另一处右键 / Esc 都关闭（冒泡监听；菜单根节点已 stop，不会自关）
+let callCtxDocHandler: ((ev: Event) => void) | null = null;
+const onCallCtxDocKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') closeCallCtx(); };
+watch(() => callCtx.show, (show) => {
+  if (show && !callCtxDocHandler) {
+    callCtxDocHandler = () => closeCallCtx();
+    document.addEventListener('click', callCtxDocHandler);
+    document.addEventListener('contextmenu', callCtxDocHandler);
+    document.addEventListener('keydown', onCallCtxDocKey);
+  } else if (!show && callCtxDocHandler) {
+    document.removeEventListener('click', callCtxDocHandler);
+    document.removeEventListener('contextmenu', callCtxDocHandler);
+    document.removeEventListener('keydown', onCallCtxDocKey);
+    callCtxDocHandler = null;
+  }
+});
+
+function ctxCallDetail(): void {
+  const id = callCtx.rowId;
+  closeCallCtx();
+  if (id !== null) void toggleCallDetail(id);
+}
+
+function ctxCallDeleteRow(): void {
+  const id = callCtx.rowId;
+  closeCallCtx();
+  if (id !== null) void deleteCallsByIds([id], t('MCP.Panel.CtxDeleteRowConfirm'));
+}
+
+function ctxCallDeleteSelected(): void {
+  const ids = callSelectedIds.value.slice();
+  closeCallCtx();
+  if (ids.length === 0) return;
+  void deleteCallsByIds(ids, t('MCP.Panel.CtxDeleteSelectedConfirm', { n: ids.length }));
+}
+
+function ctxCallClearAll(): void {
+  closeCallCtx();
+  void clearAllCalls();
+}
+
 const toggleAllCalls = (checked: boolean) => {
   callSelectedIds.value = checked ? calls.value.map((c: any) => Number(c.Id)) : [];
 };
 
-const deleteSelectedCalls = async () => {
-  if (callSelectedIds.value.length === 0) return;
+/** 按 Id 批删；confirmMsg 非空时先二次确认（右键删除用，勾选删除按钮保持原样不弹） */
+const deleteCallsByIds = async (ids: number[], confirmMsg: string = '') => {
+  if (ids.length === 0) return;
   try {
-    const data = await sendMcp('calls.delete', { Ids: callSelectedIds.value });
+    if (confirmMsg) {
+      const ok = await $alert.confirm(confirmMsg);
+      if (!ok) return;
+    }
+    const data = await sendMcp('calls.delete', { Ids: ids });
     $alert.success(t('MCP.Panel.TabCalls'), t('MCP.Panel.CallsDeleted', { n: Number(data?.Deleted || 0) }), 3000);
     await loadCalls();
   } catch (e: any) {
+    if (e?.message === 'cancelled') return;
     $alert.error(t('MCP.Panel.TabCalls'), String(e?.message || e), 5000);
   }
 };
 
-const clearAllCalls = async () => {
+const deleteSelectedCalls = () => deleteCallsByIds(callSelectedIds.value.slice());
+
+const clearAllCalls = async (silentOk = false) => {
   try {
     // 二次确认：清空不可恢复
     const ok = await $alert.confirm(t('MCP.Panel.ClearAllConfirm'));
     if (!ok) return;
     await sendMcp('calls.clear', {});
-    $alert.success(t('MCP.Panel.TabCalls'), t('MCP.Panel.CallsCleared'), 3000);
+    if (!silentOk) $alert.success(t('MCP.Panel.TabCalls'), t('MCP.Panel.CallsCleared'), 3000);
     await loadCalls(1);
   } catch (e: any) {
     if (e?.message === 'cancelled') return;
@@ -1718,6 +2375,407 @@ async function copyText(text: string) {
   }
 }
 
+// ══════════ 认领队列（2026-12-27，MCP 认领队列设计方案 P0–P3）══════════
+// 数据源：mcpManage queue.*（dispatch/McpQueueService.go）。读操作只读（不触发回收），
+// 变更动作由控制器写审计并广播 McpQueueChanged；本页签可见时 15s 兜底轮询 + 收到广播增量刷新。
+const qStats = ref<any>({ ByStatus: {}, ByKind: {}, ByExecutor: {}, Health: [], HealthCount: 0, Enabled: false, Total: 0 });
+const qTaskGroups = ref<any[]>([]);
+const qTaskTotal = ref(0);
+const qTaskKeyword = ref('');
+const qJobs = ref<any[]>([]);
+const qTotal = ref(0);
+const qPage = ref(1);
+const qPageSize = ref(50);
+const qPages = computed(() => Math.max(1, Math.ceil(qTotal.value / qPageSize.value)));
+const qFilterTask = ref('');
+const qFilterStatus = ref('');
+const qFilterKind = ref('');
+const qFilterExecutor = ref('');
+const qFilterKeyword = ref('');
+const qSelectedIds = ref<string[]>([]);
+const qAllSelected = computed(() => qJobs.value.length > 0 && qSelectedIds.value.length === qJobs.value.length);
+const qFilterActive = computed<boolean>(() => qFilterTask.value !== '' || qFilterStatus.value !== '' || qFilterKind.value !== '' || qFilterExecutor.value !== '' || qFilterKeyword.value !== '');
+const qHealthOpen = ref(false);
+const qHealthTitle = computed(() => (qStats.value.Health || []).map((h: any) => `${h.Rule} ${h.Message}`).join('\n'));
+
+// 详情抽屉
+const qSelJobId = ref('');
+const qDetail = ref<any>(null);
+const qDetailTab = ref<'overview' | 'events' | 'messages' | 'report' | 'attempts'>('overview');
+const qDetailPaneH = ref<number>(300);
+const qEvents = ref<any[]>([]);
+const qEventsSource = ref('db');
+const qMessages = ref<any[]>([]);
+const qHintOpen = ref(false);
+const qHintText = ref('');
+const qPromptPack = ref('');
+const qPktCall = ref<any>(null);
+const qPktTab = ref<'req' | 'resp'>('req');
+const qSubmitConclusion = ref('');
+const qSubmitRisk = ref(false);
+const qSubmitEvidence = ref('');
+const qSubmitReport = ref('');
+
+let qPollTimer: ReturnType<typeof setInterval> | null = null;
+function qStartPoll(): void {
+  qStopPoll();
+  qPollTimer = setInterval(guardVisible(() => {
+    if (tab.value !== 'queue') return;
+    void qLoadStats();
+    void qLoadJobs();
+    if (qSelJobId.value) void qLoadDetail(qSelJobId.value, true);
+  }), 15000);
+}
+function qStopPoll(): void {
+  if (qPollTimer) { clearInterval(qPollTimer); qPollTimer = null; }
+}
+
+function fmtDur(sec: number): string {
+  const s = Math.max(0, Number(sec || 0));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m${s % 60}s`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h${m % 60}m`;
+  return `${Math.floor(h / 24)}d${h % 24}h`;
+}
+
+function qStatusText(j: any): string {
+  if (!j) return '—';
+  if (j.Status === 'done') {
+    if (j.ResultStatus === 'failed' || j.ResultStatus === 'refused') return t('MCP.Panel.Queue.StatusDoneFailed');
+    if (j.ResultStatus === 'stopped') return t('MCP.Panel.Queue.StatusStopped');
+    if (j.RiskConfirmed === 1) return t('MCP.Panel.Queue.StatusDoneRisk');
+    return t('MCP.Panel.Queue.StatusDoneNoRisk');
+  }
+  const map: Record<string, string> = {
+    pending: 'MCP.Panel.Queue.StatusPending', claimed: 'MCP.Panel.Queue.StatusClaimed',
+    running: 'MCP.Panel.Queue.StatusRunning', failed: 'MCP.Panel.Queue.StatusFailed',
+    cancelled: 'MCP.Panel.Queue.StatusCancelled',
+  };
+  return map[j.Status] ? t(map[j.Status]) : String(j.Status || '—');
+}
+function qKindText(k: string): string {
+  const map: Record<string, string> = {
+    vuln_verify: 'MCP.Panel.Queue.KindVulnVerify', interface_probe: 'MCP.Panel.Queue.KindInterfaceProbe',
+    task_pentest: 'MCP.Panel.Queue.KindTaskPentest', free_pentest: 'MCP.Panel.Queue.KindFreePentest',
+    chat: 'MCP.Panel.Queue.KindChat',
+  };
+  return map[k] ? t(map[k]) : (k || '—');
+}
+function qExecutorText(j: any): string {
+  const e = j?.Executor || (j?.OwnerClientId === 'builtin-fallback' ? 'builtin' : '');
+  if (e === 'mcp') return j?.OwnerClientId ? `mcp · ${j.OwnerClientId}` : t('MCP.Panel.Queue.ExecMcp');
+  if (e === 'builtin') return t('MCP.Panel.Queue.ExecBuiltin');
+  if (e === 'manual') return t('MCP.Panel.Queue.ExecManual');
+  return '—';
+}
+function qEndReasonText(r: string): string {
+  const map: Record<string, string> = {
+    done: 'MCP.Panel.Queue.EndDone', failed: 'MCP.Panel.Queue.EndFailed', lease_expired: 'MCP.Panel.Queue.EndLeaseExpired',
+    attempts_exhausted: 'MCP.Panel.Queue.EndAttemptsExhausted', released: 'MCP.Panel.Queue.EndReleased',
+    cancelled: 'MCP.Panel.Queue.EndCancelled', requeued: 'MCP.Panel.Queue.EndRequeued',
+  };
+  return map[r] ? t(map[r]) : (r || '—');
+}
+function qIsTerminal(j: any): boolean {
+  return j && (j.Status === 'done' || j.Status === 'failed' || j.Status === 'cancelled');
+}
+
+// 详情页操作按钮可用性
+const qCanManualClaim = computed(() => qDetail.value?.Job?.Status === 'pending' && !qDetail.value?.Job?.Executor);
+const qCanHint = computed(() => qDetail.value && (qDetail.value.Job.Status === 'claimed' || qDetail.value.Job.Status === 'running'));
+const qCanCancel = computed(() => qDetail.value && (qDetail.value.Job.Status === 'pending' || qDetail.value.Job.Status === 'claimed' || qDetail.value.Job.Status === 'running'));
+const qCanRequeue = computed(() => qDetail.value && (qDetail.value.Job.Status === 'claimed' || qDetail.value.Job.Status === 'running') && qDetail.value.Job.LeaseState === 'expired');
+const qCanPrioritize = computed(() => qDetail.value?.Job?.Status === 'pending');
+const qCanReenqueue = computed(() => qIsTerminal(qDetail.value?.Job));
+const qCanManualSubmit = computed(() => qDetail.value && (qDetail.value.Job.Status === 'claimed' || qDetail.value.Job.Status === 'running'));
+
+async function qLoadStats(): Promise<void> {
+  try { qStats.value = await sendMcp('queue.stats', {}); } catch { /* 统计失败不打断列表 */ }
+}
+async function qLoadTaskGroups(): Promise<void> {
+  try {
+    const data = await sendMcp('queue.task_groups', { Keyword: qTaskKeyword.value, Page: 1, PageSize: 200 });
+    qTaskGroups.value = Array.isArray(data?.List) ? data.List : [];
+    qTaskTotal.value = Number(data?.Total || 0);
+  } catch { /* 分组失败不打断 */ }
+}
+async function qLoadJobs(page?: number): Promise<void> {
+  const target = page && page > 0 ? page : qPage.value;
+  try {
+    const data = await sendMcp('queue.list', {
+      TaskIde: qFilterTask.value, Status: qFilterStatus.value, Kind: qFilterKind.value,
+      Executor: qFilterExecutor.value, Keyword: qFilterKeyword.value,
+      SortBy: 'CreateTime', SortOrder: 'desc', Page: target, PageSize: qPageSize.value,
+    });
+    qJobs.value = Array.isArray(data?.List) ? data.List : [];
+    qTotal.value = Number(data?.Total || 0);
+    qPage.value = Math.min(target, qPages.value);
+    qSelectedIds.value = qSelectedIds.value.filter((id) => qJobs.value.some((j: any) => j.JobId === id));
+  } catch (e: any) {
+    $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000);
+  }
+}
+async function qLoadDetail(jobId: string, keepTab = false): Promise<void> {
+  try {
+    const d = await sendMcp('queue.detail', { JobId: jobId });
+    qDetail.value = d;
+    if (!keepTab) {
+      qDetailTab.value = 'overview';
+      qEvents.value = [];
+      qMessages.value = [];
+      qHintOpen.value = false;
+      qPromptPack.value = '';
+      qPktCall.value = null;
+      qSubmitConclusion.value = '';
+      qSubmitRisk.value = false;
+      qSubmitEvidence.value = '';
+      qSubmitReport.value = '';
+    }
+  } catch (e: any) {
+    $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000);
+  }
+}
+async function qOpenDetail(jobId: string): Promise<void> {
+  if (qSelJobId.value === jobId && qDetail.value) { qSelJobId.value = ''; qDetail.value = null; return; }
+  qSelJobId.value = jobId;
+  qDetail.value = null;
+  await qLoadDetail(jobId);
+}
+async function qLoadEvents(): Promise<void> {
+  if (!qSelJobId.value) return;
+  try {
+    const data = await sendMcp('queue.events', { JobId: qSelJobId.value, AfterSeq: 0, Limit: 500 });
+    qEvents.value = Array.isArray(data?.Events) ? data.Events : [];
+    qEventsSource.value = String(data?.Source || 'db');
+  } catch (e: any) {
+    $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000);
+  }
+}
+async function qLoadMessages(): Promise<void> {
+  if (!qSelJobId.value) return;
+  try {
+    const data = await sendMcp('queue.messages', { JobId: qSelJobId.value, Page: 1, PageSize: 200 });
+    qMessages.value = Array.isArray(data?.Messages) ? data.Messages : [];
+  } catch (e: any) {
+    $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000);
+  }
+}
+function qSwitchDetailTab(tabKey: 'overview' | 'events' | 'messages' | 'report' | 'attempts'): void {
+  qDetailTab.value = tabKey;
+  if (tabKey === 'events') void qLoadEvents();
+  if (tabKey === 'messages') void qLoadMessages();
+}
+async function qReloadAll(): Promise<void> {
+  await Promise.all([qLoadStats(), qLoadTaskGroups(), qLoadJobs(), qLoadDetailSafe(qSelJobId.value)]);
+}
+async function qLoadDetailSafe(jobId: string): Promise<void> {
+  if (!jobId) return;
+  await qLoadDetail(jobId, true);
+  if (qDetailTab.value === 'events') void qLoadEvents();
+  if (qDetailTab.value === 'messages') void qLoadMessages();
+}
+function qSetStatus(status: string): void {
+  qFilterStatus.value = qFilterStatus.value === status ? '' : status;
+  void qLoadJobs(1);
+}
+function qSetTask(taskIde: string): void {
+  qFilterTask.value = taskIde;
+  void qLoadJobs(1);
+}
+function qResetFilters(): void {
+  qFilterTask.value = ''; qFilterStatus.value = ''; qFilterKind.value = ''; qFilterExecutor.value = ''; qFilterKeyword.value = '';
+  void qLoadJobs(1);
+}
+function qToggleAll(checked: boolean): void {
+  qSelectedIds.value = checked ? qJobs.value.map((j: any) => j.JobId) : [];
+}
+async function qReloadAfterChange(): Promise<void> {
+  await Promise.all([qLoadStats(), qLoadTaskGroups(), qLoadJobs()]);
+  if (qSelJobId.value) await qLoadDetail(qSelJobId.value, true);
+}
+
+async function qCancelSelected(): Promise<void> {
+  if (!qSelectedIds.value.length) return;
+  const ok = await $alert.confirm(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.CancelSelectedConfirm', { n: qSelectedIds.value.length }));
+  if (!ok) return;
+  try {
+    const data = await sendMcp('queue.cancel', { JobIds: qSelectedIds.value, Reason: t('MCP.Panel.Queue.CancelReasonManual') });
+    $alert.success(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.ChangedN', { n: data?.Affected ?? 0 }));
+    qSelectedIds.value = [];
+    await qReloadAfterChange();
+  } catch (e: any) {
+    $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000);
+  }
+}
+async function qCancelOne(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  const ok = await $alert.confirm(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.CancelConfirm'));
+  if (!ok) return;
+  try {
+    await sendMcp('queue.cancel', { JobIds: [j.JobId], Reason: t('MCP.Panel.Queue.CancelReasonManual') });
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qRequeueOne(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  try {
+    await sendMcp('queue.requeue', { JobIds: [j.JobId] });
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qPrioritizeOne(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  // 简单循环：当前优先级 ±10（1~9999），数值小优先
+  const next = j.Priority > 10 ? j.Priority - 10 : j.Priority + 10;
+  try {
+    await sendMcp('queue.prioritize', { JobIds: [j.JobId], Priority: next });
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qReenqueueOne(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  try {
+    const data = await sendMcp('queue.reenqueue', { JobIds: [j.JobId] });
+    $alert.success(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.ReenqueuedN', { n: (data?.Created || []).length }));
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qPurgeOne(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  const ok = await $alert.confirm(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.PurgeConfirm'));
+  if (!ok) return;
+  try {
+    await sendMcp('queue.purge', { JobIds: [j.JobId] });
+    qSelJobId.value = ''; qDetail.value = null;
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qSendHint(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j || !qHintText.value) return;
+  try {
+    await sendMcp('queue.hint', { JobIds: [j.JobId], Content: qHintText.value });
+    qHintText.value = ''; qHintOpen.value = false;
+    $alert.success(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.HintSent'));
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qManualClaim(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  const ok = await $alert.confirm(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.ManualClaimConfirm'));
+  if (!ok) return;
+  try {
+    const data = await sendMcp('queue.manual.claim', { JobId: j.JobId });
+    qPromptPack.value = String(data?.PromptPack || '');
+    if (data?.Job) qDetail.value = { ...qDetail.value, Job: data.Job };
+    qDetailTab.value = 'report';
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qManualSubmit(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  if (!qSubmitConclusion.value && !qSubmitReport.value && !qSubmitEvidence.value) {
+    $alert.warning(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.SubmitEmpty'));
+    return;
+  }
+  try {
+    await sendMcp('queue.manual.submit', {
+      JobId: j.JobId,
+      Result: { Conclusion: qSubmitConclusion.value, RiskConfirmed: qSubmitRisk.value, Evidence: qSubmitEvidence.value, ReportMarkdown: qSubmitReport.value },
+    });
+    $alert.success(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.Submitted'));
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qManualRelease(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  const ok = await $alert.confirm(t('MCP.Panel.Queue.Title'), t('MCP.Panel.Queue.ReleaseConfirm'));
+  if (!ok) return;
+  try {
+    await sendMcp('queue.manual.release', { JobId: j.JobId });
+    qPromptPack.value = '';
+    await qReloadAfterChange();
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qExportMd(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  try {
+    const data = await sendMcp('queue.export', { JobId: j.JobId, Format: 'md' });
+    await copyText(String(data?.Content || ''));
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qExportJson(): Promise<void> {
+  const j = qDetail.value?.Job;
+  if (!j) return;
+  try {
+    const data = await sendMcp('queue.export', { JobId: j.JobId, Format: 'json' });
+    await copyText(String(data?.Content || ''));
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+async function qOpenCallPacket(callLogId: number): Promise<void> {
+  if (qPktCall.value && qPktCall.value.Id === callLogId) { qPktCall.value = null; return; }
+  try {
+    const row = await sendMcp('calls.detail', { Id: callLogId });
+    qPktCall.value = row || null;
+    qPktTab.value = 'req';
+  } catch (e: any) { $alert.error(t('MCP.Panel.Queue.Title'), String(e?.message || e), 5000); }
+}
+function startQueueSplitDrag(e: MouseEvent): void {
+  const startY = e.clientY;
+  const startH = qDetailPaneH.value;
+  const maxH = Math.max(200, Math.floor(window.innerHeight * 0.7));
+  const onMove = (ev: MouseEvent) => {
+    qDetailPaneH.value = Math.min(maxH, Math.max(140, startH + (startY - ev.clientY)));
+  };
+  const onUp = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  };
+  document.body.style.cursor = 'row-resize';
+  document.body.style.userSelect = 'none';
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+// 深链接入口（2026-12-28）：任务列表 →「查看 MCP 认领队列」→ App.vue 切到本面板后调用。
+// 跳到「认领队列」页签并按该 TaskIde 筛选；清掉冲突的状态/关键字筛选，避免深链接后看不到该任务。
+async function openQueueForTask(taskIde: string): Promise<void> {
+  qFilterTask.value = String(taskIde || '');
+  qFilterStatus.value = '';
+  qFilterKind.value = '';
+  qFilterExecutor.value = '';
+  qFilterKeyword.value = '';
+  if (tab.value !== 'queue') {
+    await switchTab('queue'); // watch(tab) 会触发 qReloadAll + qStartPoll
+  }
+  await qLoadJobs(1);
+}
+defineExpose({ openQueueForTask });
+
+// 控制器广播 McpQueueChanged：增量刷新（合并抖动）
+let qRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+function onQueueChanged(_data: any): void {
+  if (tab.value !== 'queue') return;
+  if (qRefreshTimer) return;
+  qRefreshTimer = setTimeout(() => {
+    qRefreshTimer = null;
+    void qReloadAll();
+  }, 400);
+}
+
 onMounted(() => {
   unsubscribeTcp = tcpBus.on('*', onTcpMessage);
   // 首屏：状态 + 配置 + 工具 + 提示词 + 资源（页签徽章需要计数）
@@ -1749,8 +2807,21 @@ watch(tab, (t) => {
     void loadCalls(1);
     void loadCallLogConfig();
   }
+  // 认领队列页签（2026-12-27）：进入时拉全量（统计/任务分组/列表/执行器），可见时 15s 兜底轮询
+  if (t === 'queue') {
+    void qReloadAll();
+    qStartPoll();
+    return;
+  }
+  qStopPoll();
 });
 onUnmounted(() => {
+  if (callCtxDocHandler) {
+    document.removeEventListener('click', callCtxDocHandler);
+    document.removeEventListener('contextmenu', callCtxDocHandler);
+    document.removeEventListener('keydown', onCallCtxDocKey);
+    callCtxDocHandler = null;
+  }
   unsubscribeTcp?.();
   stopSessionPoll();
   pending.forEach((p) => clearTimeout(p.timer));
@@ -2121,10 +3192,28 @@ onUnmounted(() => {
   font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6;
   white-space: pre-wrap; word-break: break-all; color: var(--tss-fg, #212529);
 }
-.mcp-pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
-.mcp-pager-info { font-size: 12px; color: var(--tss-fg-dim, #6c757d); }
-/* 每页条数选择（2026-11-08 分页常显配套） */
-.mcp-page-size { width: auto; padding: 2px 6px; font-size: 12px; }
+/* ── 分页条（2026-12-27 重排）：每页条数靠左、翻页靠右。
+   修复「下拉与文字重叠」：分页条是 flex 行，子项一律 flex:none + 定宽 + 单行，不让 select 以
+   width:100%（ui-base .form-select 默认）参与收缩挤压；select 用行内块 + 固定盒尺寸。 ── */
+.mcp-pager {
+  display: flex; flex: none; align-items: center; justify-content: space-between;
+  flex-wrap: nowrap; gap: 12px; margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--tss-border, #e3e6ea);
+}
+.mcp-pager > * { flex: none; }
+.mcp-pager-group { display: flex; align-items: center; gap: 6px; flex: none; }
+.mcp-pager-info { font-size: 12px; color: var(--tss-fg-dim, #6c757d); white-space: nowrap; }
+.mcp-pager .mcp-pager-btn {
+  display: inline-block; flex: none; width: 28px; min-width: 28px; max-width: 28px;
+  padding: 0; line-height: 1.2; text-align: center; font-size: 14px;
+}
+/* 每页条数选择：固定宽高，不随 ui-base 的 .form-select 宽度 100% 变化 */
+.mcp-pager select.mcp-page-size {
+  display: inline-block; flex: none; position: static;
+  width: 72px; min-width: 72px; max-width: 72px; height: 26px; margin: 0;
+  padding: 2px 22px 2px 8px; font-size: 12px; line-height: 1.2;
+  background-position: right 6px center;
+}
 
 /* ── 历史调用改版（2026-11-10）：结论徽章配色 / 名称列 / 底部详情面板 ────────── */
 
@@ -2149,10 +3238,93 @@ onUnmounted(() => {
 .call-row-selected td { background: rgba(74, 128, 240, 0.08); }
 .mcp-call-name-cell { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ── 历史调用表格改版（2026-12-27，用户需求：表格太简陋）────────────────────────
+   表头吸顶（滚动容器是 .mcp-calls-list-card .mcp-card-body）+ 可排序表头 + 斑马纹 + 行分隔线 +
+   单元格单行省略。表头底色必须显式写（ui-base 把单元格背景设为 transparent，吸顶时会透出滚动内容）。 */
+.mcp-calls-table { flex: none; width: 100%; margin-bottom: 0; border-collapse: separate; border-spacing: 0; }
+.mcp-calls-table thead th {
+  position: sticky; top: 0; z-index: 2;
+  padding: 8px 8px;
+  background: var(--tss-code-bg, #f8fafc);
+  border-top: 1px solid var(--tss-border, #e3e6ea);
+  border-bottom: 1px solid var(--tss-border, #e3e6ea);
+  color: var(--tss-fg-dim, #475569);
+  font-size: 12px; font-weight: 600; line-height: 1.4;
+  text-align: left; white-space: nowrap; user-select: none;
+}
+.mcp-calls-table thead th:first-child { border-top-left-radius: 6px; }
+.mcp-calls-table thead th:last-child { border-top-right-radius: 6px; }
+.mcp-calls-table tbody td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--tss-border, #eef1f4);
+  font-size: 12.5px; line-height: 1.45; vertical-align: top;
+}
+.mcp-calls-table tbody tr:last-child td { border-bottom: none; }
+.mcp-calls-table tbody tr:nth-child(even):not(.call-row-error):not(.call-row-selected) td { background: var(--tss-code-bg, #fafbfc); }
+.mcp-col-check { width: 36px; text-align: center; }
+.mcp-col-check input { margin: 0; vertical-align: middle; cursor: pointer; }
+.mcp-cell-time { white-space: nowrap; color: var(--tss-fg-dim, #475569); font-variant-numeric: tabular-nums; }
+.mcp-cell-cost { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.mcp-th-sort { cursor: pointer; }
+.mcp-th-sort:hover { color: var(--tss-primary, #0d6efd); background: var(--tss-hover, #eef4ff); }
+.mcp-th-sorted { color: var(--tss-primary, #0d6efd); }
+.mcp-sort-caret { display: inline-block; width: 10px; margin-left: 3px; font-size: 9px; }
+/* 工具 / 名称 / 主体 三列：单行省略，完整内容见 title */
+.mcp-cell-tool { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-cell-tool .mcp-domain-name { font-size: 12px; }
+.mcp-cell-subject { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-calls-table .mcp-call-name-cell { max-width: 220px; }
+.mcp-calls-table .mcp-session-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-calls-table .mcp-outcome { vertical-align: middle; }
+.mcp-calls-table td .mcp-link-btn { white-space: nowrap; }
+.mcp-calls-table .mcp-empty { padding: 28px 0; font-size: 13px; }
+
+/* ── 筛选栏（2026-12-27）：单行不换行，关键字框弹性伸展，下拉定宽 ── */
+.mcp-call-filters { display: flex; flex: none; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.mcp-call-filters > * { flex: none; }
+.mcp-call-filters .mcp-filter-keyword {
+  flex: 1 1 180px; min-width: 180px; max-width: none; width: auto; height: 30px; margin: 0;
+  font-size: 12.5px; padding: 4px 10px;
+}
+.mcp-call-filters .mcp-filter-select {
+  display: inline-block; flex: none; position: static;
+  width: 150px; min-width: 150px; max-width: 150px; height: 30px; margin: 0;
+  padding: 4px 24px 4px 10px; font-size: 12.5px; line-height: 1.3;
+  background-position: right 8px center;
+}
+.mcp-call-filters .mcp-filter-tool { width: 210px; min-width: 210px; max-width: 210px; }
+.mcp-call-filters .mcp-filter-btn {
+  display: inline-block; flex: none; width: auto; min-width: 0; max-width: none;
+  height: 30px; padding: 4px 12px; white-space: nowrap; font-size: 12.5px;
+}
+
+/* ── 右键菜单（2026-12-27）：自绘菜单，样式口径同全局扫描过滤规则列表 ── */
+.mcp-ctx-menu {
+  position: fixed; z-index: 9999; min-width: 180px; padding: 4px 0;
+  background: var(--tss-card, #fff); border: 1px solid var(--tss-border, #dee2e6);
+  border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.mcp-ctx-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 14px; font-size: 13px; color: var(--tss-fg, #495057); cursor: pointer; white-space: nowrap;
+}
+.mcp-ctx-item:hover { background: var(--tss-hover, #f8f9fa); }
+.mcp-ctx-item--danger { color: #dc3545; }
+.mcp-ctx-item--danger:hover { background: #fff5f5; }
+.mcp-ctx-item--disabled { opacity: 0.5; cursor: not-allowed; }
+.mcp-ctx-item--disabled:hover { background: transparent; }
+.mcp-ctx-text { flex: 1; }
+.mcp-ctx-divider { height: 1px; margin: 4px 0; background: var(--tss-border, #e9ecef); }
+.mcp-ctx-badge {
+  font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 8px;
+  background: #e9ecef; color: #495057;
+}
+.mcp-ctx-badge--danger { background: #fdecea; color: #c62828; }
+
 /* 列表 / 详情 上下分栏：列表占剩余高度、内部滚动；详情面板定高（分割条拖动调整） */
 .mcp-calls-body { overflow: hidden; }
 .mcp-calls-body > .mcp-calls-list-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.mcp-calls-list-card .mcp-card-body { flex: 1; min-height: 0; overflow-y: auto; }
+.mcp-calls-list-card .mcp-card-body { flex: 1; min-height: 0; gap: 10px; overflow: auto; }
 
 /* 分割条（拖动调整详情面板高度） */
 .mcp-split-bar {
@@ -2183,9 +3355,133 @@ onUnmounted(() => {
 }
 .mcp-call-tab:hover { border-color: var(--tss-primary, #4a80f0); color: var(--tss-primary, #4a80f0); }
 .mcp-call-tab.active { background: var(--tss-primary, #4a80f0); border-color: var(--tss-primary, #4a80f0); color: #fff; }
+.mcp-call-tab-pkt { margin-left: 10px; border-style: dashed; }
+.mcp-call-tab-pkt.active { border-style: solid; }
+/* 失败原因条（2026-12-27）：原因与建议各一行，超长省略（title 看全文）；超时用橙色与真正的失败区分 */
+.mcp-call-failbar { flex: none; padding: 4px 12px; font-size: 12px; background: rgba(220, 53, 69, 0.08); border-bottom: 1px solid rgba(220, 53, 69, 0.25); }
+.mcp-call-failbar-timeout { background: rgba(255, 193, 7, 0.10); border-bottom-color: rgba(255, 193, 7, 0.35); }
+.mcp-call-failbar-row { display: flex; gap: 8px; align-items: baseline; min-width: 0; line-height: 18px; }
+.mcp-call-failbar-label { flex: none; font-weight: 600; color: var(--tss-danger, #dc3545); }
+.mcp-call-failbar-timeout .mcp-call-failbar-label { color: #b07900; }
+.mcp-call-failbar-hint .mcp-call-failbar-label { color: var(--tss-fg-dim, #475569); }
+.mcp-call-failbar-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mcp-call-detail-panel .mcp-card-body { flex: 1; min-height: 0; overflow: hidden; padding: 8px 12px; display: flex; }
 .mcp-call-editor-stack { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; min-height: 0; }
 .mcp-call-editor-block { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
 .mcp-call-editor { flex: 1; min-height: 0; position: relative; }
 .mcp-call-editor :deep(.tss-packet-editor) { height: 100%; }
+/* ── 认领队列页签（2026-12-27）────────────────────────────────────────────────── */
+.mcp-q-body { overflow: hidden; }
+.mcp-q-kpi { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mcp-q-kpi-chip { padding: 2px 10px; border-radius: 10px; font-size: 12px; background: #eef2f7; color: #475569; border: 1px solid #dbe3ec; }
+.mcp-q-kpi-chip.on { background: #eaf6ef; color: #15803d; border-color: #b7ebc4; }
+.mcp-q-kpi-chip.off { background: #f1f5f9; color: #64748b; }
+.mcp-q-kpi-count {
+  border: 1px solid var(--tss-border, #dee2e6); border-radius: 10px; background: var(--tss-card, #fff);
+  padding: 2px 10px; font-size: 12px; color: var(--tss-fg, #334155); cursor: pointer;
+}
+.mcp-q-kpi-count b { margin-left: 4px; }
+.mcp-q-kpi-count.active { border-color: var(--tss-primary, #4a80f0); color: var(--tss-primary, #4a80f0); }
+.mcp-q-kpi-warn { border: 1px solid #f0c36d; background: #fff8e6; color: #8a6100; border-radius: 10px; padding: 2px 9px; font-size: 12px; cursor: pointer; }
+.mcp-q-kpi-oldest { font-size: 12px; color: var(--tss-fg-dim, #6c757d); }
+.mcp-q-kpi-spacer { flex: 1; }
+.mcp-q-health { flex: none; border: 1px solid #f0dcae; background: #fffdf5; border-radius: 6px; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
+.mcp-q-health-row { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
+.mcp-q-health-rule { flex: none; font-weight: 600; color: #b07900; }
+.mcp-q-health-msg { flex: 1 1 auto; }
+.mcp-q-health-hint { flex: none; color: var(--tss-fg-dim, #6c757d); max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-q-main { flex: 1 1 auto; min-height: 0; display: flex; gap: 10px; }
+.mcp-q-tasks { flex: none; width: 210px; display: flex; flex-direction: column; gap: 6px; min-height: 0; border: 1px solid var(--tss-border, #e3e6ea); border-radius: 6px; background: var(--tss-card, #fff); padding: 8px; }
+.mcp-q-tasks-head { font-size: 12px; font-weight: 600; color: var(--tss-fg-dim, #475569); }
+.mcp-q-task-kw { flex: none; }
+.mcp-q-tasks-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.mcp-q-task { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 5px; background: transparent; padding: 5px 7px; cursor: pointer; font-size: 12.5px; color: var(--tss-fg, #334155); }
+.mcp-q-task:hover { background: var(--tss-hover, #f8f9fa); }
+.mcp-q-task.active { border-color: var(--tss-primary, #4a80f0); background: #eef4ff; }
+.mcp-q-task-name { font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-q-task-del { color: #b45309; margin-left: 4px; font-weight: 400; }
+.mcp-q-task-cnts { display: flex; flex-wrap: wrap; gap: 4px; }
+.mcp-q-mini { font-size: 11px; padding: 0 5px; border-radius: 6px; background: #eef2f7; color: #475569; }
+.mcp-q-mini-run { background: #e8f1ff; color: #1d4ed8; }
+.mcp-q-mini-done { background: #eaf6ef; color: #15803d; }
+.mcp-q-mini-fail { background: #fef2f2; color: #b91c1c; }
+.mcp-q-mini-cancel { background: #f1f5f9; color: #64748b; }
+.mcp-q-list-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.mcp-q-filters { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.mcp-q-filter-kw { flex: 1 1 180px; min-width: 140px; height: 30px; }
+.mcp-q-filter { flex: none; width: 150px; height: 30px; font-size: 12.5px; }
+.mcp-q-sel-info { font-size: 12px; color: var(--tss-fg-dim, #6c757d); }
+.mcp-q-table-wrap { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--tss-border, #e3e6ea); border-radius: 6px; background: var(--tss-card, #fff); }
+.mcp-q-table { width: 100%; margin: 0; }
+.mcp-q-table thead th { position: sticky; top: 0; z-index: 1; background: var(--tss-hover, #f8f9fa); font-size: 12px; white-space: nowrap; }
+.mcp-q-row { cursor: pointer; }
+.mcp-q-row:hover { background: var(--tss-hover, #f8f9fa); }
+.mcp-q-row.q-row-selected { background: #eef4ff; }
+.mcp-q-row.q-row-terminal { color: var(--tss-fg-dim, #64748b); }
+.mcp-q-badge { display: inline-block; padding: 1px 7px; border-radius: 8px; font-size: 11.5px; white-space: nowrap; }
+.mcp-q-badge-pending { background: #fff8e6; color: #8a6100; border: 1px solid #f0dcae; }
+.mcp-q-badge-claimed { background: #e8f1ff; color: #1d4ed8; border: 1px solid #bfd4fb; }
+.mcp-q-badge-running { background: #eef7ee; color: #166534; border: 1px solid #b9e0bf; }
+.mcp-q-badge-done { background: #eaf6ef; color: #15803d; border: 1px solid #b7ebc4; }
+.mcp-q-badge-failed { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.mcp-q-badge-cancelled { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+.mcp-q-badge-sub { display: block; font-size: 10.5px; color: #b45309; margin-top: 2px; }
+.mcp-q-title-cell { max-width: 320px; }
+.mcp-q-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-q-sub { font-size: 11.5px; color: var(--tss-fg-dim, #6c757d); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-q-exec { font-size: 12px; }
+.mcp-q-exec-mcp { color: #1d4ed8; }
+.mcp-q-exec-builtin { color: #7c3aed; }
+.mcp-q-exec-manual { color: #b45309; }
+.mcp-q-dur { white-space: nowrap; font-size: 12px; }
+.mcp-q-time { white-space: nowrap; font-size: 12px; color: var(--tss-fg-dim, #6c757d); }
+.mcp-q-detail { flex: none; display: flex; flex-direction: column; overflow: hidden; }
+.mcp-q-detail .mcp-card-header { padding: 6px 12px; }
+.mcp-q-detail-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--tss-border, #e3e6ea); }
+.mcp-q-detail-actions .btn { min-width: 0; max-width: none; }
+.mcp-q-hint-row { flex: none; display: flex; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--tss-border, #e3e6ea); }
+.mcp-q-hint-row .form-control { flex: 1; }
+.mcp-q-pack { flex: none; margin: 6px 12px; border: 1px solid #bfd4fb; background: #f5f9ff; border-radius: 6px; padding: 6px 10px; max-height: 200px; overflow: auto; }
+.mcp-q-pack-head { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
+.mcp-q-pack-body { white-space: pre-wrap; word-break: break-word; font-size: 12px; margin: 0; }
+.mcp-q-detail-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; }
+.mcp-q-pane { display: flex; flex-direction: column; gap: 6px; }
+.mcp-q-kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: 12.5px; align-items: baseline; }
+.mcp-q-kv > span:nth-child(odd) { color: var(--tss-fg-dim, #6c757d); }
+.mcp-q-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--tss-code-bg, #f6f8fa); border: 1px solid var(--tss-border, #e3e6ea); border-radius: 5px; padding: 6px 8px; max-height: 240px; overflow: auto; }
+.mcp-q-ifc { display: flex; flex-direction: column; gap: 2px; }
+.mcp-q-ifc-row { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
+.mcp-q-ifc-score { flex: none; color: #1d4ed8; font-weight: 600; }
+.mcp-q-ifc-reason { flex: 1; color: var(--tss-fg-dim, #6c757d); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-q-err { color: #b91c1c; }
+.mcp-q-pane-bar { display: flex; align-items: center; gap: 8px; }
+.mcp-q-src { font-size: 12px; color: var(--tss-fg-dim, #6c757d); }
+.mcp-q-ev { border: 1px solid var(--tss-border, #e3e6ea); border-radius: 5px; padding: 5px 8px; font-size: 12px; }
+.mcp-q-ev-action { border-left: 3px solid #4a80f0; }
+.mcp-q-ev-observation { border-left: 3px solid #16a34a; }
+.mcp-q-ev-error { border-left: 3px solid #dc2626; background: #fff8f8; }
+.mcp-q-ev-prompt { border-left: 3px solid #7c3aed; }
+.mcp-q-ev-finish { border-left: 3px solid #b45309; background: #fffdf5; }
+.mcp-q-ev-head { display: flex; gap: 8px; align-items: baseline; }
+.mcp-q-ev-type { font-weight: 600; }
+.mcp-q-ev-tool { color: #1d4ed8; }
+.mcp-q-ev-dur { color: var(--tss-fg-dim, #6c757d); }
+.mcp-q-ev-time { margin-left: auto; color: var(--tss-fg-dim, #6c757d); }
+.mcp-q-ev-args { margin-top: 3px; color: var(--tss-fg-dim, #475569); word-break: break-all; }
+.mcp-q-ev-content { margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
+.mcp-q-ev-pkt { margin-top: 3px; }
+.mcp-q-pkt { margin-top: 4px; }
+.mcp-q-pkt-tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.mcp-q-msg { border: 1px solid var(--tss-border, #e3e6ea); border-radius: 5px; padding: 5px 8px; font-size: 12px; }
+.mcp-q-msg-head { color: var(--tss-fg-dim, #6c757d); margin-bottom: 2px; }
+.mcp-q-msg-content { margin: 0; white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; }
+.mcp-q-msg-hint { border-left: 3px solid #b45309; background: #fffdf5; }
+.mcp-q-msg-system { border-left: 3px solid #7c3aed; }
+.mcp-q-msg-user { border-left: 3px solid #4a80f0; }
+.mcp-q-submit { display: flex; flex-direction: column; gap: 6px; max-width: 720px; }
+.mcp-q-submit-title { font-weight: 600; }
+.mcp-q-submit-check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.mcp-q-submit-bar { display: flex; gap: 8px; }
+.mcp-q-attempts { width: 100%; }
+.mcp-q-att-remark { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

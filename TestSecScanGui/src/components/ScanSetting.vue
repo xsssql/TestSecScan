@@ -768,7 +768,9 @@
         <h6 class="settings-card-header">
           {{ $t('ScanSetting.Section.EngineNodes') }}
         </h6>
-        <div class="settings-card-body">
+        <!-- 卡片区域右键（含空列表）：菜单最上面是「刷新」，向控制器请求重推 GetSetConfig；
+             行内右键用 .stop 覆盖为节点菜单（2026-12-22） -->
+        <div class="settings-card-body" @contextmenu.prevent="onContextMenu($event, null, 'scan')">
           <div class="table-responsive">
             <table class="table table-sm settings-table engine-table">
               <colgroup>
@@ -796,12 +798,15 @@
               </tr>
               </thead>
               <tbody>
-              <tr v-for="engine in set.GuiConfig.ScanNodeArr" :key="engine.NodeUUID"  @contextmenu.prevent="onContextMenu($event, engine, 'scan')"
+              <tr v-for="engine in set.GuiConfig.ScanNodeArr" :key="engine.NodeUUID"  @contextmenu.prevent.stop="onContextMenu($event, engine, 'scan')"
                   :class="{ 'row-active': contextMenu.show && contextMenu.activeNodeId === engine.NodeUUID }">
                 <td class="cell-ellipsis" :title="engine.NodeUUID">{{ engine.NodeUUID }}</td>
                 <td class="cell-ellipsis cell-copy" :title="$t('common.clickToCopyPrefix') + engine.NodeIP" @click="copyText(engine.NodeIP)">{{ engine.NodeIP }}</td>
                 <td>
-                  <input v-if="engine.editing" type="text" class="form-control form-control-sm" v-model="engine.NodeName">
+                  <!-- 编辑节点名称（2026-12-22）：中文输入法下回车/空格用于选词与上屏，
+                       只拦截按键冒泡、不触发保存/退出编辑；点击其他地方也不保存，只有「保存」按钮才提交 -->
+                  <input v-if="engine.editing" type="text" class="form-control form-control-sm" v-model="engine.NodeName"
+                         @keydown="guardEngineEditKey" @keyup="guardEngineEditKey">
                   <span v-else class="cell-ellipsis cell-copy" :title="$t('common.clickToCopyPrefix') + engine.NodeName" @click="copyText(engine.NodeName)">{{ engine.NodeName }}</span>
                 </td>
                 <td class="cell-ellipsis" :title="engine.Version">{{ engine.Version || '-' }}</td>
@@ -831,6 +836,11 @@
                     :class="engine.Available === false ? 'btn-outline-success' : 'btn-outline-danger'"
                     @click="toggleEngineAvailable(engine, 'scan')"
                   >{{ engine.Available === false ? $t('common.restore') : $t('common.deactivate') }}</button>
+                </td>
+              </tr>
+              <tr v-if="!set.GuiConfig.ScanNodeArr || set.GuiConfig.ScanNodeArr.length === 0">
+                <td colspan="9" class="text-center text-muted" style="padding:14px">
+                  {{ $t('ScanSetting.Empty.NoOnlineScanNode') }}
                 </td>
               </tr>
               </tbody>
@@ -872,7 +882,7 @@
               </thead>
               <tbody>
               <tr v-for="agent in set.GuiConfig.AiAgentArr" :key="agent.NodeUUID"
-                  @contextmenu.prevent="onContextMenu($event, agent, 'ai')"
+                  @contextmenu.prevent.stop="onContextMenu($event, agent, 'ai')"
                   :class="{ 'row-active': contextMenu.show && contextMenu.activeNodeId === agent.NodeUUID }">
                 <td class="cell-ellipsis" :title="agent.NodeUUID">{{ agent.NodeUUID }}</td>
                 <td class="cell-ellipsis cell-copy" :title="$t('common.clickToCopyPrefix') + agent.NodeIP" @click="copyText(agent.NodeIP)">{{ agent.NodeIP }}</td>
@@ -1316,18 +1326,24 @@
          :style="{ top: contextMenu.y + 'px', left: contextMenu.x + 'px' }"
          v-ctx-fit>
       <ul class="menu-list">
-        <li class="menu-item" @click="handleAction('viewNodeDetail')">{{ $t('ScanSetting.Page.ViewNodeDetail') }}</li>
-        <li class="menu-item" @click="handleAction('restartNodeEngine')">{{ $t('ScanSetting.Page.RestartNodeEngine') }}</li>
-        <li class="menu-item" @click="handleAction('toggleNodeAvailable')">
-          {{ contextMenu.activeNode?.Available === false ? $t('ScanSetting.Page.RestoreNode') : $t('ScanSetting.Page.DeactivateNode') }}
-        </li>
-        <li class="menu-item danger" @click="handleAction('exitNodeProcess')">{{ $t('ScanSetting.Page.ExitProcess') }}</li>
-        <!-- 吊销证书（2026-09-19）：吊销后该节点无法续签或重连，且**立即断开在线连接**。
-             用于节点被入侵/机器退役等安全事件响应；误操作需重新给该节点配注册令牌才能回来。 -->
-        <li class="menu-item danger" @click="handleAction('revokeNodeCert')">{{ $t('ScanSetting.Page.RevokeNodeCert') }}</li>
-        <li class="menu-item divider"></li>
-        <li class="menu-item" @click="handleAction('clearNodeHosts')">{{ $t('ScanSetting.Page.ClearNodeHosts') }}</li>
-        <li class="menu-item" @click="handleAction('restoreNodeDNS')">{{ $t('ScanSetting.Page.RestoreNodeDns') }}</li>
+        <!-- 刷新（2026-12-22 用户要求）：固定放最上面；请求控制器重推 GetSetConfig。
+             列表为空时在卡片区域右键也能弹出，用来区分"控制器还没推过来"与"真的没有节点在线" -->
+        <li class="menu-item" @click="handleAction('refreshNodes')">{{ $t('common.refresh') }}</li>
+        <template v-if="contextMenu.activeNode">
+          <li class="menu-item divider"></li>
+          <li class="menu-item" @click="handleAction('viewNodeDetail')">{{ $t('ScanSetting.Page.ViewNodeDetail') }}</li>
+          <li class="menu-item" @click="handleAction('restartNodeEngine')">{{ $t('ScanSetting.Page.RestartNodeEngine') }}</li>
+          <li class="menu-item" @click="handleAction('toggleNodeAvailable')">
+            {{ contextMenu.activeNode?.Available === false ? $t('ScanSetting.Page.RestoreNode') : $t('ScanSetting.Page.DeactivateNode') }}
+          </li>
+          <li class="menu-item danger" @click="handleAction('exitNodeProcess')">{{ $t('ScanSetting.Page.ExitProcess') }}</li>
+          <!-- 吊销证书（2026-09-19）：吊销后该节点无法续签或重连，且**立即断开在线连接**。
+               用于节点被入侵/机器退役等安全事件响应；误操作需重新给该节点配注册令牌才能回来。 -->
+          <li class="menu-item danger" @click="handleAction('revokeNodeCert')">{{ $t('ScanSetting.Page.RevokeNodeCert') }}</li>
+          <li class="menu-item divider"></li>
+          <li class="menu-item" @click="handleAction('clearNodeHosts')">{{ $t('ScanSetting.Page.ClearNodeHosts') }}</li>
+          <li class="menu-item" @click="handleAction('restoreNodeDNS')">{{ $t('ScanSetting.Page.RestoreNodeDns') }}</li>
+        </template>
       </ul>
     </div>
 
@@ -1922,14 +1938,28 @@ const revokeNodeCert = (node: ScanNode | null): void => {
     .catch((err: any) => console.error('[Enroll] 吊销节点证书失败:', err))
 }
 
-const onContextMenu = (event: MouseEvent, node: ScanNode, nodeType: 'scan' | 'ai'): void => {
+// 2026-12-22：node 可为 null（在表格/卡片空白区域右键，仅提供「刷新」）
+const onContextMenu = (event: MouseEvent, node: ScanNode | null, nodeType: 'scan' | 'ai'): void => {
   contextMenu.show = true;
   contextMenu.x = event.clientX;
   contextMenu.y = event.clientY;
-  contextMenu.activeNodeId = node.NodeUUID;
+  contextMenu.activeNodeId = node?.NodeUUID ?? null;
   contextMenu.activeNode = node;
   contextMenu.activeNodeType = nodeType;
 };
+
+// 刷新引擎节点列表（2026-12-22 用户要求：右键菜单最上面「刷新」）
+// 向控制器发 GetGuiConfig → 控制器回推 GetSetConfig（UUIDConf.GuiConfig.ScanNodeArr / AiAgentArr）。
+// 列表为空时在卡片空白区域右键也能触发，用来区分"控制器还没推过来"与"真的没有节点在线"。
+function refreshNodeList(): void {
+  try {
+    const req = { CommandA: 'GetGuiConfig', Data: {} };
+    window.api?.TcpSend('MainGui', req.CommandA, '', '', JSON.stringify(req))?.catch?.(() => {});
+    tip(t('common.refreshing'));
+  } catch (err) {
+    console.error('[设置菜单] 请求刷新节点列表失败:', err);
+  }
+}
 
 // 3. 关闭菜单
 const closeContextMenu = (): void => {
@@ -2646,9 +2676,26 @@ function applyRemoteConfig(jsonData: Record<string, unknown>): void {
     Options: 'sslmode=disable',
   };
 
+  // 2026-12-22：正在行内改名的节点跨 GetSetConfig 下发保留编辑态（editing/已输入名称/原名）。
+  // 控制器会在节点注册、AI 心跳等时机推送整份配置；直接替换数组会把 editing 丢掉，
+  // 用户看到的就是"编辑框突然不见了"（中文输入法下按回车/空格时尤其容易被误认为按键导致）。
+  const editingNodes = new Map<string, { NodeName: string; originalName?: string }>();
+  for (const n of (set.GuiConfig.ScanNodeArr || [])) {
+    if (n.editing) editingNodes.set(n.NodeUUID, { NodeName: n.NodeName, originalName: n.originalName });
+  }
+
   set.GuiConfig.ScanNodeArr = Array.isArray(guiConf?.ScanNodeArr)
       ? (guiConf!.ScanNodeArr as ScanNode[])
       : []; //扫描节点引擎
+
+  for (const n of set.GuiConfig.ScanNodeArr) {
+    const edit = editingNodes.get(n.NodeUUID);
+    if (edit) {
+      n.editing = true;
+      n.originalName = edit.originalName;
+      n.NodeName = edit.NodeName;
+    }
+  }
 
   set.GuiConfig.AiAgentArr = Array.isArray(guiConf?.AiAgentArr)
       ? (guiConf!.AiAgentArr as ScanNode[])
@@ -2688,6 +2735,11 @@ const handleAction = async (type: string): Promise<void> => {
   const node = contextMenu.activeNode;
   const nodeType = contextMenu.activeNodeType;
   closeContextMenu();
+  // 刷新不依赖具体节点（空白区域右键也可用），必须在 node 判空之前处理
+  if (type === 'refreshNodes') {
+    refreshNodeList();
+    return;
+  }
   if (!node) return;
 
   switch (type) {
@@ -3150,6 +3202,17 @@ function getStatusText(status: string, available?: boolean): string {
     case 'offline': return t('AiAgent.Page.Offline');
     case 'error':   return t('Overview.Status.Error');
     default:        return t('common.unknown');
+  }
+}
+
+// 编辑节点名称时的按键守卫（2026-12-22 用户反馈）：
+// 用户使用中文输入法，回车/空格常用于选词与上屏，绝不能让它们触发保存或退出编辑。
+// 这里只做冒泡拦截（不拦截输入法组词中的按键），真正的提交只走「保存」按钮。
+function guardEngineEditKey(event: KeyboardEvent): void {
+  if (event.isComposing || event.keyCode === 229) return;
+  if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+    event.stopPropagation();
+    if (event.key === 'Enter') event.preventDefault();
   }
 }
 

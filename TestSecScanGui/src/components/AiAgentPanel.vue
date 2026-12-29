@@ -50,7 +50,7 @@
           @click="activeTab = 'settings'"
       >
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        {{ $t('GuiHtml.Tree.Settings') }}
+        <span class="ai-tab-label" :title="$t('GuiHtml.Tree.Settings')">{{ $t('GuiHtml.Tree.Settings') }}</span>
       </button>
       <button
           class="ai-sub-nav-tab"
@@ -58,7 +58,7 @@
           @click="activeTab = 'tasks'"
       >
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        {{ $t('AiAgent.Page.HistoryTasks') }}
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.HistoryTasks')">{{ $t('AiAgent.Page.HistoryTasks') }}</span>
       </button>
       <button
           class="ai-sub-nav-tab"
@@ -66,7 +66,7 @@
           @click="activeTab = 'prompts'"
       >
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        {{ $t('AiAgent.Page.PromptGroupConfig') }}
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.PromptGroupConfig')">{{ $t('AiAgent.Page.PromptGroupConfig') }}</span>
       </button>
       <button
           class="ai-sub-nav-tab"
@@ -74,15 +74,43 @@
           @click="activeTab = 'skills'"
       >
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-        {{ $t('AiAgent.Page.SkillLibConfig') }}
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.SkillLibConfig')">{{ $t('AiAgent.Page.SkillLibConfig') }}</span>
       </button>
+    <!-- ===== 安全加固 tab（2026-12-19）：加固与运维开关，随 AiConfig 下发到所有在线 AiAgent ===== -->
+    <button
+        class="ai-sub-nav-tab"
+        :class="{ 'ai-tab-active': activeTab === 'hardening' }"
+        @click="activeTab = 'hardening'"
+    >
+        <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.Hardening')">{{ $t('AiAgent.Page.Hardening') }}</span>
+    </button>
+    <!-- ===== 范围申请 tab（2026-12-20）：network_access 的申请在这里批准 / 拒绝 ===== -->
+    <button
+        class="ai-sub-nav-tab"
+        :class="{ 'ai-tab-active': activeTab === 'scopeRequests' }"
+        @click="activeTab = 'scopeRequests'"
+    >
+        <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.ScopeRequests')">{{ $t('AiAgent.Page.ScopeRequests') }}</span>
+    </button>
+    <!-- ===== 通知配置 tab（2026-12-20）：AI 发现通知的通道 / 过滤 / 发送测试 ===== -->
+    <button
+        class="ai-sub-nav-tab"
+        :class="{ 'ai-tab-active': activeTab === 'notify' }"
+        @click="activeTab = 'notify'"
+    >
+        <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.Notify')">{{ $t('AiAgent.Page.Notify') }}</span>
+    </button>
+
       <button
           class="ai-sub-nav-tab"
           :class="{ 'ai-tab-active': activeTab === 'tools' }"
           @click="activeTab = 'tools'"
       >
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-        {{ $t('AiAgent.Page.BuiltinTools') }}
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.BuiltinTools')">{{ $t('AiAgent.Page.BuiltinTools') }}</span>
       </button>
       <!-- 外部工具调用（2026-09-19）：紧邻「内置工具」右侧的独立 tab -->
       <button
@@ -91,7 +119,7 @@
           @click="activeTab = 'extTools'"
       >
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="3"/></svg>
-        {{ $t('AiAgent.ExtTool.Title') }}
+        <span class="ai-tab-label" :title="$t('AiAgent.ExtTool.Title')">{{ $t('AiAgent.ExtTool.Title') }}</span>
       </button>
       <!-- 2026-09-05 移除 双进度条/场景结果/报告查看/禁止技能 四个 tab：
            报告已并入历史任务事件流右侧视图；禁止技能改为提示词组「禁止技能」+ AiAgent 内置基线拦截 -->
@@ -101,7 +129,7 @@
           @click="activeTab = 'workflowLog'"
       >
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        {{ $t('ai.tabs.workflowLog') }}
+        <span class="ai-tab-label" :title="$t('ai.tabs.workflowLog')">{{ $t('ai.tabs.workflowLog') }}</span>
       </button>
     </nav>
 
@@ -120,6 +148,9 @@
 
     <!-- ===== 技能库配置 tab ===== -->
     <SkillLibTab v-else-if="activeTab === 'skills'" />
+    <HardeningTab v-else-if="activeTab === 'hardening'" :online-count="onlineAgents.length" />
+    <ScopeRequestTab v-else-if="activeTab === 'scopeRequests'" />
+    <NotifyTab v-else-if="activeTab === 'notify'" />
 
     <!-- ===== 内置工具 tab（2026-09-01 新增）：展示 Agent 注册的工具集 =====
          只展示**随二进制发布**的内置工具；用户自建的外部工具在同级右侧的
@@ -245,7 +276,16 @@
       <div class="ai-task-list">
         <div class="ai-task-list-header">
           <span>{{ $t('AiAgent.Page.TaskHistory') }}</span>
-          <button class="ai-btn-mini" @click="loadTaskList" :title="$t('common.refresh')">⟳</button>
+          <div class="ai-task-list-tools">
+            <!-- 多选模式（2026-12-20）：开启后每个会话前出现勾选框，可批量删除 -->
+            <button class="ai-btn-mini ai-multi-toggle" :class="{ on: multiSelect }" :title="$t('AiAgent.Page.MultiSelect')" @click="toggleMultiSelect">☑</button>
+            <button class="ai-btn-mini" @click="loadTaskList" :title="$t('common.refresh')">⟳</button>
+          </div>
+        </div>
+        <div v-if="multiSelect" class="ai-multi-bar">
+          <label class="ai-multi-all"><input type="checkbox" :checked="allSelected" @change="toggleSelectAll"> {{ $t('AiAgent.Page.SelectAll') }}</label>
+          <span class="ai-multi-count">{{ $t('AiAgent.Page.SelectedCount', { n: selectedIds.size }) }}</span>
+          <button class="ai-btn ai-btn-danger ai-multi-del" :disabled="!selectedIds.size" @click="deleteSelected">{{ $t('AiAgent.Page.DeleteSelected') }}</button>
         </div>
         <div class="ai-task-list-scroll" @contextmenu.prevent="openBlankMenu" @click.self="closeSessionMenu">
           <div v-for="g in taskGroups" :key="g.key" class="ai-task-group">
@@ -301,6 +341,9 @@
                     <!-- 2026-09-11 图标改左侧通栏列（24px 跨两行垂直居中）：标签(AI验证等)与状态行
                          全部位于图标右侧——此前图标只占第一行，第二行来源标签被压到图标正下方显得空；
                          行内容不变：第一行 状态+会话名+相对时间，第二行 来源标签+token -->
+                    <!-- 多选勾选框（仅多选模式显示；阻止冒泡，避免勾选时切换当前会话） -->
+                    <input v-if="multiSelect" type="checkbox" class="ai-task-check" :checked="selectedIds.has(t.SessionId)"
+                      @click.stop @change="toggleSelect(t.SessionId)">
                     <div class="ai-task-item-left">
                       <!-- 会话图标按用途区分（2026-09-13）：渗透=准星 / 验证=盾牌勾选 / 审计=代码括号 / 其它=气泡 -->
                       <svg v-if="sessionIconKind(t) === 'pentest'" class="ai-tree-icon icon-pentest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -362,10 +405,26 @@
           </div>
           <div class="ai-stream-actions">
             <span v-if="contentTab === 'stream' && currentTask" class="ai-stream-sub">{{ currentTask.VulnName || $t('common.task') }} #{{ currentSessionId?.slice(0, 12) }}</span>
+            <!-- 支线提问（2026-12-20）：对运行中的会话问一句，代理用一次无工具补全作答，不打断主会话 -->
+            <button v-if="contentTab === 'stream' && currentSessionId" class="ai-btn ai-sideq-toggle" :class="{ on: sideQOpen }" :title="$t('AiAgent.SideQ.Note')"
+              @click="sideQOpen = !sideQOpen">{{ $t('AiAgent.SideQ.Title') }}</button>
             <button v-if="currentTask && (currentTask.Status === 'running' || currentTask.Status === 'queued')" class="ai-btn ai-btn-danger" @click="stopCurrent">
               {{ $t('common.stop') }}
             </button>
           </div>
+        </div>
+        <div v-if="sideQOpen && currentSessionId" class="ai-sideq">
+          <div v-for="(qa, i) in sideQa" :key="i" class="ai-sideq-item" :class="{ 'is-error': qa.error }">
+            <div class="ai-sideq-q">{{ qa.q }}</div>
+            <div class="ai-sideq-a">{{ qa.a }}</div>
+          </div>
+          <div v-if="sideQBusy" class="ai-sideq-pending">{{ $t('AiAgent.SideQ.Waiting') }}</div>
+          <div class="ai-sideq-input">
+            <input v-model="sideQText" class="ai-sideq-text" maxlength="2000" :placeholder="$t('AiAgent.SideQ.Placeholder')"
+              :disabled="sideQBusy" @keyup.enter="askSideQuestion" />
+            <button class="ai-btn ai-btn-primary" :disabled="sideQBusy || !sideQText.trim()" @click="askSideQuestion">{{ $t('AiAgent.SideQ.Ask') }}</button>
+          </div>
+          <div class="ai-sideq-note">{{ $t('AiAgent.SideQ.Note') }}</div>
         </div>
         <!-- 任务级 AI 可观测性提示条（2026-09-12）：任务勾选 AI 渗透但任务级会话未启动/未完成扫描时明确告知 -->
         <div v-if="taskLevelHint" class="ai-tasklevel-notice" :class="taskLevelHint.kind === 'warn' ? 'is-warn' : 'is-info'">
@@ -398,9 +457,9 @@
               <div class="ai-event-head">
                 <span class="ai-event-time">{{ (item.ev.CreateTime || '').slice(11, 19) }}</span>
                 <span class="ai-event-origin" :class="'origin-' + item.origin.side" :title="item.origin.hint">{{ item.origin.label }}</span>
-                <span class="ai-event-tag" :class="'tag-' + item.ev.Type">
-                  <svg class="ai-event-tag-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="eventIcon(item.ev.Type)"/></svg>
-                  {{ eventTag(item.ev.Type) }}
+                <span class="ai-event-tag" :class="eventTagClass(item.ev)">
+                  <svg class="ai-event-tag-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="eventIconOf(item.ev)"/></svg>
+                  {{ eventTagOf(item.ev) }}
                 </span>
                 <!-- 工具名：action/observation 已在气泡内以胶囊展示，头部不再重复 -->
                 <span v-if="item.ev.Tool && item.ev.Type !== 'action' && item.ev.Type !== 'observation'" class="ai-event-tool">{{ item.ev.Tool }}</span>
@@ -673,14 +732,47 @@
     <!-- ===== 危险动作确认弹窗 ===== -->
     <div v-if="confirmDialog.visible" class="ai-confirm-mask" @click.self="rejectConfirm">
       <div class="ai-confirm-box">
-        <div class="ai-confirm-title">{{ $t('AiAgent.Page.DangerConfirmTitle') }}</div>
+        <div class="ai-confirm-title">{{ confirmDialog.options.length ? $t('AiAgent.Page.PlanTitle') : $t('AiAgent.Page.DangerConfirmTitle') }}</div>
+        <!-- 方案选择（2026-12-27「变更前确认」）：AI 给出多个方案，推荐的排第一并默认选中；点一项即选中 -->
+        <div v-if="confirmDialog.options.length" class="ai-plan-list">
+          <label
+            v-for="(o, i) in confirmDialog.options"
+            :key="i"
+            class="ai-plan-item"
+            :class="{ selected: confirmDialog.choice === i, recommended: !!o.Recommended }"
+            @click="confirmDialog.choice = i"
+          >
+            <span class="ai-plan-radio"></span>
+            <span class="ai-plan-main">
+              <span class="ai-plan-head">
+                <span class="ai-plan-idx">{{ i + 1 }}</span>
+                <span class="ai-plan-title">{{ o.Title }}</span>
+                <span v-if="o.Recommended" class="ai-plan-rec">{{ $t('AiAgent.Page.PlanRecommended') }}</span>
+              </span>
+              <span v-if="o.Detail" class="ai-plan-detail">{{ o.Detail }}</span>
+              <span v-if="o.Risk" class="ai-plan-risk">{{ $t('AiAgent.Page.PlanRisk') }}{{ o.Risk }}</span>
+            </span>
+          </label>
+          <div class="ai-plan-tip">{{ $t('AiAgent.Page.PlanTip') }}</div>
+        </div>
         <div class="ai-confirm-row"><span class="lbl">{{ $t('AiAgent.Page.Tool') }}</span><span class="val">{{ confirmDialog.tool }}</span></div>
         <div v-if="confirmDialog.url" class="ai-confirm-row"><span class="lbl">{{ $t('AiAgent.Page.TargetUrl') }}</span><span class="val">{{ confirmDialog.url }}</span></div>
         <div v-if="confirmDialog.args" class="ai-confirm-row"><span class="lbl">{{ $t('AiAgent.Page.Arguments') }}</span><pre class="val">{{ confirmDialog.args }}</pre></div>
-        <div class="ai-confirm-tip">{{ $t('AiAgent.Page.ManualConfirmHint') }}</div>
+        <!-- 风险分（2026-12-20）：代理侧确定性评分，0 = 未评分，不显示 -->
+        <div v-if="confirmDialog.riskScore > 0" class="ai-confirm-risk" :class="`ai-confirm-risk--${riskLevelOf(confirmDialog.riskScore)}`">
+          <div class="ai-confirm-risk-head">
+            <span class="ai-confirm-risk-score">{{ confirmDialog.riskScore }}</span>
+            <span class="ai-confirm-risk-lbl">{{ $t('AiAgent.Page.RiskScore') }}</span>
+            <span class="ai-confirm-risk-level">{{ $t('AiAgent.Page.RiskLevel.' + riskLevelOf(confirmDialog.riskScore)) }}</span>
+          </div>
+          <div v-if="confirmDialog.riskReasons && confirmDialog.riskReasons.length" class="ai-confirm-risk-reasons">
+            <span v-for="(r, i) in confirmDialog.riskReasons" :key="i" class="ai-confirm-risk-chip">{{ riskReasonText(r) }}</span>
+          </div>
+        </div>
+        <div v-if="!confirmDialog.options.length" class="ai-confirm-tip">{{ $t('AiAgent.Page.ManualConfirmHint') }}</div>
         <div class="ai-confirm-actions">
-          <button class="ai-btn ai-btn-secondary" @click="rejectConfirm">{{ $t('AiAgent.Page.Deny') }}</button>
-          <button class="ai-btn ai-btn-primary" @click="approveConfirm">{{ $t('AiAgent.Page.Allow') }}</button>
+          <button class="ai-btn ai-btn-secondary" @click="rejectConfirm">{{ confirmDialog.options.length ? $t('AiAgent.Page.PlanRejectAll') : $t('AiAgent.Page.Deny') }}</button>
+          <button class="ai-btn ai-btn-primary" @click="approveConfirm">{{ confirmDialog.options.length ? $t('AiAgent.Page.PlanRunChosen') : $t('AiAgent.Page.Allow') }}</button>
         </div>
       </div>
     </div>
@@ -942,6 +1034,9 @@ import { pickScopeSessions, countScopeSessions, filterTasksByTaskIde } from '@/c
 import AiAgentSettings from './subcomponent/AiAgent/AiAgentSettings.vue'
 import PromptGroupTab from './subcomponent/AiAgent/PromptGroupTab.vue'
 import SkillLibTab from './subcomponent/AiAgent/SkillLibTab.vue'
+import HardeningTab from './subcomponent/AiAgent/HardeningTab.vue'
+import ScopeRequestTab from './subcomponent/AiAgent/ScopeRequestTab.vue'
+import NotifyTab from './subcomponent/AiAgent/NotifyTab.vue'
 import WorkflowMindmap from './ai/WorkflowMindmap.vue'
 // 隐藏思考时的"仍在推理"提示（2026-09-17）：开关状态由输入框写入、事件流读取，
 // 文案是纯函数（有单测）。见 aiReasoningBus.ts / aiReasoningHint.ts 的说明。
@@ -1002,6 +1097,38 @@ interface AiProgressEvent {
   // 工作流思维导图据此把工具调用/POC 结果挂到对应漏洞分支下。
   // 镜像：Go 侧 AiAgent confType / 控制器 config 的 AiProgressEvent.Ref。
   Ref?: string
+  // RiskScore / RiskReasons（2026-12-20）：confirm_request 事件的确定性风险分与命中理由；未评分为 0 / 空。
+  // 镜像：Go 侧 AiAgent confType / 控制器 config 的 AiProgressEvent。
+  RiskScore?: number
+  RiskReasons?: string[]
+  // Options 方案候选（2026-12-27「变更前确认」）：非空表示这是 propose_plan 发来的"请用户选方案"
+  Options?: AiPlanOption[]
+}
+
+/** 方案候选（镜像 Go 侧 AiPlanOption） */
+interface AiPlanOption { Title: string; Detail?: string; Risk?: string; Recommended?: boolean }
+
+/** 风险档位（与代理侧 riskLevel 一致）：≥70 高、≥40 中、其余低 */
+const riskLevelOf = (score: number): string => (score >= 70 ? 'High' : score >= 40 ? 'Medium' : 'Low')
+/** 命中理由的中文标签 → 语言包键（代理侧理由形如「反弹 shell +60」，加分值保留原样） */
+const riskReasonKeys: Record<string, string> = {
+  '命令执行类工具': 'CmdTool', '破坏性系统操作': 'Destructive', '删除数据': 'DropData', '反弹 shell': 'ReverseShell',
+  '提权': 'PrivEsc', '读取密钥/凭据': 'ReadSecret', '向外传输数据': 'Exfil', 'SQL 写/读文件': 'SqlWrite',
+  '远程代码执行链': 'RceChain', '写入文件': 'FileWrite', '写状态请求': 'WriteMethod',
+}
+// 「写状态请求 POST +20」标签里带方法名：固定前缀走语言包，方法名原样保留
+const riskWriteMethodPrefix = '写状态请求 '
+const riskReasonText = (reason: string): string => {
+  const m = /^(.*?)\s([+-]\d+)$/.exec(String(reason || ''))
+  const label = m ? m[1] : String(reason || '')
+  let text: string
+  if (label.startsWith(riskWriteMethodPrefix)) {
+    text = `${t('AiAgent.Page.RiskReason.WriteMethod')} ${label.slice(riskWriteMethodPrefix.length)}`
+  } else {
+    const key = riskReasonKeys[label]
+    text = key ? t(`AiAgent.Page.RiskReason.${key}`) : label
+  }
+  return m ? `${text} ${m[2]}` : text
 }
 
 // AiAgent 节点（与 ScanNodeArr 字段一致，P4-T6 扩展 8 字段）
@@ -1221,8 +1348,12 @@ const streamRef = ref<HTMLElement | null>(null)
 const activeTab = ref<string>('tasks')
 
 // 确认弹窗状态（同时仅一个）
-const confirmDialog = ref<{ visible: boolean; sessionId: string; pendingId: string; tool: string; url: string; args: string }>(
-  { visible: false, sessionId: '', pendingId: '', tool: '', url: '', args: '' }
+// options 非空 = 方案选择弹窗（2026-12-27）：逐个列出候选方案让用户挑，choice = 当前选中的下标
+const confirmDialog = ref<{
+  visible: boolean; sessionId: string; pendingId: string; tool: string; url: string; args: string
+  riskScore: number; riskReasons: string[]; options: AiPlanOption[]; choice: number
+}>(
+  { visible: false, sessionId: '', pendingId: '', tool: '', url: '', args: '', riskScore: 0, riskReasons: [], options: [], choice: 0 }
 )
 
 // 2026-09-05 移除「报告查看」tab：工作流报告已由历史任务事件流右侧报告视图承载，
@@ -1653,6 +1784,60 @@ const deleteSession = async (): Promise<void> => {
     JSON.stringify({ CommandA: 'DeleteAiTask', Data: { SessionId: rec.SessionId } }))?.catch(() => {})
 }
 
+// ===== 多选删除（2026-12-20）：历史任务列表标题栏「☑」开启多选模式，勾选会话后批量删除 =====
+const multiSelect = ref(false)
+const selectedIds = ref<Set<string>>(new Set())
+// 可勾选范围 = 当前过滤后的全部会话
+const allSelected = computed(() => filteredTaskList.value.length > 0 && filteredTaskList.value.every(t => selectedIds.value.has(t.SessionId)))
+const toggleMultiSelect = (): void => {
+  multiSelect.value = !multiSelect.value
+  if (!multiSelect.value) selectedIds.value = new Set()
+}
+const toggleSelect = (sessionId: string): void => {
+  const next = new Set(selectedIds.value)
+  if (next.has(sessionId)) next.delete(sessionId)
+  else next.add(sessionId)
+  selectedIds.value = next
+}
+const toggleSelectAll = (): void => {
+  if (allSelected.value) {
+    selectedIds.value = new Set()
+    return
+  }
+  selectedIds.value = new Set(filteredTaskList.value.map(t => t.SessionId))
+}
+const deleteSelected = async (): Promise<void> => {
+  const ids = [...selectedIds.value]
+  if (!ids.length) return
+  const ok = await $alert.confirm(t('AiAgent.Page.DeleteSelected'), t('AiAgent.Page.ConfirmDeleteSelected', { n: ids.length }))
+  if (!ok) return
+  pendingDeleteSelected = ids
+  window.api?.TcpSend('MainGui', 'DeleteAiTasks', '', '',
+    JSON.stringify({ CommandA: 'DeleteAiTasks', Data: { SessionIds: ids } }))?.catch(() => {})
+}
+let pendingDeleteSelected: string[] = []
+const handleDeleteAiTasksResult = (_c1: string, c2: string, _c3: string, _c4: string, _src: string, data: any): void => {
+  if (c2 !== 'DeleteAiTasksResult' || !data) return
+  const d = unwrapAiPayload(data)
+  if (!d) return
+  const initiatedHere = pendingDeleteSelected.length > 0
+  const ids = new Set(pendingDeleteSelected)
+  // 当前查看的会话在删除清单内（且回包成功）时，停流式推送并清空右侧事件流
+  if (d.Success && currentSessionId.value && ids.has(currentSessionId.value)) {
+    sendStreamCtrl(currentSessionId.value, false)
+    currentSessionId.value = ''
+    currentTask.value = null
+    events.value = []
+  }
+  if (initiatedHere) {
+    if (d.Success) $alert.success(t('AiAgent.Page.DeleteSelected'), d.Message || t('AiAgent.Page.SessionDeleted'), 2000)
+    else $alert.error(t('AiAgent.Page.DeleteSessionFailed'), d.Message || t('AiAgent.Result.UnknownReason'))
+  }
+  pendingDeleteSelected = []
+  selectedIds.value = new Set()
+  loadTaskList()
+}
+
 // 删除/重命名回包（控制器统一 {Success, Message}）：
 // 成功刷新任务列表；删除的会话正被查看时清空右侧事件流，避免展示已删除内容
 //
@@ -1690,8 +1875,12 @@ const deleteGroup = async (): Promise<void> => {
   const ok = await $alert.confirm(t('AiAgent.Page.DeleteTaskGroup'), t('AiAgent.Confirm.DeleteAllSessions', { n: g.count }))
   if (!ok) return
   lastDeletedGroupTaskIde = g.key
+  // 同时带上分组内全部会话 ID：TaskIde 为空的会话（adhoc/MCP 自由渗透）以 SessionId 作分组键，
+  // 仅按 TaskIde 删除会命中 0 行（此前一直提示「已删除 0 个会话」）
+  const sessionIds: string[] = []
+  for (const vg of g.vulns) for (const s of vg.tasks) sessionIds.push(s.SessionId)
   window.api?.TcpSend('MainGui', 'DeleteAiTaskGroup', '', '',
-    JSON.stringify({ CommandA: 'DeleteAiTaskGroup', Data: { TaskIde: g.key } }))?.catch(() => {})
+    JSON.stringify({ CommandA: 'DeleteAiTaskGroup', Data: { TaskIde: g.key, SessionIds: sessionIds } }))?.catch(() => {})
 }
 const handleDeleteAiTaskGroupResult = (_c1: string, c2: string, _c3: string, _c4: string, _src: string, data: any): void => {
   if (c2 !== 'DeleteAiTaskGroupResult' || !data) return
@@ -1816,9 +2005,19 @@ const eventTag = (kind: string): string => {
     case 'error': return t('AiAgent.Level.Error')
     case 'info': return t('AiAgent.Level.Tip')
     case 'user_hint': return t('AiAgent.Event.UserMessage')
+    case 'prompt': return t('AiAgent.Event.Prompt')
     default: return kind
   }
 }
+
+// ===== 注入提示（2026-12-20，第三轮 T8-②）=====
+// injection_observed 以 Type=info 送达（R6 只提示不拦截）；这里给它独立的标签/配色/图标，
+// 否则在时间线里和普通提示长得一样，人工复核时找不到。
+const isInjectionEvent = (ev: any): boolean => ev?.Type === 'info' && ev?.Kind === 'injection_observed'
+const INJECTION_ICON = 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM12 8v4M12 16h.01'
+const eventTagOf = (ev: any): string => isInjectionEvent(ev) ? t('AiAgent.Event.InjectionObserved') : eventTag(ev?.Type)
+const eventIconOf = (ev: any): string => isInjectionEvent(ev) ? INJECTION_ICON : eventIcon(ev?.Type)
+const eventTagClass = (ev: any): string => isInjectionEvent(ev) ? 'tag-injection' : 'tag-' + ev?.Type
 
 // ===== 工具图标分类（2026-09-11 会话过程气泡美化）=====
 // 按工具名前缀/关键字归类，模板据此渲染对应 SVG 图标（调用工具胶囊左侧）。
@@ -1845,6 +2044,7 @@ const EVENT_ICON: Record<string, string> = {
   error: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 9l-6 6M9 9l6 6',
   user_hint: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 16v-4M12 8h.01',
+  prompt: 'M4 6h16M4 12h16M4 18h10',
 }
 const eventIcon = (t: string): string => EVENT_ICON[t] || EVENT_ICON.info
 
@@ -2167,10 +2367,20 @@ const inlineFormat = (s: string): string => {
 // ===== 任务操作 =====
 // window.api 用可选链：纯浏览器 dev（无 Electron preload）下 window.api 不存在，
 // 裸调用会在 mounted 抛异常打断首次渲染调度（详见 2026-09-26 修复记录）。
+// 2026-12-19：任务聚焦副本（收窄状态）把 TaskIde 下推给控制器过滤。
+// 此前聚焦副本也取全局最新 50 条再本地过滤——某任务的会话排在全局第 50 名之后时，任务列表
+// 右键「查看 AI 渗透历史」打开就是「无会话」（联调实锤：另一任务产生 70+ 条队列会话后，
+// 相邻任务的历史全部看不到）。回包带 TaskIde 回显，只认与本次请求一致的回包（见
+// handleTaskListResult）；旧版控制器不回显该字段时回退为「接受回包 + 本地过滤」。
+let lastTaskListTaskIde = ''
 const loadTaskList = (): void => {
+  const taskIde = focusFilterOn.value ? String(props.focusTaskIde || '').trim() : ''
+  lastTaskListTaskIde = taskIde
   window.api?.TcpSend('MainGui', 'GetAiTaskList', '', '',
-    JSON.stringify({ CommandA: 'GetAiTaskList', Data: { Page: 1, PageSize: 50 } }))?.catch(() => {})
+    JSON.stringify({ CommandA: 'GetAiTaskList', Data: { Page: 1, PageSize: 50, TaskIde: taskIde } }))?.catch(() => {})
 }
+// 「显示全部会话」开关切换 = 过滤口径变化，按新口径重拉（收窄=按任务过滤；全部=全局分页）
+watch(focusFilterOn, () => { loadTaskList() })
 
 // 2026-09-10 修复：AI 渗透面板在 App.vue 用 v-show 常驻挂载，loadTaskList 只在 GUI 启动时执行一次，
 // 此后新 AI 会话到达（AiAgentProgress/Result）从不刷新列表 → 历史任务一直显示旧数据甚至空白，
@@ -2341,6 +2551,9 @@ const handleProgress = (_c1: string, c2: string, _c3: string, _c4: string, _src:
     Url: d.Url || '',
     ScreenshotBase64: d.ScreenshotBase64 || '',
     PendingActionId: d.PendingActionId || '',
+    RiskScore: d.RiskScore || 0,   // 2026-12-20：风险分弹窗（与历史映射必须一致）
+    RiskReasons: Array.isArray(d.RiskReasons) ? d.RiskReasons : [],
+    Options: Array.isArray(d.Options) ? d.Options : undefined,   // 2026-12-27：方案弹窗（与历史映射必须一致）
     CreateTime: d.CreateTime || '',
     TaskIde: d.TaskIde || '',
     VulnHash: d.VulnHash || '',
@@ -2406,7 +2619,12 @@ const handleProgress = (_c1: string, c2: string, _c3: string, _c4: string, _src:
       pendingId: ev.PendingActionId,
       tool: ev.Tool || '',
       url: ev.Url || '',
-      args: ev.Args || ''
+      args: ev.Args || '',
+      riskScore: ev.RiskScore || 0,
+      riskReasons: Array.isArray(ev.RiskReasons) ? ev.RiskReasons : [],
+      options: Array.isArray(ev.Options) ? ev.Options : [],
+      // 方案弹窗默认选中推荐方案；没标推荐则选第一个
+      choice: Math.max(0, (ev.Options || []).findIndex((o: AiPlanOption) => o.Recommended))
     }
   }
   scrollToBottom()
@@ -2460,6 +2678,9 @@ const handleHistoryResult = (_c1: string, c2: string, _c3: string, _c4: string, 
     Content: x.Content || '', Tool: x.Tool || '', Args: x.Args || '',
     Url: x.Url || '', ScreenshotBase64: x.ScreenshotBase64 || '',
     PendingActionId: x.PendingActionId || '', CreateTime: x.CreateTime || '',
+    RiskScore: x.RiskScore || 0,   // 2026-12-20：与实时映射必须一致
+    RiskReasons: Array.isArray(x.RiskReasons) ? x.RiskReasons : [],
+    Options: Array.isArray(x.Options) ? x.Options : undefined,   // 2026-12-27：与实时映射必须一致
     TaskIde: x.TaskIde || '', VulnHash: x.VulnHash || '',
     Kind: x.Kind || '',   // 2026-09-16：与实时映射必须一致，否则回看时标签会变回「调用工具」
     Ref: x.Ref || ''      // 2026-09-17：与实时映射必须一致，否则回看时思维导图缺分支
@@ -2581,6 +2802,10 @@ const handleTaskListResult = (_c1: string, c2: string, _c3: string, _c4: string,
   if (c2 !== 'GetAiTaskListResult' || !data) return
   const d = unwrapAiPayload(data)
   if (!d) return
+  // 回包关联（2026-12-19）：控制器回显请求的 TaskIde；与本次请求口径不符的回包（开关切换前
+  // 发出的旧请求迟到）直接丢弃，避免收窄视图被全局列表/别的任务列表覆盖。旧控制器无此字段
+  // （undefined）时照旧接受。
+  if (typeof d.TaskIde === 'string' && d.TaskIde !== lastTaskListTaskIde) return
   taskList.value = (d.Tasks || []) as AiTaskRecord[]
   autoSelectFocusSessionOnce()
 }
@@ -2623,6 +2848,38 @@ const handleSessionStats = (_c1: string, c2: string, _c3: string, _c4: string, _
   sessionStats.value = d
 }
 
+// ===== 支线提问（2026-12-20）=====
+// 对当前会话问一句 → GuiSideQuestion → 控制器 aiSideQuestionAsk → AiAgent 一次无工具补全 → 同名指令回包。
+// 问答只留在面板内存里（按会话重置），不写会话事件流——它本来就不是主会话的一部分。
+const sideQOpen = ref(false)
+const sideQBusy = ref(false)
+const sideQText = ref('')
+const sideQa = ref<{ q: string; a: string; error?: boolean }[]>([])
+const askSideQuestion = (): void => {
+  const q = sideQText.value.trim()
+  if (!q || sideQBusy.value || !currentSessionId.value) return
+  sideQBusy.value = true
+  sideQa.value.push({ q, a: '' })
+  sideQText.value = ''
+  window.api?.TcpSend('MainGui', 'GuiSideQuestion', '', '',
+    JSON.stringify({ CommandA: 'GuiSideQuestion', Data: { SessionId: currentSessionId.value, Question: q } }))?.catch(() => { sideQBusy.value = false })
+}
+const handleSideQuestion = (_c1: string, c2: string, _c3: string, _c4: string, _src: string, data: any): void => {
+  if (c2 !== 'GuiSideQuestion' || !data) return
+  const d = unwrapAiPayload(data)
+  if (!d || !d.SessionId || d.SessionId !== currentSessionId.value) return
+  sideQBusy.value = false
+  // 回包原样带回问题，按"问题相同且未答"配对（同一会话同一时刻只回答一个问题，忙碌期间不能再问）
+  const item = sideQa.value.find(entry => !entry.a && (!d.Question || entry.q === d.Question)) || { q: String(d.Question || ''), a: '' }
+  if (d.Success) {
+    item.a = String(d.Answer || '')
+  } else {
+    item.a = String(d.Message || '')
+    item.error = true
+  }
+}
+watch(currentSessionId, () => { sideQa.value = []; sideQBusy.value = false })
+
 // 请求当前会话统计（聊天框统计按钮打开时调用）
 const requestSessionStats = (): void => {
   if (!currentSessionId.value) return
@@ -2652,22 +2909,29 @@ const handleConfigSaved = (): void => {
 // ===== 危险动作确认 =====
 const approveConfirm = (): void => {
   if (!confirmDialog.value.sessionId) return
+  const d = confirmDialog.value
+  const isPlan = d.options.length > 0
+  // 方案选择（2026-12-27）：IsPlan=true 让 AiAgent 走方案通道，Choice = 选中下标
   window.api?.TcpSend('MainGui', 'AiAgentConfirm', '', '',
     JSON.stringify({ CommandA: 'AiAgentConfirm', Data: {
-      SessionId: confirmDialog.value.sessionId,
-      PendingActionId: confirmDialog.value.pendingId,
-      Approved: true
+      SessionId: d.sessionId,
+      PendingActionId: d.pendingId,
+      Approved: true,
+      ...(isPlan ? { IsPlan: true, Choice: d.choice } : {})
     } }))?.catch(() => {})
   confirmDialog.value.visible = false
 }
 
 const rejectConfirm = (): void => {
   if (!confirmDialog.value.sessionId) return
+  const d = confirmDialog.value
+  const isPlan = d.options.length > 0
   window.api?.TcpSend('MainGui', 'AiAgentConfirm', '', '',
     JSON.stringify({ CommandA: 'AiAgentConfirm', Data: {
-      SessionId: confirmDialog.value.sessionId,
-      PendingActionId: confirmDialog.value.pendingId,
-      Approved: false
+      SessionId: d.sessionId,
+      PendingActionId: d.pendingId,
+      Approved: false,
+      ...(isPlan ? { IsPlan: true } : {})
     } }))?.catch(() => {})
   confirmDialog.value.visible = false
 }
@@ -2982,6 +3246,7 @@ onMounted(() => {
   unsubs.push(tcpBus.on('GetAiTaskListResult', handleTaskListResult, false))
   unsubs.push(tcpBus.on('GetAiTaskDetailResult', handleTaskDetailResult, false))
   unsubs.push(tcpBus.on('GetAiHistoryResult', handleHistoryResult, false))
+  unsubs.push(tcpBus.on('GuiSideQuestion', handleSideQuestion, false))
   unsubs.push(tcpBus.on('AiBatchAnalyzeVulnResult', handleBatchResult, false))
   unsubs.push(tcpBus.on('GetSetConfig', handleSetConfig, true))
   // TCP 重连后重登记当前会话观看关系（2026-09-12）
@@ -2990,6 +3255,7 @@ onMounted(() => {
   unsubs.push(tcpBus.on('DeleteAiTaskResult', handleDeleteAiTaskResult, false))
   unsubs.push(tcpBus.on('RenameAiTaskResult', handleRenameAiTaskResult, false))
   unsubs.push(tcpBus.on('DeleteAiTaskGroupResult', handleDeleteAiTaskGroupResult, false))
+  unsubs.push(tcpBus.on('DeleteAiTasksResult', handleDeleteAiTasksResult, false))
   // 全局点击关闭会话右键菜单（右键本身不触发 click，菜单不会被立即关掉）
   document.addEventListener('click', closeSessionMenu)
   // 初始加载
@@ -3272,10 +3538,14 @@ onUnmounted(() => {
 
 /* ===== 子导航 tab（2026-09-01 四 tab 重构，样式同全局Hook配置 hook-sub-nav-tab）===== */
 .ai-sub-nav {
-  display: flex; gap: 8px; padding: 8px 14px;
+  display: flex; flex-wrap: nowrap; flex-shrink: 0; gap: 8px; padding: 8px 14px;
+  overflow: hidden;
   background: #ffffff; border-bottom: 1px solid #e2e8f0;
 }
 .ai-sub-nav-tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
   padding: 6px 12px;
   font-size: 12px;
   border: 1px solid #dee2e6;
@@ -3295,6 +3565,8 @@ onUnmounted(() => {
   border-color: #007bff;
 }
 .ai-tab-icon { flex-shrink: 0; }
+/* 宽度不足时 tab 文字单行省略（不换行、不竖排），完整名称见 title */
+.ai-tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 四个 tab 根容器铺满剩余高度（面板是 flex column，tab 组件自身 height:100% 依赖父级分配） */
 .ai-agent-panel > .ai-settings-inline,
@@ -3378,6 +3650,19 @@ onUnmounted(() => {
   width: 6px; height: 6px; border-radius: 50%; background: #4a80f0; display: inline-block;
 }
 .ai-stream-sub { font-size: 11px; color: #94a3b8; margin-right: 8px; }
+/* 支线提问栏（2026-12-20） */
+.ai-sideq-toggle.on { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+.ai-sideq { border-bottom: 1px solid #e2e8f0; background: #f8fafc; padding: 8px 14px; max-height: 260px; overflow: auto; }
+.ai-sideq-item { margin-bottom: 6px; font-size: 12px; }
+.ai-sideq-q { color: #0369a1; font-weight: 600; }
+.ai-sideq-q::before { content: '问：'; }
+.ai-sideq-a { white-space: pre-wrap; word-break: break-word; color: #1e293b; margin-top: 2px; }
+.ai-sideq-a:empty { display: none; }
+.ai-sideq-item.is-error .ai-sideq-a { color: #dc2626; }
+.ai-sideq-pending { font-size: 12px; color: #94a3b8; }
+.ai-sideq-input { display: flex; gap: 8px; }
+.ai-sideq-text { flex: 1; font-size: 12px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
+.ai-sideq-note { font-size: 11px; color: #94a3b8; margin-top: 4px; }
 
 /* 会话聊天框容器：位于右侧 AI 内容区下方（grid 第 2 列第 2 行，宽度与事件流+报告一致） */
 .ai-chat-zone {
@@ -3395,6 +3680,18 @@ onUnmounted(() => {
   padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;
 }
 .ai-task-list-scroll { flex: 1; overflow-y: auto; }
+/* 历史任务标题栏工具组 + 多选操作条（2026-12-20） */
+.ai-task-list-tools { display: flex; align-items: center; gap: 4px; }
+.ai-btn-mini.ai-multi-toggle { font-size: 14px; line-height: 1; border-radius: 6px; padding: 2px 7px; }
+.ai-btn-mini.ai-multi-toggle.on { background: #4a80f01f; color: #4a80f0; }
+.ai-multi-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px; background: #4a80f00d; border-bottom: 1px solid #e2e8f0; font-size: 12px;
+}
+.ai-multi-all { display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; color: #334155; }
+.ai-multi-count { color: #64748b; margin-left: auto; }
+.ai-btn.ai-multi-del { padding: 2px 10px; font-size: 12px; }
+.ai-task-check { margin-left: 4px; cursor: pointer; accent-color: #4a80f0; flex-shrink: 0; }
 
 /* 第二层：漏洞分组头（2026-09-11 三层折叠） */
 .ai-vuln-group { border-top: 1px dashed #eef2f7; }
@@ -3589,6 +3886,7 @@ onUnmounted(() => {
 .tag-error           { background: #fee2e2; color: #dc2626; }
 .tag-info            { background: #e2e8f0; color: #475569; }
 .tag-user_hint       { background: #dbeafe; color: #1d4ed8; }
+.tag-injection       { background: #ffe4e6; color: #be123c; font-weight: 600; }
 .ai-event-tool { color: #f97316; font-family: monospace; font-size: 11px; }
 .ai-event-content { margin-top: 4px; white-space: pre-wrap; word-break: break-word; color: #334155; }
 /* 纯文本事件（info/error/warn/screenshot）内容：轻量气泡底，与其它气泡视觉统一 */
@@ -3912,11 +4210,46 @@ onUnmounted(() => {
   width: 480px; max-width: 90vw; padding: 20px;
 }
 .ai-confirm-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: #dc2626; }
+.ai-plan-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px; max-height: 46vh; overflow: auto; }
+.ai-plan-item {
+  display: flex; gap: 10px; padding: 8px 10px; cursor: pointer;
+  border: 1px solid #e2e8f0; border-radius: 8px; background: #fff;
+  transition: border-color .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.ai-plan-item:hover { border-color: #a5b4fc; }
+.ai-plan-item.selected { border-color: #7c3aed; background: #f5f3ff; box-shadow: 0 0 0 2px rgba(124, 58, 237, .15); }
+.ai-plan-radio {
+  flex-shrink: 0; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%;
+  border: 2px solid #cbd5e1; box-sizing: border-box; background: #fff;
+}
+.ai-plan-item.selected .ai-plan-radio { border-color: #7c3aed; background: #7c3aed; box-shadow: inset 0 0 0 3px #fff; }
+.ai-plan-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ai-plan-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ai-plan-idx { font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+.ai-plan-title { font-size: 13px; font-weight: 600; color: #1e293b; }
+.ai-plan-rec { font-size: 10px; padding: 1px 6px; border-radius: 9px; background: #ede9fe; color: #7c3aed; }
+.ai-plan-detail { font-size: 12px; color: #475569; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
+.ai-plan-risk { font-size: 11px; color: #b45309; line-height: 1.4; word-break: break-word; }
+.ai-plan-tip { font-size: 11px; color: #94a3b8; margin-top: 2px; }
 .ai-confirm-row { display: flex; gap: 10px; margin-bottom: 6px; font-size: 12px; }
 .ai-confirm-row .lbl { color: #64748b; min-width: 60px; }
 .ai-confirm-row .val { flex: 1; word-break: break-all; }
 .ai-confirm-row pre.val { background: #f1f5f9; padding: 6px; border-radius: 3px; margin: 0; }
 .ai-confirm-tip { color: #64748b; font-size: 11px; margin: 12px 0; }
+/* 风险分块（2026-12-20）：分数 + 档位 + 命中理由 */
+.ai-confirm-risk { margin: 10px 0 2px; padding: 8px 10px; border-radius: 6px; border: 1px solid #e2e8f0; background: #f8fafc; }
+.ai-confirm-risk--High { border-color: #fecaca; background: #fef2f2; }
+.ai-confirm-risk--Medium { border-color: #fde68a; background: #fffbeb; }
+.ai-confirm-risk-head { display: flex; align-items: baseline; gap: 8px; }
+.ai-confirm-risk-score { font-size: 22px; font-weight: 700; line-height: 1; color: #0f172a; }
+.ai-confirm-risk--High .ai-confirm-risk-score { color: #dc2626; }
+.ai-confirm-risk--Medium .ai-confirm-risk-score { color: #d97706; }
+.ai-confirm-risk-lbl { font-size: 12px; color: #64748b; }
+.ai-confirm-risk-level { font-size: 11px; padding: 1px 8px; border-radius: 9px; background: #e2e8f0; color: #334155; font-weight: 600; }
+.ai-confirm-risk--High .ai-confirm-risk-level { background: #dc2626; color: #fff; }
+.ai-confirm-risk--Medium .ai-confirm-risk-level { background: #f59e0b; color: #fff; }
+.ai-confirm-risk-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ai-confirm-risk-chip { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #fff; border: 1px solid #e2e8f0; color: #334155; }
 .ai-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* 内置工具 tab（2026-09-01 新增） */

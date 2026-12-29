@@ -79,7 +79,19 @@ export function isBinaryCharset(charset: string): boolean {
  * 只认本包本侧：全局设置里的"二进制"是全局默认值，仍可被本包本侧的具体编码覆盖。
  */
 export function isLocalBinaryChoice(charset?: string): boolean {
-  return isBinaryCharset(String(charset || '').trim())
+    return isBinaryCharset(String(charset || '').trim())
+}
+
+/**
+ * 显式选择是否是「单字节直读」编码（Latin1 / ISO-8859-1 / ISO-8859-1(Raw) / ASCII）。
+ * 2026-12-27：这类编码在报文框里按 **1 字节 = 1 字符** 无损直显（与「二进制」同一口径），
+ * 不再映射成 Windows-1252（`€` 之类的字符回写时会把 0x80-0x9F 的字节改坏）。
+ * 只对**本包本侧显式选择**生效；协议头声明的 ISO-8859-1 仍按 Web 惯例走 Windows-1252。
+ * Worker 侧的镜像判断见 packetCodec.worker.ts 的 isRawLatin1Choice。
+ */
+export function isRawLatin1Charset(charset?: string): boolean {
+    const c = String(charset || '').trim()
+    return /^(latin-?1|iso-8859-1(\(raw\))?|ascii|us-ascii)$/i.test(c)
 }
 
 /**

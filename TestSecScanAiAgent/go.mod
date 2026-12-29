@@ -7,7 +7,7 @@ require (
 	github.com/chromedp/chromedp v0.16.0
 	github.com/google/uuid v1.6.0
 	github.com/tetratelabs/wazero v1.10.1
-	github.com/xsssql/tools v1.0.24
+	github.com/xsssql/tools v1.0.25
 	golang.org/x/net v0.62.0
 	golang.org/x/sys v0.49.0
 	golang.org/x/text v0.43.0

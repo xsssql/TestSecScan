@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	T "github.com/xsssql/tools/tools"
+	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	conf "github.com/TestSecScanClient/confType" // 替换为实际项目路径
+	"github.com/TestSecScanClient/common"
 )
 
 // ============================================================
@@ -118,6 +120,15 @@ type RequestResponseSnapshot struct {
 	Response       *T.HttpResponse // 对应响应（可能为 nil，表示该步骤请求最终失败）
 	ReqAt          int64           // 请求发起时间（Unix 毫秒时间戳），用于还原 HttpCapturedFlow
 	ElapsedMs      int64           // 请求发起至收到响应的耗时（毫秒，0=未知），写入漏洞详情 Requests[].TimeMs 供 GUI 数据包信息栏展示（时间盲注误报观察）
+
+	// RawText 原始报文步骤（RequestConfig.Unsafe，2026-12-26，见 rawRequest.go）发出的**完整请求原文**。
+	// 非空时证据里的请求报文原样返回，不再由 方法/URL/头/体 重新拼装（走私探测依赖精确字节）。
+	RawText string
+
+	// Responses 原始报文步骤在同一连接上读到的**各响应原文**（按到达顺序；非原始报文步骤为 nil）。
+	// 请求走私检测里"发 1 个请求读回 2+ 个响应"时，第 2 个起是被走私请求的响应：
+	// 漏洞详情把它们作为"请求为空、响应非空"的独立条目紧跟在该步骤之后展示（见 buildDetailForSnapshots）。
+	Responses []string
 }
 
 // Scanner POC 扫描器实例（线程安全）
@@ -189,6 +200,16 @@ type Scanner struct {
 
 	// hitPayload 命中的 payload（payload 多趟模式下由 Run 记录，供证据展示；单趟模式为空）
 	hitPayload string
+
+	// ── POC 判定提示（2026-12-16）：命中步骤声明的 PayloadJudge 三字段的**渲染值** ──
+	// executeRequest 渲染每个请求步骤时，若该步骤声明了 PayloadJudge*，用与请求 URL **完全相同的
+	// 渲染上下文**（同一 ctx、本步骤 AdditionalParams 已解析、payload 变量已绑定）渲染并记录
+	// "最后一个非空"值——多步骤 POC 任意步骤都可声明，提示取声明过的最后一步。
+	// 多趟（payload 枚举/目录层级）时每趟重渲染，命中趟的值即最后写入的值。
+	// buildVulnDetail 随明细上报；串行执行无需加锁。
+	judgeKind string
+	judgeItem string
+	judgeHint string
 	// hitPass 首次命中的那一趟（payload/目录前缀），供耗时对比漏洞在任务结束时原样复验
 	// （2026-10-22：只重跑命中那一趟，不把整份多趟 POC 全部重发一遍）。
 	// hitPassSet 区分"零值趟（单趟无 payload、无目录前缀）"与"还没命中过"。
@@ -230,6 +251,15 @@ type Scanner struct {
 	oobOracleRoot string // 内网/离线 oracle 校验的根域名（v{token}.{root}）
 	oobSent       bool   // 本次执行的反连域名是否真的发出去过（没发出就不必等回连）
 
+	// ── 原始报文连接（2026-12-26，见 rawRequest.go）──
+	// rawConn 当前持有的原始 TCP/TLS 连接：Unsafe 步骤按 ReuseConn 决定复用还是新开；
+	// 每趟开头与 Close() 关闭。runOnePass 串行执行，无需加锁。
+	rawConn net.Conn
+	// rawRespIdx / rawRespBytes 最近一个原始报文步骤的序号与读到的完整字节流（供 storeResponseInContext
+	// 把 {{resp:N:raw}} 置为真实原始字节，而不是"状态行+头+体"重新拼装）。
+	rawRespIdx   int
+	rawRespBytes []byte
+
 	// maxPayloads 单步 payload 枚举上限（0=不限；由 ScannerOption.MaxPayloads 注入，
 	// 用于拦住"AI 生成 5000 条 payload"把目标打爆的情况）
 	maxPayloads int
@@ -237,6 +267,11 @@ type Scanner struct {
 
 // HitPayload 命中的 payload 原文（payload 多趟模式；单趟/未命中返回空）
 func (s *Scanner) HitPayload() string { return s.hitPayload }
+
+// JudgeKind / JudgeItem / JudgeHint 命中步骤的判定提示渲染值（2026-12-16；模板未声明返回空）
+func (s *Scanner) JudgeKind() string { return s.judgeKind }
+func (s *Scanner) JudgeItem() string { return s.judgeItem }
+func (s *Scanner) JudgeHint() string { return s.judgeHint }
 
 // MatchEvidence 最近一次匹配规则评估的逐条判定留痕（2026-11-10）：
 // 供 GUI「测试验证」运行结果渲染"匹配第几组规则是否成功/判断条件/对比值"胶囊。
@@ -358,7 +393,9 @@ func (s *Scanner) resolveBaseURL() error {
 	// ==========================
 	// URL提取失败，从Domain提取
 	// ==========================
-	rawDomain := strings.TrimSpace(s.opt.Flow.Domain)
+	// ws:// / wss:// 的 Domain（WebSocket 握手行，旧版本抓到的）归一成 http/https：握手在 HTTP 语义上
+	// 就是普通请求，扫描按同协议发 HTTP 即可（2026-12-27）。
+	rawDomain := common.NormalizeWSScheme(strings.TrimSpace(s.opt.Flow.Domain))
 	if rawDomain == "" {
 		return fmt.Errorf("无法确定扫描目标")
 	}
@@ -609,6 +646,9 @@ func (s *Scanner) runOnePass(pass payloadPass, packageNum *int64) (bool, error, 
 	// 每趟都从干净状态开始：上一趟的响应/快照/变量都不能泄漏到下一趟
 	// （否则 payload 之间会互相污染，且 {{resp:N:*}} 会指向上一趟的包）
 	s.lastSnapshots = nil
+	// 原始报文连接同理：连接不跨趟复用（上一趟走私探测留下的连接状态不能带进下一趟）
+	s.closeRawConn()
+	s.rawRespIdx, s.rawRespBytes = -1, nil
 
 	// 本趟的目录前缀（single-dir 逐级取值；其余深度为空串）——必须在下方的 ctx 与任何渲染之前落到 s.baseDir
 	s.baseDir = pass.dirPrefix
@@ -724,6 +764,10 @@ func (s *Scanner) storeResponseInContext(ctx *TemplateContext, index int, resp *
 	body := s.respBodyText(resp)
 	status := strconv.Itoa(resp.StatusCode)
 	raw := responseStatusLine(resp) + "\r\n" + resp.RawHeaders + "\r\n" + body
+	if s.rawRespIdx == index && s.rawRespBytes != nil {
+		// 原始报文步骤：Body 本身就是连接上读到的完整字节流，{{resp:N:raw}} 直接给原文
+		raw = body
+	}
 
 	for _, pair := range []struct{ field, val string }{
 		{"body", body},
@@ -752,6 +796,11 @@ func (s *Scanner) storeRequestInContext(ctx *TemplateContext, index int, method,
 func (s *Scanner) executeRequest(idx int, cfg conf.RequestConfig, ctx *TemplateContext, vuln *conf.VulnFormYaml, hookRules *conf.HookRules, packageNum *int64) (*T.HttpResponse, error) {
 	const fn = "Scanner.executeRequest"
 
+	// 原始报文步骤（Unsafe，2026-12-26，见 rawRequest.go）：不经 HTTP 客户端，按字节直发
+	if cfg.Unsafe {
+		return s.executeRawRequest(idx, cfg, ctx, vuln, hookRules, packageNum)
+	}
+
 	// 0. 更新上下文快照（随请求步骤增长），供 GetResp*/取值函数在渲染时引用
 	ctx.setSnapshots(s.lastSnapshots)
 
@@ -777,6 +826,20 @@ func (s *Scanner) executeRequest(idx int, cfg conf.RequestConfig, ctx *TemplateC
 	if err != nil {
 		_ = conf.TaskError(s.opt.TaskIde, conf.LogOption{TargetUUID: s.opt.UUID, LangKey: "scan.Scanner.executeRequest-02"}, fn, err)
 		return nil, err
+	}
+
+	// 2.1 payload 判定提示渲染（2026-12-16）：该步骤声明了 PayloadJudge* 时，用与请求 URL **同一渲染
+	// 上下文**（同 ctx、本步骤 AdditionalParams 已解析、payload 变量已绑定）渲染判定关键片段与
+	// 自定义原理名——保证"判定提示里展示的值"与"实际发出的请求"一致（用户口径）。
+	// 与 URL/Headers/Body 的"渲染报错即终止"不同：提示是展示性信息，渲染失败按原样保留，绝不中断扫描。
+	if v := strings.TrimSpace(cfg.PayloadJudgeKind); v != "" {
+		s.judgeKind = strings.ToLower(v)
+	}
+	if strings.TrimSpace(cfg.PayloadJudgeItem) != "" {
+		s.judgeItem = s.renderJudgeText(cfg.PayloadJudgeItem, ctx)
+	}
+	if strings.TrimSpace(cfg.PayloadJudgeHint) != "" {
+		s.judgeHint = s.renderJudgeText(cfg.PayloadJudgeHint, ctx)
 	}
 
 	// 3. 渲染协议头
@@ -1106,6 +1169,21 @@ func (s *Scanner) renderRequestURL(cfg conf.RequestConfig, ctx *TemplateContext)
 	return s.absolutizeRequestPath(rendered), nil
 }
 
+// renderJudgeText 判定提示文本渲染（2026-12-16，只用于展示、不参与判定）：
+//  1. 先按普通 Render——与请求 URL 同口径（$var 变量替换 + 已注册函数 {{fn}} 求值）；
+//  2. 失败再退 RenderPayload——未注册的 {{...}}（SSTI 类关键片段 {{7*7}}、{{constructor...}}）
+//     按字面量保留，避免整段报错；
+//  3. 仍失败原样返回——提示缺失远好于让一次扫描因展示字段中断。
+func (s *Scanner) renderJudgeText(raw string, ctx *TemplateContext) string {
+	if out, err := s.tplEngine.Render(raw, ctx); err == nil {
+		return out
+	}
+	if out, err := s.tplEngine.RenderPayload(raw, ctx); err == nil {
+		return out
+	}
+	return raw
+}
+
 // absolutizeRequestPath 把模板渲染出的**请求路径**拼到扫描基址上。
 //
 // 基址 = templateBaseURL() = `scheme://host` + 本趟目录前缀（见 templateBaseURL / baseDir），
@@ -1299,30 +1377,37 @@ func (s *Scanner) reportVulnDetail(vulnDetail *conf.VulnerabilityDetail) bool {
 		return false
 	}
 
-	// 2. 误报抑制（2026-09-25 升级为任务级基线）：结果与"任务启动时采样的 404 基线页"相似 ⇒ 判定不是漏洞，不上报。
+	// 2. 误报抑制（2026-09-25 升级为任务级基线；2026-12-14 收紧为"同源 + 响应体逐字节相等"）：
+	// 结果与"任务启动时采样的 404 基线页"完全相同 ⇒ 判定不是漏洞，不上报。
 	//
 	// 为什么放在上报前：这类"漏洞"其实是站点对任意路径都返回的**同一个页面**
 	// （单页应用 / 统一跳转 / 软 404），上报后会在结果面板里堆成几十上百条 ——
 	// 用户看到的"一个任务 538 条高危、其中大量是误报"即此类。
 	// 任务级基线对普通结果与特权结果**全部**比对（用户口径：每个漏洞都必须对比）；
-	// 任务基线缺失时（采样失败/历史任务续扫）回退旧惰性单基线逻辑（特权结果仅大面积命中模式比对）。
+	// 只有该域名**没有同源基线样本**时（采样失败/历史任务续扫/只有别端口的样本），
+	// 才回退旧的惰性单基线逻辑（特权结果仅大面积命中模式比对）。
 	// 豁免（2026-11-19）：autoJudgeSkipVulnIdes 里的模板（vuln-000020 Shiro 密钥爆破——
 	// 命中证据是"响应头不再出现 deleteMe"，响应页本来就是站点普通页，参与基线比对
 	// 会把真实扫出的密钥判成误报）不参与本闸门。
-	if s.opt.VulnForm == nil || !autoJudgeSkipVulnId(s.opt.VulnForm.VulnIde) {
+	// 同理（2026-12-26）pageSimSkipVulnIdes（HTTP 请求走私 vuln-smug-100x）：证据是"同一连接上的多个响应"，
+	// 被走私请求的 404 响应与基线 404 页相同属正常现象。
+	if s.opt.VulnForm == nil || !(autoJudgeSkipVulnId(s.opt.VulnForm.VulnIde) || pageSimSkipVulnId(s.opt.VulnForm.VulnIde)) {
 		if body := s.lastResponseBody(); len(body) > 0 {
-			if sim, hasBaseline, suppress := suppressByTaskBaselines(s.opt.TaskIde, s.baseHost, body); hasBaseline && suppress {
-				//漏洞[%s]响应页与任务404基线相似度[%.2f]超过阈值[%.2f],判定误报不上报 URL[%s]
+			sim, hasBaseline, suppress := classifyByTaskBaselines(s.opt.TaskIde, s.baseHost, s.lastResponseURL(), body)
+			if hasBaseline && suppress {
+				//漏洞[%s]响应页与任务404基线完全相同,判定误报不上报 URL[%s]
 				conf.TaskWarn(s.opt.TaskIde, conf.LogOption{TargetUUID: s.opt.UUID, LangKey: "scan.FpFilter-03"}, "",
 					vulnDetail.VulnName, sim, fpBaselineSimilarity, vulnDetail.URL)
 				return false
 			}
-		}
-		isPrivilege := s.opt.VulnForm != nil && s.opt.VulnForm.PrivilegeVuln == 1
-		if d := s.shouldSuppressByBaseline(isPrivilege); d.Suppress {
-			conf.TaskWarn(s.opt.TaskIde, conf.LogOption{TargetUUID: s.opt.UUID, LangKey: "scan.FpFilter-01"}, "",
-				vulnDetail.VulnName, vulnDetail.URL, d.Similarity, fpBaselineSimilarity)
-			return false
+			if !hasBaseline {
+				isPrivilege := s.opt.VulnForm != nil && s.opt.VulnForm.PrivilegeVuln == 1
+				if d := s.shouldSuppressByBaseline(isPrivilege); d.Suppress {
+					conf.TaskWarn(s.opt.TaskIde, conf.LogOption{TargetUUID: s.opt.UUID, LangKey: "scan.FpFilter-01"}, "",
+						vulnDetail.VulnName, vulnDetail.URL, d.Similarity, fpBaselineSimilarity)
+					return false
+				}
+			}
 		}
 	}
 
@@ -1359,6 +1444,15 @@ func (s *Scanner) reportVulnDetail(vulnDetail *conf.VulnerabilityDetail) bool {
 // buildVulnDetail 构建单条漏洞明细（使用当前扫描器配置的漏洞模板/被动流量/本次快照）
 func (s *Scanner) buildVulnDetail() *conf.VulnerabilityDetail {
 	detail := s.buildDetailForSnapshots(s.opt.VulnForm, s.opt.Flow, s.lastSnapshots)
+	// POC 判定提示（2026-12-16）：命中步骤声明的判定原理/关键片段渲染值随明细上报，
+	// GUI 漏洞详情「POC判定提示」区块展示；三者全空时 GUI 按 HitPayload 自动兜底组装。
+	// 只在 yaml POC 命中链路写入——特权检测器直连 buildDetailForSnapshots 的路径不携带
+	//（那些漏洞没有"POC 请求步骤"，携带了反而是残留脏数据）。
+	if detail != nil {
+		detail.PayloadJudgeKind = s.judgeKind
+		detail.PayloadJudgeItem = strings.TrimSpace(s.judgeItem)
+		detail.PayloadJudgeHint = strings.TrimSpace(s.judgeHint)
+	}
 	// 特权检测器填充的命中高亮数据（命中关键字/匹配公式/上下文片段）随明细上报，
 	// 复用敏感信息检测的 SensitiveKeywords/SensitiveMatchRule/SensitiveText 三字段，
 	// GUI 漏洞详情在请求/响应原文中金黄高亮命中关键字（2026-09-09）。
@@ -1413,13 +1507,18 @@ func (s *Scanner) buildVulnDetail() *conf.VulnerabilityDetail {
 //   - snapshots 实际请求/响应快照列表（还原原始数据包与完整 HttpCapturedFlow 流量包）
 //
 // 用于 onVulnFound（yaml/特权漏洞）以及全局应用错误检测（vuln-000006）上报。
+//
+// 2026-12-14（用户实机报障 "S3 双桶 POC 命中却 0 条结果"）：POC 请求 URL 是**绝对地址**时，
+// 可能指向与被动流量包不同的主机/端口（如 POC 钉死 http://127.0.0.1:9002/…，而包是 :9001）——
+// 此时"受影响域名/URL/Hash"必须取**真正发出请求的主机**（snapshot），不能沿用 flow.Domain/Host，
+// 否则同一 POC 跨端口命中会共用 flow 的域名与哈希（命中记录互相覆盖、丢失）。
 func (s *Scanner) buildDetailForSnapshots(vulnForm *conf.VulnFormYaml, flow *conf.HttpCapturedFlow, snapshots []RequestResponseSnapshot) *conf.VulnerabilityDetail {
 	// 缺少漏洞模板或目标流量数据时无法构建有效的漏洞详情，返回 nil 由调用方处理
 	if vulnForm == nil || flow == nil {
 		return nil
 	}
 
-	// ---------- 目标 URL：优先使用最后一步实际请求的 URL，兜底使用被动流量 URL / baseURL ----------
+	// ---------- 实际目标主机：优先最后一步实际请求的 URL（POC 绝对地址可能跨主机/端口） ----------
 	targetURL := ""
 	if len(snapshots) > 0 {
 		targetURL = snapshots[len(snapshots)-1].RequestURL
@@ -1429,6 +1528,15 @@ func (s *Scanner) buildDetailForSnapshots(vulnForm *conf.VulnFormYaml, flow *con
 	}
 	if targetURL == "" {
 		targetURL = s.baseURL
+	}
+
+	// 由实际请求 URL 解析出 scheme/host:port（解析失败才回落到扫描器基址）
+	actualHost, actualScheme := "", s.baseScheme
+	if u, err := url.Parse(targetURL); err == nil && u.Host != "" {
+		actualHost = u.Host
+		if u.Scheme != "" {
+			actualScheme = u.Scheme
+		}
 	}
 
 	// ---------- HTTP 请求方法：优先使用第一步实际请求的方法，兜底使用被动流量方法 ----------
@@ -1443,8 +1551,14 @@ func (s *Scanner) buildDetailForSnapshots(vulnForm *conf.VulnFormYaml, flow *con
 	// ---------- 漏洞等级：由模板的 Level 文本转换为数字等级 (4=严重 3=高危 2=中危 1=低危) ----------
 	rank := levelToRank(vulnForm.Level)
 
-	// ---------- 归属域名：优先使用被动流量包记录的域名，兜底使用解析出的 baseHost ----------
-	domainName := flow.Domain
+	// ---------- 归属域名：优先使用实际请求的主机；没有可用快照时才用被动流量包的域名 ----------
+	domainName := ""
+	if actualHost != "" {
+		domainName = strings.ToLower(actualScheme) + "://" + actualHost
+	}
+	if domainName == "" {
+		domainName = flow.Domain
+	}
 	if domainName == "" {
 		domainName = s.baseHost
 	}
@@ -1507,45 +1621,135 @@ func (s *Scanner) buildDetailForSnapshots(vulnForm *conf.VulnFormYaml, flow *con
 		detail.HitPayload = p
 	}
 
-	// ---------- 还原各请求步骤的原始请求/响应数据包 ----------
-	for idx, snap := range snapshots {
-		reqData := conf.RequestData{
-			RequestID: conf.UUID("req-"), // 数据包记录唯一 ID
-			Index:     idx,               // 数据包序号（从 0 开始，与请求步骤索引一致）
-			TimeMs:    snap.ElapsedMs,    // 请求耗时毫秒（0=未知），GUI 数据包详情底部信息栏展示（时间盲注误报观察）
-		}
-		// 组装原始 HTTP 请求报文（请求行 + Host + 协议头 + 空行 + Body）
-		reqData.RequestData = buildRawRequestText(snap, s.baseHost)
-		// 组装原始 HTTP 响应报文（状态行 + 协议头 + 空行 + Body），请求失败时响应为空
-		if snap.Response != nil {
-			reqData.ResponseData = buildRawResponseText(snap.Response)
-		}
-		// URL 级发现来源标签（2026-09-11）：扫描节点 POC 检测发现，GUI 扫描结果树 URL 节点胶囊展示
-		reqData.SourceTag = "poc"
-		detail.Requests = append(detail.Requests, reqData)
+		// ---------- 还原各请求步骤的原始请求/响应数据包 ----------
+		// 每条快照自身的主机：绝对地址 POC 的步骤可能指向不同主机/端口，还原报文时用**该步真实目标**的
+		// 协议头与 Host 头（2026-12-14），而不是统一套用扫描器基址。
+		//
+		// 2026-12-26（请求走私检测）：原始报文步骤可能在**一条连接上读回多个响应**（snapshots[i].Responses）。
+		// 每个步骤产出"请求 + 它自己的首个响应"一条；同一连接上多出来的第 2…N 个响应**各自作为独立条目**
+		// 紧跟其后（请求为空、响应非空），顺序即实际到达顺序。于是"发 2 个请求收回 3 个响应"在详情里是
+		// 3 个条目：[请求1｜响应1]、[空｜响应2（被走私请求的响应）]、[请求2｜响应3]。GUI 对"请求为空、
+		// 响应非空"的条目显示「被走私的响应」胶囊（VulnDetail.Packet.SmuggledResponse）。
+		for _, snap := range snapshots {
+			snapHost, snapScheme := s.baseHost, s.baseScheme
+			if u, err := url.Parse(snap.RequestURL); err == nil && u.Host != "" {
+				snapHost = u.Host
+				if u.Scheme != "" {
+					snapScheme = u.Scheme
+				}
+			}
+			// 数据包序号（从 0 开始，连续）：有附加响应条目时不再等于请求步骤索引，故取当前列表长度
+			nextIndex := func() int { return len(detail.Requests) }
+			reqData := conf.RequestData{
+				RequestID: conf.UUID("req-"), // 数据包记录唯一 ID
+				Index:     nextIndex(),       // 数据包序号（从 0 开始，连续）
+				TimeMs:    snap.ElapsedMs,    // 请求耗时毫秒（0=未知），GUI 数据包详情底部信息栏展示（时间盲注误报观察）
+			}
+			// 组装原始 HTTP 请求报文（请求行 + Host + 协议头 + 空行 + Body）
+			reqData.RequestData = buildRawRequestText(snap, snapHost)
+			// 组装原始 HTTP 响应报文（状态行 + 协议头 + 空行 + Body），请求失败时响应为空。
+			// 原始报文步骤用**切分后的首个响应原文**（整条字节流里还夹着后续响应，不能都算作它的响应）。
+			if snap.Response != nil {
+				reqData.ResponseData = snapshotFirstResponseText(snap)
+			}
+			// URL 级发现来源标签（2026-09-11）：扫描节点 POC 检测发现，GUI 扫描结果树 URL 节点胶囊展示
+			reqData.SourceTag = "poc"
+			detail.Requests = append(detail.Requests, reqData)
 
-		// 构建完整的 HTTP 流量包（HttpCapturedFlow），保存/还原完整请求响应数据
-		snapFlow := conf.HttpCapturedFlow{
-			URL:                snap.RequestURL,                               // 请求完整 URL
-			Method:             snap.RequestMethod,                            // 请求方法
-			Domain:             s.baseHost,                                    // 目标域名/主机
-			TLS:                strings.ToUpper(s.baseScheme),                 // 协议类型 HTTP/HTTPS
-			RequestHeadersRaw:  []byte(snap.RequestHeaders),                   // 请求协议头（含 Cookie）
-			RequestBody:        snap.RequestBody,                              // 请求 Body
-			RawRequestOriginal: []byte(buildRawRequestText(snap, s.baseHost)), // 原始请求报文
-			RequestAt:          snap.ReqAt,                                    // 请求发起时间
-			IsRequestSuccess:   snap.Response != nil,                          // 请求是否成功
+			// 构建完整的 HTTP 流量包（HttpCapturedFlow），保存/还原完整请求响应数据
+			snapFlow := conf.HttpCapturedFlow{
+				URL:                snap.RequestURL,                             // 请求完整 URL
+				Method:             snap.RequestMethod,                          // 请求方法
+				Domain:             snapHost,                                    // 该步真实目标主机（绝对地址 POC 可能跨主机）
+				TLS:                strings.ToUpper(snapScheme),                 // 协议类型 HTTP/HTTPS
+				RequestHeadersRaw:  []byte(snap.RequestHeaders),                 // 请求协议头（含 Cookie）
+				RequestBody:        snap.RequestBody,                            // 请求 Body
+				RawRequestOriginal: []byte(buildRawRequestText(snap, snapHost)), // 原始请求报文
+				RequestAt:          snap.ReqAt,                                  // 请求发起时间
+				IsRequestSuccess:   snap.Response != nil,                        // 请求是否成功
+			}
+			if snap.Response != nil {
+				snapFlow.StatusCode = snap.Response.StatusCode               // 响应状态码
+				snapFlow.ResponseHeadersRaw = snap.Response.RawHeaders         // 响应协议头
+				snapFlow.ResponseBody = snapshotFirstResponseTextBytes(snap)   // 响应 Body（首个响应）
+				snapFlow.RawResponseOriginal = []byte(reqData.ResponseData)    // 原始响应报文
+			}
+			detail.Flows = append(detail.Flows, snapFlow)
+
+			// 同一连接上多出来的响应：各自作为独立条目（请求为空）
+			for _, extra := range snapshotExtraResponses(snap) {
+				detail.Requests = append(detail.Requests, conf.RequestData{
+					RequestID:   conf.UUID("req-"),
+					Index:       nextIndex(),
+					TimeMs:      0,
+					RequestData: "", // 扫描器没有单独发过这个请求：它藏在上一条请求的请求体里被服务端"走私"处理了
+					ResponseData: extra,
+					SourceTag:   "poc",
+				})
+				detail.Flows = append(detail.Flows, conf.HttpCapturedFlow{
+					Domain:               snapHost,
+					TLS:                  strings.ToUpper(snapScheme),
+					RequestAt:            snap.ReqAt,
+					IsRequestSuccess:     true,
+					ResponseHeadersRaw:   responseHeaderText(extra),
+					RawResponseOriginal:  []byte(extra),
+					ResponseBody:         []byte(responseBodyText(extra)),
+				})
+			}
 		}
-		if snap.Response != nil {
-			snapFlow.StatusCode = snap.Response.StatusCode                             // 响应状态码
-			snapFlow.ResponseHeadersRaw = snap.Response.RawHeaders                     // 响应协议头
-			snapFlow.ResponseBody = snap.Response.Body                                 // 响应 Body
-			snapFlow.RawResponseOriginal = []byte(buildRawResponseText(snap.Response)) // 原始响应报文
-		}
-		detail.Flows = append(detail.Flows, snapFlow)
+
+		return detail
 	}
 
-	return detail
+// snapshotFirstResponseText 快照步骤自己的响应原文：原始报文步骤取切分后的第 1 段，其余走通用组装。
+func snapshotFirstResponseText(snap RequestResponseSnapshot) string {
+	if len(snap.Responses) > 0 {
+		return snap.Responses[0]
+	}
+	return buildRawResponseText(snap.Response)
+}
+
+// snapshotFirstResponseTextBytes 同 snapshotFirstResponseText 的字节形态。
+func snapshotFirstResponseTextBytes(snap RequestResponseSnapshot) []byte {
+	if len(snap.Responses) > 0 {
+		return []byte(responseBodyText(snap.Responses[0]))
+	}
+	return snap.Response.Body
+}
+
+// snapshotExtraResponses 原始报文步骤在同一连接上多读到的响应（第 2 段起；空段忽略）。
+func snapshotExtraResponses(snap RequestResponseSnapshot) []string {
+	if len(snap.Responses) <= 1 {
+		return nil
+	}
+	var out []string
+	for _, part := range snap.Responses[1:] {
+		if strings.TrimSpace(part) != "" {
+			out = append(out, part)
+		}
+	}
+	return out
+}
+
+// responseHeaderText / responseBodyText 把一段响应原文拆成协议头与响应体文本（找不到空行时整体当头）。
+func responseHeaderText(raw string) string {
+	if i := strings.Index(raw, "\r\n\r\n"); i >= 0 {
+		return strings.TrimPrefix(raw[:i], "\r\n")
+	}
+	if i := strings.Index(raw, "\n\n"); i >= 0 {
+		return strings.TrimSuffix(raw[:i], "\r")
+	}
+	return raw
+}
+
+func responseBodyText(raw string) string {
+	if i := strings.Index(raw, "\r\n\r\n"); i >= 0 {
+		return raw[i+4:]
+	}
+	if i := strings.Index(raw, "\n\n"); i >= 0 {
+		return raw[i+2:]
+	}
+	return ""
 }
 
 // buildVulnHash 计算漏洞专属去重哈希（全局哈希，不绑定任务）
@@ -1614,6 +1818,10 @@ func levelToRank(level string) string {
 // buildRawRequestText 将请求快照组装为原始 HTTP 请求报文文本
 // 格式：请求行 + Host + 协议头 + 空行 + Body
 func buildRawRequestText(snap RequestResponseSnapshot, host string) string {
+	// 原始报文步骤：证据里的请求原文原样返回（走私探测依赖精确字节，不能重新拼装）
+	if snap.RawText != "" {
+		return snap.RawText
+	}
 	var sb strings.Builder
 
 	// ---------- 请求行 ----------
@@ -1710,6 +1918,7 @@ func (s *Scanner) Cancel() {
 // Close 保持兼容，内部调用 cancel
 func (s *Scanner) Close() {
 	s.cancel()
+	s.closeRawConn()
 	s.isClosed.Store(true)
 }
 

@@ -135,6 +135,24 @@
         <span v-if="diffNotice" class="diff-skip-badge" :title="diffNoticeTip">{{ $t('Replay.Diff.Skipped') }}</span>
       </div>
 
+      <!-- 复用连接发送（2026-12-22；2026-12-23 只走节点发送）：左侧右键标记过的多个数据包
+           按标记顺序走同一个 TCP 连接发送。没有在线节点 / 未选节点时禁用。
+           按钮只在“当前数据包本身已被标记”时出现（2026-12-26 用户要求）：选中未标记的包时
+           显示这个按钮会让人误以为当前包也在复用序列里；要发序列请先点任一已标记的包，或右键菜单。 -->
+      <button class="toolbar-toggle toolbar-toggle-reuse"
+              v-if="reusePackets.length > 0 && activeInReuse"
+              :class="{ active: reusePackets.length > 0, 'btn-sending': reuseBusy, 'toolbar-locked': !reuseSendReady }"
+              :disabled="reuseBusy || historyLoading || isViewingHistory || !reuseSendReady"
+              @click.stop="sendReuseSequence"
+              :title="reuseSendTitle">
+        <svg v-if="!reuseBusy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span v-else class="sending-dot"></span>
+        <span>{{ reuseBusy ? $t('Replay.Status.Sending') : $t('Replay.Reuse.SendButton', { n: reusePackets.length }) }}</span>
+      </button>
+
       <!-- 发送按钮（带发送中动画） -->
       <button class="btn-send" :class="{ 'btn-sending': activePacket.sending }" v-if="!activePacket || activePacket.packetType === 'http'" @click="sendRequest" :disabled="activePacket.sending || historyLoading || isViewingHistory"
               :title="isViewingHistory ? $t('Replay.History.SendBlocked') : ''">
@@ -272,6 +290,54 @@
       <button class="history-banner-live" @click.stop="gotoLive">{{ $t('Replay.History.BackToLive') }}</button>
     </div>
 
+    <!-- 复用连接附加响应提示（2026-12-26）：同连接多出的响应 = 请求走私证据，点开单独查看 -->
+    <div v-if="activeReuseExtras.length > 0 && activeTab === 'response'" class="replay-reuse-extra-banner" @click.stop>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <span class="reuse-extra-title">{{ $t('Replay.Reuse.ExtraBanner', { n: activeReuseExtras.length, m: activeReuseSeqLen }) }}</span>
+      <span class="reuse-extra-list">
+        <span v-for="e in activeReuseExtras" :key="e.index" class="reuse-extra-chip">#{{ e.index }} {{ e.statusText || e.statusLine }}</span>
+      </span>
+      <button class="reuse-extra-view" @click.stop="reuseExtraPanelOpen = true">{{ $t('Replay.Reuse.ExtraView') }}</button>
+    </div>
+    <!-- 复用连接结果摘要（2026-12-28）：按序列对照「请求行 → 响应状态」。
+         只在确认请求走私（同一连接多出响应，后端多处理了请求）时才弹出；
+         普通复用连接重放不再显示这张表，避免正常结果区被无关提示占满。 -->
+    <div v-if="reuseSmugglingConfirmed && reuseSummaryRows.length > 0 && activeTab === 'response'" class="replay-reuse-summary-banner" @click.stop>
+      <span class="reuse-summary-title">{{ $t('Replay.Reuse.SummaryTitle', { n: reuseSummaryRows.length }) }}</span>
+      <table class="reuse-summary-table">
+        <tr v-for="r in reuseSummaryRows" :key="r.index" :class="{ 'reuse-summary-cur': r.pkt.IdeTraffic === activePacket?.IdeTraffic }">
+          <td>#{{ r.index }}</td>
+          <td class="reuse-summary-req">{{ r.reqLine }}</td>
+          <td>→</td>
+          <td class="reuse-summary-status">{{ r.status || '-' }}</td>
+          <td v-if="r.connClose" class="reuse-summary-close">{{ $t('Replay.Reuse.SummaryClose') }}</td>
+        </tr>
+      </table>
+    </div>
+    <!-- WebSocket 升级（2026-12-27）：握手包重放拿到 101，已自动建立 WebSocket 会话；点按钮回到该会话 -->
+    <div v-if="activePacket && activePacket.wsUpgradedUrl && activeTab === 'response'" class="replay-reuse-extra-banner" @click.stop>
+      <span class="reuse-extra-title">{{ $t('Replay.Reuse.WsUpgradedBanner', { url: activePacket.wsUpgradedUrl }) }}</span>
+      <button class="reuse-extra-view" @click.stop="emit('open-ws-session', activePacket)">{{ $t('Replay.Reuse.WsOpenSession') }}</button>
+    </div>
+    <div v-if="reuseExtraPanelOpen" class="reuse-extra-mask" @click.stop="reuseExtraPanelOpen = false">
+      <div class="reuse-extra-panel" @click.stop @mousedown.stop>
+        <div class="reuse-extra-head">
+          <span class="reuse-extra-head-title">{{ $t('Replay.Reuse.ExtraTitle') }}</span>
+          <span class="reuse-extra-head-meta">{{ activePacket?.name }}</span>
+          <button class="reuse-extra-close" @click="reuseExtraPanelOpen = false">✕</button>
+        </div>
+        <div class="reuse-extra-body">
+          <div v-for="e in activeReuseExtras" :key="e.index" class="reuse-extra-item">
+            <div class="reuse-extra-item-head">{{ $t('Replay.Reuse.ExtraItem', { i: e.index, k: activeReuseSeqLen + e.index }) }}<span v-if="e.statusLine"> · {{ e.statusLine }}</span></div>
+            <pre class="reuse-extra-pre">{{ reuseExtraRawText(e) || $t('Replay.Reuse.ExtraEmpty') }}</pre>
+          </div>
+        </div>
+        <div class="reuse-extra-hint">{{ $t('Replay.Reuse.ExtraHint') }}</div>
+      </div>
+    </div>
+
     <!-- Ctrl+F 搜索栏 -->
     <div v-if="searchBar.show" class="editor-search-bar" @click.stop @mousedown.stop>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -384,8 +450,11 @@
       <!-- 放在响应 editor-pane 内 HexEditor 的后面 -->
     </div>
 
-    <!-- 编辑器右键菜单：标准编辑动作（撤销 剪切·复制·粘贴 全选，3.567） + JSON/XML 格式化 +
-         在光标处插入文件字节 + 发送到爆破列表
+    <!-- 编辑器右键菜单（2026-12-27 按用户指定顺序重排）：
+         撤销 │ 剪切·复制·粘贴 │ 全选 ─── 发送到重放模块 · 发送到爆破列表 ─── 格式化Json · 格式化XML（仅Body）
+         ─── 在光标处插入文件字节 · 添加到对比包 · 显示对比包差异 · 设置对比包基线 ─── 编码 · 解码
+         （编码/解码两行由 attachPacketCodecRows 挂在菜单末尾，自带分割条）
+         Hex 视图下编辑器被隐藏：格式化 / 插入文件 / 发送爆破 / 编码解码不显示，保留 发送到重放模块 与 对比包三项。
          ★ 容器必须 `@mousedown.prevent`：否则点菜单会先让 CodeMirror 失焦、选区消失，
            「剪切 / 复制」就作用不到用户刚选的内容（不报错、只"点了没反应"）。 -->
     <div v-if="editorCtx.show" ref="editorCtxMenuEl" class="ctx-menu" :style="{ top:editorCtx.y+'px', left:editorCtx.x+'px' }" @mousedown.prevent @click.stop v-ctx-fit>
@@ -397,6 +466,32 @@
             <span v-if="it.keys" class="ctx-key">{{ it.keys }}</span>
           </div>
         </template>
+      </template>
+
+      <div v-if="!isCurrentPaneHexMode" class="ctx-sep"></div>
+      <!-- 发送到重放模块（2026-10-26）：复制当前数据包（相当于把当前报文另存为一个新请求包）。
+           Hex 视图下也能把当前包复制出来。 -->
+      <div class="ctx-item" @click="sendToReplayModule(); editorCtx.show=false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        {{ $t('Replay.Action.SendToReplayModule') }}
+      </div>
+
+      <template v-if="!isCurrentPaneHexMode">
+        <!-- 发送到爆破列表（3.538 接入右键；函数 2026-10-05 已有）：请求/响应两侧都挂，
+             发送的永远是**配对请求**（爆破以请求为对象，同拦截页签口径）。 -->
+        <div class="ctx-item" @click="sendToBruteForce(); editorCtx.show=false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          {{ $t('common.sendToBrute') }}
+        </div>
 
         <div class="ctx-sep"></div>
         <div class="ctx-item" @click="formatBodyJSON(); editorCtx.show=false">
@@ -408,8 +503,8 @@
           {{ $t('Replay.Action.FormatXml') }}
         </div>
 
-        <!-- 新增 -->
         <div class="ctx-sep"></div>
+        <!-- 在光标处插入文件字节：文件可以是二进制；插入后请求侧编码同步切到「二进制」（1 字节 = 1 字符） -->
         <div class="ctx-item" @click="insertFileAtCursor(); editorCtx.show=false">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="2">
@@ -419,19 +514,27 @@
           </svg>
           {{ $t('Replay.Action.InsertFileBytes') }}
         </div>
-        <!-- 发送到爆破列表（3.538 接入右键；函数 2026-10-05 已有）：请求/响应两侧都挂，
-             发送的永远是**配对请求**（爆破以请求为对象，同拦截页签口径）。 -->
-        <div class="ctx-sep"></div>
-        <div class="ctx-item" @click="sendToBruteForce(); editorCtx.show=false">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          {{ $t('common.sendToBrute') }}
-        </div>
 
+        <div class="ctx-sep"></div>
+        <!-- 发送设置（2026-12-28）：与 ReplayModule 列表右键同一组全局开关，
+             这里从请求/响应内容区右键也能改；切换经 emit 给 ReplayModule（设置是重放模块全局的）。 -->
+        <div class="ctx-item ctx-has-sub">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          {{ $t('Replay.Reuse.Settings') }}
+          <div class="ctx-submenu">
+            <div class="ctx-item ctx-check-item" @click.stop="emit('toggle-reuse-setting', 'connClose')">
+              <svg class="ctx-check-icon" :class="{ 'ctx-check-on': reuseFixConnClose }" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path v-if="reuseFixConnClose" d="M6.3 10.2 8.9 12.8 13.7 7.6"/></svg>
+              {{ $t('Replay.Reuse.AutoFixConnClose') }}
+            </div>
+            <div class="ctx-item ctx-check-item" @click.stop="emit('toggle-reuse-setting', 'contentLength')">
+              <svg class="ctx-check-icon" :class="{ 'ctx-check-on': reuseAutoContentLen }" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path v-if="reuseAutoContentLen" d="M6.3 10.2 8.9 12.8 13.7 7.6"/></svg>
+              {{ $t('Replay.Reuse.AutoContentLength') }}
+            </div>
+          </div>
+        </div>
       </template>
 
       <!-- 对比包（2026-10-26；2026-10-29 移到 !isCurrentPaneHexMode 之外）：
@@ -441,7 +544,7 @@
            · 添加/移除：当前实例进出对比序列（加入第二个自动开启差异显示）
            · 显示/退出差异：差异高亮开关
            · 设为/取消基线：序列里所有实例与基线对比；未设基线时按相邻两两对比 -->
-      <div v-if="!isCurrentPaneHexMode" class="ctx-sep"></div>
+      <div class="ctx-sep"></div>
       <div class="ctx-item" :class="{ 'is-disabled': cmpMenuLocked }" @click="ctxToggleCompareMember()">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="9" y="9" width="13" height="13" rx="2"/>
@@ -462,18 +565,6 @@
           <line x1="4" y1="22" x2="4" y2="15"/>
         </svg>
         {{ baselineMenuLabel }}
-      </div>
-
-      <!-- 发送到重放模块（2026-10-26）：复制当前数据包（相当于把当前报文另存为一个新请求包）。
-           放在 !isCurrentPaneHexMode 之外 —— Hex 视图下也能把当前包复制出来。 -->
-      <div class="ctx-sep"></div>
-      <div class="ctx-item" @click="sendToReplayModule(); editorCtx.show=false">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2">
-          <rect x="9" y="9" width="13" height="13" rx="2"/>
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-        </svg>
-        {{ $t('Replay.Action.SendToReplayModule') }}
       </div>
     </div>
 
@@ -560,9 +651,9 @@ import { ref, reactive, computed, watch, nextTick, onMounted, toRaw,onBeforeUnmo
 import TipDot from '@/components/common/TipDot.vue'
 import HexEditor from '@/components/js/HexEditor.vue'
 import PacketLoadingBar from '@/components/common/PacketLoadingBar.vue'
-import {bytesToLatin1, latin1ToBytes, insertBytesAt, replaceBytesRange, useHttpEditor as _useHttpEditor} from '@/components/js/useHttpEditor'
+import {bytesToLatin1, latin1ToBytes, useHttpEditor as _useHttpEditor} from '@/components/js/useHttpEditor'
 // 3.567：报文框标准编辑动作（撤销/剪切/复制/粘贴/全选）的唯一实现
-import { buildEditMenuItems } from '@/components/js/utils/httpEditMenu.ts'
+import { buildEditMenuItems, preparePacketContextMenu } from '@/components/js/utils/httpEditMenu.ts'
 // 报文框右键「编码/解码」二级菜单（算法与「编码解码」模块同源；Ctrl+Z 可撤销）
 import { attachPacketCodecRows, detachPacketCodecRows } from '@/components/js/utils/packetCodecMenu.ts'
 import { eventBus }  from '@/components/js/utils/eventBus';
@@ -570,8 +661,7 @@ import { $alert } from '@/components/js/utils/alert';
 import {
   AutoToDecode,
   AutoToEncode,
-  base64ToUtf8, byteOffsetToCharIndex,
-  charIndexToByteOffset, concatBytes,
+  base64ToUtf8, concatBytes,
   decodeResponseBase64, DetectEncoding,
   Log, parseStatusFromBytes, strToUint8
 } from "@/components/js/tools";
@@ -582,7 +672,9 @@ import { pageEncoding } from '@/components/js/utils/pageEncoding'
 // 注：本文件已有同名的本地 latin1 助手 textToBytes/bytesToText（charCode&0xff），二进制分支直接复用它们。
 // 2026-11-25：本包本侧显式编码（编码胶囊）覆盖二进制判定与全局页面编码，
 // 显示与发送两侧共用 isBinaryCharset / charsetForTextDecode 两个判定。
-import { decodePacketToText, isBinaryCharset, charsetForTextDecode } from '@/components/js/utils/packetCharset'
+import { decodePacketToText, isBinaryCharset, charsetForTextDecode, isRawLatin1Charset, CHARSET_BINARY } from '@/components/js/utils/packetCharset'
+// 2026-12-27「字节为真」：请求侧编辑器只是 rawBytes 按当前编码解出来的视图；编辑 = 只重编码改动行
+import { planViewPatch, latin1Bytes as viewLatin1Bytes, latin1Text as viewLatin1Text, byteOffsetToLatin1Index, cursorToByteOffset, fixReusePacketBytes, normalizeReuseWireCRLF } from '@/components/js/utils/packetByteView.ts'
 import { isBase64Text } from '@/components/js/utils/base64Text'
 // 自动对比（2026-10-26）：报文差异区间计算（纯函数，按行对齐 + 行内字符收敛）
 import { computeDiffRanges, normalizePacketText, DIFF_MAX_CHARS } from '@/components/js/utils/packetDiff'
@@ -608,6 +700,12 @@ const props = defineProps({
   activeGroup:    { type: Object as any,  default: null },
   /** 所有分组数据（用于 flatMap 查找包） */
   groups:         { type: Array as any,   default: () => [] },
+  /** 复用连接标记顺序（IdeTraffic 数组，2026-12-22）：顺序 = 右键标记先后顺序 */
+  reuseOrder:     { type: Array as any,   default: () => [] },
+  /** 复用连接发送时自动修正 Connection: close → keep-alive（2026-12-28，重放模块全局开关，默认开） */
+  reuseFixConnClose:   { type: Boolean as any, default: true },
+  /** 复用连接发送时按实际 body 长度重算 Content-Length（2026-12-28，重放模块全局开关，默认开） */
+  reuseAutoContentLen: { type: Boolean as any, default: true },
   /** 全局必要配置信息 */
   GConfig:        { type: Object as any, default: () => ({}) },
 }) as any
@@ -620,6 +718,8 @@ const emit = defineEmits([
   'close-all-menus',      // 通知父组件关闭所有弹出菜单
   'duplicate-packet',     // 复制当前数据包（右键「发送到重放模块」，2026-10-26）
   'select-packet',        // 切换当前数据包（对比包导航「上一个/下一个包」，2026-10-28）
+  'open-ws-session',      // 握手包重放拿到 101：建立/回到 WebSocket 会话（2026-12-27）
+  'toggle-reuse-setting', // 编辑器右键「发送设置」切换全局开关（2026-12-28）：payload = 'connClose' | 'contentLength'
 ]) as any
 
 // ── 请求类型选项列表（对应顶部 Type 单选组） ──
@@ -780,6 +880,7 @@ const editorCtx = reactive<any>({ show:false, x:0, y:0, type:'request', isFormat
  * 响应侧是只读编辑器 ⇒ 撤销/剪切/粘贴自动置灰（复制/全选照常可用）。
  */
 const editorCtxEditItems = computed<any[]>(() => {
+  void editorCtx.show // 每次打开都重算实时选区/撤销栈（否则同一侧再次打开会读到上次缓存）
   const inst: any = editorCtx.type === 'request' ? reqEditorApi : resEditorApi
   const cm: any = inst?.getEditor?.() || null
   let canUndo = false
@@ -835,6 +936,93 @@ const pendingRequests: Map<any, any> = new Map()
 
 // 新增：每个请求对应的超时定时器
 const pendingTimers: Map<any, any> = new Map()
+
+// ── 复用连接（2026-12-22）：按左侧右键标记顺序在同一 TCP 连接上依次发送 ──
+/** 当前数据包是否在复用连接序列里（决定工具栏「复用连接发送」按钮是否出现） */
+const activeInReuse = computed<boolean>(() => {
+  const cur: any = props.activePacket
+  if (!cur || (cur.packetType && cur.packetType !== 'http')) return false
+  return reusePackets.value.some((p: any) => p.IdeTraffic === cur.IdeTraffic)
+})
+
+// reuseOrder 由父组件维护（点击顺序 = 发送顺序）；这里只按顺序解析出存活且为 HTTP 的数据包。
+const reuseSending = ref<boolean>(false)
+// 复用连接重放不做自动重试（2026-12-26）：实测目标入口后面有多台前端按时间片轮换，其中一类对任何同时带
+// Content-Length/Transfer-Encoding 的请求直接 400（只发第一个包也 400），与换行数、行尾风格、发送间隔都无关。
+// 这是服务端行为，通用工具不应因一次 400 就自行重复发包——把结果原样交给用户判断。
+
+// ── 复用连接附加响应（2026-12-26）──
+// 请求走私场景：2 个请求 → 同连接 3 个响应。前两个按序回填给两个包；第 3 个（后端多处理的那个请求
+// 的响应）节点单独回传，挂在序列最后一个包上，这里在响应区上方提示并可展开查看。
+const reuseExtraPanelOpen = ref<boolean>(false)
+const activeReuseExtras = computed<any[]>(() => {
+  const list: any[] = Array.isArray(props.activePacket?.reuseExtraResponses) ? props.activePacket.reuseExtraResponses : []
+  return list
+})
+const activeReuseSeqLen = computed<number>(() => Number(props.activePacket?.reuseSeqLen) || 0)
+// 确认请求走私：同一连接多出响应（N 个请求得到 N+extra 个响应）才视为确认，普通复用重放不显示摘要。
+const reuseSmugglingConfirmed = computed<boolean>(() => activeReuseExtras.value.length > 0)
+
+// ── 复用连接结果摘要（2026-12-28）──
+// 走私验证时后端多处理的夹带响应会"顶替"下一个包自己的响应（2 个包的响应 = [POST响应, 夹带响应]），
+// 而夹带请求常带 Connection: close ⇒ 表现为"这个包的响应是 200/close 而它的请求只是 POST /"。
+// 响应区顶部按序列列出「第 k 个：请求行 → 响应状态（close?）」，用户一眼能对照出响应不对应自己的请求。
+const reuseSummaryRows = computed<any[]>(() => {
+  const cur: any = props.activePacket
+  if (!cur || !cur.reuseSeqLen || !cur.reuseReqLine) return []
+  const rows: any[] = []
+  for (const p of reusePackets.value) {
+    if (!p.reuseReqLine) continue
+    rows.push({
+      index: p.reuseSeqIndex || 0,
+      pkt: p,
+      reqLine: String(p.reuseReqLine),
+      status: String(p.reuseStatusLine || p.lastStatus || ''),
+      connClose: !!p.reuseRespConnClose,
+    })
+  }
+  rows.sort((a: any, b: any) => (a.index || 99) - (b.index || 99))
+  return rows
+})
+const reuseExtraRawText = (e: any): string => {
+  try {
+    const u: Uint8Array = base64ToUint8Array(String(e?.raw || ''))
+    if (u.length === 0) return ''
+    return bytesToLatin1(u)
+  } catch { return '' }
+}
+const reusePackets = computed<any[]>(() => {
+  const ids: string[] = Array.isArray(props.reuseOrder) ? props.reuseOrder : []
+  if (!ids.length) return []
+  const byId: Map<string, any> = new Map()
+  for (const g of (props.groups || [])) {
+    for (const p of (g.packets || [])) byId.set(p.IdeTraffic, p)
+  }
+  const out: any[] = []
+  for (const id of ids) {
+    const p: any = byId.get(id)
+    if (p && (!p.packetType || p.packetType === 'http')) out.push(p)
+  }
+  return out
+})
+const reuseBusy = computed<boolean>(() => (
+  reuseSending.value || reusePackets.value.some((p: any) => !!p.sending)
+))
+
+// 复用连接是否可发送：只走节点发送（2026-12-23）——必须有在线节点且已选中节点。
+// 节点列表来自 GetSetConfig.GuiConfig.ScanNodeArr，与「设置 > 引擎节点管理」同源。
+const reuseSendReady = computed<boolean>(() => {
+  const arr: any[] = Array.isArray(props.GConfig?.ScanNodeArr) ? props.GConfig.ScanNodeArr : []
+  const sel: string = String(props.GConfig?.selectedNode || '')
+  return arr.length > 0 && !!sel && arr.some((n: any) => n?.NodeUUID === sel)
+})
+const reuseSendTitle = computed<string>(() => {
+  if (!reuseSendReady.value) {
+    const arr: any[] = Array.isArray(props.GConfig?.ScanNodeArr) ? props.GConfig.ScanNodeArr : []
+    return arr.length === 0 ? t('Replay.Reuse.NoNode') : t('Replay.Reuse.SelectNode')
+  }
+  return t('Replay.Reuse.SendTip', { n: reusePackets.value.length })
+})
 
 // ============================================================
 // refs
@@ -958,14 +1146,18 @@ const reqCharsetShown = computed<string>(() => {
   if (!pkt) return ''
   const local = String(pkt.requestCharset || 'Auto')
   if (local && !/^auto$/i.test(local)) return ''
-  return pkt.requestCharsetUsed || (pkt.requestBinary ? 'BINARY' : '')
+  // 2026-12-27：字节透明（二进制）优先于自动链记录的编码 —— 插入文件字节后包已经是二进制，
+  // 不能再显示装载时记下的 Latin1/UTF-8（否则用户以为还能按文本编码安全回写）。
+  if (pkt.requestBinary) return 'BINARY'
+  return pkt.requestCharsetUsed || ''
 })
 const resCharsetShown = computed<string>(() => {
   const pkt: any = props.activePacket
   if (!pkt) return ''
   const local = String(pkt.responseCharset || 'Auto')
   if (local && !/^auto$/i.test(local)) return ''
-  return pkt.responseCharsetUsed || (pkt.responseBinary ? 'BINARY' : '')
+  if (pkt.responseBinary) return 'BINARY'
+  return pkt.responseCharsetUsed || ''
 })
 
 // 编码选项（与「设置>页面编码」同一份主进程配置；不拿就退化为只显示当前编码）
@@ -986,7 +1178,13 @@ async function loadEncodingGroups(): Promise<void> {
 }
 onMounted(() => { void loadEncodingGroups() })
 
-/** 胶囊选择：写到包上 + 让解码缓存失效 + 重解该侧（Hex/渲染模式只更新标记，不重排编辑器） */
+/**
+ * 胶囊选择（2026-12-27 改为「字节为真」）：只改包上的视图编码，编辑器内容**从原始字节按新编码重新解码**。
+ * 旧实现把 pkt.requestText 原样再 setValue 一遍 —— 编辑过 / Hex 编辑过的包里它是明文，切编码后内容纹丝不动；
+ * 发送后是 base64 时又能重解，两条路径行为不一致。
+ * 现在内存里始终是字节（请求 pkt.rawBytes / 响应 pkt.rawResponseBytes），编码只是"怎么看这份字节"：
+ * 选错了看到乱码，再选回正确编码就还原；**切换编码不产生任何写操作**，字节本身不会被改动。
+ */
 async function onPickCharset(side: 'request' | 'response', charset: string): Promise<void> {
   const pkt: any = props.activePacket
   if (!pkt) return
@@ -994,14 +1192,24 @@ async function onPickCharset(side: 'request' | 'response', charset: string): Pro
   if (side === 'request') {
     pkt.requestCharset = val
     reqDecodeCache = null
-    // Hex 模式直接看字节，不重解；但二进制标记要跟随选择（决定发送时走字节还是文本）
-    if (reqHexMode.value) pkt.requestBinary = isBinaryCharset(val)
-    else await setReqEditor(String(pkt.requestText || ''))
+    // 历史快照预览：按新编码重新装载快照（只读，不碰实时包的字节）
+    if (isViewingHistory.value) { await reloadSideForState('request'); return }
+    if (reqHexMode.value) {
+      // Hex 视图直接看字节：只更新标记；退出 Hex 时再按新编码渲染
+      pkt.requestBinary = isBinaryCharset(val)
+      return
+    }
+    await flushRequestEdits()
+    await renderRequestView()
   } else {
     pkt.responseCharset = val
     resDecodeCache = null
-    if (resHexMode.value) pkt.responseBinary = isBinaryCharset(val)
-    else await setResEditor(String(pkt.responseText || ''))
+    if (isViewingHistory.value) { await reloadSideForState('response'); return }
+    if (resHexMode.value) {
+      pkt.responseBinary = isBinaryCharset(val)
+      return
+    }
+    await renderResponseView()
   }
 }
 
@@ -1354,8 +1562,12 @@ function toggleSplitView(): void {
  * 发送到爆破列表（2026-10-05）：把**编辑器里当前的请求包**交给「爆破列表」（App tab 8100）当模板。
  * 与"发送到重放/拦截"同款链路：eventBus 传报文（带 base64 原始字节，二进制不损坏）+ window 事件切页签。
  */
-function sendToBruteForce(): void {
-  let text: string = reqEditorApi?.getValue() || ''
+async function sendToBruteForce(): Promise<void> {
+  // 2026-12-27：原始字节以 rawBytes 为准（等异步回写完成）；文本按当前视图取，与字节一致
+  await flushRequestEdits()
+  const pkt: any = props.activePacket
+  let text: string = reqHexMode.value ? viewLatin1Text(pkt?.rawBytes instanceof Uint8Array ? pkt.rawBytes : new Uint8Array(0))
+                                      : (reqEditorApi?.getValue() || '')
   // 兜底也必须是明文：pkt.requestText 在发送后是 base64，不能直接当模板发出去
   if (!text.trim()) text = currentRequestPlainText()
   if (!text.trim()) {
@@ -1364,10 +1576,11 @@ function sendToBruteForce(): void {
   }
   let b64 = ''
   try {
-    const bytes: Uint8Array = new TextEncoder().encode(text)
-    let bin = ''
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
-    b64 = btoa(bin)
+    // 二进制 / 非 UTF-8 视图下按 UTF-8 重编码文本会损坏字节（2026-12-27）：直接用真实字节
+    const bytes: Uint8Array = pkt?.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0
+        ? pkt.rawBytes
+        : new TextEncoder().encode(text)
+    b64 = uint8ArrayToBase64(bytes)
   } catch { /* 编码失败则只传文本 */ }
   eventBus.emit('newTask:sendToBrute', {
     requestText: text,
@@ -2463,7 +2676,7 @@ async function insertFileAtCursor(): Promise<void> {
     const buffer: ArrayBuffer = await file.arrayBuffer()
     const insertBytes: Uint8Array = new Uint8Array(buffer)
 
-    insertBytesAtCursor((props as any).activePacket, insertBytes)
+    await insertBytesAtCursor((props as any).activePacket, insertBytes)
   }
   input.click()
 }
@@ -2482,38 +2695,54 @@ function bytesToText(bytes: Uint8Array): string {
   return Array.from(bytes).map((b: number) => String.fromCharCode(b)).join('')
 }
 
-// 3. 在指定光标位置插入字节数组
-function insertBytesAtCursor(pkt: any, insertBytes: Uint8Array): void {
+/**
+ * 在光标处插入一段原始字节（2026-12-27 改为直接操作真实字节）。
+ * 旧实现把编辑器文本 `charCodeAt & 0xff` 成字节再拼接：当前视图若是 UTF-8/GBK（字符 > 0xFF），
+ * 没被文件碰到的中文也会被改坏；且只把包标成二进制，底部编码胶囊仍显示装载时记下的 Latin1/UTF-8。
+ * 现在：字节 = rawBytes[:光标字节偏移] + 文件字节 + rawBytes[光标字节偏移:]，
+ * 视图编码同步切到「二进制」（1 字节 = 1 字符，任意字节无损），编辑器按新编码重新渲染。
+ */
+async function insertBytesAtCursor(pkt: any, insertBytes: Uint8Array): Promise<void> {
   const cm: any = reqEditorApi?.getEditor()
-  if (!cm) return
+  if (!cm || !pkt) return
+  await flushRequestEdits()
 
-  // 获取当前光标在文本中的绝对索引
+  // 当前真实字节（没有就按当前视图编码把编辑器内容编成字节）
+  let bytes: Uint8Array = pkt.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0
+      ? pkt.rawBytes
+      : await encodeWholeRequestText(pkt, cm.getValue() || '')
+  // 光标 → 字节偏移：编辑器行号 = 字节行号，行内前缀按当前视图编码后的长度即行内偏移
   const cursor: any = cm.getCursor()
-  const cursorIndex: number = cm.indexFromPos(cursor)
+  const editorLines: string[] = (cm.getValue() || '').split('\n')
+  const line: number = Math.min(Math.max(0, cursor.line), editorLines.length - 1)
+  const enc = encodeReqViewLines(pkt, [editorLines[line].slice(0, Math.max(0, cursor.ch))])
+  const prefixBytes: (Uint8Array | null)[] = enc instanceof Promise ? await enc : enc
+  const byteOffset: number = cursorToByteOffset(bytes, line, cursor.ch, editorLines[line], () => prefixBytes[0] || new Uint8Array(0))
+  const off: number = byteOffset >= 0 ? byteOffset : bytes.length
 
-  // 获取当前完整字节
-  const currentText: string = cm.getValue()
-  const currentBytes: Uint8Array = textToBytes(currentText)
-
-  // 在 cursorIndex 处插入新字节
-  const newBytes: Uint8Array = new Uint8Array(
-      currentBytes.length + insertBytes.length
-  )
-  newBytes.set(currentBytes.slice(0, cursorIndex), 0)
-  newBytes.set(insertBytes, cursorIndex)
-  newBytes.set(currentBytes.slice(cursorIndex), cursorIndex + insertBytes.length)
-
-  // 更新编辑器和数据包
-  const newText: string = bytesToText(newBytes)
+  const newBytes: Uint8Array = new Uint8Array(bytes.length + insertBytes.length)
+  newBytes.set(bytes.subarray(0, off), 0)
+  newBytes.set(insertBytes, off)
+  newBytes.set(bytes.subarray(off), off + insertBytes.length)
   pkt.rawBytes = newBytes
-  pkt.requestText = newText
-  // 插入的是原始文件字节 ⇒ 之后整包按字节透明（latin1）发送，避免 UTF-8 重编码破坏文件
-  pkt.requestBinary = true
-  reqEditorApi.setValue(newText)
 
-  // 恢复光标到插入内容之后
-  const newPos: any = cm.posFromIndex(cursorIndex + insertBytes.length)
-  cm.setCursor(newPos)
+  // 插入的是原始文件字节 ⇒ 之后整包按字节透明（latin1）显示与回写；胶囊同步显示「二进制」
+  pkt.requestCharset = CHARSET_BINARY
+  pkt.requestBinary = true
+  pkt.requestCharsetUsed = ''
+  pkt.requestHexBytes = null
+  reqDecodeCache = null
+  reqEditorDirty.set(pkt, false)
+  reqViewTextOf.set(pkt, viewLatin1Text(newBytes))
+
+  if (!reqHexMode.value) {
+    reqEditorApi.setValue(viewLatin1Text(newBytes))
+    // 光标落到插入内容之后（latin1 视图：字符索引 = 字节偏移 - 之前被归一掉的 CR 个数）
+    try { cm.setCursor(cm.posFromIndex(byteOffsetToLatin1Index(newBytes, off + insertBytes.length))) } catch { /* 定位失败保持原光标 */ }
+    reqEditorApi.getEditor()?.focus()
+  }
+  // 历史实例/对比用的明文口径：视图文本（latin1）
+  pkt.requestText = viewLatin1Text(newBytes)
 }
 
 /** 将编辑器当前内容同步回内存中的 packet 对象（保存前必须调用） */
@@ -2536,12 +2765,17 @@ function syncEditorToPacket(IdeTraffic: string | number): void {
     pkt.requestText = bytesToLatin1(pkt.requestHexBytes)
     pkt.requestHexBytes = null
     reqEditorDirty.set(pkt, false)
+    normalizeStoredRequestText(pkt)
     return
   }
 
-  // 未被用户改动：编辑器内容就是包里的原始数据，不必 getValue() 再重建 20MB 字节。
-  // （多包编辑器 reqEditors 没有 onBytesChange 回调，仍保留原来的回读逻辑）
-  if (ed === reqEditorApi && reqEditorDirty.get(pkt) !== true) return
+  // 2026-12-27「字节为真」：活动编辑器的每次改动都在 change 回调里即时回写了 rawBytes
+  // （见 onRequestEditorChange），这里不必再 getValue() 重建 20MB 字节。
+  // 只有需要主进程编码的视图（GBK 等）仍在异步回写中时才标记为脏：等它自己写完，发送前会 flush。
+  if (ed === reqEditorApi) {
+    normalizeStoredRequestText(pkt)
+    return
+  }
 
   const currentText: string = ed.getValue();
   pkt.requestText = currentText || '';
@@ -2550,6 +2784,21 @@ function syncEditorToPacket(IdeTraffic: string | number): void {
     ? reconstructPacketBytes(pkt.rawBytes || new Uint8Array(0), pkt.requestText)
     : new TextEncoder().encode(pkt.requestText);
   reqEditorDirty.set(pkt, false)
+  normalizeStoredRequestText(pkt)
+}
+
+/**
+ * 把 requestText 归一到可安全落盘的口径（2026-12-27）。
+ * 内存里 requestText 有两种形态：字节 base64（发送后 / 装载后）或 当前视图明文（编辑后）。
+ * 二进制包、或视图里有替换符（按错误编码查看过的有损视图）的明文一旦落盘，重启后没有 rawBytes，
+ * 会被当成 UTF-8 文本重新编码 ⇒ 字节损坏。这两种情况统一改存字节 base64（与发送后的口径一致）。
+ */
+function normalizeStoredRequestText(pkt: any): void {
+  const bytes: any = pkt?.rawBytes
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0) return
+  const cur: string = String(pkt.requestText || '')
+  if (looksLikeB64(cur)) return
+  if (pkt.requestBinary || cur.includes('\uFFFD')) pkt.requestText = uint8ArrayToBase64(bytes)
 }
 
 /**
@@ -2611,11 +2860,16 @@ function setTab(tab: string): void {
 /**
  * 单 Tab 模式下切换 Hex 模式【BUG-1修复】
  * 修复原因：原来切换前未同步编辑器内容，导致 requestText 未更新
+ * 2026-12-27：进入 Hex 前 requestText 统一成「字节 base64」—— HexEditor 以 requestText 为数据源
+ * （base64 > hex > latin1 嗅探），直接喂字节 base64 才能保证非 ASCII 的文本包 / 有损视图也能看到真实字节
+ * （旧实现喂的是视图明文，中文字符被 `charCodeAt & 0xff` 后 Hex 里显示的是错的）。
  */
-function toggleHex(): void {
+async function toggleHex(): Promise<void> {
   if (isViewingHistory.value) { void gotoLive(); return }
   // 关键：切换前先将编辑器最新内容保存到 packet 内存对象
+  await flushRequestEdits()
   syncEditorToPacket((props as any).activePacketId)
+  await prepareRequestBytesForHex()
   if ((activeTab as any).value === 'request') {
     (reqHexMode as any).value = !(reqHexMode as any).value
     syncHexOff('request')
@@ -2625,17 +2879,31 @@ function toggleHex(): void {
   }
   // 开启 Hex 时关闭同侧渲染
   if ((activeTab as any).value === 'request') (reqRenderMode as any).value = false
-else (resRenderMode as any).value = false
+  else (resRenderMode as any).value = false
+}
+
+/** 进入 Hex 视图前：保证 rawBytes 存在，并把 requestText 换成字节 base64（HexEditor 的数据源） */
+async function prepareRequestBytesForHex(): Promise<void> {
+  const pkt: any = props.activePacket
+  if (!pkt) return
+  if (!(pkt.rawBytes instanceof Uint8Array) || pkt.rawBytes.length === 0) {
+    pkt.rawBytes = await encodeWholeRequestText(pkt, reqEditorApi?.getValue?.() || '')
+  }
+  if (reqHexMode.value) return // 正在退出 Hex：requestText 由 HexEditor 回写的 latin1 明文为准
+  pkt.requestHexBytes = null
+  pkt.requestText = uint8ArrayToBase64(pkt.rawBytes)
 }
 
 /**
  * 分屏模式下同时切换两侧 Hex 模式【BUG-2修复】
  * @param {string} side - 触发方向：'request' 或 'response'
  */
-function toggleBothHex(side: string): void {
+async function toggleBothHex(side: string): Promise<void> {
   if (isViewingHistory.value) { void gotoLive(); return }
+  await flushRequestEdits()
   syncEditorToPacket((props as any).activePacketId)
-  const newState: boolean   = side === 'request' ? !(reqHexMode as any).value : !(resHexMode as any).value
+  await prepareRequestBytesForHex()
+  const newState: boolean = side === 'request' ? !(reqHexMode as any).value : !(resHexMode as any).value
   reqHexMode.value = newState
   resHexMode.value = newState
   if (!newState) {
@@ -2643,22 +2911,21 @@ function toggleBothHex(side: string): void {
     syncHexOff('response')
   }
   if (side === 'request') (reqRenderMode as any).value = false
-else (resRenderMode as any).value = false
+  else (resRenderMode as any).value = false
 }
 
-/** 退出 Hex 模式时，将 HexEditor 的内容同步回对应的 CodeMirror 编辑器 */
-function syncHexOff(type: string): void {
+/**
+ * 退出 Hex 模式时，将 HexEditor 的内容同步回对应的 CodeMirror 编辑器。
+ * 2026-12-27：请求侧不再拿 requestText（HexEditor 回写的 latin1 明文）去 setReqEditor ——
+ * 那会被当成"新传入的明文"按当前视图编码整体编码。现在直接以 rawBytes 为准按当前编码渲染。
+ */
+async function syncHexOff(type: string): Promise<void> {
   if (type === 'request' && !(reqHexMode as any).value && (props as any).activePacket) {
     const pkt: any = props.activePacket
-    if (pkt.requestHexBytes) {
-      pkt.requestText = bytesToLatin1(pkt.requestHexBytes)
-      pkt.requestHexBytes = null
-    }
-    nextTick(async () => {
-      await setReqEditor(pkt.requestText || '')
-      reqEditorApi?.updateHeight?.()
-      void applyCompareDiff() // 退出 Hex 会重灌编辑器内容，对比包高亮需重算
-    })
+    pkt.requestHexBytes = null
+    await renderRequestView()
+    reqEditorApi?.updateHeight?.()
+    void applyCompareDiff() // 退出 Hex 会重灌编辑器内容，对比包高亮需重算
   }
   if (type === 'response' && !(resHexMode as any).value && (props as any).activePacket) {
     const pkt: any = props.activePacket
@@ -2918,14 +3185,13 @@ async function onTypeChange(): Promise<void> {
   }
 
   const finalResult: string = header + sep + newBody
-  pkt.requestText   = finalResult
 
   await nextTick()
-  //刷新请求页面内容
+  //刷新请求页面内容（2026-12-27：走 writeRequestViewText —— 先把差异回写成真实字节，再写编辑器）
   const ed: any = reqEditors[editorId]
   if (ed) { ed.setValue(finalResult); setTimeout(() => ed.refresh?.(), 50) }
 
-  if (!reqHexMode.value) reqEditorApi?.setValue(finalResult)
+  writeRequestViewText(finalResult)
   nextTick(() => {
     reqEditorApi?.getEditor()?.refresh()
   })
@@ -2976,6 +3242,15 @@ function toggleHttps(): void {
     const port: string = match[2]
     if (!port || port === '80' || port === '443') {
       pkt.targetHost = `${hostname}:${pkt.isHttps ? 443 : 80}`
+      // 2026-12-28：活跃包的连接地址标签（connHost）是 resolvePacketTarget 的第一优先级来源，
+      // 必须跟着按钮状态同步 —— 否则按钮把 isHttps 翻成 false（默认 80）后，connHost 仍带着
+      // 旧的 443 端口，复用连接会算出 hostKey "host:443:http" 与另一个包不一致，或连到 443 发 http。
+      if (connHost.value) {
+        const hp = parseHostPort(connHost.value)
+        if (hp && (!hp.port || hp.port === 80 || hp.port === 443)) {
+          connHost.value = `${hp.host}:${pkt.isHttps ? 443 : 80}`
+        }
+      }
     }
   }
 
@@ -2988,17 +3263,8 @@ function toggleHttps(): void {
         /^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)\s+(https?):\/\//i,
         (_: any, method: string) => `${method} ${pkt.isHttps ? 'https' : 'http'}://`
     )
-    pkt.requestText = text
-    // 字节闭环：二进制包按原始字节重建，文本包按 UTF-8 重新编码
-    pkt.rawBytes = pkt.requestBinary
-        ? reconstructPacketBytes(pkt.rawBytes || new Uint8Array(0), text)
-        : new TextEncoder().encode(text)
-
-    // 同步到编辑器（text 已是从编辑器取出的明文，直接 setValue 不会再出现 base64）
-    nextTick(() => {
-      reqEditors[pkt.IdeTraffic]?.setValue(text)
-      if (!reqHexMode.value) reqEditorApi?.setValue(text)
-    })
+    // 2026-12-27：差异（scheme 改写）回写成真实字节后再写编辑器（只重编码改动的请求行）
+    if (text !== plain) writeRequestViewText(text)
   }
 
   saveCurrentPacket()
@@ -3013,6 +3279,8 @@ function toggleHttps(): void {
 function showEditorCtxMenu(e: MouseEvent, type: string): void {
   emit('close-all-menus')
   const ed: any = type === 'request' ? reqEditorApi : resEditorApi
+  // 2026-12-17：已有选区保留（编码/解码/剪切/复制都作用于它）；无选区才把光标移到右键处
+  preparePacketContextMenu(ed?.getEditor?.(), e)
   let isFormatted: boolean = false
   if (ed) {
     const { body }: any = splitRequest(ed.getValue() || '')
@@ -3044,8 +3312,7 @@ function formatBodyJSON(): void {
     try {
       const parsed: any = JSON.parse(text)
       const result: string = editorCtx.isFormatted ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2)
-      ed.setValue(result)
-      if (isReq) pkt.requestText = result; else pkt.responseText = result
+      writeFormattedText(isReq, ed, result)
       editorCtx.isFormatted = !editorCtx.isFormatted
     } catch { console.warn('[Replay] 不是有效 JSON') }
     return
@@ -3061,10 +3328,20 @@ function formatBodyJSON(): void {
     const parsed: any    = JSON.parse(body)
     const formatted: string = editorCtx.isFormatted ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2)
     const newText: string   = header + sepStr + formatted
-    ed.setValue(newText)
-    if (isReq) pkt.requestText = newText; else pkt.responseText = newText
+    writeFormattedText(isReq, ed, newText)
     editorCtx.isFormatted = !editorCtx.isFormatted
   } catch (e: any) { console.warn('[Replay] Body 不是有效 JSON:', e.message) }
+}
+
+/**
+ * 格式化类操作（JSON / XML）把结果写回编辑器。
+ * 2026-12-27：请求侧必须走 writeRequestViewText（差异回写成真实字节），响应侧是只读展示、直接写。
+ */
+function writeFormattedText(isReq: boolean, ed: any, text: string): void {
+  if (isReq) { writeRequestViewText(text); return }
+  ed.setValue(text)
+  const pkt: any = props.activePacket
+  if (pkt) pkt.responseText = text
 }
 
 /**
@@ -3108,8 +3385,7 @@ function formatBodyXML(): void {
 
     const formatted: string = `<?xml version="1.0" encoding="UTF-8"?>\n` + serializeNode(xmlDoc.documentElement, 0)
     const newText: string   = firstSep >= 0 ? header + sepStr + formatted : formatted
-    ed.setValue(newText)
-    if (isReq) pkt.requestText = newText; else pkt.responseText = newText
+    writeFormattedText(isReq, ed, newText)
   } catch (e: any) { console.warn('[Replay] XML 格式化失败:', e.message) }
 }
 
@@ -3196,6 +3472,18 @@ function openSearch(): void {
  * （节点错误场景原文在 respBytes 里，超时/断线场景为 reason 文本）。
  * 用于数据包重放的错误响应区与超时提示，让用户不用猜"为什么没响应、走没走代理"。
  */
+/** 复用连接重放失败报告（节点语义：同一 TCP 连接上第 index/total 个包未收到完整响应） */
+function buildReuseErrorReport(pkt: any, seq: { index: number; total: number }, errRaw: string): string {
+  return [
+    `===== ${t('Replay.Reuse.FailTitle')} =====`,
+    t('Replay.Reuse.FailIndex', { name: pkt?.name || pkt?.IdeTraffic || '', i: seq.index, n: seq.total }),
+    `${t('Replay.Reuse.FailReason')}: ${errRaw || t('Replay.Alert.UnknownError')}`,
+    t('Replay.Reuse.FailHint'),
+    `──── ${t('Replay.Reuse.FailRaw')} ────`,
+    '',
+  ].join('\n')
+}
+
 function buildNetErrorReport(withRaw: boolean): string {
   const lines: string[] = [
     `===== ${t('common.NetErr.Title')} =====`,
@@ -3303,6 +3591,8 @@ interface DecodedPacketCache {
   binary: boolean
   charset: string
   totalBytes?: number
+  /** 解码时的原始字节（Worker 回传；缓存命中时 rawBytes 丢了可直接复用，2026-12-27） */
+  bytes?: Uint8Array
 }
 let reqDecodeCache: DecodedPacketCache | null = null
 let resDecodeCache: DecodedPacketCache | null = null
@@ -3346,40 +3636,245 @@ async function applyEditorText(api: any, text: string, big: boolean, progress: {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// 请求侧「字节为真」（2026-12-27）
+// ─────────────────────────────────────────────────────────────────────
+//   pkt.rawBytes              请求的真实字节 —— 唯一事实
+//   reqViewTextOf.get(pkt)    编辑器当前文本对应的视图文本（保留原文换行），补丁对齐的基准
+//   pkt.requestCharset        视图编码（'Auto' 走自动链；'二进制' / Latin1 族 = 字节透明）
+//   pkt.requestBinary / requestCharsetUsed  最近一次渲染得到的派生标记（胶囊显示 / 发送分支用）
+// 读：视图 = decode(rawBytes, 视图编码)，在 Worker 里完成
+// 写：编辑器文本变化 ⇒ planViewPatch 只重编码改动行，未改动行保留原字节切片
+//     （utils/packetByteView.ts 文件头有完整口径）
+// 切换编码只是换一种解码方式重新读一遍字节，**不产生任何写操作**：选错了看到乱码，
+// 再选回正确编码就还原，字节从未被改动。
+const reqViewTextOf = new WeakMap<object, string>()
+
+/** 当前视图的「回写编码」：改动的行按它编回字节。latin1 / utf8 可同步完成，其余走主进程 iconv */
+function reqViewEncoderKind(pkt: any): string {
+    const explicit: string = String(pkt?.requestCharset || 'Auto')
+    if (isBinaryCharset(explicit) || isRawLatin1Charset(explicit) || pkt?.requestBinary) return 'latin1'
+    const used: string = String(pkt?.requestCharsetUsed || '')
+    // 自动链没探测到时 Worker 实际是按 Windows-1252 解的（charset 报 'AUTO'）
+    const name: string = charsetForTextDecode(explicit) || (/^auto$/i.test(used) ? 'Windows-1252' : used)
+    if (!name || /^utf-?8$/i.test(name)) return 'utf8'
+    if (isRawLatin1Charset(name)) return 'latin1'
+    return name
+}
+
+/** 把若干行文本按当前视图编码编成字节（同步返回，或主进程编码的 Promise） */
+function encodeReqViewLines(pkt: any, lines: string[]): Uint8Array[] | Promise<(Uint8Array | null)[]> {
+    const kind: string = reqViewEncoderKind(pkt)
+    if (kind === 'latin1') return lines.map(viewLatin1Bytes)
+    if (kind === 'utf8') {
+        const enc: TextEncoder = new TextEncoder()
+        return lines.map((l: string) => enc.encode(l))
+    }
+    // 其余编码（GBK / Windows-1252 / Big5 …）交给主进程 iconv；改动的行通常只有 1~2 行
+    return Promise.all(lines.map(async (l: string) => {
+        try {
+            const b: any = await AutoToEncode(l, kind, '')
+            const u: Uint8Array = b instanceof Uint8Array ? b : new Uint8Array(b)
+            return u.length > 0 || l === '' ? u : null
+        } catch { return null }
+    }))
+}
+
+interface RequestViewPatch { bytes: Uint8Array; viewText: string }
+
+/** 编辑器文本 → 新的真实字节（只重编码改动行）。同步编码器直接返回，异步编码器返回 Promise */
+function computeRequestPatch(pkt: any, editText: string): RequestViewPatch | Promise<RequestViewPatch> {
+    const bytes: Uint8Array = pkt?.rawBytes instanceof Uint8Array ? pkt.rawBytes : new Uint8Array(0)
+    const plan = planViewPatch(bytes, reqViewTextOf.get(pkt) || '', editText)
+    if (plan.changedIdx.length === 0) return plan.build([])
+    const enc = encodeReqViewLines(pkt, plan.changedIdx.map((i: number) => plan.lines[i]))
+    if (enc instanceof Promise) return enc.then((encoded) => plan.build(encoded))
+    return plan.build(enc)
+}
+
+/** 把补丁结果落到包上：字节、视图文本、明文口径同步更新 */
+function commitRequestView(pkt: any, r: RequestViewPatch): void {
+    pkt.rawBytes = r.bytes
+    pkt.requestText = r.viewText
+    pkt.requestHexBytes = null
+    reqViewTextOf.set(pkt, r.viewText)
+    reqEditorDirty.set(pkt, false)
+}
+
+// 需要主进程编码的视图（GBK 等）回写是异步的：串行排队、只处理最新一条，发送/保存前 flush
+let reqEditInFlight: boolean = false
+let reqEditDone: Promise<void> = Promise.resolve()
+let reqPendingEdit: { pkt: any; text: string } | null = null
+
+/** 等待进行中的异步回写完成（发送 / 切编码 / 插入文件 / 保存前调用） */
+function flushRequestEdits(): Promise<void> {
+    return reqEditInFlight ? reqEditDone : Promise.resolve()
+}
+
+/** 编辑器文本变化 ⇒ 回写真实字节（只重编码改动行） */
+function onRequestEditorChange(newText: string): void {
+    const pkt = props.activePacket
+    if (!pkt || isViewingHistory.value) return
+    const r = computeRequestPatch(pkt, newText)
+    if (!(r instanceof Promise)) {
+        try { commitRequestView(pkt, r) } catch { reqEditorDirty.set(pkt, true) /* 对齐失败：保留旧字节 */ }
+        return
+    }
+    reqPendingEdit = { pkt, text: newText }
+    reqEditorDirty.set(pkt, true)
+    if (reqEditInFlight) return
+    reqEditInFlight = true
+    reqEditDone = (async () => {
+        try {
+            while (reqPendingEdit) {
+                const job = reqPendingEdit
+                reqPendingEdit = null
+                try { commitRequestView(job.pkt, await computeRequestPatch(job.pkt, job.text)) } catch { /* 编码失败：保留旧字节 */ }
+            }
+        } finally { reqEditInFlight = false }
+    })()
+}
+
+/**
+ * 程序化改写请求文本（类型转换 / HTTPS 切换 / JSON·XML 格式化）：
+ * 先按「当前视图文本 → 新文本」的差异回写字节，再写编辑器 —— 与用户敲键盘走同一条回写链路。
+ */
+function writeRequestViewText(newText: string): void {
+    const pkt = props.activePacket
+    if (!pkt || isViewingHistory.value) return
+    const text: string = String(newText ?? '')
+    if (reqHexMode.value) {
+        // Hex 视图（编辑器隐藏）：差异直接落到字节，HexEditor 以新的字节 base64 刷新
+        const refreshHex = (): void => {
+            pkt.requestHexBytes = null
+            pkt.requestText = uint8ArrayToBase64(pkt.rawBytes instanceof Uint8Array ? pkt.rawBytes : new Uint8Array(0))
+        }
+        const r = computeRequestPatch(pkt, text)
+        if (r instanceof Promise) {
+            void r.then((res) => { if (pkt !== props.activePacket) return; commitRequestView(pkt, res); refreshHex() }).catch(() => { /* 保留旧字节 */ })
+            return
+        }
+        commitRequestView(pkt, r)
+        refreshHex()
+        return
+    }
+    reqEditorApi.setValue(text)
+    onRequestEditorChange(text)
+}
+
+/** 整段文本按当前视图编码编成字节（没有字节的包：新建模板 / 磁盘恢复 / 外部传入的明文） */
+async function encodeWholeRequestText(pkt: any, text: string): Promise<Uint8Array> {
+    const src: string = String(text ?? '')
+    const enc = encodeReqViewLines(pkt, [src])
+    const arr: (Uint8Array | null)[] = enc instanceof Promise ? await enc : enc
+    return arr[0] && arr[0].length ? arr[0] : viewLatin1Bytes(src)
+}
+
+/**
+ * 以 rawBytes 为准，按当前视图编码渲染请求编辑器。
+ * @param opts.preview 历史快照预览：只显示，不写回包上的标记
+ * @param opts.bytes   指定要解码的字节（默认 pkt.rawBytes）
+ */
+async function renderRequestView(opts: { preview?: boolean; bytes?: Uint8Array } = {}): Promise<void> {
+    const pkt: any = props.activePacket
+    const preview: boolean = opts.preview === true
+    const bytes: Uint8Array | null = opts.bytes instanceof Uint8Array
+        ? opts.bytes
+        : (pkt?.rawBytes instanceof Uint8Array ? pkt.rawBytes : null)
+    const seq: number = ++reqLoadSeq
+    if (!bytes || bytes.length === 0) {
+        reqEditorApi?.setValue('')
+        if (pkt) reqViewTextOf.set(pkt, '')
+        reqLargeLoading.value = false
+        return
+    }
+    const big: boolean = bytes.length > 220_000
+    const key: string = `${pkt?.IdeTraffic || ''}|${bytes.length}`
+    if (big && reqLoadingKey === key && reqLargeLoading.value) return
+    reqLoadingKey = key
+    reqLargeLoading.value = true
+    reqLoadingProgress.value = 0
+    try {
+        const r = await decodeBytesInWorker(bytes, {
+            encoding: pageEncoding.value,
+            charset: pkt?.requestCharset || 'Auto',
+            host: pkt?.targetHost || pkt?.URL,
+        })
+        if (!preview && pkt) {
+            pkt.requestBinary = r.binary
+            pkt.requestCharsetUsed = r.charset
+        }
+        if (seq !== reqLoadSeq) return
+        await applyRequestViewText(pkt, r.text, preview, big)
+    } catch {
+        // Worker 异常：latin1 直显兜底（1 字节 = 1 字符，至少不空白、不丢字节）
+        if (!preview && pkt) {
+            pkt.requestBinary = true
+            pkt.requestCharsetUsed = ''
+        }
+        if (seq !== reqLoadSeq) return
+        await applyRequestViewText(pkt, viewLatin1Text(bytes), preview, big)
+    } finally {
+        if (seq === reqLoadSeq && reqLoadingKey === key) {
+            reqLargeLoading.value = false
+            reqLoadingKey = ''
+        }
+    }
+}
+
+/** 视图文本写进编辑器；非预览且 requestText 本来就是明文（编辑过）时同步更新明文口径 */
+async function applyRequestViewText(pkt: any, text: string, preview: boolean, big: boolean): Promise<void> {
+    if (pkt) reqViewTextOf.set(pkt, text)
+    if (pkt && !preview && !reqHexMode.value) {
+        // requestText 的两种形态：字节 base64（发送后/装载后，保持不变）/ 视图明文（编辑过，跟随视图）
+        const cur: string = String(pkt.requestText || '')
+        if (cur && !looksLikeB64(cur)) pkt.requestText = text
+        reqEditorDirty.set(pkt, false)
+    }
+    await applyEditorText(reqEditorApi, text, big, reqLoadingProgress)
+}
+
 /**
  * 装载请求编辑器。
  * @param opts.preview 历史快照预览模式（2026-10-26）：只把文本显示出来，
  *   不把解码结果写回 pkt（否则预览旧报文会覆盖实时包的 rawBytes/编码标记）。
+ *
+ * 来源有三种（2026-12-27 起统一落到「字节为真」）：
+ *   · base64（Go TCP 回包 / 发送后 / Hex 前）：解码得到字节与视图；
+ *   · 与当前视图相同的明文：字节没变，按当前编码重渲染（切编码 / 页面编码变更）；
+ *   · 其它明文（编辑过 / Hex 编辑过 / 磁盘恢复 / 外部传入）：没有可用字节时按当前视图编码编成字节。
  */
-async function setReqEditor(b64: string, opts: { preview?: boolean } = {}): Promise<void> {
+async function setReqEditor(src: string, opts: { preview?: boolean } = {}): Promise<void> {
   const preview: boolean = opts.preview === true
   const pkt: any = props.activePacket
-  if (!b64) { ++reqLoadSeq; reqEditorApi?.setValue(''); connHost.value = ''; return }
-  const seq = ++reqLoadSeq
+  if (!src) { ++reqLoadSeq; reqEditorApi?.setValue(''); connHost.value = ''; if (pkt) reqViewTextOf.set(pkt, ''); return }
+  const seq: number = ++reqLoadSeq
 
-  // 缓存命中优先：缓存项只可能来自 base64 解码，命中时不必再扫 20MB 判断 IS_B64
-  const reqEncKey: string = `${pkt?.requestCharset || 'Auto'}|${pageEncoding.value || 'Auto'}`
-  const cached = decodedCacheHit(reqDecodeCache, pkt, b64, reqEncKey)
-  if (cached) {
-    if (pkt && !preview) {
-      pkt.requestBinary = cached.binary
-      pkt.requestCharsetUsed = cached.charset
-      reqEditorDirty.set(pkt, false)
+  if (looksLikeB64(src)) {
+    // 缓存命中优先：缓存项只可能来自 base64 解码，命中时不必再扫 20MB 判断 IS_B64
+    const reqEncKey: string = `${pkt?.requestCharset || 'Auto'}|${pageEncoding.value || 'Auto'}`
+    const cached = decodedCacheHit(reqDecodeCache, pkt, src, reqEncKey)
+    if (cached) {
+      if (pkt && !preview) {
+        pkt.requestBinary = cached.binary
+        pkt.requestCharsetUsed = cached.charset
+        if (cached.bytes && cached.bytes.length > 0 && !(pkt.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0)) pkt.rawBytes = cached.bytes
+        reqEditorDirty.set(pkt, false)
+      }
+      reqLargeLoading.value = false
+      const big = src.length > LARGE_LOADING_B64_CHARS
+      if (big) { reqLargeLoading.value = true; reqLoadingProgress.value = 0 }
+      try {
+        if (pkt) reqViewTextOf.set(pkt, cached.text)
+        await applyEditorText(reqEditorApi, cached.text, big, reqLoadingProgress)
+      } finally {
+        if (seq === reqLoadSeq) reqLargeLoading.value = false
+      }
+      return
     }
-    reqLargeLoading.value = false
-    const big = b64.length > LARGE_LOADING_B64_CHARS
-    if (big) { reqLargeLoading.value = true; reqLoadingProgress.value = 0 }
-    try {
-      await applyEditorText(reqEditorApi, cached.text, big, reqLoadingProgress)
-    } finally {
-      if (seq === reqLoadSeq) reqLargeLoading.value = false
-    }
-    return
-  }
 
-  if (looksLikeB64(b64)) {
-    const big = b64.length > LARGE_LOADING_B64_CHARS
-    const key = `${pkt?.IdeTraffic || ''}|${b64.length}`
+    const big = src.length > LARGE_LOADING_B64_CHARS
+    const key = `${pkt?.IdeTraffic || ''}|${src.length}`
     if (big && reqLoadingKey === key && reqLargeLoading.value) return
     reqLoadingKey = key
     // 2026-10-21：Worker 解码本身就是异步的（小报文也可能等主进程/Worker），
@@ -3388,7 +3883,7 @@ async function setReqEditor(b64: string, opts: { preview?: boolean } = {}): Prom
     reqLoadingProgress.value = 0
     try {
       // 完整解码放到 Worker：主线程只负责分块插入；请求可编辑但加载中暂锁只读
-      const r = await decodePacketInWorker(b64, {
+      const r = await decodePacketInWorker(src, {
         encoding: pageEncoding.value,
         // 本包本侧显式编码（胶囊上选的）优先于全局页面编码，优先级见 packetCharset
         charset: pkt?.requestCharset || 'Auto',
@@ -3397,8 +3892,8 @@ async function setReqEditor(b64: string, opts: { preview?: boolean } = {}): Prom
       })
       if (!preview) {
         reqDecodeCache = {
-          pkt, src: b64, enc: reqEncKey, text: r.text, binary: r.binary, charset: r.charset,
-          totalBytes: r.totalBytes,
+          pkt, src, enc: reqEncKey, text: r.text, binary: r.binary, charset: r.charset,
+          totalBytes: r.totalBytes, bytes: r.bytes,
         }
       }
       if (pkt && !preview) {
@@ -3409,38 +3904,58 @@ async function setReqEditor(b64: string, opts: { preview?: boolean } = {}): Prom
         reqEditorDirty.set(pkt, false)
       }
       if (seq !== reqLoadSeq) return
-      await applyEditorText(reqEditorApi, r.text, big, reqLoadingProgress)
+      await applyRequestViewText(pkt, r.text, preview, big)
     } catch (e) {
       // Worker 异常兜底：主线程完整解码（不截断）
-      const r = await decodePacketToText(b64, { host: pkt?.targetHost || '', charset: pkt?.requestCharset || '' })
+      const r = await decodePacketToText(src, { host: pkt?.targetHost || '', charset: pkt?.requestCharset || '' })
+      const fallbackBytes: Uint8Array = base64ToUint8Array(src)
       if (!preview) {
         reqDecodeCache = {
-          pkt, src: b64, enc: reqEncKey, text: r.text, binary: r.binary, charset: r.charset, totalBytes: r.totalBytes,
+          pkt, src, enc: reqEncKey, text: r.text, binary: r.binary, charset: r.charset, totalBytes: r.totalBytes,
+          bytes: fallbackBytes,
         }
       }
       if (pkt && !preview) {
         pkt.requestBinary = r.binary
         pkt.requestCharsetUsed = r.charset
+        if (!(pkt.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0)) pkt.rawBytes = fallbackBytes
         reqEditorDirty.set(pkt, false)
       }
       if (seq !== reqLoadSeq) return
-      await applyEditorText(reqEditorApi, r.text, big, reqLoadingProgress)
+      await applyRequestViewText(pkt, r.text, preview, big)
     } finally {
       if (seq === reqLoadSeq && reqLoadingKey === key) {
         reqLargeLoading.value = false
         reqLoadingKey = ''
       }
     }
-  } else {
-    const big = b64.length > PROGRESSIVE_MIN_CHARS
-    if (big) { reqLargeLoading.value = true; reqLoadingProgress.value = 0 }
-    try {
-      await applyEditorText(reqEditorApi, b64, big, reqLoadingProgress)
-    } finally {
-      if (seq === reqLoadSeq) reqLargeLoading.value = false
-    }
-    if (seq !== reqLoadSeq) return
+    return
   }
+
+  // ── 明文来源 ──
+  let bytes: Uint8Array | null = null
+  const sameView: boolean = !!pkt && pkt.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0 && src === (reqViewTextOf.get(pkt) || '')
+  if (!preview && pkt) {
+    if (pkt.requestHexBytes instanceof Uint8Array && pkt.requestHexBytes.length > 0) {
+      bytes = pkt.requestHexBytes                       // Hex 编辑结果：字节以 HexEditor 回写的为准
+      pkt.rawBytes = bytes
+    } else if (sameView) {
+      bytes = pkt.rawBytes                               // 同一份视图文本：字节没变，按当前编码重渲染
+    } else {
+      bytes = await encodeWholeRequestText(pkt, src)     // 没有字节可用 ⇒ 这段文本就是内容，按当前视图编码编成字节
+      if (seq !== reqLoadSeq) return
+      pkt.rawBytes = bytes
+    }
+  } else if (sameView) {
+    bytes = pkt.rawBytes
+  }
+  if (bytes) {
+    await renderRequestView({ preview, bytes })
+    return
+  }
+  // 预览快照的明文（没有字节可解）：原样显示（只读）
+  if (pkt) reqViewTextOf.set(pkt, src)
+  await applyEditorText(reqEditorApi, src, src.length > PROGRESSIVE_MIN_CHARS, reqLoadingProgress)
 }
 
 /** 装载响应编辑器；opts.preview 语义同 setReqEditor（历史快照预览不写回 pkt） */
@@ -3494,6 +4009,8 @@ async function setResEditor(b64: string, opts: { preview?: boolean } = {}): Prom
         pkt.responseBinary = r.binary
         pkt.responseCharsetUsed = r.charset
         pkt.responseTotalBytes = r.totalBytes
+        // 原始字节留给「切编码重解码」（2026-12-27）：响应侧的编码胶囊从此只读这份字节
+        if (r.bytes.length > 0) pkt.rawResponseBytes = r.bytes
       }
       if (seq !== resLoadSeq) return
       await applyEditorText(resEditorApi, r.text, big, resLoadingProgress)
@@ -3517,6 +4034,9 @@ async function setResEditor(b64: string, opts: { preview?: boolean } = {}): Prom
       }
     }
   } else {
+    // 明文响应（本地直发 / 旧数据）：没有原始字节时以文本的 UTF-8 字节为准，
+    // 这样之后的「切编码重解码」至少有一份字节可读（2026-12-27）
+    if (pkt && !preview && !(pkt.rawResponseBytes instanceof Uint8Array)) pkt.rawResponseBytes = new TextEncoder().encode(b64)
     const big = b64.length > PROGRESSIVE_MIN_CHARS
     if (big) { resLargeLoading.value = true; resLoadingProgress.value = 0 }
     try {
@@ -3524,6 +4044,40 @@ async function setResEditor(b64: string, opts: { preview?: boolean } = {}): Prom
     } finally {
       if (seq === resLoadSeq) resLargeLoading.value = false
     }
+  }
+}
+
+/**
+ * 以 rawResponseBytes 为准，按当前视图编码渲染响应编辑器（2026-12-27，编码胶囊切换时调用）。
+ * 响应只读，不需要回写链路；没有原始字节（旧数据 / 本地明文响应）时退回 setResEditor 的解码链。
+ */
+async function renderResponseView(): Promise<void> {
+  const pkt: any = props.activePacket
+  if (!pkt) return
+  const bytes: Uint8Array | null = pkt.responseHexBytes instanceof Uint8Array && pkt.responseHexBytes.length > 0
+    ? pkt.responseHexBytes
+    : (pkt.rawResponseBytes instanceof Uint8Array && pkt.rawResponseBytes.length > 0 ? pkt.rawResponseBytes : null)
+  if (!bytes) { await setResEditor(String(pkt.responseText || '')); return }
+  const seq: number = ++resLoadSeq
+  resLargeLoading.value = true
+  resLoadingProgress.value = 0
+  try {
+    const r = await decodeBytesInWorker(bytes, {
+      encoding: pageEncoding.value,
+      charset: pkt.responseCharset || 'Auto',
+      host: pkt.targetHost || pkt.URL,
+    })
+    if (seq !== resLoadSeq) return
+    pkt.responseBinary = r.binary
+    pkt.responseCharsetUsed = r.charset
+    await applyEditorText(resEditorApi, r.text, bytes.length > PROGRESSIVE_MIN_CHARS, resLoadingProgress)
+  } catch {
+    if (seq !== resLoadSeq) return
+    pkt.responseBinary = true
+    pkt.responseCharsetUsed = ''
+    await applyEditorText(resEditorApi, viewLatin1Text(bytes), bytes.length > PROGRESSIVE_MIN_CHARS, resLoadingProgress)
+  } finally {
+    if (seq === resLoadSeq) resLargeLoading.value = false
   }
 }
 
@@ -3555,60 +4109,22 @@ async function sendRequest(): Promise<void> {
       : currentText.indexOf('\n\n')
   const headerText: string = sepIdx !== -1 ? currentText.slice(0, sepIdx) : currentText
 
-  // 3. 可读文本 → 原始字节（二进制包按 latin1 逐字节还原；文本包用 AutoToEncode 转回目标编码）
-  //    2026-11-25：本包本侧显式编码（胶囊上选的）优先级最高。用户在重放里把某侧改成 GBK/UTF-8/二进制，
-  //    发送时必须按同一编码编回字节（字节闭环），否则"显示对了、发出去还是错的"。
-  const localReqCharset: string = String(pkt.requestCharset || 'Auto')
-  const forceReqBinary: boolean = isBinaryCharset(localReqCharset)
-  const explicitReqCs: string = charsetForTextDecode(localReqCharset) || charsetForTextDecode(pageEncoding.value)
-  let finalBytes: any
-  if (forceReqBinary || (pkt.requestBinary && !explicitReqCs)) {
-    // 二进制包（图片/压缩流等，或经 Hex 视图编辑过的包）：编辑器文本就是原始字节（latin1 透明）。
-    // 优先用包上的 rawBytes —— 它是「原始字节 + 编辑器改动」的字节保真重建结果（CRLF 与文件
-    // 内容逐字节不丢）；只有拿不到时才退回"编辑器文本按 latin1 还原"。
-    pkt.charset = 'BINARY'
-    finalBytes = pkt.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0
-      ? pkt.rawBytes
-      : textToBytes(currentText)
-  } else try {
-    // 显式编码（本包本侧 > 全局）已经确定时直接用，不再探测
-    const encoding: string = explicitReqCs || pageEncoding.value
-    if (explicitReqCs) {
-      pkt.charset = explicitReqCs.toUpperCase()
-      finalBytes = await AutoToEncode(currentText, explicitReqCs, headerText)
-      if (!(finalBytes instanceof Uint8Array)) finalBytes = new Uint8Array(finalBytes)
-    } else if (!encoding || encoding === 'Auto' || encoding === 'UTF-8') {
-      // Auto/UTF-8:按报文头 charset 探测实际编码(与显示解码同一条链),字节闭环
-      let probeEnc = ''
-      try {
-        probeEnc = await DetectEncoding(headerText, pkt.rawBytes instanceof Uint8Array ? pkt.rawBytes : new Uint8Array())
-      } catch {}
-      if (probeEnc && probeEnc !== 'Auto' && !/^utf-?8$/i.test(probeEnc)) {
-        pkt.charset = probeEnc.toUpperCase()
-        finalBytes = await AutoToEncode(currentText, probeEnc, headerText)
-      } else {
-        pkt.charset = 'UTF-8'
-        finalBytes = new TextEncoder().encode(currentText)
-      }
-      if (!(finalBytes instanceof Uint8Array)) {
-        finalBytes = new Uint8Array(finalBytes)
-      }
-    } else {
-      // 用户显式选择非 Auto:必须以用户选择的编码为准
-      pkt.charset = encoding.toUpperCase()
-      finalBytes = await AutoToEncode(currentText, encoding, headerText)
-      if (!(finalBytes instanceof Uint8Array)) {
-        finalBytes = new Uint8Array(finalBytes)
-      }
-    }
-  } catch (e: any) {
-    console.warn('AutoToEncode 失败，回退 UTF-8:', e)
-    finalBytes = new TextEncoder().encode(currentText)
+  // 3. 真实字节（2026-12-27「字节为真」）：编辑器的每次改动都已回写到 pkt.rawBytes，发送直接用它，
+  //    不再从文本重新编码。旧实现按「文本 → AutoToEncode(探测/显式编码)」整体重编：非 UTF-8 文本包编辑后
+  //    rawBytes 实际已是文本的 UTF-8，探测结果与显示编码不一致时发出去的字节和看到的不一样；
+  //    二进制 / 按错误编码查看过的包更会在这一步被改写。现在看到什么字节就发什么字节。
+  await flushRequestEdits()
+  let finalBytes: Uint8Array
+  if (pkt.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0) {
+    finalBytes = pkt.rawBytes
+  } else {
+    // 理论上装载后必有字节；没有就按当前视图编码把编辑器内容编成字节
+    finalBytes = await encodeWholeRequestText(pkt, currentText)
+    pkt.rawBytes = finalBytes
   }
-
-  if (!finalBytes || finalBytes.length === 0) {
-    finalBytes = new TextEncoder().encode(currentText)
-  }
+  pkt.charset = pkt.requestBinary
+    ? 'BINARY'
+    : String(charsetForTextDecode(pkt.requestCharset) || pkt.requestCharsetUsed || 'UTF-8').toUpperCase()
 
   // 4. 同步回 pkt（字节 → base64 存储）
   let binary: string = ''
@@ -3616,7 +4132,13 @@ async function sendRequest(): Promise<void> {
   pkt.requestText = btoa(binary)  // 存回 base64，保持和其他地方一致
 
   // 5. 生成发送用的 base64
-  const rawBase64: string = uint8ArrayToBase64(finalBytes)
+  // 2026-12-28：普通发送也按重放模块全局开关「自动修正 Content-Length」处理（默认开）：
+  // 用户改了 body 忘改 CL 时，网关按 CL 截断/等待会错位。只改发送用字节，不改编辑器/保存的报文。
+  const sendBytes: Uint8Array = fixReusePacketBytes(finalBytes, {
+    connClose: false, // Connection: close 修正只用于复用连接（普通发送要尊重用户原样）
+    contentLength: !!props.reuseAutoContentLen,
+  })
+  const rawBase64: string = uint8ArrayToBase64(sendBytes)
   const req: any = parseRawHttpPacket(rawBase64, pkt.isHttps)
 
   console.log("【发送前终检】", {
@@ -3836,6 +4358,339 @@ async function sendRequest(): Promise<void> {
 }
 
 
+// ═══════════════════════════════════════════════════════════════════════
+// 复用连接发送（2026-12-22）
+// 用户右键「标记为复用连接」多个数据包后，按标记顺序在同一个 TCP 连接上依次发送原始字节，
+// 每个响应按各自 IdeTraffic 回填到对应数据包。典型场景：HTTP 请求走私（CL.TE / TE.CL）验证，
+// 因此本地与节点两侧都必须**原样发送**用户编辑好的字节（不改行尾、不重算 CL、不加 Connection）。
+// ═══════════════════════════════════════════════════════════════════════
+
+/**
+ * 请求行绝对形式 → 路径形式（对齐 Burp，2026-12-26）。
+ * 代理抓到的包常见 `GET http://10.10.10.192:811/search.php HTTP/1.1`；源站一般不认绝对形式，
+ * Burp 的做法是绝对 URL 的主机与 Host 头一致时剔除 scheme://host:port 只留路径，不一致保持原样。
+ * 单包重放在节点侧由 replayURLForTarget 做同样处理；这里管复用连接（节点原样发字节，不改写）。
+ */
+function normalizeReplayAbsoluteURL(text: string): string {
+  const eolIdx: number = text.search(/\r?\n/)
+  const firstLine: string = eolIdx === -1 ? text : text.slice(0, eolIdx)
+  const m: RegExpMatchArray | null = firstLine.match(/^([A-Za-z]+)\s+(\S+)(\s+HTTP\/[\d.]+)?\s*$/)
+  if (!m) return text
+  const u: URL | null = /^https?:\/\//i.test(m[2]) ? new URL(m[2]) : null
+  if (!u) return text
+  let host: string = ''
+  const hm: RegExpMatchArray | null = text.slice(eolIdx + 1).match(/^host:[ \t]*(.+)$/im)
+  if (hm) host = hm[1].trim()
+  const urlHost: string = u.host.toLowerCase()
+  if (!host || host.toLowerCase() !== urlHost) return text
+  const path: string = (u.pathname || '/') + u.search
+  const rest: string = text.slice(firstLine.length)
+  return `${m[1]} ${path}${m[3] ? m[3] : ''}${rest}`
+}
+
+/**
+ * 补全请求末尾缺失的终止空行（仅复用连接发送用，2026-12-26）。
+ * HTTP 报文必须以空行结尾；编辑器里末尾空行很容易在粘贴/导入时丢掉，同一连接上连续发送时
+ * 后一个包的首行会直接拼到前一个包最后一行上。只补“确定安全”的两种情形，其余保持原样：
+ *   · 首个头块没有 Content-Length / Transfer-Encoding（无 body，末尾空行就是报文结尾）；
+ *   · chunked 且终止块 0 之后紧跟另一个请求行（走私前缀），前缀头块需要自己的终止空行。
+ */
+function ensureReplayRequestTerminated(text: string): string {
+  if (!text || /(\r?\n)\r?\n$/.test(text)) return text
+  const nl: string = text.includes('\r\n') ? '\r\n' : '\n'
+  const sepIdx: number = text.indexOf(nl + nl)
+  const header: string = sepIdx !== -1 ? text.slice(0, sepIdx) : text
+  const hasBodyFraming: boolean = /^(content-length|transfer-encoding)\s*:/im.test(header)
+  if (!hasBodyFraming) return text + nl + nl
+  const esc: string = nl.replace(/\n/g, '\\n').replace(/\r/g, '\\r')
+  const smuggleTail: RegExp = new RegExp('0' + esc + esc + '[A-Z]+ \\S+ HTTP/', 'i')
+  if (/^transfer-encoding\s*:[^\n]*chunked/im.test(header) && smuggleTail.test(text)) return text + nl + nl
+  return text
+}
+
+/** 取指定数据包的请求明文（活跃包读编辑器；其它包从 requestText/rawBytes 还原） */
+async function resolveRequestPlainTextForPacket(pkt: any): Promise<string> {
+  const isActive: boolean = props.activePacketId === pkt.IdeTraffic && !isViewingHistory.value
+  if (isActive && reqHexMode.value && pkt.requestHexBytes instanceof Uint8Array && pkt.requestHexBytes.length > 0) {
+    return bytesToText(pkt.requestHexBytes)
+  }
+  if (isActive) {
+    const fromEditor: string = reqEditorApi?.getValue?.() || ''
+    if (fromEditor) return fromEditor
+  }
+  if (pkt.requestHexBytes instanceof Uint8Array && pkt.requestHexBytes.length > 0) {
+    return bytesToText(pkt.requestHexBytes)
+  }
+  const mem: string = String(pkt.requestText || '')
+  if (!mem) return ''
+  if (looksLikeB64(mem)) {
+    try {
+      const d: any = await decodePacketToText(mem, { host: pkt.targetHost || '', charset: pkt.requestCharset || 'Auto' })
+      return d?.text || ''
+    } catch { return '' }
+  }
+  return mem
+}
+
+/**
+ * 为指定数据包生成发送用原始字节（支持非活跃包；复用连接序列 / 节点发送用）。
+ * 返回 rawBase64 供远端节点 / 本地 IPC 使用；compareText 用于录制与自动对比。
+ *
+ * 2026-12-27「字节为真」：字节以 rawBytes 为准（活跃包先等编辑器回写完成），不再从文本整体重编码。
+ * 文本层面的规整（绝对 URL 归一 / 补全请求终止空行）若改动了文本，按「视图文本 → 规整后文本」的差异
+ * 只重编码改动的行（通常就是请求行 / 末尾一行，均为 ASCII），其余字节原样保留。
+ */
+async function buildRequestBytesForPacket(pkt: any): Promise<{ bytes: Uint8Array; rawBase64: string; compareText: string }> {
+  const isActive: boolean = props.activePacketId === pkt.IdeTraffic && !isViewingHistory.value
+  if (isActive) await flushRequestEdits()
+
+  // 字节：Hex 编辑结果 > rawBytes > 从 requestText(base64) 还原；都没有再按视图编码整段编码
+  let bytes: Uint8Array | null = null
+  if (pkt.requestHexBytes instanceof Uint8Array && pkt.requestHexBytes.length > 0) bytes = pkt.requestHexBytes
+  else if (pkt.rawBytes instanceof Uint8Array && pkt.rawBytes.length > 0) bytes = pkt.rawBytes
+  else if (looksLikeB64(String(pkt.requestText || ''))) bytes = base64ToUint8Array(String(pkt.requestText))
+
+  // 视图文本（与 bytes 对应）：活跃包取编辑器对应的视图文本，非活跃包按解码链取
+  const currentText: string = await resolveRequestPlainTextForPacket(pkt)
+  if (!currentText && !bytes) return { bytes: new Uint8Array(0), rawBase64: '', compareText: '' }
+  if (!bytes) bytes = await encodeWholeRequestText(pkt, currentText)
+
+  // 2026-12-26 在线联调：走私包从别处导入/粘贴后末尾空行丢失，原样发出会与下一个包的首行拼在一起
+  // （“X-Smuggled: 1GET /quote/victim… HTTP/1.1”），目标直接 400。补全缺失的请求终止空行。
+  const sendText: string = ensureReplayRequestTerminated(normalizeReplayAbsoluteURL(currentText))
+  // 视图基准：活跃包且未经 Hex 编辑时才有与 rawBytes 对应的视图文本；否则 currentText 本身就是（latin1 / 解码链）
+  const fromHex: boolean = pkt.requestHexBytes instanceof Uint8Array && pkt.requestHexBytes.length > 0
+  const baseView: string = isActive && !fromHex ? (reqViewTextOf.get(pkt) || currentText) : currentText
+  let finalBytes: Uint8Array = bytes
+  if (sendText !== currentText) {
+    try {
+      const plan = planViewPatch(bytes, baseView, sendText)
+      if (plan.changedIdx.length > 0) {
+        const enc = encodeReqViewLines(pkt, plan.changedIdx.map((i: number) => plan.lines[i]))
+        const encoded: (Uint8Array | null)[] = enc instanceof Promise ? await enc : enc
+        finalBytes = plan.build(encoded).bytes
+      }
+    } catch { /* 规整失败：按原字节发送 */ }
+  }
+  pkt.charset = pkt.requestBinary ? 'BINARY' : String(charsetForTextDecode(pkt.requestCharset) || pkt.requestCharsetUsed || 'UTF-8').toUpperCase()
+
+  // 与 sendRequest 一致：内存统一存 base64（切包回来仍按统一解码链显示）。
+  // 活跃包不把"规整后"的字节写回 rawBytes：编辑器里仍是规整前的文本，用户再编辑时补丁以编辑器为准，
+  // 写回会让字节行数与视图行数错位。非活跃包不显示、不会被编辑，直接写回。
+  if (!isActive) pkt.rawBytes = finalBytes
+  pkt.requestText = uint8ArrayToBase64(finalBytes)
+
+  return {
+    bytes: finalBytes,
+    rawBase64: uint8ArrayToBase64(finalBytes),
+    compareText: currentText,
+  }
+}
+
+/** 解析数据包的真实连接目标（活跃包优先 connHost 标签，其它包用 targetHost 或报文 Host 头） */
+function resolvePacketTarget(pkt: any, plainText: string): { host: string; port: number; isHttps: boolean; hostKey: string } | null {
+  const isHttps: boolean = !!pkt.isHttps
+  let connectHost: string = ''
+  if (props.activePacketId === pkt.IdeTraffic && connHost.value) connectHost = connHost.value
+  if (!connectHost) connectHost = normalizeConnectHost(pkt.targetHost || '')
+  if (!connectHost) {
+    const t: any = parseRequestTarget(plainText || '', isHttps)
+    if (t?.host) connectHost = t.explicitPort ? `${t.host}:${t.port}` : t.host
+  }
+  if (!connectHost) return null
+  const hp = parseHostPort(connectHost)
+  if (!hp) return null
+  const port: number = hp.port || (isHttps ? 443 : 80)
+  // host 统一小写（2026-12-28）：hostKey 比较与传给节点的 TargetHost 同口径，
+  // 避免两包仅 Host 大小写不同（Bas.X.com / bas.x.com）被节点判"目标不一致"。
+  const host: string = hp.host.toLowerCase()
+  return {
+    host,
+    port,
+    isHttps,
+    hostKey: `${host}:${port}:${isHttps ? 'https' : 'http'}`,
+  }
+}
+
+/** 复用连接发送：按 reuseOrder 顺序收集标记包 → 预构建全部请求字节 → 同一连接依次发送 */
+async function sendReuseSequence(): Promise<void> {
+  if (reuseSending.value) return
+  if (isViewingHistory.value || historyLoading.value) {
+    $alert.warning(t('Replay.Reuse.Title'), t('Replay.Reuse.SendBlocked'), 3000)
+    return
+  }
+  if (props.activePacketId && (!props.activePacket?.packetType || props.activePacket.packetType === 'http')) {
+    syncEditorToPacket(props.activePacketId)
+  }
+
+  const pkts: any[] = reusePackets.value
+  if (!pkts.length) {
+    $alert.warning(t('Replay.Reuse.Title'), t('Replay.Reuse.Empty'), 3000)
+    return
+  }
+  if (pkts.some((p: any) => !!p.sending)) return
+
+  // 2026-12-23 用户要求：复用连接**只走扫描节点发送**（去掉本地直发，避免两种语言处理差异），
+  // 没有节点 / 未选节点时不能发送。节点列表与「设置 > 基础设置 > 引擎节点管理」同源。
+  const onlineNodes: any[] = Array.isArray(props.GConfig?.ScanNodeArr) ? props.GConfig.ScanNodeArr : []
+  if (onlineNodes.length === 0) {
+    $alert.warning(t('Replay.Reuse.Title'), t('Replay.Reuse.NoNode'), 4000)
+    return
+  }
+  if (!props.GConfig?.selectedNode) {
+    $alert.warning(t('Replay.Reuse.Title'), t('Replay.Reuse.SelectNode'), 4000)
+    return
+  }
+
+  // 1. 先全部构建/校验完再动状态：任何一包失败都不应该把其它包置成发送中
+  const prepared: any[] = []
+  for (const pkt of pkts) {
+    const built: any = await buildRequestBytesForPacket(pkt)
+    if (!built.rawBase64) {
+      $alert.warning(t('Replay.Reuse.Title'), t('Replay.Reuse.EmptyPacket', { name: pkt.name || pkt.IdeTraffic }), 3000)
+      return
+    }
+    const target: any = resolvePacketTarget(pkt, built.compareText)
+    if (!target) {
+      $alert.warning(t('Replay.Reuse.Title'), t('Replay.Reuse.TargetMissing', { name: pkt.name || pkt.IdeTraffic }), 3000)
+      return
+    }
+    // 请求行（方法 + 路径）：复用连接摘要横幅按序列展示「发了什么 → 收到什么」，用户能对照出
+    // 响应是否对得上自己的请求（得到 200 首页的包其请求可能只是 POST /，说明那是夹带响应）。
+    const reqLine: string = String(built.compareText || '').split(/\r?\n/)[0].trim()
+    // 复用连接发送前自动修正（2026-12-28，重放模块全局开关，默认开）：
+    //   Connection: close → keep-alive（否则同连接后续包/附加响应收不到）
+    //   按 header 后实际 body 长度重算 Content-Length（用户改了 body 忘改 CL 时会错位）
+    // 只修「发送用字节」，不改用户编辑器/保存的报文；修正结果重新算 rawBase64。
+    let fixedBytes: Uint8Array = built.bytes
+    if (fixedBytes instanceof Uint8Array && fixedBytes.length > 0) {
+      // 行尾归一（2026-12-29）：粘贴/文本创建的包字节可能是 LF，HTTP 线上格式要求 CRLF，
+      // LF-only 的 chunked 块帧会被严格后端（nginx/网关）拒绝或乱解析 —— 走私复现不出来。
+      // 二进制报文不动；先归一再做 Connection/Content-Length 修正（长度按归一后的字节算）。
+      if (!pkt.requestBinary) {
+        const crlf: any = normalizeReuseWireCRLF(fixedBytes)
+        if (crlf.changed) fixedBytes = crlf.bytes
+      }
+      fixedBytes = fixReusePacketBytes(fixedBytes, {
+        connClose: !!props.reuseFixConnClose,
+        contentLength: !!props.reuseAutoContentLen,
+      })
+    }
+    const fixedRawBase64: string = fixedBytes !== built.bytes ? uint8ArrayToBase64(fixedBytes) : built.rawBase64
+    prepared.push({ pkt, ...built, bytes: fixedBytes, rawBase64: fixedRawBase64, target, reqLine })
+  }
+
+  // 2. 同一个 TCP 连接要求所有包连接目标（host:port + 协议）一致
+  // 提示里带上协议（HTTP/HTTPS 按钮状态）：两个包 host:port 相同但一个点了 HTTP 按钮、另一个点了
+  // HTTPS 时，光看 host:port 看不出差异，用户会以为"明明一致"——必须把 scheme 显式写出来。
+  const baseTarget: any = prepared[0].target
+  const targetLabel = (tg: any): string => `${tg.isHttps ? 'https' : 'http'}://${tg.host}:${tg.port}`
+  for (const it of prepared.slice(1)) {
+    if (it.target.hostKey !== baseTarget.hostKey) {
+      $alert.warning(
+        t('Replay.Reuse.Title'),
+        t('Replay.Reuse.TargetMismatch', {
+          a: targetLabel(baseTarget),
+          b: targetLabel(it.target),
+        }),
+        5000,
+        true, // force：绕过 3 秒去重 —— 用户连点按钮时每次都弹窗（否则第 2 次起只打 console，用户以为没反应）
+      )
+      return
+    }
+  }
+
+  const timeoutMs: number = Math.max(1000, Number(props.GConfig?.timeoutMs) || 30000)
+  const batchTimeout: number = timeoutMs * prepared.length + 5000
+
+  // ── 下发（标记状态 → 注册 pending → 经节点同一 TCP 连接按序发送）──
+  const startTime: number = Date.now()
+  let remoteDispatched: boolean = false
+  try {
+    // 3. 初始化每个包的发送态、发送序号、录制实例
+    for (const it of prepared) {
+      const pkt: any = it.pkt
+      pkt.sendUid = newSendUid()
+      pkt.sendNo = (Number(pkt.sendNo) || 0) + 1
+      applyAutoCompareRequest(pkt, it.compareText)
+      it.record = beginRecording(pkt, it.compareText, it.rawBase64)
+      pkt.responseText = ''
+      pkt.reuseExtraResponses = [] // 上一轮的附加响应清掉，避免和新一轮混淆
+      pkt.reuseReqLine = it.reqLine // 复用连接摘要：本次序列里这个包发出的请求行（方法 + 路径）
+      pkt.reuseSeqIndex = prepared.indexOf(it) + 1
+      pkt.reuseRespConnClose = false // 响应是否带 Connection: close（夹带请求常用 close，是走私的典型信号）
+      pkt.sending = true
+      pkt.status = 'sending'
+    }
+    if (props.activePacketId && prepared.some((it: any) => it.pkt.IdeTraffic === props.activePacketId)) {
+      clearDiffMarks('response')
+      ++resLoadSeq // 作废还在途的响应装载，避免旧的异步解码把已清空的响应区又写回来
+      resEditorApi?.setValue('')
+    }
+    emit('save-all')
+
+    // 4. 注册 pending（节点回包 httpReplay-suss/httpReplay-err 异步走 ReplayTcpOnReceive 收尾）
+    for (const it of prepared) {
+      const pkt: any = it.pkt
+      pendingRequests.set(pkt.IdeTraffic, {
+        pkt, startTime, record: it.record,
+        reuse: { index: prepared.indexOf(it) + 1, total: prepared.length }, // 复用连接序列位置（错误报告/附加响应展示用）
+      })
+      const timer: any = setTimeout(() => {
+        _clearPendingRequest(pkt.IdeTraffic, t('Replay.Alert.Timeout'))
+      }, batchTimeout)
+      pendingTimers.set(pkt.IdeTraffic, timer)
+    }
+
+    const first: any = prepared[0]
+    const connectTarget: string = `${first.target.host}:${first.target.port}`
+
+    // ── 节点模式：复用现有 httpReplay 指令，控制器会权威注入全局出口代理 ──
+    const TcpSend: any = {
+      CommandA: 'httpReplay',
+      Data: {
+        ID: first.pkt.IdeTraffic,
+        Name: first.pkt.name,
+        IdeTraffic: first.pkt.IdeTraffic,
+        PacketType: 'http',
+        ProxyUrl: props.GConfig.proxyUrl || '',
+        TargetHost: connectTarget,
+        IsHttps: first.target.isHttps,
+        RequestBytes: first.rawBase64,
+        // 批量复用连接项：节点按数组顺序在同一 TCP 连接上依次发送原始字节
+        ReuseItems: prepared.map((it: any) => ({
+          IdeTraffic: it.pkt.IdeTraffic,
+          Name: it.pkt.name,
+          RequestBytes: it.rawBase64,
+          TargetHost: `${it.target.host}:${it.target.port}`,
+          IsHttps: it.target.isHttps,
+        })),
+        Status: '',
+        ResponseByte: null,
+      },
+    }
+    try {
+      await window.api?.TcpSend('MainGui', 'httpReplay', props.GConfig.selectedNode, '', JSON.stringify(TcpSend))
+      // 已受理：pending 留给后续 httpReplay-suss / httpReplay-err 回包收尾
+      remoteDispatched = true
+    } catch (e: any) {
+      const reason: string = e?.message || String(e)
+      for (const it of prepared) _clearPendingRequest(it.pkt.IdeTraffic, reason)
+    }
+  } finally {
+    // 兜底：异常时任何没走完收尾的 pending 都清掉，避免按钮永久禁用；
+    // 已成功发出批量指令时 pending 由回包消息异步收尾，这里不能提前清。
+    if (!remoteDispatched) {
+      for (const it of prepared) {
+        if (pendingRequests.has(it.pkt.IdeTraffic)) {
+          _clearPendingRequest(it.pkt.IdeTraffic, t('Replay.Alert.UnknownError'))
+        }
+      }
+    }
+    reuseSending.value = false
+  }
+}
+
 //收到go语言回复Tcp数据
 async function ReplayTcpOnReceive(commStr1: any, commStr2: any, commStr3: any, commStr4: any, source: any, msg: any) {
   // ================= 错误响应 =================
@@ -3848,17 +4703,33 @@ async function ReplayTcpOnReceive(commStr1: any, commStr2: any, commStr3: any, c
     clearTimeout(pendingTimers.get(ideTraffic))
     pendingTimers.delete(ideTraffic)
 
-    const { pkt, record }: any = pending
+    const { pkt, record, startTime }: any = pending
 
     const respBytes: any = base64ToUint8Array(msg.Data?.ResponseBody || '')
     const headerBytes: any = base64ToUint8Array(msg.Data?.RequestHeaders || '')
 
     //  错误时也统一 byte；响应区前置「请求失败」报告（出口代理 + 切换 HTTP/HTTPS 建议，2026-11-01）
-    const fullPacket: any = concatBytes(strToUint8(buildNetErrorReport(true) + '\n'), headerBytes, strToUint8('\r\n'), respBytes)
+    //  复用连接（2026-12-26）：节点只回错误原文，没有请求头；且报错语义是“同一连接上的第 i 个包没拿到
+    //  完整响应”，直连/切 HTTPS 的建议是误导 —— 改用专门的复用连接失败报告，写明序列位置与原因。
+    const isReuse: boolean = !!pending.reuse
+    const errRaw: string = bytesToLatin1(respBytes)
+    // 复用连接（2026-12-28）：节点报「连接目标不一致」时，只写进响应区用户很难注意到；
+    // 补一个 $alert 弹窗说明原因（与发送前 GUI 侧拦截同一口径），避免用户以为点发送没反应。
+    if (isReuse && /连接目标不一致|target.*mismatch/i.test(errRaw)) {
+      $alert.warning(t('Replay.Reuse.Title'), errRaw, 5000, true)
+    }
+    const fullPacket: any = isReuse
+      ? concatBytes(strToUint8(buildReuseErrorReport(pkt, pending.reuse, errRaw)), respBytes)
+      : concatBytes(strToUint8(buildNetErrorReport(true) + '\n'), headerBytes, strToUint8('\r\n'), respBytes)
 
     pkt.responseBytes = fullPacket
+    // 统一口径：responseText 存 base64 完整报文，切包回来仍能显示错误报告（2026-12-22 复用连接错误也走这里）
+    let errBinary: string = ''
+    for (let i: number = 0; i < fullPacket.length; i++) errBinary += String.fromCharCode(fullPacket[i])
+    pkt.responseText = btoa(errBinary)
     pkt.lastStatus = msg.Data?.Status || 'Error'
     pkt.lastResponseSize = fullPacket.length
+    pkt.lastElapsed = startTime ? Date.now() - startTime : pkt.lastElapsed
     pkt.lastSentAt = new Date().toLocaleString()
     pkt.status = 'error'
     pkt.sending = false
@@ -3897,6 +4768,9 @@ async function ReplayTcpOnReceive(commStr1: any, commStr2: any, commStr3: any, c
     const { pkt, startTime, record }: any = pending
 
     // 1. 拿到各段字节
+    // 2026-12-22 复用连接：节点按 HTTP 响应分帧拿到的是**原始响应字节流**（RawResponse，base64），
+    // 走私/分帧错位时响应可能不规范，必须原样展示，不能再用「状态行+头+体」重拼。
+    const rawRespField: any = msg.Data?.RawResponse
     const respBytes: any = base64ToUint8Array(msg.Data?.ResponseBody || '')
     const statusLine: any = msg.Data?.StatusLine || 'HTTP/1.1 200 OK'
     const rawHeaders: any = msg.Data?.ResponseRawHeaders || ''
@@ -3914,15 +4788,20 @@ async function ReplayTcpOnReceive(commStr1: any, commStr2: any, commStr3: any, c
     // 而 `${statusLine}${headers}` 又会少了头与正文之间的空行。
     // 所以：先把两侧结尾/开头的换行都去掉，再统一按 `状态行 CRLF 头部 CRLFCRLF` 组装 ——
     // 无论上游给的是哪种形态，结果都恰好规范。
-    const statusNorm: string = String(statusLine || '').replace(/(\r?\n)+$/, '')
-    const headersNorm: string = String(rawHeaders || '')
-        .replace(/^(\r?\n)+/, '').replace(/(\r?\n)+$/, '')
-    const headText: string = `${statusNorm}\r\n${headersNorm}\r\n\r\n`
-    const headBytes: any = new TextEncoder().encode(headText)
+    let fullBytes: any
+    if (rawRespField) {
+      fullBytes = base64ToUint8Array(rawRespField)
+    } else {
+      const statusNorm: string = String(statusLine || '').replace(/(\r?\n)+$/, '')
+      const headersNorm: string = String(rawHeaders || '')
+          .replace(/^(\r?\n)+/, '').replace(/(\r?\n)+$/, '')
+      const headText: string = `${statusNorm}\r\n${headersNorm}\r\n\r\n`
+      const headBytes: any = new TextEncoder().encode(headText)
 
-    const fullBytes: any = new Uint8Array(headBytes.length + respBytes.length)
-    fullBytes.set(headBytes, 0)
-    fullBytes.set(respBytes, headBytes.length)
+      fullBytes = new Uint8Array(headBytes.length + respBytes.length)
+      fullBytes.set(headBytes, 0)
+      fullBytes.set(respBytes, headBytes.length)
+    }
 
     // 3. 完整报文字节存为 base64（内存统一格式）
     let binary: string = ''
@@ -3935,6 +4814,25 @@ async function ReplayTcpOnReceive(commStr1: any, commStr2: any, commStr3: any, c
     pkt.lastSentAt = new Date().toLocaleString()
     pkt.status = 'success'
     pkt.sending = false
+    // 复用连接（2026-12-26）：同连接上排在正常响应之后“多出来”的响应（请求走私证据），
+    // 节点只随最后一个包回传；单独保存并在响应区上方提示，不混进本包响应内容。
+    const extras: any[] = Array.isArray(msg.Data?.ExtraResponses) ? msg.Data.ExtraResponses : []
+    pkt.reuseExtraResponses = extras.map((e: any, i: number) => ({
+      index: Number(e?.Index) || i + 1,
+      statusLine: String(e?.StatusLine || ''),
+      statusText: String(e?.StatusText || ''),
+      raw: String(e?.Raw || ''),
+    }))
+    pkt.reuseSeqLen = pending.reuse?.total || pkt.reuseSeqLen || 0
+    // 复用连接摘要（2026-12-28）：记录本包响应的状态行与是否带 Connection: close。
+    // 走私场景下夹带请求常写 Connection: close（脚本 gf178 的夹带 GET 就是 close），
+    // 该响应落到"下一个包"身上时，用户看到的就是「请求 POST /、响应 200 首页 + close」
+    // —— 在响应区顶部按序列展示「请求行 → 响应状态（是否 close）」，用户才发现这不是自己的响应。
+    if (pending.reuse) {
+      pkt.reuseStatusLine = String(msg.Data?.StatusLine || '').trim()
+      const respHeadText: string = new TextDecoder('latin1').decode(fullBytes.subarray(0, Math.min(fullBytes.length, 4096)))
+      pkt.reuseRespConnClose = /^connection:\s*close$/im.test(respHeadText)
+    }
 
     // 4. 如果当前正在看这个包，解码后刷新编辑器
     if (props.activePacketId === ideTraffic && !isViewingHistory.value) {
@@ -3954,6 +4852,10 @@ async function ReplayTcpOnReceive(commStr1: any, commStr2: any, commStr3: any, c
     applyAutoCompareResponse(pkt, respDisplay)
     void applyCompareDiff(pkt) // 对比包：响应内容变了，按当前对比对象重算高亮
     void applyCmpPair() // 并排对比视图（仅请求/仅响应）同样刷新两栏
+
+    // WebSocket 升级握手（2026-12-27）：服务端回 101 ⇒ 交给父模块建立 WebSocket 会话
+    pkt.wsUpgradedUrl = msg.Data?.IsWebSocket ? String(msg.Data?.WsUrl || '') : ''
+    if (pkt.wsUpgradedUrl) emit('open-ws-session', pkt)
 
     emit('save-all')
   }
@@ -4317,6 +5219,12 @@ watch(() => props.activePacketId, async (newId: string | undefined, oldId: strin
   clearDiffMarks()
   clearCmpMarks() // 对比包高亮同样不属于新包，装载完成后由 applyCompareDiff 重算
   setReqReadOnly(false)
+  // 切走前：旧包的二进制 / 有损视图明文归一成字节 base64（落盘安全，见 normalizeStoredRequestText）。
+  // 进行中的异步回写按包对象提交，不受切包影响；它写完后由保存路径（syncEditorToPacket）再归一。
+  if (oldId) {
+    const oldPkt: any = (props.groups || []).flatMap((g: any) => g?.packets || []).find((p: any) => p?.IdeTraffic === oldId)
+    if (oldPkt && !(reqEditInFlight && reqPendingEdit?.pkt === oldPkt)) normalizeStoredRequestText(oldPkt)
+  }
   // 如果编辑器还没创建好，直接返回，交给 onMounted 最后的初始化逻辑
   if (oldId) saveEditorState(oldId); // 切换前保存旧包状态
   updateRenderHtml()
@@ -4395,70 +5303,21 @@ function reinitConnHostFromText(text: string, pkt: any): void {
 }
 
 /**
- * 拦截粘贴事件，直接操作底层字节数组
+ * 请求编辑器的粘贴事件（2026-12-27 简化）：只记下"是否全选后整包粘贴"（⇒ 连接地址按新报文重新初始化）。
+ * 字节回写不再在这里手工拼接：粘贴走 CodeMirror 默认行为，change 事件里统一按
+ * onRequestEditorChange 做"只重编码改动行"的字节补丁。
+ * （旧的 UTF-8 字节偏移拼接依赖"字符索引 = UTF-8 字节偏移"，编辑器 LF 归一后与 CRLF 字节差 #CR 个偏移，
+ *   非 UTF-8 视图下更是整体错位 —— 粘贴一次就可能把别处的字节改坏。）
  * @param {CodeMirror} cm     编辑器实例
  * @param {ClipboardEvent} event
  * @param {string} paneType  'request' | 'response'
  */
 function handlePaste(cm: any, event: ClipboardEvent, paneType: string) {
   if (paneType !== 'request') return
-  const pkt = props.activePacket
-  if (!pkt) return
-
-  // 二进制包走 CodeMirror 原生粘贴：下面这套手工字节拼接依赖"字符索引 = 字节偏移"的
-  // UTF-8 映射，而编辑器文本已被 LF 归一（与原始 CRLF 字节差 #CR 个偏移）⇒ 位置会算错。
-  // 不拦截 ⇒ 默认粘贴 ⇒ change 事件里用 reconstructPacketBytes 做字节保真重建（见 onBytesChange）。
-  // 全选后粘贴的判定在这里先记下（二进制路径也要重新初始化连接地址）。
-  // 获取选区字符索引
-  const fromCharIdx = cm.indexFromPos(cm.getCursor('from'))
-  const toCharIdx   = cm.indexFromPos(cm.getCursor('to'))
-  const docLen: number = cm.getValue().length
-  const fullReplace: boolean = fromCharIdx === 0 && toCharIdx >= docLen
-  if (pkt.requestBinary) {
-    pendingFullPaste = fullReplace
-    return
-  }
-
-  event.preventDefault()
-
-  const pasteText = event.clipboardData?.getData('text') || ''
-  if (!pasteText) return
-
-  // 粘贴内容用 UTF-8 编码为字节
-  const pasteBytes = new TextEncoder().encode(pasteText)
-
-  // 确保 rawBytes 存在
-  if (!pkt.rawBytes || pkt.rawBytes.length === 0) {
-    pkt.rawBytes = new TextEncoder().encode(cm.getValue())
-  }
-
-  // 字符索引 → 字节偏移
-  const fromByteOffset = charIndexToByteOffset(pkt.rawBytes, fromCharIdx)
-  const toByteOffset   = charIndexToByteOffset(pkt.rawBytes, toCharIdx)
-
-  // 直接操作字节数组
-  const newBytes = fromByteOffset === toByteOffset
-      ? insertBytesAt(pkt.rawBytes, fromByteOffset, pasteBytes)
-      : replaceBytesRange(pkt.rawBytes, fromByteOffset, toByteOffset, pasteBytes)
-
-  // 更新 rawBytes 和 requestText
-  pkt.rawBytes    = newBytes
-  pkt.requestText = new TextDecoder('utf-8', { fatal: false }).decode(newBytes)
-
-  // 渲染到编辑器，跳过 onBytesChange 避免重复处理
-  const newCursorCharIdx = byteOffsetToCharIndex(newBytes, fromByteOffset + pasteBytes.length)
-  _suppressBytesChange = true
-  reqEditorApi!.setValue(pkt.requestText)
-  //setReqEditor(pkt.requestText);
-  _suppressBytesChange = false
-  // 全选后粘贴 = 新报文首次进入编辑器：连接地址按新报文重新初始化（2026-12-03 用户需求）
-  if (fullReplace) reinitConnHostFromText(pkt.requestText, pkt)
-
-  nextTick(() => {
-    const newPos = cm.posFromIndex(newCursorCharIdx)
-    cm.setCursor(newPos)
-    cm.focus()
-  })
+  if (!props.activePacket) return
+  const fromCharIdx: number = cm.indexFromPos(cm.getCursor('from'))
+  const toCharIdx: number = cm.indexFromPos(cm.getCursor('to'))
+  pendingFullPaste = fromCharIdx === 0 && toCharIdx >= cm.getValue().length
 }
 
 
@@ -4491,32 +5350,21 @@ onMounted(async () => {
 
     // 新增：注册字节变化回调
     // 无论用户键盘输入、粘贴、删除、撤销，都会触发这里
-    reqEditorApi.onBytesChange((newBytes: Uint8Array, newText: string) => {
+    reqEditorApi.onBytesChange((_newBytes: Uint8Array, newText: string) => {
       if (_suppressBytesChange) return   // setValue 时跳过
       const pkt = props.activePacket
-      // 全选后粘贴（二进制包走 CodeMirror 原生粘贴，标志在 handlePaste 里记下）=
-      // 新报文首次进入编辑器 → 连接地址按新报文重新初始化（2026-12-03 用户需求）
+      // 全选后粘贴 = 新报文首次进入编辑器 → 连接地址按新报文重新初始化（2026-12-03 用户需求）
       if (pendingFullPaste) {
         pendingFullPaste = false
         if (pkt) reinitConnHostFromText(newText, pkt)
       }
       // 注意：标签**不再**跟随编辑器内容实时解析（2026-12-03）：它只在包首次进入时初始化
       if (!pkt) return
-      if (pkt.requestBinary) {
-        // 二进制包：rawBytes 由**原始字节 + 编辑器文本**做字节保真重建（CRLF/文件字节都不丢），
-        // 不能用 TextEncoder(newText) —— UTF-8 会把 0x80-0xFF 逐字节改写，上传的文件就废了。
-        pkt.rawBytes    = reconstructPacketBytes(pkt.rawBytes || new Uint8Array(0), newText)
-        pkt.requestText = newText
-        reqEditorDirty.set(pkt, false)   // pkt 已同步，切包时无需再 getValue
-        return
-      }
-      pkt.rawBytes    = newBytes         // UTF-8 字节，中文不会截断
-      pkt.requestText = newText
-      reqEditorDirty.set(pkt, false)     // 同上：回调里已回写 pkt
+      // 2026-12-27「字节为真」：只重编码改动行、未改动行保留原字节（二进制 / 非 UTF-8 视图都走这一条）
+      onRequestEditorChange(newText)
     })
 
-
-    // 拦截请求编辑器的粘贴事件
+    // 拦截请求编辑器的粘贴事件（只记"是否整包粘贴"，见 handlePaste）
     reqEditorApi.getEditor()?.on('paste', (cm: any, event: ClipboardEvent) => {
       handlePaste(cm, event, 'request')
     })
@@ -4536,51 +5384,6 @@ onMounted(async () => {
       });
     }
 
-
-    reqEditorApi.getEditor()?.on('beforeChange', (cm: any, changeObj: any) => {
-      if (_suppressBytesChange) return
-      if (changeObj.origin === 'paste') return  // paste 单独处理
-      if (changeObj.origin === 'setValue') return
-
-      const pkt = props.activePacket
-      if (!pkt) return
-
-      // 二进制包：不在这里维护 rawBytes —— 这里的字符索引→字节偏移映射按 **UTF-8** 算，
-      // 而编辑器文本已被 LF 归一（与原始 CRLF 字节差 #CR 个偏移），位置会算错。
-      // 改为在 change 事件（onBytesChange）里用 reconstructPacketBytes 做字节保真重建。
-      if (pkt.requestBinary) return
-
-      // 如果此时 rawBytes 为空，先从当前编辑器文本初始化它
-      if (!pkt.rawBytes) {
-        pkt.rawBytes = new TextEncoder().encode(cm.getValue())
-      }
-
-      // 计算变更范围的字符索引
-      const fromCharIdx = cm.indexFromPos(changeObj.from)
-      const toCharIdx   = cm.indexFromPos(changeObj.to)
-
-      // 字符索引 → 字节偏移
-      const fromByteOffset = charIndexToByteOffset(pkt.rawBytes, fromCharIdx)
-      const toByteOffset   = charIndexToByteOffset(pkt.rawBytes, toCharIdx)
-
-      // 插入内容（可能是多行，join 后转 UTF-8 字节）
-      const insertText  = changeObj.text.join('\n')
-      const insertBytes = new TextEncoder().encode(insertText)
-
-      // 直接操作字节
-      const newBytes = replaceBytesRange(
-          pkt.rawBytes,
-          fromByteOffset,
-          toByteOffset,
-          insertBytes
-      )
-
-      pkt.rawBytes    = newBytes
-      pkt.requestText = new TextDecoder('utf-8', { fatal: false }).decode(newBytes)
-
-      // 不阻止 CodeMirror 的默认行为（让编辑器自己渲染字符），
-      // rawBytes 已经同步好了
-    })
 
     // 5. 额外的延迟刷新，确保 CSS 布局完全计算完成
     setTimeout(() => {
