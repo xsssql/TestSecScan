@@ -2,6 +2,61 @@
 
 本工作区是 **TestSecScan 分布式漏洞扫描系统**（控制器 + GUI + 扫描节点 + AI 渗透代理 四层架构，Go workspace：`go.work`）。
 
+## ⚠ 注意事项（最高优先级，任何 AI 助手 / 开发者动手前必读）
+
+> 适用对象：ZCode、WorkBuddy、Claude Code、Codex、Cursor 等所有 AI 编码助手，以及人工操作。本节规则**没有例外**。
+
+### 1. 临时文件、调试脚本、实验构建 —— 只能放在 `_scratch/`
+
+本仓库由 `sync.py` 整体同步到 **公开仓**（`xsssql/TestSecScan`）和 **私有仓**（`xsssql/TestSecScanAll`）。
+**任何放在 `_scratch/` 之外的文件都会被同步到远程仓库**，历史上已经多次把一次性脚本、备份、调试产物推上去。
+
+| 要做的事 | 必须放到 | 禁止放到 |
+|---|---|---|
+| 一次性补丁/修复/迁移脚本（`_patch*.py`、`fix_*.py`、`_scan_*.py` …） | `_scratch/scripts/<模块名>/` | 任何模块根目录（如 `TestSecController/`） |
+| 调试/实验构建产物（exe、临时二进制、覆盖率、profile） | `_scratch/build/<模块名>/` | `build/`、`out/`、源码目录 |
+| 临时笔记、分析结果、抓包、截图、探针输出 | `_scratch/notes/` | `docs/`、源码目录 |
+| 改文件前的备份 | **不要留备份**（git 就是备份）；确需留则 `_scratch/backup/` | `xxx.go.bak`、`xxx.vue.bak-20261215` |
+
+硬性要求：
+
+1. **会话开始时**若需要落盘临时内容，先创建对应子目录再写；会话结束可留在原地（该目录永不入库）或自行清理。
+2. **禁止**在模块目录生成 `_xxx.py` / `_dbg*.mjs` / `*.bak*` / `$null` / `test.js` 这类文件，**无论是否打算之后删除**——忘记删除就会被同步。
+3. **禁止**把调试用的 `console.log` 探针脚本、`_tss_probe.txt`、截图 `1.png`、抓包结果等写进源码目录。
+4. `.gitignore` 只是兜底（已忽略 `*.bak*`、`_dbg*`、`_patch*` 等），**不要依赖它**：规则覆盖不到的新形态一样会被推上去。
+5. 发现模块目录里已有历史遗留的临时文件：**移入 `_scratch/legacy/<原相对路径>`**，不要原地修改或删除。
+
+`_scratch/` 目录结构（已预建，直接用）：
+
+```
+_scratch/
+├─ scripts/    临时脚本（按模块建子目录：controller/ gui/ launcher/ …）
+├─ build/      调试构建产物
+├─ notes/      临时笔记 / 分析 / 探针输出
+├─ backup/     确需保留的改前备份
+└─ legacy/     从各模块迁出的历史临时文件（保留原相对路径，便于回溯）
+```
+
+### 2. 编译产物与依赖 —— 一律不进仓库（插件除外）
+
+- **编译出的二进制**（`*.exe / *.dll / *.so / *.dylib / *.pdb / *.o / *.a / *.pyd`，以及**无扩展名的可执行文件**如 `go build` 直接输出的 `cmd/xxx`）**公开仓、私有仓都不同步**。
+- **唯一例外是 `plugins/` 目录内插件自带的产物**（`build/*.wasm` 等），它们是插件分发的一部分。
+- `node_modules/`、`vendor/`（白名单部分除外）、`__pycache__/`、`*.log`、`*.db`、`*.key / *.pem / *.crt`、`.env*`、运行期配置（`CtlConfig/`、`GuiConfig/`、`AiConfig/`、`ScanConfig/`、`TssLauncher/WebView2/`）一律不入库。
+- 本地 `go build` 请加 `-o _scratch/build/<模块名>/`，不要让产物落在 `cmd/` 或模块根目录。
+
+### 3. 仓库边界 —— 私有代码绝不能进公开仓
+
+- `TestSecController/`、`TestSecVulnService/`、`TestSecScanAll/`（私有镜像）属**私有内容**，只能进 `xsssql/TestSecScanAll`。
+- 公开仓只镜像它们的派生物：`poc/`（← `TestSecController/poc`）、`plugins/`（← `CtlConfig/plugins`）、`plugin-templates/`（← `PluginTest`）。这三个目录**由 `sync.py` 自动生成，不要手工编辑**。
+- `sync.py` 会在提交前硬拦截私有目录名，但**不要指望拦截**：新建目录前先想清楚它属于哪一边。
+
+### 4. 同步操作 —— 只用 `sync.py`
+
+- 提交/推送一律 `python sync.py`（或双击 `sync.bat`）走菜单：**1** 公开仓 / **2** 公开仓并发布 main / **3** 私有仓 / **4** 全部。
+- 不要手敲 `git add -A && git push`：会绕过镜像刷新、`go.work` 精简、WebView2 清理、二进制拦截与白名单守卫。
+- 不要在 `TestSecScanAll/` 镜像目录里直接改代码，它会被下一次同步覆盖。
+- 提交前看一眼预览里的「疑似临时文件」「二进制」提醒，有则先处理再确认。
+
 ## 一、必须遵守：文档同步
 
 **任何代码、协议、数据库、配置、GUI 变更，完成后必须同步到 `TestSecVulnService/md/` 下的 md 文件。**

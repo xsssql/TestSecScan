@@ -64,11 +64,13 @@ const switches = [
   { key: 'riskScore', defaultOn: true, title: 'AiHardening.Switch.RiskScore.Title', desc: 'AiHardening.Switch.RiskScore.Desc' },
   { key: 'llmJudge', defaultOn: false, title: 'AiHardening.Switch.LlmJudge.Title', desc: 'AiHardening.Switch.LlmJudge.Desc' },
   { key: 'trafficGuard', defaultOn: false, title: 'AiHardening.Switch.TrafficGuard.Title', desc: 'AiHardening.Switch.TrafficGuard.Desc' },
+  { key: 'trafficAudit', defaultOn: false, title: 'AiHardening.Switch.TrafficAudit.Title', desc: 'AiHardening.Switch.TrafficAudit.Desc' },
 ]
 const egressModes = ['off', 'quiet', 'balanced', 'aggressive']
 
 const state = reactive<Record<string, any>>({
   pinDial: true, resolveCheck: true, assessUa: false, llmFailover: false, sideQuestion: true, riskScore: true, llmJudge: false, trafficGuard: false,
+  trafficAudit: false,   // 与「流量监控」tab 顶部是同一个开关（2027-01-02）
   egressMode: 'off', fallbacksJson: '',
 })
 const saving = ref(false)

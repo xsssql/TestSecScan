@@ -94,6 +94,15 @@
         <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         <span class="ai-tab-label" :title="$t('AiAgent.Page.ScopeRequests')">{{ $t('AiAgent.Page.ScopeRequests') }}</span>
     </button>
+    <!-- ===== 流量监控 tab（2027-01-02）：AI 会话发出的全部请求流水（审计开关默认关），被拦截的请求在「范围申请」里审批 ===== -->
+    <button
+        class="ai-sub-nav-tab"
+        :class="{ 'ai-tab-active': activeTab === 'traffic' }"
+        @click="activeTab = 'traffic'"
+    >
+        <svg class="ai-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="ai-tab-label" :title="$t('AiAgent.Page.TrafficMonitor')">{{ $t('AiAgent.Page.TrafficMonitor') }}</span>
+    </button>
     <!-- ===== 通知配置 tab（2026-12-20）：AI 发现通知的通道 / 过滤 / 发送测试 ===== -->
     <button
         class="ai-sub-nav-tab"
@@ -150,6 +159,7 @@
     <SkillLibTab v-else-if="activeTab === 'skills'" />
     <HardeningTab v-else-if="activeTab === 'hardening'" :online-count="onlineAgents.length" />
     <ScopeRequestTab v-else-if="activeTab === 'scopeRequests'" />
+    <TrafficMonitorTab v-else-if="activeTab === 'traffic'" />
     <NotifyTab v-else-if="activeTab === 'notify'" />
 
     <!-- ===== 内置工具 tab（2026-09-01 新增）：展示 Agent 注册的工具集 =====
@@ -1036,6 +1046,9 @@ import PromptGroupTab from './subcomponent/AiAgent/PromptGroupTab.vue'
 import SkillLibTab from './subcomponent/AiAgent/SkillLibTab.vue'
 import HardeningTab from './subcomponent/AiAgent/HardeningTab.vue'
 import ScopeRequestTab from './subcomponent/AiAgent/ScopeRequestTab.vue'
+import TrafficMonitorTab from './subcomponent/AiAgent/TrafficMonitorTab.vue'
+// 流量监控总线（2027-01-02）：Type=traffic 的过程事件在这里并入，tab 未渲染时也不丢
+import { pushTraffic } from './subcomponent/AiAgent/aiTrafficBus'
 import NotifyTab from './subcomponent/AiAgent/NotifyTab.vue'
 import WorkflowMindmap from './ai/WorkflowMindmap.vue'
 // 隐藏思考时的"仍在推理"提示（2026-09-17）：开关状态由输入框写入、事件流读取，
@@ -2541,6 +2554,11 @@ const handleProgress = (_c1: string, c2: string, _c3: string, _c4: string, _src:
   if (c2 !== 'AiAgentProgress' || !data) return
   const d = unwrapAiPayload(data)
   if (!d) return
+  // 流量流水（2027-01-02）：不是会话事件，不进气泡流 / 历史；交给流量监控总线（tab 没打开时也要收）
+  if (d.Type === 'traffic') {
+    if (Array.isArray(d.Traffic)) pushTraffic(d.SessionId || '', d.TaskIde || '', d.Traffic)
+    return
+  }
   const ev: AiProgressEvent = {
     SessionId: d.SessionId || '',
     Seq: d.Seq || 0,
