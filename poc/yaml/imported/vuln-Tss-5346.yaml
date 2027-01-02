@@ -1,0 +1,99 @@
+Id:
+VulnIde: 'vuln-Tss-5346'
+Name: 'Java SE 数字签名伪造漏洞（CVE-2022-21449）'
+CVEId: 'CVE-2022-21449'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/2022/04/19/psychic-signatures-in-java/））'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/2022/04/19/psychic-signatures-in-java/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Java SE 数字签名伪造漏洞（CVE-2022-21449）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#CVE—2022 — 21449—TLS—PoC%3Cbr%3E
+  UTE-2022-21449（[在Neil Madden的漏洞撰写中也称为Psychic Signatures]（https://neilmadden.blog/2022/04/19/psychic-signatures-in-java/））概念证明，演示其在易受攻击的客户端和恶意的SSL服务器中的使用。%3C/p%3E
+  %3Cp%3E恶意服务器提供www.google.com的有效（截至2022年4月20日）证书链，其中包含ECDSA发布密钥（secp 256 r1）。然而，“加密/ecdsa”包已被修改，以呈现无效签名，且具有“r = s = 0”。易受攻击的客户端接受此无效签名，从而允许剩余的SSL握手继续进行。%3C/p%3E
+  %3Cp%3E除了在构建和探索时删除的“*_Test.go”文件之外，[对golang加密库的这些修改]（#modifications-to-the-golang-Crypto-library）对于恶意的SSL服务器来说是必要的。也可以通过在“go/SRC”目录中搜索/grepping“UTE-2022-21449”来找到它们。%3C/p%3E
+  %3Cp%3E#建筑%3Cbr%3E
+  需要一些现有的golang安装以及maven，然后运行'./ build.sh '。%3C/p%3E
+  %3Cp%3E在带有OpenJK 16.0.1的Ubuntu 20.04.4 RTS（WSL 2）上测试（构建16.0.1+9-Ubuntu-120.04，2021年4月20日）%3C/p%3E
+  %3Cp%3E演示编号%3Cbr%3E
+  %3Ca href="https://user-images.githubusercontent.com/7225227/164332612-832b046b-cd2e-46e8-b3d6-1da36e290992.mp4"%3Ehttps://user-images.githubusercontent.com/7225227/164332612-832b046b-cd2e-46e8-b3d6-1da36e290992.mp4%3C/a%3E%3C/p%3E
+  %3Cp%3E#对golang加密货币库的修改%3C/p%3E
+  %3Cp%3E在' Crypto/ecdsa/ecdsa.go '中，函数'本质上修改为：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Efunc signGeneric(priv *PrivateKey, csprng *cipher.StreamReader, c elliptic.Curve, hash []byte) (r, s *big.Int, err
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-8966）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108966
+  https://github.com/khalednassar/CVE-2022-21449-TLS-PoC
+  https://user-images.githubusercontent.com/7225227/164332612-832b046b-cd2e-46e8-b3d6-1da36e290992.mp4
+  https://user-images.githubusercontent.com/7225227/164332612-832b046b-cd2e-46e8-b3d6-1da36e290992.mp4%3C/a%3E%3C/p%3E
+  https://github.com/golang/go
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Java SE 数字签名伪造漏洞（CVE-2022-21449）
+    Description: |
+      【语料描述】Java SE 数字签名伪造漏洞（CVE-2022-21449）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#CVE—2022 — 21449—TLS—PoC%3Cbr%3E
+      UTE-2022-21449（[在Neil Madden的漏洞撰写中也称为Psychic Signatures]（https://neilmadden.blog/2022/04/19/psychic-signatures-in-java/））概念证明，演示其在易受攻击的客户端和恶意的SSL服务器中的使用。%3C/p%3E
+      %3Cp%3E恶意服务器提供www.google.com的有效（截至2022年4月20日）证书链，其中包含ECDSA发布密钥（secp 256 r1）。然而，“加密/ecdsa”包已被修改，以呈现无效签名，且具有“r = s = 0”。易受攻击的客户端接受此无效签名，从而允许剩余的SSL握手继续进行。%3C/p%3E
+      %3Cp%3E除了在构建和探索时删除的“*_Test.go”文件之外，[对golang加密库的这些修改]（#modifications-to-the-golang-Crypto-library）对于恶意的SSL服务器来说是必要的。也可以通过在“go/SRC”目录中搜索/grepping“UTE-2022-21449”来找到它们。%3C/p%3E
+      %3Cp%3E#建筑%3Cbr%3E
+      需要一些现有的golang安装以及maven，然后运行'./ build.sh '。%3C/p%3E
+      %3Cp%3E在带有OpenJK 16.0.1的Ubuntu 20.04.4 RTS（WSL 2）上测试（构建16.0.1+9-Ubuntu-120.04，2021年4月20日）%3C/p%3E
+      %3Cp%3E演示编号%3Cbr%3E
+      %3Ca href="https://user-images.githubusercontent.com/7225227/164332612-832b046b-cd2e-46e8-b3d6-1da36e290992.mp4"%3Ehttps://user-images.githubusercontent.com/7225227/164332612-832b046b-cd2e-46e8-b3d6-1da36e290992.mp4%3C/a%3E%3C/p%3E
+      %3Cp%3E#对golang加密货币库的修改%3C/p%3E
+      %3Cp%3E在' Crypto/ecdsa/ecdsa.go '中，函数'本质上修改为：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Efunc signGeneric(priv *PrivateKey, csprng *cipher.StreamReader, c elliptic.Curve, hash []byte) (r, s *big.Int, err
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-8966）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-8966)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-8966). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

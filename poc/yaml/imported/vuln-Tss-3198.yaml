@@ -1,0 +1,90 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-3198
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第1步：知识补全探测请求
+    ExecuteCondition: ""
+  - Method: POST
+    Url: /management/index.jsp
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: password=123456
+    AdditionalParams: ""
+    Remark: 第2步：知识补全探测请求
+    ExecuteCondition: contains(GetRespBody(0), "M1-Server 已启动")
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: M1-Server 已启动
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains
+    Content: 'OS Name:'
+    Logic: and
+    SpecialRules: []
+  - MatchType: status
+    ResponseIndex: 1
+    Target: status
+    Condition: equals
+    Content: "200"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-798
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - java
+Tags:
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: '[默认口令] 致远OA M1-server index 弱口令'
+    Description: |-
+      致远M1移动协同办公管理软件，可以实现在任何时间、任何地点、任何环境都能让用户“轻松、便捷、高效”完成工作。同时，还可以实现PC端、移动端、web端，三端合一，无缝实时覆盖，实现管理无中断。致远OA M1-server index 弱口令
+      默认口令探测：第 1 步识别产品（响应含「M1-Server 已启动」），识别通过才发送第 2 步登录；使用语料记载的口令对单次登录，成功判定见规则。非爆破行为。 依据：口令 password=123456 来自原文正文与截图（截图取证：1704523299585 中 HackBar 向 /management/index.jsp 提交 Post data: password=123456，该登录页仅有密码框无用户名，截图 1704523017617 中可见）；指纹=M1-Server 已启动（根页截图取证：1693275207488 中可见，与原文 FOFA "M1-Server 已启动" 一致）；成
+      产品标识不在首页/登录页、登录响应特征变化或接口变更时漏报；响应回显登录名类判定在表单回显场景存在误报可能，命中后须人工复核。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: '[默认口令] "M1-Server 已启动" - 登录页面'
+  en:
+    Name: Seeyon Default Credential
+    Description: |-
+      Default-credential probe: step 1 fingerprints the product (the response must contain the product marker) and only then sends the single documented login; judged by the documented success signature. Not a brute force.
+      Misses when the marker is absent or the login response changes; username-echo judgments can false-positive on form echo — review after a hit.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: Seeyon
+PocType: yaml
+AddTime: 2026-11-01T00:00:00+08:00
+References: https://www.yuque.com/lemonlove7/wiki/vybm4zg3wbndagtx
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

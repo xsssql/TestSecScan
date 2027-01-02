@@ -1,0 +1,124 @@
+Id:
+VulnIde: 'vuln-Tss-5576'
+Name: 'CVE-2022-36752-png2webp_project png2webp 跨界内存写'
+CVEId: 'CVE-2022-36752'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/data/definitions/787.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      Traceback (most recent call last)
+      Django Version
+      stack trace
+      Whoops
+      Ignition
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-209'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-36752-png2webp_project png2webp 跨界内存写
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-36752的描述%3C/p%3E
+  %3Cp%3E发现png2webp v1.0.4包含通过函数w2 p进行的越界写入。将格式逆转回png时，可以通过精心设计的webp文件来利用此漏洞。%3C/p%3E
+  %3Cp%3E#复制%3C/p%3E
+  %3Cp%3E要重现该漏洞，请下载png2webp（v1.0.4）的易受攻击版本并编译项目：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/landfillbaby/png2webp.git
+  cd png2webp
+  git checkout 0c7119109cde91127a263bf0af252e5e730f7fba
+  git submodule update --init --depth 1
+  ./configure && make
+  %3C/pre%3E
+  %3Cp%3E一旦项目被编译，我们就可以将png 2 webp指向此存储库中包含的恶意.webp文件（UTE-2022-36752_crash.webp）：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E./png2web -r CVE-2022-36752_crash.webp
+  %3C/pre%3E
+  %3Cp%3E上一个命令将产生崩溃并返回错误消息：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecorrupted size vs. prev_size
+  %3C/pre%3E
+  %3Cp%3E为了更好地了解崩溃发生的位置，让我们使用地址消毒器（ASAN）重新编译项目，方法是将-fsanitize=地址添加到MakFile中的CFLAGS变量中。我们还希望编译器将符号表信息存储在可执行文件中（-g标志），以帮助我们确定哪一行代码造成了崩溃：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eifeq (${uname_m},x86_64)
+  CFLAGS ?= -O3 -Wall -Wextra -pipe -flto=auto -DNDEBUG -march=x86-64-v2 -fsanitize=address -g
+  %3C/pre%3E
+  %3Cp%3E接下来我们将清理所有陈旧文件并重新编译项目：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Emake clean
+  make
+  %3C/pre%3E
+  %3Cp%3EASAN报告程序中大小为12的无效写入，确认存在越界写入漏洞：%3C/p%3E
+  %3Cp
+  
+  【判定依据】响应出现调试堆栈特征即判定。
+  【语料来源】xsssql（xsssql/aid-9652）
+Solution: |-
+  生产环境关闭调试模式与调试端点，错误统一兜底页返回。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109652
+  https://github.com/Halcy0nic/CVE-2022-36752
+  https://github.com/landfillbaby/png2webp.git
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-36752
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-36752%3C/a%3E%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-36752-png2webp_project png2webp 跨界内存写
+    Description: |
+      【语料描述】CVE-2022-36752-png2webp_project png2webp 跨界内存写
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-36752的描述%3C/p%3E
+      %3Cp%3E发现png2webp v1.0.4包含通过函数w2 p进行的越界写入。将格式逆转回png时，可以通过精心设计的webp文件来利用此漏洞。%3C/p%3E
+      %3Cp%3E#复制%3C/p%3E
+      %3Cp%3E要重现该漏洞，请下载png2webp（v1.0.4）的易受攻击版本并编译项目：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/landfillbaby/png2webp.git
+      cd png2webp
+      git checkout 0c7119109cde91127a263bf0af252e5e730f7fba
+      git submodule update --init --depth 1
+      ./configure && make
+      %3C/pre%3E
+      %3Cp%3E一旦项目被编译，我们就可以将png 2 webp指向此存储库中包含的恶意.webp文件（UTE-2022-36752_crash.webp）：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E./png2web -r CVE-2022-36752_crash.webp
+      %3C/pre%3E
+      %3Cp%3E上一个命令将产生崩溃并返回错误消息：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecorrupted size vs. prev_size
+      %3C/pre%3E
+      %3Cp%3E为了更好地了解崩溃发生的位置，让我们使用地址消毒器（ASAN）重新编译项目，方法是将-fsanitize=地址添加到MakFile中的CFLAGS变量中。我们还希望编译器将符号表信息存储在可执行文件中（-g标志），以帮助我们确定哪一行代码造成了崩溃：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eifeq (${uname_m},x86_64)
+      CFLAGS ?= -O3 -Wall -Wextra -pipe -flto=auto -DNDEBUG -march=x86-64-v2 -fsanitize=address -g
+      %3C/pre%3E
+      %3Cp%3E接下来我们将清理所有陈旧文件并重新编译项目：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Emake clean
+      make
+      %3C/pre%3E
+      %3Cp%3EASAN报告程序中大小为12的无效写入，确认存在越界写入漏洞：%3C/p%3E
+      %3Cp
+      
+      【判定依据】响应出现调试堆栈特征即判定。
+      【语料来源】xsssql（xsssql/aid-9652）
+    Solution: |
+      生产环境关闭调试模式与调试端点，错误统一兜底页返回。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Debug Interface Exposure (xsssql aid-9652)
+    Description: |
+      [Corpus] Debug Interface Exposure in the component described by the article (aid-9652). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug mode and debug endpoints in production; return generic error pages.
+    AffectedProducts: ""

@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-4040'
+Name: 'Apache spark 管理页面未授权访问漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/logPage/?driverId={submissionId}&logType=stdout'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache spark 管理页面未授权访问漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="ubedcb840" id="ubedcb840"%3E%3Cspan data-lake-id="u4b337d3d" id="u4b337d3d"%3E参考文章：%3C/span%3E%3Ca href="https://github.com/vulhub/vulhub/tree/master/spark/unacc" target="_blank" data-lake-id="ubbd3e507" id="ubbd3e507"%3E%3Cspan data-lake-id="u08698611" id="u08698611"%3Ehttps://github.com/vulhub/vulhub/tree/master/spark/unacc%3C/span%3E%3C/a%3E%3C/p%3E%3Ch3 data-lake-id="ItUfk" id="ItUfk"%3E%3Cspan data-lake-id="uc4666af8" id="uc4666af8"%3E利用方式：%3C/span%3E%3C/h3%3E%3Cp data-lake-id="u67051451" id="u67051451"%3E%3Cspan data-lake-id="u919240b9" id="u919240b9" class="lake-fontsize-12" style="color: rgb(31, 35, 40)"%3E该漏洞本质是未授权的用户可以向管理节点提交一个应用，这个应用实际上是恶意代码，提交方式两种。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u142dc666" id="u142dc666"%3E%3Cspan data-lake-id="udfe27cbd" id="udfe27cbd" class="lake-fontsize-12" style="color: rgb(31, 35, 40)"%3E所以利用首先需要可以执行命令的恶意应用，将其编译成JAR，放在任意一个HTTP或FTP上%3C/span%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eimport java.io.BufferedReader
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2244）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102244
+  https://github.com/vulhub/vulhub/tree/master/spark/unacc
+  https://github.com/vulhub/vulhub/tree/master/spark/unacc%3C/span%3E%3C/a%3E%3C/p%3E%3Ch3
+  https://github.com/aRe00t/rce-over-spark/raw/master/Exploit.jar
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache spark 管理页面未授权访问漏洞
+    Description: |
+      【语料描述】Apache spark 管理页面未授权访问漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="ubedcb840" id="ubedcb840"%3E%3Cspan data-lake-id="u4b337d3d" id="u4b337d3d"%3E参考文章：%3C/span%3E%3Ca href="https://github.com/vulhub/vulhub/tree/master/spark/unacc" target="_blank" data-lake-id="ubbd3e507" id="ubbd3e507"%3E%3Cspan data-lake-id="u08698611" id="u08698611"%3Ehttps://github.com/vulhub/vulhub/tree/master/spark/unacc%3C/span%3E%3C/a%3E%3C/p%3E%3Ch3 data-lake-id="ItUfk" id="ItUfk"%3E%3Cspan data-lake-id="uc4666af8" id="uc4666af8"%3E利用方式：%3C/span%3E%3C/h3%3E%3Cp data-lake-id="u67051451" id="u67051451"%3E%3Cspan data-lake-id="u919240b9" id="u919240b9" class="lake-fontsize-12" style="color: rgb(31, 35, 40)"%3E该漏洞本质是未授权的用户可以向管理节点提交一个应用，这个应用实际上是恶意代码，提交方式两种。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u142dc666" id="u142dc666"%3E%3Cspan data-lake-id="udfe27cbd" id="udfe27cbd" class="lake-fontsize-12" style="color: rgb(31, 35, 40)"%3E所以利用首先需要可以执行命令的恶意应用，将其编译成JAR，放在任意一个HTTP或FTP上%3C/span%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eimport java.io.BufferedReader
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2244）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2244)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2244). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

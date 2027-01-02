@@ -1,0 +1,57 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-awp-elasticsearch-unauth
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: "/_cluster/health"
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: "未开启认证时集群健康接口直接可访问"
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      cluster_name
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: '5.3'
+Fingerprint: Elasticsearch
+Lang:
+  - java
+Tags:
+  - info-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Elasticsearch 未授权访问漏洞
+    Description: |
+      Elasticsearch 9200 端口未开启认证时，_cluster/health 等管理接口可直接访问，攻击者可读取/修改索引数据。
+      判定依据：集群健康响应必含 cluster_name 字段，代理/静态页不会返回该 JSON 结构。
+      已知边界：开启 xpack security 或仅绑定本机时不命中。
+    Solution: |
+      开启 xpack security 认证；将 9200 端口限制在内网访问。
+  en:
+    Name: Elasticsearch Unauthorized Access
+    Description: |
+      When authentication is disabled, management endpoints like _cluster/health are publicly accessible. Detection: the health response always contains cluster_name.
+      Known limits: no hit with xpack security enabled.
+    Solution: |
+      Enable xpack security; bind 9200 to internal networks only.

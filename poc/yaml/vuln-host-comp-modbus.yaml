@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-modbus
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Modbus 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 Modbus TCP MEI Read Device Identification（FC=43/14，Basic 分层），响应回显设备身份对象（厂商/产品编码/版本）确认组件。
+      识别成功后资产 Service 记为 modbus；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-MODBUS：组件识别成功即命中——Modbus 协议设计上无认证，能通信即可读写设备；响应里的厂商/产品串已入资产）。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-MODBUS，落实工控网络隔离（IEC 62443 分区），严禁 502 暴露公网。
+    AffectedProducts: Schneider / Siemens / ABB / 汇川 等各类 PLC 与网关
+  en:
+    Name: Modbus component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends a Modbus TCP MEI Read Device Identification (FC=43/14, Basic). The reply echoes device-identity objects (vendor/product/version), confirming the component.
+      On success the asset Service is recorded as modbus and the unauth rule hits (a component hit IS a finding: Modbus has no authentication by design — any peer that can communicate can read/write devices; vendor/product strings are stored on the asset).
+      Extracted versions are range-matched; see the bundled rule above.
+    Solution: Identification itself is risk-free; if UNAUTH-MODBUS hits, enforce ICS network segmentation (IEC 62443 zones) and never expose 502 publicly.
+    AffectedProducts: Schneider / Siemens / ABB / Inovance PLCs and gateways etc.
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: modbus
+  Network: tcp
+  TLSMode: plain
+  Ports: "502"
+  Steps:
+    - SendHex: 000100000005012b0e0100
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: \x2b\x0e\x01
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-MODBUS
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: Modbus TCP 无认证可访问（设备信息可读）
+    FixedHint: Modbus 协议无内置认证：务必网络隔离（IT/OT 分区、防火墙白名单、VPN），严禁 502 端口暴露公网
+    Match: ""

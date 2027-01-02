@@ -1,0 +1,124 @@
+Id:
+VulnIde: 'vuln-Tss-3493'
+Name: '狂雨CMS数据库备份地址爆破'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/admin/database/export.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】狂雨CMS数据库备份地址爆破
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cp data-lake-id="7b3e9f11044217b20e065124f274b5e9"%3E狂雨CMS数据库备份地址爆破%3C/p%3E%3Cp data-lake-id="3557304eeff142dc5ab5dd6fe59f765a"%3E审计%3Ccode%3E%3Cbr /%3E%3C/code%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eapplication/admin/controller/Database.php-%3Eexport()
+  public function export($tables = null, $id = null, $start = null){
+   if($this-%3Erequest-%3EisPost() && !empty($tables) && is_array($tables)){ //初始化
+   ......
+   //生成备份文件信息
+   $file = [
+   'name' =%3E date('Ymd-His', time()),
+   'part' =%3E 1,
+   ];
+   ......
+   //创建备份文件
+   $Database = new Databasec($file, $config);
+   if(false !== $Database-%3Ecreate()){
+   $tab = ['id' =%3E 0, 'start' =%3E 0];
+   $this-%3Esuccess('初始化成功！', '', ['tables' =%3E $tables, 'tab' =%3E $tab]);
+   } else {
+   $this-%3Eerror('初始化失败，备份文件创建失败！');
+   }
+   ......
+   } elseif ($this-%3Erequest-%3EisGet() && is_numeric($id) && is_numeric($start)) { //备份数据
+   ......
+   } else {
+   $this-%3Eerror('请指定要备份的表！');
+   }
+   }%3C/pre%3E%3Cp data-lake-id="ad9f456d356e0723e13a615c58b00ef9"%3E跟进%3Ccode%3EDatabasec%3C/code%3E类%3C/p%3E%3Cp data-lake-id="
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-910）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100910
+  https://www.cnblogs.com/0daybug/p/12624364.html
+  https://www.cnblogs.com/0daybug/p/12624364.html%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 狂雨CMS数据库备份地址爆破
+    Description: |
+      【语料描述】狂雨CMS数据库备份地址爆破
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cp data-lake-id="7b3e9f11044217b20e065124f274b5e9"%3E狂雨CMS数据库备份地址爆破%3C/p%3E%3Cp data-lake-id="3557304eeff142dc5ab5dd6fe59f765a"%3E审计%3Ccode%3E%3Cbr /%3E%3C/code%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eapplication/admin/controller/Database.php-%3Eexport()
+      public function export($tables = null, $id = null, $start = null){
+       if($this-%3Erequest-%3EisPost() && !empty($tables) && is_array($tables)){ //初始化
+       ......
+       //生成备份文件信息
+       $file = [
+       'name' =%3E date('Ymd-His', time()),
+       'part' =%3E 1,
+       ];
+       ......
+       //创建备份文件
+       $Database = new Databasec($file, $config);
+       if(false !== $Database-%3Ecreate()){
+       $tab = ['id' =%3E 0, 'start' =%3E 0];
+       $this-%3Esuccess('初始化成功！', '', ['tables' =%3E $tables, 'tab' =%3E $tab]);
+       } else {
+       $this-%3Eerror('初始化失败，备份文件创建失败！');
+       }
+       ......
+       } elseif ($this-%3Erequest-%3EisGet() && is_numeric($id) && is_numeric($start)) { //备份数据
+       ......
+       } else {
+       $this-%3Eerror('请指定要备份的表！');
+       }
+       }%3C/pre%3E%3Cp data-lake-id="ad9f456d356e0723e13a615c58b00ef9"%3E跟进%3Ccode%3EDatabasec%3C/code%3E类%3C/p%3E%3Cp data-lake-id="
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-910）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-910)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-910). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

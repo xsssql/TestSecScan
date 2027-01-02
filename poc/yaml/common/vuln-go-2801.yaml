@@ -1,0 +1,73 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2801
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: /
+    Headers: ""
+    PostData: "POST / HTTP/1.1\r\nHost: {{Host}}\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n37\r\nGET /smug-{{randAlpha:8}} HTTP/1.0\r\nConnection: keep-alive\r\n\r\n\r\n0\r\n\r\n"
+    AdditionalParams: ""
+    Remark: 原始报文步骤：按字节直发，一次写入读回同一连接上的全部响应
+    ExecuteCondition: ""
+    Unsafe: true
+MatchRules:
+  - MatchType: regex
+    ResponseIndex: 0
+    Target: body
+    Condition: match
+    Content: "HTTP/1\\.[01] \\d{3}[\\s\\S]*HTTP/1\\.[01] \\d{3}"
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+PocNum: 1
+PocType: yaml
+References: https://owasp.org/www-community/attacks/Request_Smuggling
+Confidence: 70
+Author: TestSecScan
+CweId: CWE-444
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - request-smuggling
+TagStatus: auto
+TagSource: manual
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: HTTP 请求走私 - 服务端优先使用 Content-Length（TE.CL 型后端）
+    Description: |-
+      向目标发送一个同时带 Content-Length: 4 与 Transfer-Encoding: chunked 的 POST 请求，分块体的数据段是一个完整的 GET 请求。
+      按 RFC 7230 应以 Transfer-Encoding 为准把分块体整体读完（只产生 1 个响应）；若服务端优先按 Content-Length 只读 4 字节，
+      剩余的分块数据（那个 GET 请求）会被当作同一连接上的下一个请求处理，一次写入会读回 2 个响应——即命中。
+      这类服务端部署在按 TE 解析的反向代理之后时，攻击者可让代理与后端对请求边界产生分歧，从而走私请求（绕过访问控制 / 缓存投毒 / 劫持下一个用户的请求）。
+      判定方式：原始报文按字节直发，响应为同一连接上读到的全部内容，正则匹配到两个状态行即命中。本模版由 Go 热加载 POC 迁移而来（2026-12-26）：检测逻辑改用 yaml 引擎实现，原始报文步骤按字节直发（Unsafe=true）。
+
+    Solution: |-
+      按 RFC 7230 统一前端代理与后端服务器的报文边界解析：同时出现 Content-Length 与 Transfer-Encoding 时必须拒绝请求或以 Transfer-Encoding 为准；
+      升级受影响的组件（如 Tomcat 升级到 9.0.47 / 8.5.68 / 10.0.7 及以上）；前端代理拒绝不规范的 Transfer-Encoding 值；
+      前后端复用连接时关闭不必要的 keep-alive 或改用各自独立的连接池。
+    AffectedProducts: "通用 Web 服务器 / 应用（同时处理 Content-Length 与 Transfer-Encoding 的后端）"
+  en:
+    Name: HTTP Request Smuggling - Server prefers Content-Length (TE.CL-style back-end)
+    Description: |-
+      Sends a POST carrying both Content-Length: 4 and Transfer-Encoding: chunked where the chunk data is a complete GET request.
+      Per RFC 7230 the server must use Transfer-Encoding and read the whole chunked body (1 response). A server that prefers Content-Length reads only 4 bytes,
+      leaving the chunk data (the GET request) to be parsed as the next request on the same connection, so one write yields 2 responses - a hit.
+      Behind a proxy that honours Transfer-Encoding, such a back-end lets attackers desynchronise the two hops and smuggle requests (access-control bypass, cache poisoning, hijacking other users' requests).
+      Detection: the raw request is sent byte for byte and the response is everything read on the connection; two status lines means a hit. Migrated from the Go hot-load POC batch (2026-12-26): detection logic now runs on the YAML engine, and the raw-packet step is sent byte-for-byte (Unsafe=true).
+
+    Solution: |-
+      Make the front-end proxy and the back-end server agree on message boundaries per RFC 7230: reject requests carrying both Content-Length and Transfer-Encoding,
+      or honour Transfer-Encoding only. Upgrade affected components (e.g. Tomcat 9.0.47 / 8.5.68 / 10.0.7 or later);
+      reject malformed Transfer-Encoding values at the proxy; avoid unnecessary keep-alive connection reuse between front and back ends.
+    AffectedProducts: "通用 Web 服务器 / 应用（同时处理 Content-Length 与 Transfer-Encoding 的后端）"

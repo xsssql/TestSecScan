@@ -1,0 +1,105 @@
+Id:
+VulnIde: 'vuln-Tss-20391'
+Name: '20. Denial｜消耗 gas 进行 DOS 攻击'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/tx/0xbc43b8a6849446a4ad9c62d9298f008717a12a5e728c1a4fa7bc183fdf1fe639#internal'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】20. Denial｜消耗 gas 进行 DOS 攻击
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u74281e44" id="u74281e44"%3E
+  %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347436771869.png" title="20. Denial｜消耗 gas 进行 DOS 攻击" alt="1689919384900-4ec66f0e-2450-4d0e-8a08-9c14c0660826.png"%3E%3C/img%3E
+  %3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// SPDX-License-Identifier: MIT
+  pragma solidity ^0.8.0;
+  contract Denial {
+   address public partner; // 伙伴 withdrawal partner - pay the gas, split the withdraw
+   address public constant owner = address(0xA9E);
+   uint timeLastWithdrawn;
+   mapping(address => uint) withdrawPartnerBalances; // keep track of partners balances
+   function setWithdrawPartner(address _partner) public {
+   partner = _partner;
+   }
+   // withdraw 1% to recipient and 1% to owner
+   function withdraw() public {
+   uint amountToSend = address(this).balance / 100;
+   // perform a call without checking return
+   // The recipient can revert, the owner will still get their share
+   partner.call{value:amountToSend}("");
+   payable(owner).tra
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-65248）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=165248
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347436771869.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347436734833.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347437677785.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 20. Denial｜消耗 gas 进行 DOS 攻击
+    Description: |
+      【语料描述】20. Denial｜消耗 gas 进行 DOS 攻击
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u74281e44" id="u74281e44"%3E
+      %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347436771869.png" title="20. Denial｜消耗 gas 进行 DOS 攻击" alt="1689919384900-4ec66f0e-2450-4d0e-8a08-9c14c0660826.png"%3E%3C/img%3E
+      %3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// SPDX-License-Identifier: MIT
+      pragma solidity ^0.8.0;
+      contract Denial {
+       address public partner; // 伙伴 withdrawal partner - pay the gas, split the withdraw
+       address public constant owner = address(0xA9E);
+       uint timeLastWithdrawn;
+       mapping(address => uint) withdrawPartnerBalances; // keep track of partners balances
+       function setWithdrawPartner(address _partner) public {
+       partner = _partner;
+       }
+       // withdraw 1% to recipient and 1% to owner
+       function withdraw() public {
+       uint amountToSend = address(this).balance / 100;
+       // perform a call without checking return
+       // The recipient can revert, the owner will still get their share
+       partner.call{value:amountToSend}("");
+       payable(owner).tra
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-65248）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-65248)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-65248). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

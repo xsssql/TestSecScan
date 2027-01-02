@@ -1,0 +1,166 @@
+Id:
+VulnIde: 'vuln-Tss-5903'
+Name: 'Linux Kernel io_uring 拒绝服务漏洞(CVE-2023-2598)'
+CVEId: 'CVE-2023-2598'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cve-2023-2598/）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cve-2023-2598/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/loti/what_is_io_uring.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Linux Kernel io_uring 拒绝服务漏洞(CVE-2023-2598)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3Eio_uring_LPE-UTE-2023-2598%3C/h1%3E
+  %3Cp%3E针对UTE-2023-2598的LPE漏洞利用。%3C/p%3E
+  %3Cp%3E我对该漏洞的描述：[通过io_uring征服内存-CAE-2023-2598的分析]（https://anatomic.rip/cve-2023-2598/）%3C/p%3E
+  %3Cp%3E您可以使用以下方式来编译该漏洞%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Egcc exploit.c -luring -o exploit
+  %3C/pre%3E
+  %3Ch3%3E免责声明%3C/h3%3E
+  %3Cp%3E仅用于教育和研究目的。使用风险自负。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # io_uring_LPE-CVE-2023-2598
+  LPE exploit for CVE-2023-2598.
+  My write-up of the vulnerability: [Conquering the memory through io_uring - Analysis of CVE-2023-2598](https://anatomic.rip/cve-2023-2598/)
+  You can compile the exploit with
+  ```
+  gcc exploit.c -luring -o exploit
+  ```
+  ## Disclaimer
+  For educational and research purposes only. Use at your own risk.
+  #define _GNU_SOURCE
+  #include <stdio.h>
+  #include <sys/mman.h>
+  #include <string.h>
+  #include <liburing.h>
+  #include <stdio.h>
+  #include <fcntl.h>
+  #include <stdlib.h>
+  #include <sys/types.h>
+  #include <sys/stat.h>
+  #include <unistd.h>
+  #include <mqueue.h>
+  #include <sys/syscall.h>
+  #include <unistd.h>
+  #include <sys/resource.h>
+  #include <sys/socket.h>
+  #include <netinet/in.h>
+  #include <netinet/tcp.h>
+  #include <assert.h>
+  #define target_tty_dev "/dev/ttyS0"
+  #define PAGE_SIZE 0x10
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10668）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110668
+  https://github.com/ysanatomic/io_uring_LPE-CVE-2023-2598
+  https://manpages.debian.org/unstable/liburing-dev/io_uring_register.2.en.html#IORING_REGISTER_BUFFERS
+  https://manpages.debian.org/unstable/liburing-dev/io_uring_enter.2.en.html#IOSQE_BUFFER_SELECT
+  https://github.com/axboe/liburing
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Linux Kernel io_uring 拒绝服务漏洞(CVE-2023-2598)
+    Description: |
+      【语料描述】Linux Kernel io_uring 拒绝服务漏洞(CVE-2023-2598)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3Eio_uring_LPE-UTE-2023-2598%3C/h1%3E
+      %3Cp%3E针对UTE-2023-2598的LPE漏洞利用。%3C/p%3E
+      %3Cp%3E我对该漏洞的描述：[通过io_uring征服内存-CAE-2023-2598的分析]（https://anatomic.rip/cve-2023-2598/）%3C/p%3E
+      %3Cp%3E您可以使用以下方式来编译该漏洞%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Egcc exploit.c -luring -o exploit
+      %3C/pre%3E
+      %3Ch3%3E免责声明%3C/h3%3E
+      %3Cp%3E仅用于教育和研究目的。使用风险自负。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # io_uring_LPE-CVE-2023-2598
+      LPE exploit for CVE-2023-2598.
+      My write-up of the vulnerability: [Conquering the memory through io_uring - Analysis of CVE-2023-2598](https://anatomic.rip/cve-2023-2598/)
+      You can compile the exploit with
+      ```
+      gcc exploit.c -luring -o exploit
+      ```
+      ## Disclaimer
+      For educational and research purposes only. Use at your own risk.
+      #define _GNU_SOURCE
+      #include <stdio.h>
+      #include <sys/mman.h>
+      #include <string.h>
+      #include <liburing.h>
+      #include <stdio.h>
+      #include <fcntl.h>
+      #include <stdlib.h>
+      #include <sys/types.h>
+      #include <sys/stat.h>
+      #include <unistd.h>
+      #include <mqueue.h>
+      #include <sys/syscall.h>
+      #include <unistd.h>
+      #include <sys/resource.h>
+      #include <sys/socket.h>
+      #include <netinet/in.h>
+      #include <netinet/tcp.h>
+      #include <assert.h>
+      #define target_tty_dev "/dev/ttyS0"
+      #define PAGE_SIZE 0x10
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10668）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10668)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10668). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

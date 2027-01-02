@@ -1,0 +1,164 @@
+Id:
+VulnIde: 'vuln-Tss-3228'
+Name: 'xpoc工具解密poc'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/lists/oss-security/2022/02/11/3'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/sirifu4k1/status/1496043663704858625'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】xpoc工具解密poc
+  
+  【复现要点（语料节选）】
+  %3Cp%3E拷贝xopc.go解密脚本到下面目录%3C/p%3E%3Cp%3EC:\Users\Administrator\.xray\xpoc\plugins%3C/p%3E%3Cp%3E运行命令(提前安装go环境，go环境下载链接https://studygolang.com/dl):%3C/p%3E%3Cpre class="brush:bash;toolbar:false"%3Ego run main.go%3C/pre%3E%3Cp%3E%3Cimg src="/ueditor/php/upload/image/20231022/1697962369679927.png" title="1697962369679927.png" alt="微信截图_20231022155855.png"/%3E%3C/p%3E
+  package main
+  import (
+   "bytes"
+   "compress/gzip"
+   "crypto/aes"
+   "crypto/cipher"
+   "encoding/hex"
+   "fmt"
+   "io"
+   "os"
+   "path/filepath"
+  )
+  var aeskeystr = "75715A1D7927214737C249EDFF019CC5E336A85050A2661FA73800DD9A682C1A"
+  var noncestr = "57177B09C87090010D0AFAD4"
+  func main() {
+   key, _ := hex.DecodeString(aeskeystr)
+   nonce, _ := hex.DecodeString(noncestr)
+   filelist, err := filepath.Glob("*.bin")
+   if err != nil {
+    fmt.Println("解码失败")
+   }
+   if len(filelist) == 0 {
+    fmt.Println("未在当前目录下获取到XPOC的poc文件！")
+    return
+   }
+   // 遍历每个文件并进行解密
+   for _, filename := range filelist {
+    fmt.Println("正在解密的文件为：" + filename)
+    pocdata, _ := os.ReadFile(filename)
+    n := len(pocdata) - 0x100
+    if n <= 0 {
+     continue
+    }
+    data := pocdata[:n]
+    poc, err := decrpytPoc(key, nonce, data)
+    if err != nil {
+     continue
+    }
+    m := len(filename) - 4
+    newfile :=
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-251）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100251
+  https://github.com/For3stCo1d
+  https://github.com/cckuailong/YarnRpcRCE
+  https://apisix.apache.org/zh/docs/apisix/plugins/batch-requests
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: xpoc工具解密poc
+    Description: |
+      【语料描述】xpoc工具解密poc
+      
+      【复现要点（语料节选）】
+      %3Cp%3E拷贝xopc.go解密脚本到下面目录%3C/p%3E%3Cp%3EC:\Users\Administrator\.xray\xpoc\plugins%3C/p%3E%3Cp%3E运行命令(提前安装go环境，go环境下载链接https://studygolang.com/dl):%3C/p%3E%3Cpre class="brush:bash;toolbar:false"%3Ego run main.go%3C/pre%3E%3Cp%3E%3Cimg src="/ueditor/php/upload/image/20231022/1697962369679927.png" title="1697962369679927.png" alt="微信截图_20231022155855.png"/%3E%3C/p%3E
+      package main
+      import (
+       "bytes"
+       "compress/gzip"
+       "crypto/aes"
+       "crypto/cipher"
+       "encoding/hex"
+       "fmt"
+       "io"
+       "os"
+       "path/filepath"
+      )
+      var aeskeystr = "75715A1D7927214737C249EDFF019CC5E336A85050A2661FA73800DD9A682C1A"
+      var noncestr = "57177B09C87090010D0AFAD4"
+      func main() {
+       key, _ := hex.DecodeString(aeskeystr)
+       nonce, _ := hex.DecodeString(noncestr)
+       filelist, err := filepath.Glob("*.bin")
+       if err != nil {
+        fmt.Println("解码失败")
+       }
+       if len(filelist) == 0 {
+        fmt.Println("未在当前目录下获取到XPOC的poc文件！")
+        return
+       }
+       // 遍历每个文件并进行解密
+       for _, filename := range filelist {
+        fmt.Println("正在解密的文件为：" + filename)
+        pocdata, _ := os.ReadFile(filename)
+        n := len(pocdata) - 0x100
+        if n <= 0 {
+         continue
+        }
+        data := pocdata[:n]
+        poc, err := decrpytPoc(key, nonce, data)
+        if err != nil {
+         continue
+        }
+        m := len(filename) - 4
+        newfile :=
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-251）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-251)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-251). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

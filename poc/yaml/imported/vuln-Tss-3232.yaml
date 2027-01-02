@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-3232'
+Name: '（CVE-2018-15473）OpenSSH 用户枚举漏洞'
+CVEId: 'CVE-2018-15473'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/stuff/ssh-check-username.py'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/notes-to-self/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login success
+      登录成功
+      admin admin
+      HTTP/1.1 200
+      token
+      session
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-287'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2018-15473）OpenSSH 用户枚举漏洞
+  
+  【复现要点（语料节选）】
+  %3Cmeta name="doc-version" content="1"/%3E%3Cmeta name="viewport" content="adapt"/%3E%3Cmeta name="typography" content="classic"/%3E%3Ch2 data-lake-id="5a4c8a61deff00afcc8ffa7b80e4f676" id="fvTvP"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="b77cb0dbc294b94daff14411888c225c"%3EOpenSSH（OpenBSD安全外壳）是OpenBSD计划组的一套用于安全访问远程计算机的连接工具。该工具是SSH协议的开源实现，支持对所有的传输进行加密，可有效阻止窃听，连接劫持以及其他网络级OpenSSH 7.7及之前版本中存在信息中断。该漏洞源于网络系统或产品在运行过程中存在配置等错误。未授权的攻击者可以利用入侵获取组件敏感信息。%3C/p%3E%3Ch2 data-lake-id="5d93aeec25704efa0d7702d980222b34" id="COCGw"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="e38c6d7a77a44e75c33961b38652601c"%3EOpenSSH \< 7.7%3C/p%3E%3Ch2 data-lake-id="4b4e9dcd8f8a289e3bf68a12d4c7a505" id="Xe6vj"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="163e5a291ed12c9868a16b927727bb28"%3E这个漏洞存在于OpenSSH所实现的一些认证功能之中，首先我们一起看一看Ubuntu OpenSSH的公共密钥认证漏洞。%3C/p%3E%3Cp data-lake-id="7fffb9266d41d5a7147617427d3467ae"%3E通过向一台OpenSSH服务器发送恶意的公共密钥认证消息，攻击者将能够获取特定的用户名信息。如果用户不存在，服务器将会向客户端发送认证失败的消息。如果用户存在，消息将无法解析并终止通信，即通信连接会在没有任何消息回传的情况下断开。关于该漏洞的漏洞利用代码可以从这个Python PoC脚本中获取：%3C/p%3E%3Cblockquote%3E%3Cp data-lake-id="33d042ecdadb857d15d2b9cf89515a48"%3Epip2 install --upgrade paramiko==2.4.1%3C/p%3E%3Cp data-lake-id="3f34ae837c4f7b0cb244512ee4786182"%3Epip2 i
+  
+  【判定依据】响应出现登录/授权成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-277）
+Solution: |-
+  删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100277
+  https://gitlab.com/epi052/cve-2018-15473
+  https://www.freebuf.com/vuls/184583.html
+  https://www.freebuf.com/vuls/184583.html%3C/a%3E%3C/p%3E%3C/blockquote%3E%3C!--!doctype--%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2018-15473）OpenSSH 用户枚举漏洞
+    Description: |
+      【语料描述】（CVE-2018-15473）OpenSSH 用户枚举漏洞
+      
+      【复现要点（语料节选）】
+      %3Cmeta name="doc-version" content="1"/%3E%3Cmeta name="viewport" content="adapt"/%3E%3Cmeta name="typography" content="classic"/%3E%3Ch2 data-lake-id="5a4c8a61deff00afcc8ffa7b80e4f676" id="fvTvP"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="b77cb0dbc294b94daff14411888c225c"%3EOpenSSH（OpenBSD安全外壳）是OpenBSD计划组的一套用于安全访问远程计算机的连接工具。该工具是SSH协议的开源实现，支持对所有的传输进行加密，可有效阻止窃听，连接劫持以及其他网络级OpenSSH 7.7及之前版本中存在信息中断。该漏洞源于网络系统或产品在运行过程中存在配置等错误。未授权的攻击者可以利用入侵获取组件敏感信息。%3C/p%3E%3Ch2 data-lake-id="5d93aeec25704efa0d7702d980222b34" id="COCGw"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="e38c6d7a77a44e75c33961b38652601c"%3EOpenSSH \< 7.7%3C/p%3E%3Ch2 data-lake-id="4b4e9dcd8f8a289e3bf68a12d4c7a505" id="Xe6vj"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="163e5a291ed12c9868a16b927727bb28"%3E这个漏洞存在于OpenSSH所实现的一些认证功能之中，首先我们一起看一看Ubuntu OpenSSH的公共密钥认证漏洞。%3C/p%3E%3Cp data-lake-id="7fffb9266d41d5a7147617427d3467ae"%3E通过向一台OpenSSH服务器发送恶意的公共密钥认证消息，攻击者将能够获取特定的用户名信息。如果用户不存在，服务器将会向客户端发送认证失败的消息。如果用户存在，消息将无法解析并终止通信，即通信连接会在没有任何消息回传的情况下断开。关于该漏洞的漏洞利用代码可以从这个Python PoC脚本中获取：%3C/p%3E%3Cblockquote%3E%3Cp data-lake-id="33d042ecdadb857d15d2b9cf89515a48"%3Epip2 install --upgrade paramiko==2.4.1%3C/p%3E%3Cp data-lake-id="3f34ae837c4f7b0cb244512ee4786182"%3Epip2 i
+      
+      【判定依据】响应出现登录/授权成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-277）
+    Solution: |
+      删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Authentication Bypass / Unauthorized Access (xsssql aid-277)
+    Description: |
+      [Corpus] Authentication Bypass / Unauthorized Access in the component described by the article (aid-277). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove or disable default and weak credentials, enforce strong password policy; require session validation and least privilege on unauthenticated endpoints.
+    AffectedProducts: ""

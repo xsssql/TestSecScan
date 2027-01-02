@@ -1,0 +1,138 @@
+Id:
+VulnIde: 'vuln-Tss-6090'
+Name: 'CVE-2023-46304-'
+CVEId: 'CVE-2023-46304'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/vtiger/vtigercrm/-/commit/317f9ca88b6bbded11058f20a1d232717c360d43）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/vtiger/vtigercrm/-/commit/317f9ca88b6bbded11058f20a1d232717c360d43'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-46304-
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-46304%3C/h1%3E
+  %3Cp%3EVTiger开源CRM v7.5中验证的远程代码执行%3C/p%3E
+  %3Ch3%3E总结%3C/h3%3E
+  %3Cp%3EVTiger CRM开源当前版本中的用户模块中存在漏洞%3Cbr%3E
+  版本7.5.0允许经过验证的攻击者编写和执行任意PHP代码，%3Cbr%3E
+  config.inc.php.%3C/p%3E
+  %3Ch3%3E# 漏洞利用详细信息%3C/h3%3E
+  %3Cp%3E当用户在VTiger中正常进行身份验证时，它会检查他们的设置状态以查看是否是%3Cbr%3E
+  尚未完全配置的新用户。它还检查这是否是第一个用户，%3Cbr%3E
+  这意味着应该配置某些全局属性的管理员。如果是这样，它们将被重定向%3Cbr%3E
+  到用户模块中的用户设置操作。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$userSetupStatus = Users_CRMSetup::getUserSetupStatus($focus->id);
+  if ($userSetupStatus) {
+   $user = $focus->retrieve_entity_info($focus->id, 'Users');
+   $isFirstUser = Users_CRMSetup::isFirstUser($user);
+   if($isFirstUser) {
+   header('Location: index.php?module=Users&action=UserSetup');
+   }
+  %3C/pre%3E
+  %3Cp%3E*/modules/Users/Authenticate.php，第112行 *%3C/p%3E
+  %3Cp%3E在此操作中，将检查用户是否通过了全球货币设置（“美国，%3Cbr%3E
+  默认情况下为“Dollars”）并使用updateBase Currency函数保存。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E//Handling the System Setup
+  $currencyName = $request->get('currency_name');
+  if(!empty($currencyName)) $userModuleModel->updateBaseCurrency($currencyName);
+  $userModuleModel->insertEntryIntoCRMSetup($userRecordModel->getId());
+  //End
+  %3C/pre%3E
+  %3Cp%3E*/modules/user/actions/us
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11308）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111308
+  https://github.com/jselliott/CVE-2023-46304
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-46304-
+    Description: |
+      【语料描述】CVE-2023-46304-
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-46304%3C/h1%3E
+      %3Cp%3EVTiger开源CRM v7.5中验证的远程代码执行%3C/p%3E
+      %3Ch3%3E总结%3C/h3%3E
+      %3Cp%3EVTiger CRM开源当前版本中的用户模块中存在漏洞%3Cbr%3E
+      版本7.5.0允许经过验证的攻击者编写和执行任意PHP代码，%3Cbr%3E
+      config.inc.php.%3C/p%3E
+      %3Ch3%3E# 漏洞利用详细信息%3C/h3%3E
+      %3Cp%3E当用户在VTiger中正常进行身份验证时，它会检查他们的设置状态以查看是否是%3Cbr%3E
+      尚未完全配置的新用户。它还检查这是否是第一个用户，%3Cbr%3E
+      这意味着应该配置某些全局属性的管理员。如果是这样，它们将被重定向%3Cbr%3E
+      到用户模块中的用户设置操作。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$userSetupStatus = Users_CRMSetup::getUserSetupStatus($focus->id);
+      if ($userSetupStatus) {
+       $user = $focus->retrieve_entity_info($focus->id, 'Users');
+       $isFirstUser = Users_CRMSetup::isFirstUser($user);
+       if($isFirstUser) {
+       header('Location: index.php?module=Users&action=UserSetup');
+       }
+      %3C/pre%3E
+      %3Cp%3E*/modules/Users/Authenticate.php，第112行 *%3C/p%3E
+      %3Cp%3E在此操作中，将检查用户是否通过了全球货币设置（“美国，%3Cbr%3E
+      默认情况下为“Dollars”）并使用updateBase Currency函数保存。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E//Handling the System Setup
+      $currencyName = $request->get('currency_name');
+      if(!empty($currencyName)) $userModuleModel->updateBaseCurrency($currencyName);
+      $userModuleModel->insertEntryIntoCRMSetup($userRecordModel->getId());
+      //End
+      %3C/pre%3E
+      %3Cp%3E*/modules/user/actions/us
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11308）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11308)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11308). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

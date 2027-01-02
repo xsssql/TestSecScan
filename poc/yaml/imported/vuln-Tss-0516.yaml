@@ -1,0 +1,88 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-0516
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /seeyon/htmlofficeservlet
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 以 GET 探测 htmlofficeservlet 是否存在（存在即处于受影响版本窗口）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: DBSTEP
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 70
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "9.8"
+Fingerprint: Seeyon
+Lang:
+  - java
+Tech:
+  - seeyon
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 致远OA htmlofficeservlet 未授权访问（getshell 前置）
+    Description: |-
+      致远 OA（A6/A8/V5 系列）的 /seeyon/htmlofficeservlet 接口未鉴权即可访问，且接受
+      DBSTEP 协议指令（其中 SAVEFILE/上传分支可写任意文件导致 getshell）。接口对外可达本身即处于
+      受影响版本窗口。
+      （**存在性判定**，只读）：GET 该接口返回 200 且响应体含 DBSTEP 协议特征（服务端以 DBSTEP
+      格式应答错误/状态），即判定接口未授权可达；**不发送任何写指令**，写利用需人工在授权下进行。
+      已知边界：修复版/已下线接口返回 404（不命中）；其它 servlet 也返回 DBSTEP 特征的可能性低；
+      置信度取 70，命中后按致远官方通告处置。
+    Solution: 升级致远 OA 到官方修复版本；htmlofficeservlet 增加鉴权或下线；审计该接口的 POST 记录（是否已被写入文件）。
+    AffectedProducts: 致远 OA A6/A8/V5（seeyon）
+  en:
+    Name: Seeyon OA htmlofficeservlet Unauthorized Access (getshell prerequisite)
+    Description: |-
+      The /seeyon/htmlofficeservlet endpoint of Seeyon OA (A6/A8/V5 series) is reachable without
+      authentication and accepts DBSTEP protocol commands (the SAVEFILE/upload branch writes arbitrary files,
+      leading to getshell). External reachability of the endpoint itself indicates the affected version window.
+      Judgment basis (**existence judgment**, read-only): a GET returning 200 with the DBSTEP protocol signature
+      in the body (the server answers errors/status in DBSTEP format) means the endpoint is unauthorized-reachable;
+      **no write commands are sent** — write exploitation must be done manually under authorization.
+      Known limitations: fixed/retired endpoints return 404 (no match); other servlets answering in DBSTEP
+      format are unlikely; confidence 70 — follow the Seeyon advisory after a hit.
+    Solution: Upgrade Seeyon OA to the official fixed version; authenticate or retire htmlofficeservlet; audit POST records on this endpoint (whether files were written).
+    AffectedProducts: Seeyon OA A6/A8/V5 (seeyon)
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

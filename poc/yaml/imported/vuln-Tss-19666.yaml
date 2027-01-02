@@ -1,0 +1,101 @@
+Id:
+VulnIde: 'vuln-Tss-19666'
+Name: '助攻黑客的严重漏洞？不符合GOOGLE的威胁模型，不予解决！'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/2023/11/15/google_workspace_weaknesses_allow_plaintext/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/businessinsights/the-chain-reaction-new-methods-for-extending-local-breaches-in-google-workspace/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】助攻黑客的严重漏洞？不符合GOOGLE的威胁模型，不予解决！
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E助攻黑客的严重漏洞？不符合GOOGLE的威胁模型，不予解决！%3C/h1%3E
+  %3Cp%3E网络安全应急技术国家工程中心 2023-11-16 15:17%3C/p%3E
+  %3Cp%3EBitdefender研究人员11月15日撰文，揭露了Google Workspace中的新漏洞，这个漏洞可能导致勒索软件攻击、数据泄露和口令解密。研究人员表示，这些方法还可以用于通过自定义权限访问谷歌云平台（GCP），并且可以在机器之间横向移动。然而，Bitdefender负责任地向谷歌披露了这些发现之后，谷歌确认没有计划解决这些发现，因为这超出了他们的特定威胁模型。需要注意的是，这不是责备的问题，而是责任的问题。尽管谷歌基于他们的风险评估和安全优先级做出了深思熟虑的选择。但仅仅因为某些漏洞超出了威胁模型的范围，就置之不理，并不意味着威胁行为者不会利用它们。依赖于受感染本地计算机的漏洞（例如Bitdefender强调的漏洞）不被视为谷歌特有的漏洞，因为通过恶意软件等方法进行的攻击应该由组织的现有安全控制来应对。在漏洞披露过程中谷歌告诉研究人员，数据存储行为符合Chrome的预期做法。Bitdefender强调不应掉以轻心，其研究中强调的漏洞实际上是完全可利用的。实际上，这种漏洞/缺陷对于攻击者加固据点，横向扩大战果，非常有价值。%3C/p%3E
+  %3Cp%3E针对使用Windows的组织%3C/p%3E
+  %3Cp%3E这些攻击取决于组织对Windows版Google Credential Provider(GCPW)的使用，该提供程序提供移动设备管理(MDM)和单点登录 (SSO)功能。%3C/p%3E
+  %3Cp%3E当计算机上安装GCPW时，会创建一个本地Google帐户和ID管理(GAIA)帐户，该帐户具有提升的权限。然后，GCPW将凭据提供程序添加到Windows的本地安全机构子系统服务(LSASS)，以便用户可以使用其工作区凭据登录Windows计算机。%3C/p%3E
+  %3Cp%3EGAIA为使用GCPW进行身份验证的新用户创建一个新的本地帐户，将该本地帐户与工作区帐户相关联。本地帐户中还存储了一个刷新令牌，用于维护对Google API的访问，从而无需不断重新进行身份验证。%3C/p%3E
+  %3Cp%3E生成访问令牌并绕过MFA%3C/p%3E
+  %3Cp%3E尽管在绕过MFA之前需要进行本地妥协（compromise），但考虑到稍后可以将其链接起来窃取明文口令，因此该漏洞还是值得注意的。%3C/p%3E
+  %3Cp%3E攻击者可以根据令牌的寿命在两个不同的区域窃取帐户的刷新令牌。创建后，它们首先会短暂存储在Windows注册表值中，并使用CryptProtectData函数进行加密。然后，它们会更永久地存储在用户的Chrome配置文件中。%3C/
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-51193）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151193
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840990978554.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840990888348.jpg
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840990248925.jpg
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 助攻黑客的严重漏洞？不符合GOOGLE的威胁模型，不予解决！
+    Description: |
+      【语料描述】助攻黑客的严重漏洞？不符合GOOGLE的威胁模型，不予解决！
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E助攻黑客的严重漏洞？不符合GOOGLE的威胁模型，不予解决！%3C/h1%3E
+      %3Cp%3E网络安全应急技术国家工程中心 2023-11-16 15:17%3C/p%3E
+      %3Cp%3EBitdefender研究人员11月15日撰文，揭露了Google Workspace中的新漏洞，这个漏洞可能导致勒索软件攻击、数据泄露和口令解密。研究人员表示，这些方法还可以用于通过自定义权限访问谷歌云平台（GCP），并且可以在机器之间横向移动。然而，Bitdefender负责任地向谷歌披露了这些发现之后，谷歌确认没有计划解决这些发现，因为这超出了他们的特定威胁模型。需要注意的是，这不是责备的问题，而是责任的问题。尽管谷歌基于他们的风险评估和安全优先级做出了深思熟虑的选择。但仅仅因为某些漏洞超出了威胁模型的范围，就置之不理，并不意味着威胁行为者不会利用它们。依赖于受感染本地计算机的漏洞（例如Bitdefender强调的漏洞）不被视为谷歌特有的漏洞，因为通过恶意软件等方法进行的攻击应该由组织的现有安全控制来应对。在漏洞披露过程中谷歌告诉研究人员，数据存储行为符合Chrome的预期做法。Bitdefender强调不应掉以轻心，其研究中强调的漏洞实际上是完全可利用的。实际上，这种漏洞/缺陷对于攻击者加固据点，横向扩大战果，非常有价值。%3C/p%3E
+      %3Cp%3E针对使用Windows的组织%3C/p%3E
+      %3Cp%3E这些攻击取决于组织对Windows版Google Credential Provider(GCPW)的使用，该提供程序提供移动设备管理(MDM)和单点登录 (SSO)功能。%3C/p%3E
+      %3Cp%3E当计算机上安装GCPW时，会创建一个本地Google帐户和ID管理(GAIA)帐户，该帐户具有提升的权限。然后，GCPW将凭据提供程序添加到Windows的本地安全机构子系统服务(LSASS)，以便用户可以使用其工作区凭据登录Windows计算机。%3C/p%3E
+      %3Cp%3EGAIA为使用GCPW进行身份验证的新用户创建一个新的本地帐户，将该本地帐户与工作区帐户相关联。本地帐户中还存储了一个刷新令牌，用于维护对Google API的访问，从而无需不断重新进行身份验证。%3C/p%3E
+      %3Cp%3E生成访问令牌并绕过MFA%3C/p%3E
+      %3Cp%3E尽管在绕过MFA之前需要进行本地妥协（compromise），但考虑到稍后可以将其链接起来窃取明文口令，因此该漏洞还是值得注意的。%3C/p%3E
+      %3Cp%3E攻击者可以根据令牌的寿命在两个不同的区域窃取帐户的刷新令牌。创建后，它们首先会短暂存储在Windows注册表值中，并使用CryptProtectData函数进行加密。然后，它们会更永久地存储在用户的Chrome配置文件中。%3C/
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-51193）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Sensitive Information Disclosure (xsssql aid-51193)
+    Description: |
+      [Corpus] Sensitive Information Disclosure in the component described by the article (aid-51193). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

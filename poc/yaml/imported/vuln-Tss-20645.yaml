@@ -1,0 +1,124 @@
+Id:
+VulnIde: 'vuln-Tss-20645'
+Name: 'ArcGIS_manager存在任意文件读取漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/3370/js/dojo/dojo/resources/blank.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: 'OCR 语料请求（图片识别，可能有误差）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 40
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ArcGIS_manager存在任意文件读取漏洞
+  【文章关键词】ArcGIS_manager存在任意文件读取漏洞
+  
+  【复现要点（OCR 语料节选，联合文章上下文判读）】
+  --- img 1743605074380505.png ---
+  ArcGISServer
+  欢迎使用ArcGISServer
+  单击打开服务且录
+  --- img 1743605077309623.png ---
+  请求
+  响应
+  美化
+  Raw
+  Hex
+  美化
+  RawHex页面渲染
+  1GET/arcgis/HTTP/1.1
+  1HTTP/1.1 2000K
+  2Host:4
+  2Content-Type:text/html;charset=utf-8
+  3User-Agent: Mozilla/5.0 (Macintosh; Intel Mac 0S X 10.15;
+  3Content-Length:3133
+  rv:121.0) Gecko/20100101 Firefox/121.0
+  4Date:Wed, 03 Jan 2024 10:57:50 GMT
+  4Accept:
+  5Connection:close
+  text/html,application/xhtml+xml,application/xml;q=0.9,image/av
+  6Server:
+  if,image/webp,*/*;q=0.8
+  
+  【判定依据】响应出现语料截图中的特征（OCR 识别，可能有误差）即判定。
+  【语料来源】xsssql 图片 OCR（xsssql/aid-42002）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-15T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=142002
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ArcGIS_manager存在任意文件读取漏洞
+    Description: |
+      【语料描述】ArcGIS_manager存在任意文件读取漏洞
+      【文章关键词】ArcGIS_manager存在任意文件读取漏洞
+      
+      【复现要点（OCR 语料节选，联合文章上下文判读）】
+      --- img 1743605074380505.png ---
+      ArcGISServer
+      欢迎使用ArcGISServer
+      单击打开服务且录
+      --- img 1743605077309623.png ---
+      请求
+      响应
+      美化
+      Raw
+      Hex
+      美化
+      RawHex页面渲染
+      1GET/arcgis/HTTP/1.1
+      1HTTP/1.1 2000K
+      2Host:4
+      2Content-Type:text/html;charset=utf-8
+      3User-Agent: Mozilla/5.0 (Macintosh; Intel Mac 0S X 10.15;
+      3Content-Length:3133
+      rv:121.0) Gecko/20100101 Firefox/121.0
+      4Date:Wed, 03 Jan 2024 10:57:50 GMT
+      4Accept:
+      5Connection:close
+      text/html,application/xhtml+xml,application/xml;q=0.9,image/av
+      6Server:
+      if,image/webp,*/*;q=0.8
+      
+      【判定依据】响应出现语料截图中的特征（OCR 识别，可能有误差）即判定。
+      【语料来源】xsssql 图片 OCR（xsssql/aid-42002）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-42002, OCR)
+    Description: |
+      [Corpus-OCR] Arbitrary File Read / Path Traversal (xsssql aid-42002). Probe request and match features are recovered via OCR from corpus screenshots; OCR errors are possible, treat results as low-confidence.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

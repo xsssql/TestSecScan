@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-19597'
+Name: 'ShellTorch漏洞影响数万PyTorch模型服务器'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/video/870718937'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/shelltorch-torchserve-ssrf-vulnerability-cve-2023-43654'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ShellTorch漏洞影响数万PyTorch模型服务器
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EShellTorch漏洞影响数万PyTorch模型服务器%3C/h1%3E
+  %3Cp%3E关键基础设施安全应急响应中心 2023-10-12 14:59%3C/p%3E
+  %3Cp%3E研究人员在TorchServe中发现多个高分漏洞，影响数万AI 服务器。%3C/p%3E
+  %3Cp%3ETorchServe是由Meta和 Amazon负责维护的开源的PyTorch 模型服务库，可大规模部署经过训练的 PyTorch，无需编写自定义代码，被学术界和产业界广泛应用于人工智能模型训练和开发，包括亚马逊、OpenAI、特斯拉、Azure、谷歌、Intel等。%3C/p%3E
+  %3Ch1%3EShellTorch%3C/h1%3E
+  %3Cp%3EOligo安全研究人员在开源的TorchServe AI模型服务工具中发现了3个高分安全漏洞——ShellTorch。攻击者利用这些漏洞可以实现非授权的服务器访问、远程代码执行等，影响数万联网服务器，其中部分服务器隶属于大型公司。%3C/p%3E
+  %3Cp%3EShellTorch漏洞是3个漏洞的集合，影响 TorchServe v0.3.0到v0.8.1版本，这3个漏洞分别是：%3C/p%3E
+  %3Cp%3E1.滥用管理控制台（未经认证的管理接口API错误配置）：TorchServe会暴露多个接口，其中包括允许运行时管理模型的管理API接口。研究人员在其中发现一个错误配置漏洞，导致web panel默认在IP地址0.0.0.0而非localhost，会暴露外部请求。由于接口缺乏认证，任何用户都可以无限制访问，因此攻击者可以从外部地址上传恶意模型。%3C/p%3E
+  %3Cp%3E2.CVE-2023-43654：第二个漏洞是恶意模型注入漏洞，CVSS评分9.8分，通过远程服务器端请求伪造伪造（SSRF）引发远程代码执行。TorchServe模型的配置文件可以使用workflow/model注册API来从远程URL取回。API中包含所允许的域名列表，研究人员发现默认情况下所有的域名都被认为是有效的，因此会引发SSRF。攻击者可以通过上传恶意模型来在目标服务器上触发任意代码执行。%3C/p%3E
+  %3Cp%3E3.CVE-2022-1471：第三个漏洞是一个不安全的开源库使用漏洞，CVSS评分9.9分，漏洞产生的根源是一个Java 反序列化问题引发的远程代码执行。由于SnakeYAML库的不安全反序列化，攻击者可以上传包含恶意YAML文件的模型来触发远程代码执行。%3C/p%3E
+  %3Cp%3E攻击者利用这三个漏洞就可以入侵运行有漏洞版本TorchServe的系统，ShellTorch攻击PoC视频参见：%3C/p%3E
+  %3Cp%3E%3Ca href="https://player.vimeo.com/vide
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-50984）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150984
+  https://github.com/gelusus/wxvl
+  https://github.com/OligoCyberSecurity/ShellTorchChecker%3C/p%3E
+  http://127.0.0.1:8081来重新正确配置管理控制台。
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ShellTorch漏洞影响数万PyTorch模型服务器
+    Description: |
+      【语料描述】ShellTorch漏洞影响数万PyTorch模型服务器
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EShellTorch漏洞影响数万PyTorch模型服务器%3C/h1%3E
+      %3Cp%3E关键基础设施安全应急响应中心 2023-10-12 14:59%3C/p%3E
+      %3Cp%3E研究人员在TorchServe中发现多个高分漏洞，影响数万AI 服务器。%3C/p%3E
+      %3Cp%3ETorchServe是由Meta和 Amazon负责维护的开源的PyTorch 模型服务库，可大规模部署经过训练的 PyTorch，无需编写自定义代码，被学术界和产业界广泛应用于人工智能模型训练和开发，包括亚马逊、OpenAI、特斯拉、Azure、谷歌、Intel等。%3C/p%3E
+      %3Ch1%3EShellTorch%3C/h1%3E
+      %3Cp%3EOligo安全研究人员在开源的TorchServe AI模型服务工具中发现了3个高分安全漏洞——ShellTorch。攻击者利用这些漏洞可以实现非授权的服务器访问、远程代码执行等，影响数万联网服务器，其中部分服务器隶属于大型公司。%3C/p%3E
+      %3Cp%3EShellTorch漏洞是3个漏洞的集合，影响 TorchServe v0.3.0到v0.8.1版本，这3个漏洞分别是：%3C/p%3E
+      %3Cp%3E1.滥用管理控制台（未经认证的管理接口API错误配置）：TorchServe会暴露多个接口，其中包括允许运行时管理模型的管理API接口。研究人员在其中发现一个错误配置漏洞，导致web panel默认在IP地址0.0.0.0而非localhost，会暴露外部请求。由于接口缺乏认证，任何用户都可以无限制访问，因此攻击者可以从外部地址上传恶意模型。%3C/p%3E
+      %3Cp%3E2.CVE-2023-43654：第二个漏洞是恶意模型注入漏洞，CVSS评分9.8分，通过远程服务器端请求伪造伪造（SSRF）引发远程代码执行。TorchServe模型的配置文件可以使用workflow/model注册API来从远程URL取回。API中包含所允许的域名列表，研究人员发现默认情况下所有的域名都被认为是有效的，因此会引发SSRF。攻击者可以通过上传恶意模型来在目标服务器上触发任意代码执行。%3C/p%3E
+      %3Cp%3E3.CVE-2022-1471：第三个漏洞是一个不安全的开源库使用漏洞，CVSS评分9.9分，漏洞产生的根源是一个Java 反序列化问题引发的远程代码执行。由于SnakeYAML库的不安全反序列化，攻击者可以上传包含恶意YAML文件的模型来触发远程代码执行。%3C/p%3E
+      %3Cp%3E攻击者利用这三个漏洞就可以入侵运行有漏洞版本TorchServe的系统，ShellTorch攻击PoC视频参见：%3C/p%3E
+      %3Cp%3E%3Ca href="https://player.vimeo.com/vide
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-50984）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-50984)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-50984). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

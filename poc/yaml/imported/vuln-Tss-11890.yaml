@@ -1,0 +1,76 @@
+Id:
+VulnIde: 'vuln-Tss-11890'
+Name: '大汉全系统VerifyCodeServlet导致越权检测'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/vipchat/setup/opr_licenceinfo.jsp'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: 'nuclei 语料路径请求（已归一化）'
+  - Method: GET
+    Url: '/jcms/setup/opr_licenceinfo.jsp'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: 'nuclei 语料路径请求（已归一化）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_all
+    Content: |-
+      Licence文件
+      应用环境配置
+  - MatchType: status
+    ResponseIndex: -1
+    Target: status
+    Condition: contains_any
+    Content: |-
+      200
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: 'CWE-640'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】大汉全系统VerifyCodeServlet导致越权检测
+  
+  【复现要点】附件为 nuclei 格式 POC（xsssql/aid-24449），请求与匹配规则由 nuclei 模板归一化转换：请求序列 2 步，匹配规则 2 条。标签：
+  
+  【判定依据】nuclei matchers 转换，命中条件见 MatchRules。
+  【语料来源】xsssql（xsssql/aid-24449）
+Solution: |-
+  关键业务操作增加服务端二次校验与风控，验证码/限流防自动化利用。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=124449
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 大汉全系统VerifyCodeServlet导致越权检测
+    Description: |
+      【语料描述】大汉全系统VerifyCodeServlet导致越权检测
+      
+      【复现要点】附件为 nuclei 格式 POC（xsssql/aid-24449），请求与匹配规则由 nuclei 模板归一化转换：请求序列 2 步，匹配规则 2 条。标签：
+      
+      【判定依据】nuclei matchers 转换，命中条件见 MatchRules。
+      【语料来源】xsssql（xsssql/aid-24449）
+    Solution: |
+      关键业务操作增加服务端二次校验与风控，验证码/限流防自动化利用。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Business Logic Vulnerability (xsssql aid-24449)
+    Description: |
+      [Corpus] 大汉全系统VerifyCodeServlet导致越权检测 (xsssql aid-24449). Converted from a nuclei-format POC attached to the article; 2 normalized request step(s) and 2 matcher rule(s). Tags: .
+    Solution: |
+      Add server-side revalidation and risk control to critical operations; use CAPTCHA/rate limiting against automation.
+    AffectedProducts: ""

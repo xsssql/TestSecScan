@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-20004'
+Name: 'uWSGI未授权访问漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/en/latest/Vars.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】uWSGI未授权访问漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EuWSGI 未授权访问漏洞%3C/h1%3E
+  %3Ch1%3EuWSGI 未授权访问漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EuWSGI是一款Web应用程序服务器，它实现了WSGI、uwsgi和http等协议，并支持通过插件来运行各种语言，通常被用于运行Python WEB应用。uwsgi除了是应用容器的名称之外，它和Fastcgi之类的一样，也是前端server与后端应用容器之间的一个交流标准。目前nginx，apache也支持uwsgi协议进行代理转发请求。%3C/p%3E
+  %3Cp%3EuWSGI支持通过魔术变量（Magic Variables）的方式动态配置后端Web应用。如果其端口暴露在外，攻击者可以构造uwsgi数据包，并指定魔术变量UWSGI_FILE，运用exec://协议执行任意命令。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://github.com/wofeiwo/webcgi-exploits/blob/master/python/uwsgi-rce-zh.md"%3Ehttps://github.com/wofeiwo/webcgi-exploits/blob/master/python/uwsgi-rce-zh.md%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://xz.aliyun.com/t/3512"%3Ehttps://xz.aliyun.com/t/3512%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://uwsgi-docs.readthedocs.io/en/latest/Vars.html"%3Ehttps://uwsgi-docs.readthedocs.io/en/latest/Vars.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3E执行如下命令启动nginx+uwsgi环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E环境启动后，访问http://your-ip:8080即可查看一个Web应用，其uwsgi暴露在8000端口。%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E使用%3Ca href="https://github.com/vulhub/vulhub/blob/master/uwsgi/unacc/poc.py"%3Epoc.py%3C/a%3E
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-61183）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=161183
+  https://github.com/wofeiwo/webcgi-exploits/blob/master/python/uwsgi-rce-zh.md
+  https://github.com/wofeiwo/webcgi-exploits/blob/master/python/uwsgi-rce-zh.md%3C/a%3E%3C/li%3E
+  https://xz.aliyun.com/t/3512
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: uWSGI未授权访问漏洞
+    Description: |
+      【语料描述】uWSGI未授权访问漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EuWSGI 未授权访问漏洞%3C/h1%3E
+      %3Ch1%3EuWSGI 未授权访问漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EuWSGI是一款Web应用程序服务器，它实现了WSGI、uwsgi和http等协议，并支持通过插件来运行各种语言，通常被用于运行Python WEB应用。uwsgi除了是应用容器的名称之外，它和Fastcgi之类的一样，也是前端server与后端应用容器之间的一个交流标准。目前nginx，apache也支持uwsgi协议进行代理转发请求。%3C/p%3E
+      %3Cp%3EuWSGI支持通过魔术变量（Magic Variables）的方式动态配置后端Web应用。如果其端口暴露在外，攻击者可以构造uwsgi数据包，并指定魔术变量UWSGI_FILE，运用exec://协议执行任意命令。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://github.com/wofeiwo/webcgi-exploits/blob/master/python/uwsgi-rce-zh.md"%3Ehttps://github.com/wofeiwo/webcgi-exploits/blob/master/python/uwsgi-rce-zh.md%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://xz.aliyun.com/t/3512"%3Ehttps://xz.aliyun.com/t/3512%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://uwsgi-docs.readthedocs.io/en/latest/Vars.html"%3Ehttps://uwsgi-docs.readthedocs.io/en/latest/Vars.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3E执行如下命令启动nginx+uwsgi环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E环境启动后，访问http://your-ip:8080即可查看一个Web应用，其uwsgi暴露在8000端口。%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E使用%3Ca href="https://github.com/vulhub/vulhub/blob/master/uwsgi/unacc/poc.py"%3Epoc.py%3C/a%3E
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-61183）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-61183)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-61183). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,134 @@
+Id:
+VulnIde: 'vuln-Tss-19612'
+Name: '复盘｜Balancer 漏洞分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/Balancer/status/1694014645378724280'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/t/vulnerability-found-in-some-pools/5102?u=endymionjkb'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/tx/0x7020e0ccafff2c86db3df5a2af0cccb4e931fe948f69bf20ea517b0cc99c1f15'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】复盘｜Balancer 漏洞分析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E复盘｜Balancer 漏洞分析%3C/h1%3E
+  %3Cp%3E原创 慢雾安全团队 慢雾科技 2023-10-09 18:13%3C/p%3E
+  %3Cp%3E%3Cstrong%3E背景%3C/strong%3E%3C/p%3E
+  %3Ch2%3E%3C/h2%3E
+  %3Cp%3E8 月 22 号，Balancer 官方发布公告表示收到影响多个 V2 Boost 池的严重漏洞报告，只有 1.4% 的 TVL 受影响，多个池子已暂停，并通知用户尽快提取流动性 LP。%3Cbr%3E
+  [1] [2]%3C/p%3E
+  %3Cp%3E8 月 27 号，慢雾 MistEye 系统发现疑似 Balancer 漏洞被利用的攻击交易。%3Cbr%3E
+  [3]%3C/p%3E
+  %3Cp%3E由于池子无法暂停，一部分资金仍然受到攻击的影响，Balancer 官方再次提醒用户将受影响池子中的 LP 取回。%3Cbr%3E
+  [4] %3Cbr%3E
+  随后，Balancer 官方于 Medium 发布了 8 月披露的漏洞细节%3Cbr%3E
+  [5]%3Cbr%3E
+  ，慢雾安全团队对其进行复盘，详情如下：%3C/p%3E
+  %3Ch2%3E引入%3C/h2%3E
+  %3Cp%3EBalancer 官方在其披露中简单指出此次的问题在于，线性池的向下舍入以及可组合池的虚拟供应量导致 bptSupply 为 0。首先让我们来简单了解一下与这次漏洞相关的 Balancer 协议中的内容。%3C/p%3E
+  %3Ch3%3EBalancer V2 Vault%3C/h3%3E
+  %3Cp%3EBalancer V2%3Cbr%3E
+  [6]%3Cbr%3E
+  协议是一种基于以太坊的去中心化自动做市商（AMM）协议，它代表了可编程流动性的灵活构建块。其核心组件是 Vault 合约，该合约维护着所有池子的记录，并管理代币的记账和转移，甚至包括原生 ETH 的包装和解包。也就是说，Vault 的实现是将代币记账和管理与池子逻辑分开。%3C/p%3E
+  %3Cp%3EVault 中有四个接口，分别是 joinPool, exitPool, swap 和 batchSwap（加入、退出和交换是分开的调用，不存在单次调用时的组合）。其中一个突出的特点是 batchSwap，它能实现多个池子之间多次原子交换，将一个池子交换的输出与另一个池子的输入相连（GiveIn 和 GiveOut）。该系统还引入了闪电交换%3Cbr%3E
+  [7]%3Cbr%3E
+  ，类似于一个内部的闪电贷。%3C/p%3E
+  %3Ch3%3ELinear Pools 线性池%3C/h3%3E
+  %3Cp%3EBalancer 为了提高 LP 的资本效率及 warp 和 unwarp 高额开销的问题，在 V2 中推出线性池作为解决方案，由此引入
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-51026）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151026
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247498598&idx=1&sn=42aa2e3d3097cba8d9786e0b260b4b6d&chksm=fdde85e1caa90cf79f0961ffc2e8a38a01b28039bb8262d8a453ca173249ae950d14a0784a3e&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247498584&idx=1&sn=54b536af3b44211808efc7f992a52d64&chksm=fdde85dfcaa90cc97372ed1a795b69085d5a64703a31cdacfcee7317d32b8459409a5456e074&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247498556&idx=1&sn=300c5cbec65b3140d64429a9ea94263e&chksm=fdde85bbcaa90cad48a6270f64cb19b2c075410a4085f45a21f3b7c776561f701fc31f8ecf69&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 复盘｜Balancer 漏洞分析
+    Description: |
+      【语料描述】复盘｜Balancer 漏洞分析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E复盘｜Balancer 漏洞分析%3C/h1%3E
+      %3Cp%3E原创 慢雾安全团队 慢雾科技 2023-10-09 18:13%3C/p%3E
+      %3Cp%3E%3Cstrong%3E背景%3C/strong%3E%3C/p%3E
+      %3Ch2%3E%3C/h2%3E
+      %3Cp%3E8 月 22 号，Balancer 官方发布公告表示收到影响多个 V2 Boost 池的严重漏洞报告，只有 1.4% 的 TVL 受影响，多个池子已暂停，并通知用户尽快提取流动性 LP。%3Cbr%3E
+      [1] [2]%3C/p%3E
+      %3Cp%3E8 月 27 号，慢雾 MistEye 系统发现疑似 Balancer 漏洞被利用的攻击交易。%3Cbr%3E
+      [3]%3C/p%3E
+      %3Cp%3E由于池子无法暂停，一部分资金仍然受到攻击的影响，Balancer 官方再次提醒用户将受影响池子中的 LP 取回。%3Cbr%3E
+      [4] %3Cbr%3E
+      随后，Balancer 官方于 Medium 发布了 8 月披露的漏洞细节%3Cbr%3E
+      [5]%3Cbr%3E
+      ，慢雾安全团队对其进行复盘，详情如下：%3C/p%3E
+      %3Ch2%3E引入%3C/h2%3E
+      %3Cp%3EBalancer 官方在其披露中简单指出此次的问题在于，线性池的向下舍入以及可组合池的虚拟供应量导致 bptSupply 为 0。首先让我们来简单了解一下与这次漏洞相关的 Balancer 协议中的内容。%3C/p%3E
+      %3Ch3%3EBalancer V2 Vault%3C/h3%3E
+      %3Cp%3EBalancer V2%3Cbr%3E
+      [6]%3Cbr%3E
+      协议是一种基于以太坊的去中心化自动做市商（AMM）协议，它代表了可编程流动性的灵活构建块。其核心组件是 Vault 合约，该合约维护着所有池子的记录，并管理代币的记账和转移，甚至包括原生 ETH 的包装和解包。也就是说，Vault 的实现是将代币记账和管理与池子逻辑分开。%3C/p%3E
+      %3Cp%3EVault 中有四个接口，分别是 joinPool, exitPool, swap 和 batchSwap（加入、退出和交换是分开的调用，不存在单次调用时的组合）。其中一个突出的特点是 batchSwap，它能实现多个池子之间多次原子交换，将一个池子交换的输出与另一个池子的输入相连（GiveIn 和 GiveOut）。该系统还引入了闪电交换%3Cbr%3E
+      [7]%3Cbr%3E
+      ，类似于一个内部的闪电贷。%3C/p%3E
+      %3Ch3%3ELinear Pools 线性池%3C/h3%3E
+      %3Cp%3EBalancer 为了提高 LP 的资本效率及 warp 和 unwarp 高额开销的问题，在 V2 中推出线性池作为解决方案，由此引入
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-51026）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-51026)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-51026). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

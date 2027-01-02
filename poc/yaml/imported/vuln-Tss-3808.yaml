@@ -1,0 +1,80 @@
+Id:
+VulnIde: 'vuln-Tss-3808'
+Name: 'Shiro 550 反序列化漏洞（CVE-2016-4437）'
+CVEId: 'CVE-2016-4437'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/tools/runtime-exec/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/qq_37622608/article/details/109810381'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      java.io
+      rmi://
+      ldap://
+      ClassicTransformer
+      Bindings
+      RMI
+      JNDI
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-502'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Shiro 550 反序列化漏洞（CVE-2016-4437）
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cmeta name="defaultFontsize" content="19" /%3E%3Ch1 data-lake-id="tdGpg" id="tdGpg"%3E%3Cspan data-lake-id="u540b9e6c" id="u540b9e6c"%3E一、漏洞简介%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u9d93db74" id="u9d93db74" style="text-align: left; text-indent: 2em"%3E%3Cspan data-lake-id="ua32c51ae" id="ua32c51ae" style="color: rgb(77, 77, 77)"%3EApache Shiro是一款开源企业常见JAVA安全框架，提供身份验证、授权、密码学和会话管理。Cookie生成流程：序列化 => AES加密 => base64编码 => Set Cookie。服务端验证Cookie流程：Cookie => base64解码 => AES解密 => 反序列化。攻击者可以使用Shiro的默认密钥或其他途径泄露的密钥来构造恶意的序列化内容，服务端在进行反序列化时就会触发漏洞执行任意命令。漏洞特征，登录返回包内的Set-Cookie字段中存在rememberMe=deleteMe。Apache Shiro 1.2.4版本之前使用的是默认密钥%3C/span%3E%3Ccode data-lake-id="udf2d5ddb" id="udf2d5ddb"%3E%3Cspan data-lake-id="u9dc19cae" id="u9dc19cae" style="color: rgb(51, 51, 51)"%3EkPH+bIxk5D2deZiIxcaaaA==%3C/span%3E%3C/code%3E%3Cspan data-lake-id="ubc0699c9" id="ubc0699c9" style="color: rgb(51, 51, 51)"%3E，之后的版本需要先获取到密钥才能进行利用。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u857feed5" id="u857feed5" style="text-alig
+  
+  【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+  【语料来源】xsssql（xsssql/aid-1982）
+Solution: |-
+  禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=101982
+  https://github.com/insightglacier/Shiro_exploit
+  https://github.com/insightglacier/Shiro_exploit%3C/span%3E%3C/a%3E%3C/p%3E%3Cp
+  http://xxx.xxx.xxx:port
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Shiro 550 反序列化漏洞（CVE-2016-4437）
+    Description: |
+      【语料描述】Shiro 550 反序列化漏洞（CVE-2016-4437）
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cmeta name="defaultFontsize" content="19" /%3E%3Ch1 data-lake-id="tdGpg" id="tdGpg"%3E%3Cspan data-lake-id="u540b9e6c" id="u540b9e6c"%3E一、漏洞简介%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u9d93db74" id="u9d93db74" style="text-align: left; text-indent: 2em"%3E%3Cspan data-lake-id="ua32c51ae" id="ua32c51ae" style="color: rgb(77, 77, 77)"%3EApache Shiro是一款开源企业常见JAVA安全框架，提供身份验证、授权、密码学和会话管理。Cookie生成流程：序列化 => AES加密 => base64编码 => Set Cookie。服务端验证Cookie流程：Cookie => base64解码 => AES解密 => 反序列化。攻击者可以使用Shiro的默认密钥或其他途径泄露的密钥来构造恶意的序列化内容，服务端在进行反序列化时就会触发漏洞执行任意命令。漏洞特征，登录返回包内的Set-Cookie字段中存在rememberMe=deleteMe。Apache Shiro 1.2.4版本之前使用的是默认密钥%3C/span%3E%3Ccode data-lake-id="udf2d5ddb" id="udf2d5ddb"%3E%3Cspan data-lake-id="u9dc19cae" id="u9dc19cae" style="color: rgb(51, 51, 51)"%3EkPH+bIxk5D2deZiIxcaaaA==%3C/span%3E%3C/code%3E%3Cspan data-lake-id="ubc0699c9" id="ubc0699c9" style="color: rgb(51, 51, 51)"%3E，之后的版本需要先获取到密钥才能进行利用。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u857feed5" id="u857feed5" style="text-alig
+      
+      【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+      【语料来源】xsssql（xsssql/aid-1982）
+    Solution: |
+      禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Insecure Deserialization (xsssql aid-1982)
+    Description: |
+      [Corpus] Insecure Deserialization in the component described by the article (aid-1982). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never deserialize untrusted data; upgrade affected libraries; apply class allowlisting and runtime protection.
+    AffectedProducts: ""

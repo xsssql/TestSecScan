@@ -1,0 +1,90 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-0485
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /artemis-portal/artemis/env
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求 artemis 环境变量接口，验证是否未鉴权即可读取
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      java.home
+      JAVA_HOME
+      user.dir
+      os.name
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "7.5"
+Fingerprint: HIKVISION
+Tech:
+  - hikvision
+Tags:
+  - upload
+  - info-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: HIKVISION 综合安防管理平台 artemis env 信息泄露
+    Description: |-
+      海康威视综合安防管理平台 /artemis-portal/artemis/env 接口未鉴权即可访问，返回 JVM
+      环境变量（java.home、user.dir、CLASSPATH 等），泄露安装路径、JDK 版本与内部网络配置，为后续
+      利用（如配合文件上传写马）提供路径情报。
+      （**环境信息判定**）：未认证 GET 返回 200 且响应体命中 JVM 环境特征（java.home/JAVA_HOME/
+      user.dir/os.name 任一），即判定环境信息接口对外开放。
+      已知边界：Spring Boot env 类接口被网关统一封禁的部署不会命中；响应为空或仅含错误 JSON 不会命中。
+    Solution: 升级到官方修复版本；在网关层封禁 /artemis-portal/artemis/env；artemis 网关增加认证。
+    AffectedProducts: HIKVISION 综合安防管理平台（iSecure Center）
+  en:
+    Name: HIKVISION Integrated Security Platform artemis env Information Disclosure
+    Description: |-
+      The /artemis-portal/artemis/env endpoint of the HIKVISION integrated security management
+      platform is reachable without authentication and returns JVM environment variables (java.home, user.dir,
+      CLASSPATH, etc.), leaking install paths, JDK version, and internal network configuration for follow-up
+      exploitation.
+      Judgment basis (**environment signature judgment**): an unauthenticated GET returns 200 and the body
+      matches JVM environment signatures (any of java.home/JAVA_HOME/user.dir/os.name).
+      Known limitations: deployments blocking env-style endpoints at the gateway will not match; empty or
+      error-JSON responses do not match.
+    Solution: Upgrade to the official fixed version; block /artemis-portal/artemis/env at the gateway; add authentication to the artemis gateway.
+    AffectedProducts: HIKVISION Integrated Security Management Platform (iSecure Center)
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

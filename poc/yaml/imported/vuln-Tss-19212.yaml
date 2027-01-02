@@ -1,0 +1,148 @@
+Id:
+VulnIde: 'vuln-Tss-19212'
+Name: 'MetaMask 浏览器扩展钱包 demonic 漏洞分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/metamask/security-notice-extension-disk-encryption-issue-d437d4250863'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MetaMask 浏览器扩展钱包 demonic 漏洞分析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMetaMask 浏览器扩展钱包 demonic 漏洞分析%3C/h1%3E
+  %3Cp%3E原创 慢雾安全团队 慢雾科技 2022-06-17 17:31%3C/p%3E
+  %3Cp%3EBy：Thinking@慢%3Cbr%3E
+  雾安全团队%3C/p%3E
+  %3Cp%3E%3Cstrong%3E背景概述%3C/strong%3E%3C/p%3E
+  %3Cp%3E2022 年 6 月 16 日，%3Cbr%3E
+  MetaMask（MM%3Cbr%3E
+  ）官方%3Cbr%3E
+  公布白帽子发现的一个被称为 %3Cbr%3E
+  demonic vulnerability%3Cbr%3E
+  （恶魔漏洞%3Cbr%3E
+  ）%3Cbr%3E
+  的安全问题，漏洞影响的版本 < 10.11.3，由于 %3Cbr%3E
+  MM %3Cbr%3E
+  的用户体量较大，且基于 %3Cbr%3E
+  MM %3Cbr%3E
+  进行开发的钱包也比较多，所以这个漏洞的影响面挺大的，因此 %3Cbr%3E
+  MM %3Cbr%3E
+  也慷慨支付了白帽子 5 万刀的赏金。%3Cbr%3E
+  当团队向我同步了这个漏洞后，我开始着手对这个漏洞进行分析和复现。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E漏洞分析%3C/strong%3E%3C/p%3E
+  %3Cp%3E白帽子将这个漏洞命名为 demonic vulnerability，具体的漏洞描述比较复杂，为了让大家更好的理解这个问题，我尽可能用简单的表述来说明这个问题。在使用 MM 浏览器扩展钱包导入助记词时，如果点击"Show Secret Recovery Phrase"按钮，浏览器会将输入的完整助记词明文缓存在本地磁盘，这是利用了浏览器本身的机制，即浏览器会将 Tabs 的页面中的 Text 文本从内存保存到本地，以便在使用浏览器的时候可以及时保存页面的状态，用于下次打开页面的时候恢复到之前的页面状态。%3C/p%3E
+  %3Cp%3E基于对这个漏洞的理解，我开始进行漏洞复现，由于 MM 仅对这个漏洞进行简要的描述并不公开漏洞细节，%3Cbr%3E
+  所以在复现的时候遇到了如下的问题：%3C/p%3E
+  %3Col%3E
+  %3Cli%3E
+  %3Cp%3E缓存被记录到磁盘中的文件路径未知%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E缓存何时被记录到磁盘未知%3C/p%3E
+  %3C/li%3E
+  %3C/ol%3E
+  %3Cp%3E为了解决问题 1，我开始对浏览器的缓存目录结构进行分析和测试，发现在使用浏%3Cbr%3E
+  览器 (chrome) 的时候相关的 Tabs 缓存是记录到了如下的目录：%3C/p%3E
+  %3Cp%3ETabs 缓存路径：%3C/p%3E
+  %3Cp%3E/Users/$(whoami)/Library/
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49614）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149614
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247495722&idx=1&sn=549f60d14755634fd32c9e7a41a64774&chksm=fdde8eadcaa907bb16d75cdcffb1788467ec7845aa506f785a66ff10276cdd954a10bf7cb793&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247495743&idx=1&sn=1f9a4053fa85204ca395a5a42775bf1e&chksm=fdde8eb8caa907aea195f6ca1b33b1954628c6129f19e49ad18f4995cb0d791eb5b5be7ad2ba&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247495732&idx=1&sn=bb707c74e5724a603fc4b59296c2d92e&chksm=fdde8eb3caa907a54be4e62e86795007fb358e945ccbd10603c3a5c6fee0e153d90df2c4cdea&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MetaMask 浏览器扩展钱包 demonic 漏洞分析
+    Description: |
+      【语料描述】MetaMask 浏览器扩展钱包 demonic 漏洞分析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMetaMask 浏览器扩展钱包 demonic 漏洞分析%3C/h1%3E
+      %3Cp%3E原创 慢雾安全团队 慢雾科技 2022-06-17 17:31%3C/p%3E
+      %3Cp%3EBy：Thinking@慢%3Cbr%3E
+      雾安全团队%3C/p%3E
+      %3Cp%3E%3Cstrong%3E背景概述%3C/strong%3E%3C/p%3E
+      %3Cp%3E2022 年 6 月 16 日，%3Cbr%3E
+      MetaMask（MM%3Cbr%3E
+      ）官方%3Cbr%3E
+      公布白帽子发现的一个被称为 %3Cbr%3E
+      demonic vulnerability%3Cbr%3E
+      （恶魔漏洞%3Cbr%3E
+      ）%3Cbr%3E
+      的安全问题，漏洞影响的版本 < 10.11.3，由于 %3Cbr%3E
+      MM %3Cbr%3E
+      的用户体量较大，且基于 %3Cbr%3E
+      MM %3Cbr%3E
+      进行开发的钱包也比较多，所以这个漏洞的影响面挺大的，因此 %3Cbr%3E
+      MM %3Cbr%3E
+      也慷慨支付了白帽子 5 万刀的赏金。%3Cbr%3E
+      当团队向我同步了这个漏洞后，我开始着手对这个漏洞进行分析和复现。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E漏洞分析%3C/strong%3E%3C/p%3E
+      %3Cp%3E白帽子将这个漏洞命名为 demonic vulnerability，具体的漏洞描述比较复杂，为了让大家更好的理解这个问题，我尽可能用简单的表述来说明这个问题。在使用 MM 浏览器扩展钱包导入助记词时，如果点击"Show Secret Recovery Phrase"按钮，浏览器会将输入的完整助记词明文缓存在本地磁盘，这是利用了浏览器本身的机制，即浏览器会将 Tabs 的页面中的 Text 文本从内存保存到本地，以便在使用浏览器的时候可以及时保存页面的状态，用于下次打开页面的时候恢复到之前的页面状态。%3C/p%3E
+      %3Cp%3E基于对这个漏洞的理解，我开始进行漏洞复现，由于 MM 仅对这个漏洞进行简要的描述并不公开漏洞细节，%3Cbr%3E
+      所以在复现的时候遇到了如下的问题：%3C/p%3E
+      %3Col%3E
+      %3Cli%3E
+      %3Cp%3E缓存被记录到磁盘中的文件路径未知%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E缓存何时被记录到磁盘未知%3C/p%3E
+      %3C/li%3E
+      %3C/ol%3E
+      %3Cp%3E为了解决问题 1，我开始对浏览器的缓存目录结构进行分析和测试，发现在使用浏%3Cbr%3E
+      览器 (chrome) 的时候相关的 Tabs 缓存是记录到了如下的目录：%3C/p%3E
+      %3Cp%3ETabs 缓存路径：%3C/p%3E
+      %3Cp%3E/Users/$(whoami)/Library/
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49614）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49614)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49614). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

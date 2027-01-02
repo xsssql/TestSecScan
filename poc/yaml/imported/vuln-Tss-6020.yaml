@@ -1,0 +1,129 @@
+Id:
+VulnIde: 'vuln-Tss-6020'
+Name: 'MITRE：CVE-2023-50387 DNS RRSIG 和 DNSKEY 验证可能被滥用以远程消耗 DNS 服务器资源'
+CVEId: 'CVE-2023-50387'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/en/keytrap'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MITRE：CVE-2023-50387 DNS RRSIG 和 DNSKEY 验证可能被滥用以远程消耗 DNS 服务器资源
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-50387%3C/h1%3E
+  %3Cp%3EDNS 中的密钥陷阱 （CVE — 2023 — 50387）%3C/p%3E
+  %3Cp%3E此存储库用于教育目的。%3Cbr%3E
+  密钥和签名的数量故意保持在较低水平，以防止它们在实际攻击中使用，并且不包括用于生成冲突密钥的脚本。%3C/p%3E
+  %3Ch3%3E# 测试%3C/h3%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240628/1719558915124211.png" alt="image"%3E%3C/p%3E
+  %3Ch3%3E设置收件箱环境%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ docker compose up --build
+  %3C/pre%3E
+  %3Ch3%3E验证DNSSEC有效%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ docker compose exec -it attacker dig @10.10.0.3 a.a.test
+  ; <<>> DiG 9.18.24 <<>> @10.10.0.3 a.a.test
+  ; (1 server found)
+  ;; global options: +cmd
+  ;; Got answer:
+  ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 44249
+  ;; flags: qr rd ra ad; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+  ;; OPT PSEUDOSECTION:
+  ; EDNS: version: 0, flags:; udp: 1232
+  ;; QUESTION SECTION:
+  ;a.a.test. IN A
+  ;; ANSWER SECTION:
+  a.a.test. 86400 IN A 10.10.0.4
+  ;; Query time: 30 msec
+  ;; SERVER: 10.10.0.3#53(10.10.0.3) (UDP)
+  ;; WHEN: Sun Feb 18 22:01:01 UTC 2024
+  ;; MSG SIZE rcvd: 53
+  %3C/pre%3E
+  %3Ch3%3E触发KeyTrap%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ docker compose exec -it attacker dig @10.10.0.3 www.a.test
+  ;; communications
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-11102）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111102
+  https://github.com/knqyf263/CVE-2023-50387
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MITRE：CVE-2023-50387 DNS RRSIG 和 DNSKEY 验证可能被滥用以远程消耗 DNS 服务器资源
+    Description: |
+      【语料描述】MITRE：CVE-2023-50387 DNS RRSIG 和 DNSKEY 验证可能被滥用以远程消耗 DNS 服务器资源
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-50387%3C/h1%3E
+      %3Cp%3EDNS 中的密钥陷阱 （CVE — 2023 — 50387）%3C/p%3E
+      %3Cp%3E此存储库用于教育目的。%3Cbr%3E
+      密钥和签名的数量故意保持在较低水平，以防止它们在实际攻击中使用，并且不包括用于生成冲突密钥的脚本。%3C/p%3E
+      %3Ch3%3E# 测试%3C/h3%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240628/1719558915124211.png" alt="image"%3E%3C/p%3E
+      %3Ch3%3E设置收件箱环境%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ docker compose up --build
+      %3C/pre%3E
+      %3Ch3%3E验证DNSSEC有效%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ docker compose exec -it attacker dig @10.10.0.3 a.a.test
+      ; <<>> DiG 9.18.24 <<>> @10.10.0.3 a.a.test
+      ; (1 server found)
+      ;; global options: +cmd
+      ;; Got answer:
+      ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 44249
+      ;; flags: qr rd ra ad; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+      ;; OPT PSEUDOSECTION:
+      ; EDNS: version: 0, flags:; udp: 1232
+      ;; QUESTION SECTION:
+      ;a.a.test. IN A
+      ;; ANSWER SECTION:
+      a.a.test. 86400 IN A 10.10.0.4
+      ;; Query time: 30 msec
+      ;; SERVER: 10.10.0.3#53(10.10.0.3) (UDP)
+      ;; WHEN: Sun Feb 18 22:01:01 UTC 2024
+      ;; MSG SIZE rcvd: 53
+      %3C/pre%3E
+      %3Ch3%3E触发KeyTrap%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ docker compose exec -it attacker dig @10.10.0.3 www.a.test
+      ;; communications
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-11102）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-11102)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-11102). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

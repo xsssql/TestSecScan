@@ -1,0 +1,96 @@
+Id:
+VulnIde: 'vuln-Tss-6425'
+Name: 'Apache Log4j2 远程代码执行漏洞（CVE-2021-44228）'
+CVEId: 'CVE-2021-44228'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/rapid-response-critical-rce-vulnerability-is-affecting-java'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache Log4j2 远程代码执行漏洞（CVE-2021-44228）
+  
+  【复现要点（语料节选）】
+  %3Cp%3ELog4j漏洞（也称为“Log 4Shell”或“UTE-2021-44228”）是Apache Log4j库中的一个严重安全缺陷。Log4j是一个广泛使用的基于Java的日志框架，允许开发人员记录从应用程序到各种目的地的消息，例如文件、数据库和控制台输出。%3C/p%3E
+  %3Cp%3E该漏洞于2021年12月被发现，并因其严重性和潜在的利用潜力而受到高度关注。它影响Log4j 2.x版本，在某些情况下甚至影响早期版本。Log4j漏洞是远程代码执行（RCE）漏洞，这意味着攻击者可以通过利用该漏洞在目标系统上执行任意代码。该漏洞是由Log4j库中与处理包含特制数据的日志消息相关的设计缺陷引起的。%3C/p%3E
+  %3Cp%3E该漏洞的利用依赖于将恶意代码注入日志消息的能力。这可以通过各种载体来实现，例如用户控制的输入字段、HTTP请求标头或其他用户提供的传递给日志陈述的数据。%3C/p%3E
+  %3Cp%3E当易受攻击的应用程序处理包含特制数据的日志消息时，Log4j会将该数据解释为Java收件箱和目录接口（HDI）查找。通过利用这种行为，攻击者可以制作一个有效负载，触发对攻击者控制的恶意服务器的HDI查找。然后，该服务器可以用在目标系统上执行的有效负载进行响应，从而允许攻击者实现远程代码执行。%3C/p%3E
+  %3Cp%3ELog4j漏洞的影响很严重，因为Log4j广泛用于各种基于Java的应用程序，包括Web服务器、应用程序和云服务。该漏洞允许攻击者未经授权访问受影响的系统，可能导致数据泄露、系统受损以及进一步利用受影响的环境。%3C/p%3E
+  %3Cp%3E如今，log 4j版本2.16.0已可用，并修补了此漏洞（完全禁用了HDI，删除了对消息查找的支持，并且不存在新的DPS漏洞UTE-2021-45046）。（https://github.com/apache/logging-log4j2/releases/tag/rel%2F2.16.0）%3C/p%3E
+  %3Cp%3E然而，该漏洞的绝对危险在于日志包的普遍存在。数百万应用程序以及软件提供商将此包用作其自己代码中的依赖项。虽然您可能可以使用log 4j修补自己的代码库，但其他供应商和制造商仍然需要向下游推送自己的安全更新。许多安全研究人员根据其巨大攻击表面的性质将此漏洞与Shellshock的漏洞进行了比较。我们将在未来几年看到这种脆弱性。%3C/p%3E
+  %3Cp%3E有关越来越多的社区支持的易受UTE-2021-44228影响的软件和服务列表，请查看此GitHub存储库（https://github.com/YfryTchsGD/Log4jAttackSurface）%3C/p%3E
+  %3Cp%3E虽然还有许多其他文章、博客、资源和学习材料围绕着UTE-2021-44228，但我（
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13522）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113522
+  https://github.com/Muhammad-Ali007/Log4j_CVE-2021-44228
+  https://github.com/apache/logging-log4j2/releases/tag/rel%2F2.16.0）%3C/p%3E
+  https://github.com/YfryTchsGD/Log4jAttackSurface）%3C/p%3E
+  https://www.blackhat.com/docs/us-16/materials/us-16-Munoz-A-Journey-From-JNDI-LDAP-Manipulation-To-RCE.pdf
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Log4j2 远程代码执行漏洞（CVE-2021-44228）
+    Description: |
+      【语料描述】Apache Log4j2 远程代码执行漏洞（CVE-2021-44228）
+      
+      【复现要点（语料节选）】
+      %3Cp%3ELog4j漏洞（也称为“Log 4Shell”或“UTE-2021-44228”）是Apache Log4j库中的一个严重安全缺陷。Log4j是一个广泛使用的基于Java的日志框架，允许开发人员记录从应用程序到各种目的地的消息，例如文件、数据库和控制台输出。%3C/p%3E
+      %3Cp%3E该漏洞于2021年12月被发现，并因其严重性和潜在的利用潜力而受到高度关注。它影响Log4j 2.x版本，在某些情况下甚至影响早期版本。Log4j漏洞是远程代码执行（RCE）漏洞，这意味着攻击者可以通过利用该漏洞在目标系统上执行任意代码。该漏洞是由Log4j库中与处理包含特制数据的日志消息相关的设计缺陷引起的。%3C/p%3E
+      %3Cp%3E该漏洞的利用依赖于将恶意代码注入日志消息的能力。这可以通过各种载体来实现，例如用户控制的输入字段、HTTP请求标头或其他用户提供的传递给日志陈述的数据。%3C/p%3E
+      %3Cp%3E当易受攻击的应用程序处理包含特制数据的日志消息时，Log4j会将该数据解释为Java收件箱和目录接口（HDI）查找。通过利用这种行为，攻击者可以制作一个有效负载，触发对攻击者控制的恶意服务器的HDI查找。然后，该服务器可以用在目标系统上执行的有效负载进行响应，从而允许攻击者实现远程代码执行。%3C/p%3E
+      %3Cp%3ELog4j漏洞的影响很严重，因为Log4j广泛用于各种基于Java的应用程序，包括Web服务器、应用程序和云服务。该漏洞允许攻击者未经授权访问受影响的系统，可能导致数据泄露、系统受损以及进一步利用受影响的环境。%3C/p%3E
+      %3Cp%3E如今，log 4j版本2.16.0已可用，并修补了此漏洞（完全禁用了HDI，删除了对消息查找的支持，并且不存在新的DPS漏洞UTE-2021-45046）。（https://github.com/apache/logging-log4j2/releases/tag/rel%2F2.16.0）%3C/p%3E
+      %3Cp%3E然而，该漏洞的绝对危险在于日志包的普遍存在。数百万应用程序以及软件提供商将此包用作其自己代码中的依赖项。虽然您可能可以使用log 4j修补自己的代码库，但其他供应商和制造商仍然需要向下游推送自己的安全更新。许多安全研究人员根据其巨大攻击表面的性质将此漏洞与Shellshock的漏洞进行了比较。我们将在未来几年看到这种脆弱性。%3C/p%3E
+      %3Cp%3E有关越来越多的社区支持的易受UTE-2021-44228影响的软件和服务列表，请查看此GitHub存储库（https://github.com/YfryTchsGD/Log4jAttackSurface）%3C/p%3E
+      %3Cp%3E虽然还有许多其他文章、博客、资源和学习材料围绕着UTE-2021-44228，但我（
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13522）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13522)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13522). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

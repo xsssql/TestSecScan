@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-6142'
+Name: 'K8s etcd未授权访问'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/v2/keys'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login success
+      登录成功
+      admin admin
+      HTTP/1.1 200
+      token
+      session
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-287'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】K8s etcd未授权访问
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EK8s etcd未授权访问%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3Eetcd 是云原生架构中重要的基础组件。etcd 在微服务和 Kubernates 集群中不仅可以作为服务注册于发现，还可以作为 key-value 存储的中间件，为 k8s 集群提供底层数据存储，保存了整个集群的状态。%3C/p%3E
+  %3Cp%3E在 K8s 集群初始化后，etcd 默认就以 pod 的形式存在，可以执行如下命令进行查看，etcd 组件监听的端口为 2379，并且对外开放。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ekubectl get pods -A | grep etcd
+  %3C/pre%3E
+  %3Cp%3E在 etcd 的配置文件 /etc/kubernetes/manifests/etcd.yaml 中，--client-cert-auth 默认为 true，这意味着访问 etcd 服务需要携带 cert 进行认证。%3C/p%3E
+  %3Cp%3E如果目标在启动 etcd 的时候没有开启证书认证选项，且 2379 端口直接对外开放的话，则存在 etcd 未授权访问漏洞。%3C/p%3E
+  %3Cp%3Eetcdctl 下载地址：https://github.com/etcd-io/etcd%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Ch3%3E查看是否存在未授权访问%3C/h3%3E
+  %3Cp%3E访问以下链接，查看是否存在未授权访问。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ehttps://your-ip:2379/version
+  -------------
+  返回如下则存在未授权访问：
+  {etcdserver: "3.4.3", etcdcluster: "3.4.0"} 
+  %3C/pre%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ehttps://your-ip:2379/v2/keys
+  -------------
+  返回如下则存在未授权访问：
+  {"action":"get","node":{"dir":true,"nodes":...}}
+  %3C/pre%3E
+  %3Ch3%3E查找 Token 接管集群%3C/h3%3E
+  %3Cp%3E由于 Service Account 关联了一套凭证，存储在 Secret 中。因此我们可以过滤 Secret，查找具有高权限的 Secret，然后获得其 token 接管 K8s 集群。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E#查找
+  
+  【判定依据】响应出现登录/授权成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-11754）
+Solution: |-
+  删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111754
+  https://github.com/etcd-io/etcd%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: K8s etcd未授权访问
+    Description: |
+      【语料描述】K8s etcd未授权访问
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EK8s etcd未授权访问%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3Eetcd 是云原生架构中重要的基础组件。etcd 在微服务和 Kubernates 集群中不仅可以作为服务注册于发现，还可以作为 key-value 存储的中间件，为 k8s 集群提供底层数据存储，保存了整个集群的状态。%3C/p%3E
+      %3Cp%3E在 K8s 集群初始化后，etcd 默认就以 pod 的形式存在，可以执行如下命令进行查看，etcd 组件监听的端口为 2379，并且对外开放。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ekubectl get pods -A | grep etcd
+      %3C/pre%3E
+      %3Cp%3E在 etcd 的配置文件 /etc/kubernetes/manifests/etcd.yaml 中，--client-cert-auth 默认为 true，这意味着访问 etcd 服务需要携带 cert 进行认证。%3C/p%3E
+      %3Cp%3E如果目标在启动 etcd 的时候没有开启证书认证选项，且 2379 端口直接对外开放的话，则存在 etcd 未授权访问漏洞。%3C/p%3E
+      %3Cp%3Eetcdctl 下载地址：https://github.com/etcd-io/etcd%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Ch3%3E查看是否存在未授权访问%3C/h3%3E
+      %3Cp%3E访问以下链接，查看是否存在未授权访问。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ehttps://your-ip:2379/version
+      -------------
+      返回如下则存在未授权访问：
+      {etcdserver: "3.4.3", etcdcluster: "3.4.0"} 
+      %3C/pre%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ehttps://your-ip:2379/v2/keys
+      -------------
+      返回如下则存在未授权访问：
+      {"action":"get","node":{"dir":true,"nodes":...}}
+      %3C/pre%3E
+      %3Ch3%3E查找 Token 接管集群%3C/h3%3E
+      %3Cp%3E由于 Service Account 关联了一套凭证，存储在 Secret 中。因此我们可以过滤 Secret，查找具有高权限的 Secret，然后获得其 token 接管 K8s 集群。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E#查找
+      
+      【判定依据】响应出现登录/授权成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-11754）
+    Solution: |
+      删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Authentication Bypass / Unauthorized Access (xsssql aid-11754)
+    Description: |
+      [Corpus] Authentication Bypass / Unauthorized Access in the component described by the article (aid-11754). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove or disable default and weak credentials, enforce strong password policy; require session validation and least privilege on unauthenticated endpoints.
+    AffectedProducts: ""

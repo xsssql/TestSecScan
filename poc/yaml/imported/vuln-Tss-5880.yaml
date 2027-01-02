@@ -1,0 +1,130 @@
+Id:
+VulnIde: 'vuln-Tss-5880'
+Name: 'Spiceworks 安全漏洞(CVE-2021-43609)'
+CVEId: 'CVE-2021-43609'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/a/yOhUguVcK0brlITWq8t9DLL7J?t=5:30'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/a/yOhUguVcK0brlITWq8t9DLL7J.svg'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Spiceworks 安全漏洞(CVE-2021-43609)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ESpiceworks排序SQLi%3C/h1%3E
+  %3Cp%3ESpiceworks的“sort”参数中有一个SQLi。完整的漏洞利用链是SQLi ->文件读取-> RCE。%3C/p%3E
+  %3Ch3%3E演示%3C/h3%3E
+  %3Cp%3E%3Ca href="https://asciinema.org/a/yOhUguVcK0brlITWq8t9DLL7J?t=5:30"%3E%3Cimg src="https://asciinema.org/a/yOhUguVcK0brlITWq8t9DLL7J.svg" alt="image"%3E%3C/a%3E%3C/p%3E
+  %3Ch3%3E先决条件%3C/h3%3E
+  %3Cpre%3E%3Ccode class="language-bash"%3Eapt update && apt install -y ruby-dev nodejs python3 python3-pip libsqlite3-dev
+  pip3 install requests
+  gem install bundler && cd rce && bundle install
+  %3C/code%3E%3C/pre%3E
+  %3Ch3%3E第一阶段%3C/h3%3E
+  %3Cp%3E使用“poc.py”利用SQLi ->文件读取并提取secret_key_base环境变量。然后，它将生成一个Inbox ruby脚本以获得反向Shell，其中值从“poc.py”获得。%3C/p%3E
+  %3Ch3%3E用途%3C/h3%3E
+  %3Cpre%3E%3Ccode%3Eusage: poc.py [-h] --rhost RHOST --lhost LHOST --lport LPORT -u USER -p PASSWORD [-e ENV_PATH]
+  There's a SQLi in a `sort` parameter of Spiceworks. The exploit chain is SQLi -> file read -> RCE.
+  optional arguments:
+   -h, --help show this help message and exit
+   --rhost RHOST https://example.com
+   --lhost LHOST 10.10.10.10
+   --lport LPORT 9001
+   -u USER, --user USER test@test.com
+   -p PASSWORD, --password PASSWORD
+   P@$$w0rd!
+   -e ENV_PATH, --env_path ENV_PATH
+   Path to environment vari
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10588）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110588
+  https://github.com/d5sec/CVE-2021-43609-POC
+  https://github.com/aidanstansfield）%3C/li%3E
+  https://github.com/rails/sprockets#sprockets-directives
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Spiceworks 安全漏洞(CVE-2021-43609)
+    Description: |
+      【语料描述】Spiceworks 安全漏洞(CVE-2021-43609)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ESpiceworks排序SQLi%3C/h1%3E
+      %3Cp%3ESpiceworks的“sort”参数中有一个SQLi。完整的漏洞利用链是SQLi ->文件读取-> RCE。%3C/p%3E
+      %3Ch3%3E演示%3C/h3%3E
+      %3Cp%3E%3Ca href="https://asciinema.org/a/yOhUguVcK0brlITWq8t9DLL7J?t=5:30"%3E%3Cimg src="https://asciinema.org/a/yOhUguVcK0brlITWq8t9DLL7J.svg" alt="image"%3E%3C/a%3E%3C/p%3E
+      %3Ch3%3E先决条件%3C/h3%3E
+      %3Cpre%3E%3Ccode class="language-bash"%3Eapt update && apt install -y ruby-dev nodejs python3 python3-pip libsqlite3-dev
+      pip3 install requests
+      gem install bundler && cd rce && bundle install
+      %3C/code%3E%3C/pre%3E
+      %3Ch3%3E第一阶段%3C/h3%3E
+      %3Cp%3E使用“poc.py”利用SQLi ->文件读取并提取secret_key_base环境变量。然后，它将生成一个Inbox ruby脚本以获得反向Shell，其中值从“poc.py”获得。%3C/p%3E
+      %3Ch3%3E用途%3C/h3%3E
+      %3Cpre%3E%3Ccode%3Eusage: poc.py [-h] --rhost RHOST --lhost LHOST --lport LPORT -u USER -p PASSWORD [-e ENV_PATH]
+      There's a SQLi in a `sort` parameter of Spiceworks. The exploit chain is SQLi -> file read -> RCE.
+      optional arguments:
+       -h, --help show this help message and exit
+       --rhost RHOST https://example.com
+       --lhost LHOST 10.10.10.10
+       --lport LPORT 9001
+       -u USER, --user USER test@test.com
+       -p PASSWORD, --password PASSWORD
+       P@$$w0rd!
+       -e ENV_PATH, --env_path ENV_PATH
+       Path to environment vari
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10588）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10588)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10588). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

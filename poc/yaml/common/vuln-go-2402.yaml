@@ -1,0 +1,82 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2402
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /api/upload/token
+    Headers: ""
+    PostData: ""
+    AdditionalParams: $val1=regexExtract(GetRespBody(0), \"policy\"\s*:\s*\"([\w=]+)\")
+    Remark: 第一步：请求页面，提取两个关键值（\"policy\"\s*:\s*\"([\w=]+)\" / \"signature\"\s*:\s*\"([\w=]+)\"）
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /upload?policy=$val1
+    Headers: ""
+    PostData: ""
+    AdditionalParams: $val2=regexExtract(GetRespBody(0), \"signature\"\s*:\s*\"([\w=]+)\")
+    Remark: 第二步：用提取到的值构造请求（提取失败直接终止本 POC，避免空值误判）
+    ExecuteCondition: isNotEmpty($val1)
+MatchRules:
+  - MatchType: expr
+    ResponseIndex: 1
+    Target: body
+    Condition: ""
+    Content: isNotEmpty($val2) == true && $echo == true
+    Logic: ""
+    AdditionalParams: $echo=contains(GetRespBody(1), $val2)
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-639
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 两步提取 - 上传签名
+    Description: |-
+      提取上传签名再上传
+      从 `/api/upload/token` 提取两个值（正则 `\"policy\"\s*:\s*\"([\w=]+)\"`、`\"signature\"\s*:\s*\"([\w=]+)\"`），用第一个值请求 `/upload`，响应中出现第二个值即判定——说明页面泄露的值可直接用于构造后续请求（越权/签名复用）。
+      【为什么要 ExecuteCondition】提取失败时 `$val1` 为空串，第二步会退化成请求 `?policy=`，匹配规则也会因空值恒真；故提取不到就直接终止本 POC（视为不命中）。
+      正则按示例页面写死，页面结构不同会提取不到；端点/参数名需按实际调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 签名校验
+    AffectedProducts: 页面暴露 token/签名且可用于后续请求的应用（示例页面 /api/upload/token）
+  en:
+    Name: Two-Step Extraction - Upload Signature
+    Description: |-
+      Extract upload signature and then upload
+      Extract two values from `/api/upload/token` (regexes `\"policy\"\s*:\s*\"([\w=]+)\"` and `\"signature\"\s*:\s*\"([\w=]+)\"`), then request `/upload` with the first value; the finding is reported when the second value appears in the response — indicating that values leaked by the page can be used directly to construct subsequent requests (unauthorized access / signature reuse).
+      [Why ExecuteCondition] When extraction fails, `$val1` is an empty string, the second step degenerates into a request to `?policy=`, and the match rule becomes always true because of the empty value; therefore, if extraction fails, this POC is terminated immediately (treated as no match).
+      The regexes are hardcoded to the example page and extraction will fail if the page structure differs; endpoints/parameter names must be adjusted to the actual target.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic has been reimplemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Signature verification
+    AffectedProducts: Applications whose pages expose tokens/signatures that can be used for subsequent requests (example page /api/upload/token)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

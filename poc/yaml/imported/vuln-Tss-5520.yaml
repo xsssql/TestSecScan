@@ -1,0 +1,140 @@
+Id:
+VulnIde: 'vuln-Tss-5520'
+Name: 'CVE-2022-40471-clinic\&#039;s_patient_management_system_project clinic\&#039;s_patient_management_system 危险类型文件的不加限制上传'
+CVEId: 'CVE-2022-40471'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/file/d/1m-wTfOL5gY3huaSEM3YPSf98qIrkl-TW/view?usp=sharing'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-40471-clinic\&#039;s_patient_management_system_project clinic\&#039;s_patient_management_system 危险类型文件的不加限制上传
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-40471%3C/p%3E
+  %3Cp%3E通过诊所患者管理系统v1.0中的不受限制的文件上传漏洞进行远程代码执行%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240624/1719243599343650.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E#技术描述：%3C/p%3E
+  %3Cp%3E诊所患者管理系统v 1.0中的远程代码执行允许攻击者通过users.php中的个人资料图片上传功能上传任意php webshell%3C/p%3E
+  %3Cp%3E##受影响的组件-源代码%3C/p%3E
+  %3Cp%3E在下面的源代码中，我们可以看到开发人员直接允许上传任何媒体文件，而不限制特定的扩展名，这意味着我们可以在那里上传任何扩展名文件，但出于安全原因，这是不可以的，并且利用此功能缺陷，攻击者可以上传恶意webshell以获得访问具有根权限的完整服务器%3C/p%3E
+  %3Cp%3E##缓解措施：在上传图像文件以实现个人资料图片上传功能时，请限制其他扩展名，并仅允许仅与图像相关的.jpg .png扩展名%3C/p%3E
+  %3Cp%3E脆弱页面-users.php%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E // users.php
+   $status = move_uploaded_file(
+   $_FILES["profile_picture"]["tmp_name"],
+   'user_images/' . $targetFile
+   );
+   if ($status) {
+   try {
+   $con->beginTransaction();
+   $query = "INSERT INTO `users`(`display_name`,
+  `user_name`, `password`, `profile_picture`)
+  VALUES('$displayName', '$userName', '$encryptedPassword', '$targetFile');";
+   $stmtUser = $con->prepare($query);
+   $stmtUser->execute();
+   $con->commit();
+   $message = 'user registered successfully';
+   } catch (PDOException $ex) {
+   $con->rollback();
+   echo $ex->getTraceAsString();
+   echo $ex->getMessage();
+   exit;
+   }
+   } else
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9516）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109516
+  https://github.com/RashidKhanPathan/CVE-2022-40471
+  https://www.sourcecodester.com/sites/default/files/download/oretnom23/php-cpms.zip
+  http://{target_ip}:{target_port}{uri_path}index.php
+  http://{target_ip}:{target_port}{uri_path}users.php
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-40471-clinic\&#039;s_patient_management_system_project clinic\&#039;s_patient_management_system 危险类型文件的不加限制上传
+    Description: |
+      【语料描述】CVE-2022-40471-clinic\&#039;s_patient_management_system_project clinic\&#039;s_patient_management_system 危险类型文件的不加限制上传
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-40471%3C/p%3E
+      %3Cp%3E通过诊所患者管理系统v1.0中的不受限制的文件上传漏洞进行远程代码执行%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240624/1719243599343650.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E#技术描述：%3C/p%3E
+      %3Cp%3E诊所患者管理系统v 1.0中的远程代码执行允许攻击者通过users.php中的个人资料图片上传功能上传任意php webshell%3C/p%3E
+      %3Cp%3E##受影响的组件-源代码%3C/p%3E
+      %3Cp%3E在下面的源代码中，我们可以看到开发人员直接允许上传任何媒体文件，而不限制特定的扩展名，这意味着我们可以在那里上传任何扩展名文件，但出于安全原因，这是不可以的，并且利用此功能缺陷，攻击者可以上传恶意webshell以获得访问具有根权限的完整服务器%3C/p%3E
+      %3Cp%3E##缓解措施：在上传图像文件以实现个人资料图片上传功能时，请限制其他扩展名，并仅允许仅与图像相关的.jpg .png扩展名%3C/p%3E
+      %3Cp%3E脆弱页面-users.php%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E // users.php
+       $status = move_uploaded_file(
+       $_FILES["profile_picture"]["tmp_name"],
+       'user_images/' . $targetFile
+       );
+       if ($status) {
+       try {
+       $con->beginTransaction();
+       $query = "INSERT INTO `users`(`display_name`,
+      `user_name`, `password`, `profile_picture`)
+      VALUES('$displayName', '$userName', '$encryptedPassword', '$targetFile');";
+       $stmtUser = $con->prepare($query);
+       $stmtUser->execute();
+       $con->commit();
+       $message = 'user registered successfully';
+       } catch (PDOException $ex) {
+       $con->rollback();
+       echo $ex->getTraceAsString();
+       echo $ex->getMessage();
+       exit;
+       }
+       } else
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9516）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9516)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9516). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

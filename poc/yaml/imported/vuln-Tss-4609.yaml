@@ -1,0 +1,94 @@
+Id:
+VulnIde: 'vuln-Tss-4609'
+Name: '（CVE-2019-0193）Apache Solr 远程命令执行漏洞'
+CVEId: 'CVE-2019-0193'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/solr/test_0nth3way/admin/mbeans?cat=QUERY&wt=json'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2019-0193）Apache Solr 远程命令执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Ch1 id="e97f0a1b"%3E（CVE-2019-0193）Apache Solr 远程命令执行漏洞%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr 是一个开源的搜索服务器。Solr 使用 Java 语言开发，主要基于%3Cbr /%3E
+  HTTP 和 Apache Lucene 实现。此次漏洞出现在Apache%3Cbr /%3E
+  Solr的DataImportHandler，该模块是一个可选但常用的模块，用于从数据库和其他源中提取数据。它具有一个功能，其中所有的DIH配置都可以通过外部请求的dataConfig参数来设置。由于DIH配置可以包含脚本，因此攻击者可以通过构造危险的请求，从而造成远程命令执行。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr < 8.2.0%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="5ddf4e3b"%3Epoc 一 ：需要目标出网，支持低版本检测%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cblockquote%3E%3Cp%3E判断该索引库是否使用了DataImportHandler模块%3C/p%3E%3C/blockquote%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cul%3E%3Cli%3E
+  访问%3Cbr /%3E
+  %3Ccode%3Ehttp://www.0-sec.org:8983/solr/test_0nth3way/admin/mbeans?cat=QUERY&wt=json%3C/code%3E
+  %3C/li%3E%3C/ul%3E%3Cul%3E%3Cli%3E
+  如果使用了%3Ccode%3EDataImportHandler%3C/code%3E模块%3Cbr /%3E
+  则HTTP响应内会有:%3Ccode%3Eorg.apache.solr.handler.dataimport.DataImportHandler%3C/code%3E
+  %3C/li%3E%3C/ul%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E1.png%3C/p%3E%3Cp%3E%3Cbr /
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-4962）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=104962
+  https://raw.githubusercontent.com/1135/solr_exploit/master/URLDataSource/demo.xml
+  https://www.cnblogs.com/0nth3way/p/11908763.html%3C/a%3E%3C/p%3E%3C/blockquote%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2019-0193）Apache Solr 远程命令执行漏洞
+    Description: |
+      【语料描述】（CVE-2019-0193）Apache Solr 远程命令执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Ch1 id="e97f0a1b"%3E（CVE-2019-0193）Apache Solr 远程命令执行漏洞%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr 是一个开源的搜索服务器。Solr 使用 Java 语言开发，主要基于%3Cbr /%3E
+      HTTP 和 Apache Lucene 实现。此次漏洞出现在Apache%3Cbr /%3E
+      Solr的DataImportHandler，该模块是一个可选但常用的模块，用于从数据库和其他源中提取数据。它具有一个功能，其中所有的DIH配置都可以通过外部请求的dataConfig参数来设置。由于DIH配置可以包含脚本，因此攻击者可以通过构造危险的请求，从而造成远程命令执行。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr < 8.2.0%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="5ddf4e3b"%3Epoc 一 ：需要目标出网，支持低版本检测%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cblockquote%3E%3Cp%3E判断该索引库是否使用了DataImportHandler模块%3C/p%3E%3C/blockquote%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cul%3E%3Cli%3E
+      访问%3Cbr /%3E
+      %3Ccode%3Ehttp://www.0-sec.org:8983/solr/test_0nth3way/admin/mbeans?cat=QUERY&wt=json%3C/code%3E
+      %3C/li%3E%3C/ul%3E%3Cul%3E%3Cli%3E
+      如果使用了%3Ccode%3EDataImportHandler%3C/code%3E模块%3Cbr /%3E
+      则HTTP响应内会有:%3Ccode%3Eorg.apache.solr.handler.dataimport.DataImportHandler%3C/code%3E
+      %3C/li%3E%3C/ul%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E1.png%3C/p%3E%3Cp%3E%3Cbr /
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-4962）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-4962)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-4962). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

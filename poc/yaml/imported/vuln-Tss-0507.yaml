@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-0507
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /logs/info.log
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 直接请求运行日志文件，验证是否未鉴权即可读取
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: regex
+    ResponseIndex: -1
+    Target: body
+    Condition: match
+    Content: (?m)^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-538
+CvssScore: "5.3"
+Fingerprint: Yonyou
+Lang:
+  - java
+Tech:
+  - yonyou
+Tags:
+  - info-leak
+  - log-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 用友GRP-U8 logs/info.log 日志信息泄露
+    Description: |-
+      用友 GRP-U8 行政财务管理软件的 /logs/info.log 运行日志未做访问控制，
+      直接请求即可读取：日志含系统内部路径、SQL 语句、接口调用与可能的用户操作轨迹等敏感信息。
+      （**日志特征判定**）：未认证 GET 返回 200 且响应体命中日志时间戳行
+      （YYYY-MM-DD HH:MM:SS 行首，多行模式）即判定为日志文件泄露。
+      已知边界：SPA 软 404 不会命中（时间戳正则排除了普通页面）；空日志/轮转后的空文件漏报。
+    Solution: 限制 /logs/ 目录的 Web 访问（应用层拒绝或移出 Web 根）；日志脱敏；升级到官方修复版本。
+    AffectedProducts: 用友 GRP-U8 行政财务管理软件
+  en:
+    Name: Yonyou GRP-U8 logs/info.log Information Disclosure
+    Description: |-
+      The /logs/info.log runtime log of Yonyou GRP-U8 administrative financial software has no
+      access control and can be read directly: the log contains internal paths, SQL statements, API calls and
+      possibly user operation traces.
+      Judgment basis (**log signature judgment**): unauthenticated GET returns 200 and the body matches log
+      timestamp lines (YYYY-MM-DD HH:MM:SS at line start, multiline mode).
+      Known limitations: SPA soft-404s do not match (the timestamp regex excludes normal pages); empty or
+      rotated-away logs miss.
+    Solution: Block web access to /logs/ (application-layer deny or move out of the web root); sanitize logs; upgrade to the official fixed version.
+    AffectedProducts: Yonyou GRP-U8 administrative financial software
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

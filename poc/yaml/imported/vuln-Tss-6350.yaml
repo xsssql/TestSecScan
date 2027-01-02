@@ -1,0 +1,101 @@
+Id:
+VulnIde: 'vuln-Tss-6350'
+Name: '禅道 小于等于12.4.2 文件上传漏洞分析与复现'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/download/zentaopms12.4.3-80272.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】禅道 小于等于12.4.2 文件上传漏洞分析与复现
+  
+  【复现要点（语料节选）】
+  %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [mp.weixin.qq.com](%3Ca href="https://mp.weixin.qq.com/s/iSX7JFbuE5bJIxkRfZE69Q"%3Ehttps://mp.weixin.qq.com/s/iSX7JFbuE5bJIxkRfZE69Q%3C/a%3E)%3C/p%3E
+  %3Ch2%3E%3Cstrong%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691940398697.png" alt="image"%3E%3C/strong%3E%3C/h2%3E
+  %3Cp%3E%3Cstrong%3E1、前言%3C/strong%3E%3C/p%3E
+  %3Cp%3E**百度云安全团队监测到禅道官方发布了文件上传漏洞的风险通告，该漏洞编号为 CNVD-C-2020-121325，漏洞影响禅道 <=12.4.2 版本。**登陆管理后台的恶意攻击者可以通过 fopen/fread/fwrite 方法读取或上传任意文件，成功利用此漏洞可以读取目标系统敏感文件或获得系统管理权限。我们对漏洞进行了复现和分析，由于需要登录后台才可以利用，实际风险相对较低，建议受影响的禅道用户尽快升级到最新版。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E2、漏洞分析%3C/strong%3E%3C/p%3E
+  %3Cp%3E下载 12.4.3 版本和 12.4.2 版本源代码进行对比，发现 module/client/ext/model/xuanxuan.php 新增了如下代码：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691941467470.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E分析 downloadZipPackage 方法, 该方法传入版本参数和 link 地址，将 link 地址 base64 解码，判断是否为 http 或者 https 协议，如果是则不通过，这里可以将 link 大写并进行 base64 编码来绕过，代码片段如图：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691942959515.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E跟进 parent::downloadZipPackage 方法，文件 module/
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-12606）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112606
+  https://mp.weixin.qq.com/s/iSX7JFbuE5bJIxkRfZE69Q
+  https://mp.weixin.qq.com/s/iSX7JFbuE5bJIxkRfZE69Q%3C/a%3E
+  http://mp.weixin.qq.com/s?__biz=MjM5MTAwNzUzNQ==&mid=2650494316&idx=1&sn=bdbf4281f9d0b9cedd8659c93a1dd86e&chksm=beb3e32c89c46a3a5691ce5cbb13b4f6b94ed2c3b5e7fbd6e44b2dd633042dfbbabf4b8d08f8&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 禅道 小于等于12.4.2 文件上传漏洞分析与复现
+    Description: |
+      【语料描述】禅道 小于等于12.4.2 文件上传漏洞分析与复现
+      
+      【复现要点（语料节选）】
+      %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [mp.weixin.qq.com](%3Ca href="https://mp.weixin.qq.com/s/iSX7JFbuE5bJIxkRfZE69Q"%3Ehttps://mp.weixin.qq.com/s/iSX7JFbuE5bJIxkRfZE69Q%3C/a%3E)%3C/p%3E
+      %3Ch2%3E%3Cstrong%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691940398697.png" alt="image"%3E%3C/strong%3E%3C/h2%3E
+      %3Cp%3E%3Cstrong%3E1、前言%3C/strong%3E%3C/p%3E
+      %3Cp%3E**百度云安全团队监测到禅道官方发布了文件上传漏洞的风险通告，该漏洞编号为 CNVD-C-2020-121325，漏洞影响禅道 <=12.4.2 版本。**登陆管理后台的恶意攻击者可以通过 fopen/fread/fwrite 方法读取或上传任意文件，成功利用此漏洞可以读取目标系统敏感文件或获得系统管理权限。我们对漏洞进行了复现和分析，由于需要登录后台才可以利用，实际风险相对较低，建议受影响的禅道用户尽快升级到最新版。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E2、漏洞分析%3C/strong%3E%3C/p%3E
+      %3Cp%3E下载 12.4.3 版本和 12.4.2 版本源代码进行对比，发现 module/client/ext/model/xuanxuan.php 新增了如下代码：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691941467470.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E分析 downloadZipPackage 方法, 该方法传入版本参数和 link 地址，将 link 地址 base64 解码，判断是否为 http 或者 https 协议，如果是则不通过，这里可以将 link 大写并进行 base64 编码来绕过，代码片段如图：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691942959515.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E跟进 parent::downloadZipPackage 方法，文件 module/
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-12606）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-12606)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-12606). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

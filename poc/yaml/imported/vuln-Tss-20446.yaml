@@ -1,0 +1,105 @@
+Id:
+VulnIde: 'vuln-Tss-20446'
+Name: 'Centos7下安装资产管理系统GLPI'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/enterprise/remi-release-7.rpm'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/mariadb/yum/10.3/centos7-amd64/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/mariadb/yum/RPM-GPG-KEY-MariaDB'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Centos7下安装资产管理系统GLPI
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch2 data-lake-id="euSQi" id="euSQi"%3E%3Cspan data-lake-id="ub84fa638" id="ub84fa638"%3E一、关闭防火墙%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3Esystemctl stop firewalld.service #停止firewalld服务
+  systemctl disable firewalld.service #设置开机默认不启动
+  #生产环境单独在防火墙上开启端口和策略
+  # firewall-cmd --permanent --zone=public --add-port=80/tcp
+  # firewall-cmd --reload%3C/pre%3E%3Ch2 data-lake-id="WzR7M" id="WzR7M"%3E%3Cspan data-lake-id="ue0e5b289" id="ue0e5b289"%3E二、关闭selinux%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3Egetenforce #查看状态
+  vi /etc/sysconfig/selinux #开机不启动
+   SELINUX=disabled%3C/pre%3E%3Cp data-lake-id="u87c3ebb2" id="u87c3ebb2"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="u193b2686" id="u193b2686"%3E
+  %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755351791340448.png" title="Centos7下安装资产管理系统GLPI" alt="1666662619640-6f3d75e6-ec54-4a02-ae2d-bd6729c2381c.png"%3E%3C/img%3E
+  %3C/p%3E%3Cp data-lake-id="ua14fb441" id="ua14fb441"%3E%3Cbr%3E%3C/p%3E%3Ch2 d
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-65546）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=165546
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755351791340448.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755351791396061.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755351791990555.png
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Centos7下安装资产管理系统GLPI
+    Description: |
+      【语料描述】Centos7下安装资产管理系统GLPI
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch2 data-lake-id="euSQi" id="euSQi"%3E%3Cspan data-lake-id="ub84fa638" id="ub84fa638"%3E一、关闭防火墙%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3Esystemctl stop firewalld.service #停止firewalld服务
+      systemctl disable firewalld.service #设置开机默认不启动
+      #生产环境单独在防火墙上开启端口和策略
+      # firewall-cmd --permanent --zone=public --add-port=80/tcp
+      # firewall-cmd --reload%3C/pre%3E%3Ch2 data-lake-id="WzR7M" id="WzR7M"%3E%3Cspan data-lake-id="ue0e5b289" id="ue0e5b289"%3E二、关闭selinux%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3Egetenforce #查看状态
+      vi /etc/sysconfig/selinux #开机不启动
+       SELINUX=disabled%3C/pre%3E%3Cp data-lake-id="u87c3ebb2" id="u87c3ebb2"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="u193b2686" id="u193b2686"%3E
+      %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755351791340448.png" title="Centos7下安装资产管理系统GLPI" alt="1666662619640-6f3d75e6-ec54-4a02-ae2d-bd6729c2381c.png"%3E%3C/img%3E
+      %3C/p%3E%3Cp data-lake-id="ua14fb441" id="ua14fb441"%3E%3Cbr%3E%3C/p%3E%3Ch2 d
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-65546）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-65546)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-65546). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

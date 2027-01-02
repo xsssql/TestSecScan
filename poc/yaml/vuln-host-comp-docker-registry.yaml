@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-docker-registry
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Docker Registry 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口两步探测——① GET /v2/（响应头 Docker-Distribution-API-Version 确认组件）② GET /v2/_catalog（镜像清单）。第二步响应含 "repositories" 时命中「未授权」规则（匿名可列全部镜像，可进一步拉取任意镜像层）。
+      识别成功后资产 Service 记为 docker-registry，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-REGISTRY-CATALOG：Match 限定 /v2/_catalog 返回镜像清单——启用认证的实例 401 不识别、不误报）。Harbor 等企业镜像库走 HTTP 代理同样会被本模板覆盖（Harbor 的 /v2/ 响应同构）。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-REGISTRY-CATALOG，启用认证（token/htpasswd）并下线公网 5000 端口；泄露的镜像清单请评估包含的私有镜像。
+    AffectedProducts: Docker Registry (distribution) / Harbor / 各类 OCI Registry
+  en:
+    Name: Docker Registry component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan probes in two steps — (1) GET /v2/ (the Docker-Distribution-API-Version header confirms the component), (2) GET /v2/_catalog (image catalog). When step 2 returns "repositories", the unauth rule hits (anyone reachable can list every image and pull arbitrary layers).
+      On success the asset Service is recorded as docker-registry; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      Bundled 1 rule (UNAUTH-REGISTRY-CATALOG: gated by a Match regex for the catalog JSON — instances with authentication answer 401 and are not identified, no false positives). Enterprise registries such as Harbor behind HTTP are covered identically (Harbor's /v2/ replies share the shape).
+    Solution: Identification itself is risk-free; if UNAUTH-REGISTRY-CATALOG hits, enable authentication (token/htpasswd) and take port 5000 off the public internet; assess the leaked image list for private images.
+    AffectedProducts: Docker Registry (distribution) / Harbor / misc OCI registries
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: docker-registry
+  Network: tcp
+  TLSMode: auto
+  Ports: "5000"
+  Steps:
+    - SendHex: 474554202f76322f20485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: Docker-Distribution
+      ReadTimeout: 3
+      DelayMs: 0
+    - SendHex: 474554202f76322f5f636174616c6f6720485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: Docker-Distribution
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-REGISTRY-CATALOG
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: Docker Registry 匿名可列镜像清单（/v2/_catalog 未授权）
+    FixedHint: 启用 registry 认证（htpasswd/token），禁止 5000 端口暴露公网；镜像清单泄露后攻击者可拉取私有镜像
+    Match: '"repositories"'

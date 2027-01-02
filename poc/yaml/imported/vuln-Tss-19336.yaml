@@ -1,0 +1,138 @@
+Id:
+VulnIde: 'vuln-Tss-19336'
+Name: 'Android 反序列化漏洞攻防史话'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/guide/components/activities/parcelables-and-bundles[2]'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/2020/07/11/android-ipc-tips/[3]'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/javase/7/docs/technotes/guides/jni/spec/functions.html[4]'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Android 反序列化漏洞攻防史话
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EAndroid 反序列化漏洞攻防史话%3C/h1%3E
+  %3Cp%3E原创 evilpan 有价值炮灰 2023-02-18 16:30%3C/p%3E
+  %3Cp%3E序列化和反序列化是指将内存数据结构转换为字节流，通过网络传输或者保存到磁盘，然后再将字节流恢复为内存对象的过程。在 Web 安全领域，出现过很多反序列化漏洞，比如 PHP 反序列化、Java 反序列化等。由于在反序列化的过程中触发了非预期的程序逻辑，从而被攻击者用精心构造的字节流触发并利用漏洞从而最终实现任意代码执行等目的。%3C/p%3E
+  %3Cp%3EAndroid 中除了传统的 Java 序列化机制，还有一个特殊的序列化方法，即 %3Cbr%3E
+  Parcel[1]。根据官方文档的介绍，Parcelable 和 Bundle 对象主要的作用是用于跨进程边界的数据传输(IPC/Binder)，但 Parcel 并不是一个通用的序列化方法，因此不建议开发者将 Parcel 数据保存到磁盘或者通过网络传输。%3C/p%3E
+  %3Cp%3E作为 IPC 传输的数据结构，Parcel 的设计初衷是轻量和高效，因此缺乏完善的安全校验。这就引发了历史上出现过多次的 Android 反序列化漏洞，本文就按照时间线对其进行简单的分析和梳理。%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3E注: 本文中所展现的 AOSP 示例代码，如无特殊说明则都来自文章发表时的 master 分支。%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch1%3EParcel 101%3C/h1%3E
+  %3Cp%3E在介绍漏洞之前，我们还是按照惯例先来了解下基础知识。对于有过 Android 开发或者逆向分析经验的同学应该对 Parcel 都不陌生，但通常也很少直接使用该类去序列化/反序列化数据然后进行 IPC 通信，而是通过 AIDL 等方法去自动生成模版，然后集成实现对应接口。%3C/p%3E
+  %3Ch2%3EAIDL%3C/h2%3E
+  %3Cp%3E关于 AIDL 开发的示例可以参考 %3Cbr%3E
+  Android 进程间通信与逆向分析[2] 一文，简单来说，假设有以下 AIDL 文件:%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epackage com.evilpan;
+  interface IFooService {
+      parcelable Person {
+          String name;
+          int age;
+          boolean gender;
+      }
+      String foo(int a, String b, in Person c);
+  }
+  %3C/pre%3E
+  %3C
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-50018）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150018
+  https://github.com/gelusus/wxvl
+  https://github.com/michalbednarski/ReparcelBug[7]
+  https://github.com/michalbednarski/IntentsLab/issues/2#issuecomment-344365482[8]
+  https://xz.aliyun.com/t/2364[9]
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Android 反序列化漏洞攻防史话
+    Description: |
+      【语料描述】Android 反序列化漏洞攻防史话
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EAndroid 反序列化漏洞攻防史话%3C/h1%3E
+      %3Cp%3E原创 evilpan 有价值炮灰 2023-02-18 16:30%3C/p%3E
+      %3Cp%3E序列化和反序列化是指将内存数据结构转换为字节流，通过网络传输或者保存到磁盘，然后再将字节流恢复为内存对象的过程。在 Web 安全领域，出现过很多反序列化漏洞，比如 PHP 反序列化、Java 反序列化等。由于在反序列化的过程中触发了非预期的程序逻辑，从而被攻击者用精心构造的字节流触发并利用漏洞从而最终实现任意代码执行等目的。%3C/p%3E
+      %3Cp%3EAndroid 中除了传统的 Java 序列化机制，还有一个特殊的序列化方法，即 %3Cbr%3E
+      Parcel[1]。根据官方文档的介绍，Parcelable 和 Bundle 对象主要的作用是用于跨进程边界的数据传输(IPC/Binder)，但 Parcel 并不是一个通用的序列化方法，因此不建议开发者将 Parcel 数据保存到磁盘或者通过网络传输。%3C/p%3E
+      %3Cp%3E作为 IPC 传输的数据结构，Parcel 的设计初衷是轻量和高效，因此缺乏完善的安全校验。这就引发了历史上出现过多次的 Android 反序列化漏洞，本文就按照时间线对其进行简单的分析和梳理。%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3E注: 本文中所展现的 AOSP 示例代码，如无特殊说明则都来自文章发表时的 master 分支。%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch1%3EParcel 101%3C/h1%3E
+      %3Cp%3E在介绍漏洞之前，我们还是按照惯例先来了解下基础知识。对于有过 Android 开发或者逆向分析经验的同学应该对 Parcel 都不陌生，但通常也很少直接使用该类去序列化/反序列化数据然后进行 IPC 通信，而是通过 AIDL 等方法去自动生成模版，然后集成实现对应接口。%3C/p%3E
+      %3Ch2%3EAIDL%3C/h2%3E
+      %3Cp%3E关于 AIDL 开发的示例可以参考 %3Cbr%3E
+      Android 进程间通信与逆向分析[2] 一文，简单来说，假设有以下 AIDL 文件:%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epackage com.evilpan;
+      interface IFooService {
+          parcelable Person {
+              String name;
+              int age;
+              boolean gender;
+          }
+          String foo(int a, String b, in Person c);
+      }
+      %3C/pre%3E
+      %3C
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-50018）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-50018)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-50018). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

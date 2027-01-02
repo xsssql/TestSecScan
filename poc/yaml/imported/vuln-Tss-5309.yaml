@@ -1,0 +1,141 @@
+Id:
+VulnIde: 'vuln-Tss-5309'
+Name: 'cve-2019-7609-Elasticsearch Kibana 命令注入漏洞（CVE-2019-7609）'
+CVEId: 'cve-2019-7609'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/room/kiba）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/room/kiba'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】cve-2019-7609-Elasticsearch Kibana 命令注入漏洞（CVE-2019-7609）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2019-7609%3C/p%3E
+  %3Cp%3E基于[代码by LandGrey]（https://github.com/LandGrey/CVE-2019-7609），利用“python3.6+”编写的UTE-2019-7609漏洞利用。%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3E** UTE-2019-7609**：Timelion可视化工具中Kibana 5.6.15和6.6.0之前版本的RCE。%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E##用途%3C/p%3E
+  %3Cp%3E1.启动侦听器%3Cbr%3E
+  2.以目标URL（Kiba服务器的基本URL）、监听器主机地址和监听器端口作为参数运行该漏洞%3C/p%3E
+  %3Cp%3E'猛烈抨击%3Cbr%3E
+  ./ cve-2019-7609.py http://%3C!-- raw HTML omitted --%3E:5601%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E3.享受RCE
+  ##示例
+  >在[TryHackme上的Kiba房间]（https://tryhackme.com/room/kiba）上进行测试
+  ! [图片]（example.png）
+  %3C/pre%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2019-7609
+  Exploit for CVE-2019-7609 written in `python3.6+` based on the [code by LandGrey](https://github.com/LandGrey/CVE-2019-7609).
+  > **CVE-2019-7609**: RCE on Kibana versions before 5.6.15 and 6.6.0 in the Timelion visualizer.
+  ## Usage
+  1. Start a listener
+  2. Run the exploit with the target url (base url of the kiba server), the listener host address and listener port as arguments
+  ```bash
+  ./cve-2019-7609.py http://<target>:5601 <listener-ip> <listener-port>
+  ```
+  3. Enjoy RCE
+  ## Example
+  > Tested on the [Kiba ro
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-8864）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108864
+  https://github.com/Cr4ckC4t/cve-2019-7609
+  https://github.com/LandGrey/CVE-2019-7609），利用“python3.6+”编写的UTE-2019-7609漏洞利用。%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: cve-2019-7609-Elasticsearch Kibana 命令注入漏洞（CVE-2019-7609）
+    Description: |
+      【语料描述】cve-2019-7609-Elasticsearch Kibana 命令注入漏洞（CVE-2019-7609）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2019-7609%3C/p%3E
+      %3Cp%3E基于[代码by LandGrey]（https://github.com/LandGrey/CVE-2019-7609），利用“python3.6+”编写的UTE-2019-7609漏洞利用。%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3E** UTE-2019-7609**：Timelion可视化工具中Kibana 5.6.15和6.6.0之前版本的RCE。%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E##用途%3C/p%3E
+      %3Cp%3E1.启动侦听器%3Cbr%3E
+      2.以目标URL（Kiba服务器的基本URL）、监听器主机地址和监听器端口作为参数运行该漏洞%3C/p%3E
+      %3Cp%3E'猛烈抨击%3Cbr%3E
+      ./ cve-2019-7609.py http://%3C!-- raw HTML omitted --%3E:5601%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E3.享受RCE
+      ##示例
+      >在[TryHackme上的Kiba房间]（https://tryhackme.com/room/kiba）上进行测试
+      ! [图片]（example.png）
+      %3C/pre%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2019-7609
+      Exploit for CVE-2019-7609 written in `python3.6+` based on the [code by LandGrey](https://github.com/LandGrey/CVE-2019-7609).
+      > **CVE-2019-7609**: RCE on Kibana versions before 5.6.15 and 6.6.0 in the Timelion visualizer.
+      ## Usage
+      1. Start a listener
+      2. Run the exploit with the target url (base url of the kiba server), the listener host address and listener port as arguments
+      ```bash
+      ./cve-2019-7609.py http://<target>:5601 <listener-ip> <listener-port>
+      ```
+      3. Enjoy RCE
+      ## Example
+      > Tested on the [Kiba ro
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-8864）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-8864)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-8864). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

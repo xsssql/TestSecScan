@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-weak-httpbasic
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: ""
+    Logic: ""
+    SpecialRules:
+      - describe: 主机扫描弱口令检测（节点主机扫描执行器实现，判据不在 yaml 引擎）
+        svc: hostscan-weak-brute
+TestDepth: single-domain
+Verification: unverified
+Confidence: 100
+Author: TestSecScan
+CweId: CWE-521
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - weak-password
+  - host-scan
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: HTTP Basic 认证弱口令
+    Description: |-
+      主机扫描弱口令检测（扫描节点主机扫描执行器内置实现，按漏洞模板ID路由，不依赖 yaml 探测规则）。
+      判定依据：对 HTTP(S) 端口先确认返回 401（开启 Basic 认证），再用内置用户名×口令字典组合携带 Basic 凭据请求，非 401 即命中。
+      命中证据 = 命中的用户名/口令（漏洞详情 HitPayload 高亮）。仅做只读登录验证，不发任何写操作指令。
+      启停联动：在「POC模板列表 > 主机漏洞模板」禁用本模板后，主机扫描任务将跳过HTTP Basic弱口令尝试。
+    Solution: |-
+      弃用 HTTP Basic 或为其设置高强度口令；改用带会话与防爆破的现代认证方案，并限制来源访问。
+      修复后复测：本模板应不再命中。
+    AffectedProducts: HTTP Basic Auth
+  en:
+    Name: HTTP Basic weak credential
+    Description: |-
+      Host-scan weak-credential check (implemented by the built-in host-scan executor on the scan node, routed by template ID; no YAML probe rules involved).
+      Judgment basis: confirm the HTTP(S) port returns 401 (Basic auth enabled), then replay requests with Basic credentials from the built-in username×password dictionary; any non-401 reply means a hit.
+      Evidence = the matched username/password (highlighted in HitPayload of the finding). Read-only login verification only, no write operations.
+      Toggle linkage: disable this template under "POC Template List > Host vuln templates" and host-scan tasks will skip HTTP Basic weak-credential attempts.
+    Solution: |-
+      Drop HTTP Basic auth or set strong credentials; switch to a modern auth scheme with sessions and brute-force protection, and restrict access.
+      Re-test after fixing: this template should no longer hit.
+    AffectedProducts: HTTP Basic Auth
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A7_2017-Identification_and_Authentication_Failures
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0

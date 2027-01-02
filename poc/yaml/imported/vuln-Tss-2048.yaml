@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2048
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /index.html
+    Headers: 'Cookie: username=admin'
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测请求：未授权访问敏感接口，按状态码与响应特征判定
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: 用户管理
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+TagStatus: untagged
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 迅饶科技 登录绕过漏洞
+    Description: |-
+      GET方式直接访问，若是复现不成功，说明增加了部分鉴权，可以在cookie增加username=admin的项也可直接绕过登录界面。
+      判定依据：绕过登录后进入设备管理界面，原 POC 标注的响应内容特征是页面出现 `用户管理`（该设备后端 `Server: SunFull-Webs`）；返回登录页时不含该文案。原规则只判状态码 200。
+      命中后仍需人工复核确认（特征匹配只证明“接口可达且回显了预期内容”，不等于可直接利用）。
+    Solution: 为相关接口增加鉴权与访问控制；升级官方修复版本。
+    AffectedProducts: server="SunFull-Webs"
+  en:
+    Name: Xunrao Unauthorized Access (Status-based)
+    Description: |-
+      Judgment basis: after the login bypass the device management page is returned, whose content feature is the text `用户管理` (backend `Server: SunFull-Webs`); the login page does not contain it. The previous rule checked status 200 only.
+      A hit still needs manual confirmation (a signature match only shows the endpoint is reachable and returned the expected content, not that it is exploitable).
+    Solution: Add authentication and access control to the affected endpoints; upgrade to the official fixed version.
+    AffectedProducts: Xunrao
+PocType: yaml
+AddTime: 2026-09-29T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,121 @@
+pluginUUID: plugin-headless-crawler-0001
+author: TEST安全
+website: ""
+version: "1.0.0"
+installTargets:
+  - gui
+  - scan
+mountPoints:
+  gui:
+    - dynamic_plugins
+  scan:
+    - plugin_command
+# 本插件 scan 端使用宿主函数 app_crawler_takeover（HostApiVersion>=5 才有），
+# 未上报 HostApi 或版本过低的老节点由版本门禁跳过分发，避免插件加载失败。
+minGuiVersion: "1.0.1"
+minScanVersion: "1.0.0"
+minHostApi: 5
+vip: 0
+injectToVulnList: false
+languages:
+  cn:
+    name: "无头浏览器爬虫"
+    description: "接管「新建Web任务 > 高级设置 > 启用自动化爬虫」：勾选后自动化爬虫由无头浏览器主导（HTTP GET 兜底），支持浏览器路径配置（自动探测 Windows/Linux/macOS 的 Chrome/Edge/Chromium）、有头/无头切换、被动流量 URL 的协议头与请求体注入、安全测试代理透传；爬取产出仍遵循全局扫描过滤规则后进入扫描。多任务并发各自独立浏览器实例互不干扰。"
+  en:
+    name: "Headless Browser Crawler"
+    description: "Takes over the per-task 'Enable Auto Crawl' switch: once enabled, the auto crawler becomes headless-browser-primary (HTTP GET fallback). Configurable browser path (auto-detect Chrome/Edge/Chromium on Windows/Linux/macOS), headed/headless mode, protocol-header & request-body injection for passively captured URLs, and security-test-proxy passthrough. Crawl output still goes through the global scan filter rules before scanning. Concurrent tasks get isolated browser instances."
+details:
+  cn: |
+    # 无头浏览器爬虫插件
+
+    把「新建 Web 任务 > 高级设置 > **启用自动化爬虫**」的执行引擎从 HTTP 请求爬取
+    升级为**无头浏览器渲染**（HTTP GET 兜底）。插件不新建任务流程，就在原爬虫位置生效。
+
+    ## 接管后爬虫怎么工作
+    1. **起点不变**：仍是「扫描URL列表」里勾选的每个 URL；
+    2. **身份不变**：勾选 URL 多来自被动流量（MITM），爬取时**原样注入协议头与 Cookie**
+       （浏览器走 CDP Cookie 存储 + ExtraHeaders），登录态不丢；
+    3. **请求体注入**：非 GET 的勾选 URL（表单提交/接口调用）按**原方法+原请求体**经
+       浏览器页内 fetch 重放渲染（可在配置里关闭）；重放前会过**全局扫描过滤规则**门禁，
+       危险写操作一律不重放；
+    4. **代理不变**：任务「安全测试代理设置」通过浏览器 `--proxy-server` 生效，
+       浏览器出网与直接 GET 走同一代理出口（burp 可观察全部爬取流量）；
+    5. **产出同管线**：爬到的 URL 与原爬虫一样回传控制器落库、并入扫描URL列表，
+       且继续受全局扫描过滤规则约束后才进入 POC 扫描；
+    6. **任务隔离**：每个任务的浏览器实例独立（独立临时用户数据目录），配置在任务
+       开始时快照——并发多任务互不串扰，中途改配置不影响进行中的任务。
+
+    ## 配置项（本页面）
+    - **接管自动化爬虫（总开关）**：开启后所有勾选了「启用自动化爬虫」的任务都用
+      无头浏览器引擎；**初始安装默认关闭**，开关状态保存在控制器
+      `CtlConfig/plugins/plugin-headless-crawler-0001/plugin.config.json`，
+      GUI/节点重启后自动恢复上次保存的状态；
+    - **浏览器路径**：留空 = 自动探测（Windows/Linux/macOS 的 Chrome/Edge/Chromium
+      候选清单 + 环境变量 `TSS_AUTO_CRAWL_CHROME`）；也可显式指定浏览器可执行文件；
+      节点没有任何可用浏览器时自动回退 HTTP 引擎（任务不阻塞，日志说明一次）；
+    - **运行模式**：无头（默认，服务器可用）/ 有头（需要节点有桌面会话，常用于
+      调试过反爬/JS 挑战）；
+    - **非 GET 请求体重放**：默认开启；关闭后非 GET 勾选 URL 按 GET 渲染（登录态
+      仍由协议头保留）。
+
+    ## 节点状态
+    「节点状态」页签通过公开 SDK `tss.plugin.command('get-status')` 实时查看每个
+    在线扫描节点的：接管状态、浏览器探测结果、运行模式与重放开关。
+
+    ## 挂载点
+    gui: dynamic_plugins（本配置页）；scan: plugin_command（接管配置下发与状态查询）。
+    scan 端 wasm 要求宿主能力版本 >= 5（app_crawler_takeover）。
+
+      ## 界面截图
+
+      ![插件界面（演示数据）](tss-plugin://{uuid}/images/screenshot-1.png)
+  en: |
+    # Headless Browser Crawler
+
+    Upgrades the per-task "Enable Auto Crawl" engine from HTTP-request crawling to
+    **headless-browser rendering** (HTTP GET fallback). No new workflow — it takes
+    effect exactly where the built-in crawler runs.
+
+    ## How crawling works after takeover
+    1. **Same seeds**: the checked URLs in the scan-URL list;
+    2. **Same identity**: checked URLs usually come from passive MITM traffic —
+       protocol headers and cookies are injected into the browser (CDP cookie store +
+       extra headers), so the login session is preserved;
+    3. **Request body injection**: non-GET seeds (form posts / API calls) are replayed
+       in-page with the original method + body via browser fetch (configurable);
+       every replay passes the **global scan filter rules** gate first — dangerous
+       write operations are never replayed;
+    4. **Same proxy**: the task's Security Test Proxy is applied via the browser's
+       `--proxy-server`, so browser traffic exits through the same proxy as direct GET;
+    5. **Same pipeline**: crawled URLs flow back to the controller, join the scan-URL
+       list, and still pass the global scan filter rules before POC scanning;
+    6. **Task isolation**: each task gets its own browser instance (separate temp
+       profile); config is snapshotted at crawl start — concurrent tasks never
+       interfere, and config changes mid-task do not affect running crawls.
+
+    ## Configuration (this page)
+    - **Takeover auto crawl (master switch)**: when on, every task with
+      "Enable Auto Crawl" uses the headless-browser engine; **default OFF on
+      install**; the state persists in the controller's
+      `plugin.config.json` and survives GUI/node restarts;
+    - **Browser path**: empty = auto-detect (Chrome/Edge/Chromium candidate lists on
+      Windows/Linux/macOS + env `TSS_AUTO_CRAWL_CHROME`), or set an explicit path;
+      if a node has no usable browser the crawl falls back to the HTTP engine
+      (task never blocks; one log line explains it);
+    - **Mode**: headless (default, works on servers) / headed (needs a desktop
+      session on the node; useful to debug anti-bot / JS challenges);
+    - **Replay non-GET bodies**: on by default; when off, non-GET seeds render as GET
+      (login state still preserved via headers).
+
+    ## Node status
+    The "Node status" tab uses the public SDK `tss.plugin.command('get-status')` to
+    show each online scan node's takeover state, detected browser, mode and replay
+    switch.
+
+    ## Mount points
+    gui: dynamic_plugins (this page); scan: plugin_command (config push & status).
+    The scan-side wasm requires host API version >= 5 (app_crawler_takeover).
+
+      ## Screenshot
+
+      ![Plugin UI (demo data)](tss-plugin://{uuid}/images/screenshot-1.png)

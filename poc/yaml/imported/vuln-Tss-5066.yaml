@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-5066'
+Name: 'CVE-2024-21413 | Microsoft Outlook 远程代码执行漏洞 PoC'
+CVEId: 'CVE-2024-21413'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/2024/the-risks-of-the-monikerlink-bug-in-microsoft-outlook-and-the-big-picture/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-21413 | Microsoft Outlook 远程代码执行漏洞 PoC
+  
+  【复现要点（语料节选）】
+  %3Ch2 tabindex="-1" class="heading-element" dir="auto" style="box-sizing: border-box; margin-top: 24px; margin-bottom: 16px; font-weight: var(--base-text-weight-semibold, 600); line-height: 1.25; padding-bottom: 0.3em; border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted));"%3E%3Cspan style="font-size: 16px; font-weight: var(--base-text-weight-semibold, 600);"%3E描述%3C/span%3E%3Cbr/%3E%3C/h2%3E%3Cp%3E%3Cspan style="color: rgb(31, 35, 40); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"; text-wrap: wrap; background-color: rgb(255, 255, 255);"%3E此脚本提供了 CVE-2024-21413 的概念验证 (PoC)，CVE-2024-21413 是 Microsoft Outlook 中发现的一个重大安全漏洞，CVSS 为 9.8。此漏洞被称为 #MonikerLink 漏洞，影响深远，包括可能泄露本地 NTLM 信息和执行远程代码的可能性。此外，它还强调了一种可以绕过 Office 保护视图的攻击媒介，从而将其威胁扩展到其他 Office 应用程序%3C/span%3E%3C/p%3E%3Cp%3E%3Cspan style="color: rgb(31, 35, 40); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"; text-wrap: wrap; background-color: rgb(255, 255, 255);"%3E%3Cbr/%3E%3C/span%3E%3C/p%3E%3Cp%3E%3Cbr/%3E%3C/p%3E%3Ch2 tabindex=
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6756）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106756
+  https://private-user-images.githubusercontent.com/5014849/305461442-5b68f853-e278-48cc-98fa-f560509d7d44.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTgyODMxNjcsIm5iZiI6MTcxODI4Mjg2NywicGF0aCI6Ii81MDE0ODQ5LzMwNTQ2MTQ0Mi01YjY4Zjg1My1lMjc4LTQ4Y2MtOThmYS1mNTYwNTA5ZDdkNDQucG5nP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQVZDT0RZTFNBNTNQUUs0WkElMkYyMDI0MDYxMyUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNDA2MTNUMTI0NzQ3WiZYLUFtei1FeHBpcmVzPTMwMCZYLUFtei1TaWduYXR1cmU9NzYyNmQ3YjAwOThjMzEzZTZkNWZiNjNiMDFkNmVlYjgzODRkMDMyNGQwNDc4NjE1NzA5ZjhkM2I2ZjgwZmQ0NyZYLUFtei1TaWduZWRIZWFkZXJzPWhvc3QmYWN0b3JfaWQ9MCZrZXlfaWQ9MCZyZXBvX2lkPTAifQ.FDFf0T5L-fb_qfVGObcgrn6tPVZBX0Lwq_tm17N6KKo
+  https://github.com/xaitax/CVE-2024-21413-Microsoft-Outlook-Remote-Code-Execution-Vulnerability#display-in-outlook-no-warnings-no-protected-view
+  https://private-user-images.githubusercontent.com/5014849/305461599-914110cb-ee5d-432a-bac5-c8243015658a.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTgyODMxNjcsIm5iZiI6MTcxODI4Mjg2NywicGF0aCI6Ii81MDE0ODQ5LzMwNTQ2MTU5OS05MTQxMTBjYi1lZTVkLTQzMmEtYmFjNS1jODI0MzAxNTY1OGEucG5nP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQVZDT0RZTFNBNTNQUUs0WkElMkYyMDI0MDYxMyUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNDA2MTNUMTI0NzQ3WiZYLUFtei1FeHBpcmVzPTMwMCZYLUFtei1TaWduYXR1cmU9YmIxNmQwM2RlNTM0NTEzMTBhOWRiNjgwNzBhZWIyZjQyNjJkNWUyZDYxYzg1MDA1OGVhNDY3ZDExYmU4N2UwNSZYLUFtei1TaWduZWRIZWFkZXJzPWhvc3QmYWN0b3JfaWQ9MCZrZXlfaWQ9MCZyZXBvX2lkPTAifQ.lDa8aU680q7e2ebA_iNKxU4s40RH0SqBxJ7UPJ3_TLA
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-21413 | Microsoft Outlook 远程代码执行漏洞 PoC
+    Description: |
+      【语料描述】CVE-2024-21413 | Microsoft Outlook 远程代码执行漏洞 PoC
+      
+      【复现要点（语料节选）】
+      %3Ch2 tabindex="-1" class="heading-element" dir="auto" style="box-sizing: border-box; margin-top: 24px; margin-bottom: 16px; font-weight: var(--base-text-weight-semibold, 600); line-height: 1.25; padding-bottom: 0.3em; border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted));"%3E%3Cspan style="font-size: 16px; font-weight: var(--base-text-weight-semibold, 600);"%3E描述%3C/span%3E%3Cbr/%3E%3C/h2%3E%3Cp%3E%3Cspan style="color: rgb(31, 35, 40); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"; text-wrap: wrap; background-color: rgb(255, 255, 255);"%3E此脚本提供了 CVE-2024-21413 的概念验证 (PoC)，CVE-2024-21413 是 Microsoft Outlook 中发现的一个重大安全漏洞，CVSS 为 9.8。此漏洞被称为 #MonikerLink 漏洞，影响深远，包括可能泄露本地 NTLM 信息和执行远程代码的可能性。此外，它还强调了一种可以绕过 Office 保护视图的攻击媒介，从而将其威胁扩展到其他 Office 应用程序%3C/span%3E%3C/p%3E%3Cp%3E%3Cspan style="color: rgb(31, 35, 40); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"; text-wrap: wrap; background-color: rgb(255, 255, 255);"%3E%3Cbr/%3E%3C/span%3E%3C/p%3E%3Cp%3E%3Cbr/%3E%3C/p%3E%3Ch2 tabindex=
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6756）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6756)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6756). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,104 @@
+Id:
+VulnIde: 'vuln-Tss-5312'
+Name: 'CVE-2022-27251'
+CVEId: 'CVE-2022-27251'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/home/machines/profile/379'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/aWXfEDIYZu8?t=2970'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-27251
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-27251%3Cbr%3E
+  LocalStack 0.12.6 中的远程代码执行%3C/p%3E
+  %3Cp%3E由于在生成Lambda函数时对Lambda API处理程序字段上的用户输入缺乏清理，以及Docker容器的生成方式不安全，因此可以通过AWS CLI在“--handler”选项中提供注入，由根进程在创建和生成Lambda Docker容器0.12.6版本时执行。此攻击载体仅适用于主机已启用Lambda功能并且攻击者知道与AWS CLI连接的Lambda端点。%3C/p%3E
+  %3Cp%3E这已在以后的版本中进行了修补。%3C/p%3E
+  %3Cp%3EAn example scenario is available on %3Ca href="https://hackthebox.com"%3EHackTheBox%3C/a%3E platform on a machine I created called %3Ca href="https://www.hackthebox.com/home/machines/profile/379"%3EStacked%3C/a%3E.%3C/p%3E
+  %3Cp%3EPoCs ：%3C/p%3E
+  %3Cp%3E请参阅Ippsec：https://youtu.be/aWXfEDIYZu8?t=2970%3C/p%3E
+  %3Cp%3E请参阅0xDF：https://0xdf.gitlab.io/2022/03/19/htb-stacked.html#shell-as-root-on-localstack%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2022-27251
+  Remote Code Execution in LocalStack 0.12.6
+  Due to the lack of sanitization on user input on the Lambda API handler field whilst spawning Lambda functions and the way Docker containers are insecurely spawned, an injection can be provided through AWS CLI in the `--handler` option to be executed by root process whilst creating and spawning Lambda Docker containers in version 0.12.6. This attack vector is only applicable if the host has enabled Lambd
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8867）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108867
+  https://github.com/TheCyberGeek/CVE-2022-27251
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-27251
+    Description: |
+      【语料描述】CVE-2022-27251
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-27251%3Cbr%3E
+      LocalStack 0.12.6 中的远程代码执行%3C/p%3E
+      %3Cp%3E由于在生成Lambda函数时对Lambda API处理程序字段上的用户输入缺乏清理，以及Docker容器的生成方式不安全，因此可以通过AWS CLI在“--handler”选项中提供注入，由根进程在创建和生成Lambda Docker容器0.12.6版本时执行。此攻击载体仅适用于主机已启用Lambda功能并且攻击者知道与AWS CLI连接的Lambda端点。%3C/p%3E
+      %3Cp%3E这已在以后的版本中进行了修补。%3C/p%3E
+      %3Cp%3EAn example scenario is available on %3Ca href="https://hackthebox.com"%3EHackTheBox%3C/a%3E platform on a machine I created called %3Ca href="https://www.hackthebox.com/home/machines/profile/379"%3EStacked%3C/a%3E.%3C/p%3E
+      %3Cp%3EPoCs ：%3C/p%3E
+      %3Cp%3E请参阅Ippsec：https://youtu.be/aWXfEDIYZu8?t=2970%3C/p%3E
+      %3Cp%3E请参阅0xDF：https://0xdf.gitlab.io/2022/03/19/htb-stacked.html#shell-as-root-on-localstack%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2022-27251
+      Remote Code Execution in LocalStack 0.12.6
+      Due to the lack of sanitization on user input on the Lambda API handler field whilst spawning Lambda functions and the way Docker containers are insecurely spawned, an injection can be provided through AWS CLI in the `--handler` option to be executed by root process whilst creating and spawning Lambda Docker containers in version 0.12.6. This attack vector is only applicable if the host has enabled Lambd
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8867）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8867)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8867). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

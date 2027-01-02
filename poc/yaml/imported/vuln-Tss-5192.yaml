@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-5192'
+Name: '用友畅捷通TPlusGetStoreWarehouseByStore.net反序列化漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/tplus/1.txt'
+    Headers: |-
+      X-Ajaxpro-Method: GetStoreWarehouseByStore
+      User-Agent: Java/1.8.0_381
+      Accept: text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2
+    PostData: |-
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】用友畅捷通TPlusGetStoreWarehouseByStore.net反序列化漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E用友畅捷通TPlus GetStoreWarehouseByStore .net反序列化漏洞%3C/h1%3E
+  %3Ch1%3E一、漏洞简介%3C/h1%3E
+  %3Cp%3E畅捷通T+专属云适用于需要一体化管理的企业，财务管理、业务管理、零售管理、生产管理、物流管理、移动仓管、营销管理、委外加工等人财货客一体化管理。该漏洞属于.net反序列化场景中的 JavaScriptSerializer反序列化。在.NET处理 Ajax应用的时候，通常序列化功能由JavaSerializer类提供，它是.NET2.0之后内部实现的序列化功能的类，位于命名空间System.Web…Serialization、通过System.Web.Extensions引用，让开发者轻松实现.Net中所有类型和Json数据之间的转换，但在某些场景下开发者使用Deserialize 或DeserializeObject方法处理不安全的Json数据时会造成反序列化攻击从而实现远程RCE漏洞。%3C/p%3E
+  %3Ch1%3E二、影响版本%3C/h1%3E
+  %3Cul%3E
+  %3Cli%3E用友畅捷通TPlus%3C/li%3E
+  %3C/ul%3E
+  %3Ch1%3E三、资产测绘%3C/h1%3E
+  %3Cul%3E
+  %3Cli%3Ehunnterapp.name="畅捷通 T+"%3C/li%3E
+  %3Cli%3E登录页面%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240616/1718530331713613.png" alt="image"%3E%3C/p%3E
+  %3Ch1%3E四、漏洞复现%3C/h1%3E
+  %3Cul%3E
+  %3Cli%3E当回显为actorId或archivesId不能为空，则表示存在该漏洞%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EPOST /tplus/ajaxpro/Ufida.T.CodeBehind._PriorityLevel,App_Code.ashx?method=GetStoreWarehouseByStore HTTP/1.1
+  X-Ajaxpro-Method: GetStoreWarehouseByStore
+  User-Agent: Java/1.8.0_381
+  Host: xx.xx.xx.xx
+  Accept: text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2
+  Content-type: application/x-www-form-urlencoded
+  Content-Length: 566
+  Connect
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-7644）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=107644
+  https://www.yuque.com/xiaokp7/ocvun2/zd30fa521bdxlnsa
+  https://www.yuque.com/xiaokp7/ocvun2/zd30fa521bdxlnsa%3C/a%3E%3C/p%3E
+  https://poc.xsssql.com/ueditor/php/upload/image/20240616/1718530331713613.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 用友畅捷通TPlusGetStoreWarehouseByStore.net反序列化漏洞
+    Description: |
+      【语料描述】用友畅捷通TPlusGetStoreWarehouseByStore.net反序列化漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E用友畅捷通TPlus GetStoreWarehouseByStore .net反序列化漏洞%3C/h1%3E
+      %3Ch1%3E一、漏洞简介%3C/h1%3E
+      %3Cp%3E畅捷通T+专属云适用于需要一体化管理的企业，财务管理、业务管理、零售管理、生产管理、物流管理、移动仓管、营销管理、委外加工等人财货客一体化管理。该漏洞属于.net反序列化场景中的 JavaScriptSerializer反序列化。在.NET处理 Ajax应用的时候，通常序列化功能由JavaSerializer类提供，它是.NET2.0之后内部实现的序列化功能的类，位于命名空间System.Web…Serialization、通过System.Web.Extensions引用，让开发者轻松实现.Net中所有类型和Json数据之间的转换，但在某些场景下开发者使用Deserialize 或DeserializeObject方法处理不安全的Json数据时会造成反序列化攻击从而实现远程RCE漏洞。%3C/p%3E
+      %3Ch1%3E二、影响版本%3C/h1%3E
+      %3Cul%3E
+      %3Cli%3E用友畅捷通TPlus%3C/li%3E
+      %3C/ul%3E
+      %3Ch1%3E三、资产测绘%3C/h1%3E
+      %3Cul%3E
+      %3Cli%3Ehunnterapp.name="畅捷通 T+"%3C/li%3E
+      %3Cli%3E登录页面%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240616/1718530331713613.png" alt="image"%3E%3C/p%3E
+      %3Ch1%3E四、漏洞复现%3C/h1%3E
+      %3Cul%3E
+      %3Cli%3E当回显为actorId或archivesId不能为空，则表示存在该漏洞%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EPOST /tplus/ajaxpro/Ufida.T.CodeBehind._PriorityLevel,App_Code.ashx?method=GetStoreWarehouseByStore HTTP/1.1
+      X-Ajaxpro-Method: GetStoreWarehouseByStore
+      User-Agent: Java/1.8.0_381
+      Host: xx.xx.xx.xx
+      Accept: text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2
+      Content-type: application/x-www-form-urlencoded
+      Content-Length: 566
+      Connect
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-7644）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-7644)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-7644). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

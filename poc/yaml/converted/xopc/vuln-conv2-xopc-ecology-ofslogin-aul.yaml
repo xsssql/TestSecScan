@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-xopc-ecology-ofslogin-aul
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /mobile/plugin/1/ofsLogin.jsp?syscode=syscode&timestamp=2&gopage=3&receiver=test&loginTokenFromThird=
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 空 loginTokenFromThird 触发第三方登录逻辑，探测未授权登录跳转特征
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: status
+    Condition: contains
+    Content: '200'
+    Logic: ''
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: /login/Login.jsp
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: location.replace
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: ''
+CvssScore: '8.2'
+Fingerprint: ''
+Lang: [java]
+Tags: [unauth]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 泛微 ecology ofsLogin.jsp 第三方登录认证绕过
+    Description: |
+      泛微 ecology OA 的 /mobile/plugin/1/ofsLogin.jsp 第三方单点登录接口在特定配置下
+      未校验 loginTokenFromThird 的有效性，攻击者构造带任意 syscode 的请求即可让服务端
+      直接签发会话、以指定用户身份登录。
+      判定依据（**强特征回显**）：响应 200 且 body 同时包含 /login/Login.jsp 跳转目标与
+      location.replace 自动登录脚本，两个特征组合说明服务端已执行了免 token 的登录
+      跳转逻辑，正常未配置 SSO 的实例不会回显，误报率低。
+      已知边界：本模板验证到"跳过认证进入登录跳转"为止，不实际接管会话；修复后但
+      SSO 路由仍可达的实例可能漏报。
+    Solution: |
+      升级泛微 ecology 到官方修复版本；对 /mobile/plugin/ 目录接口做访问控制，
+      校验第三方登录 token 签名与时间戳。
+  en:
+    Name: Weaver ecology ofsLogin.jsp Third-Party Login Authentication Bypass
+    Description: |
+      The third-party SSO endpoint /mobile/plugin/1/ofsLogin.jsp of Weaver ecology OA
+      fails to validate loginTokenFromThird in certain configurations, letting attackers
+      obtain a session as any user with a crafted syscode request.
+      Detection (strong echo): a 200 response whose body contains both the /login/Login.jsp
+      redirect target and the location.replace auto-login script indicates the server
+      executed token-free login logic; unconfigured instances do not echo these, so false
+      positives are minimal.
+      Known limits: the template stops at confirming the authentication-skipping redirect
+      and does not take over a session; patched instances with the SSO route still
+      reachable may be missed.
+    Solution: |
+      Upgrade Weaver ecology to the official fixed build; restrict /mobile/plugin/
+      endpoints and validate third-party login token signatures and timestamps.

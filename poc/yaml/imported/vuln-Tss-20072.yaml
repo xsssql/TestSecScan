@@ -1,0 +1,146 @@
+Id:
+VulnIde: 'vuln-Tss-20072'
+Name: 'FineCMS_v5.0.8两处getshell'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/uploadfile/member/0/0x0.php%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】FineCMS_v5.0.8两处getshell
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E# 0x01 前言%3C/h1%3E
+  %3Cp%3E就要被**，美其名曰：比我的web安全研究和代码审计更有前途。当然是选择原谅他啦。%3Cbr%3E
+  先审计finecms去去火，找到六处漏洞，先放两处容易被发现的getshell和对应的两个python脚本%3C/p%3E
+  %3Ch2%3E0x02 getshell%3C/h2%3E
+  %3Cp%3E%3Cstrong%3E第一处getshell%3C/strong%3E：在C:/phpStudy/WWW/finecms/dayrui/controllers/Api.php中的data2函数，大约在第115行，有问题的代码大约在178行%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epublic function data2() {
+   $data = array();
+   // 安全码认证
+   $auth = $this->input->get('auth', true);
+   if ($auth != md5(SYS_KEY)) {
+   // 授权认证码不正确
+   $data = array('msg' => '授权认证码不正确', 'code' => 0);
+   } else {
+   // 解析数据
+   $cache = '';
+   $param = $this->input->get('param');
+   if (isset($param['cache']) && $param['cache']) {
+   $cache = md5(dr_array2string($param));
+   $data = $this->get_cache_data($cache);
+   }
+   if (!$data) {
+   if ($param == 'login') {
+   // 登录认证
+   $code = $this->member_model->login(
+   $this->input->get('username'),
+   $this->input->get('password'),
+   0, 1);
+   if (is_array($code)) {
+   $data = array(
+   'msg' => 'ok',
+   'code' => 1,
+   'return' => $this->member_model->get_member($code['uid'])
+   );
+   } elseif ($code == -1) {
+   $data = array('msg' => fc_lang('会员不存在'), 'code' => 0);
+   } elseif ($code == -2) {
+   $data = array('msg' => fc_lang('密码不正确'), 'code' =>
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-64507）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164507
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270360338904.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270360292988.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: FineCMS_v5.0.8两处getshell
+    Description: |
+      【语料描述】FineCMS_v5.0.8两处getshell
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E# 0x01 前言%3C/h1%3E
+      %3Cp%3E就要被**，美其名曰：比我的web安全研究和代码审计更有前途。当然是选择原谅他啦。%3Cbr%3E
+      先审计finecms去去火，找到六处漏洞，先放两处容易被发现的getshell和对应的两个python脚本%3C/p%3E
+      %3Ch2%3E0x02 getshell%3C/h2%3E
+      %3Cp%3E%3Cstrong%3E第一处getshell%3C/strong%3E：在C:/phpStudy/WWW/finecms/dayrui/controllers/Api.php中的data2函数，大约在第115行，有问题的代码大约在178行%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epublic function data2() {
+       $data = array();
+       // 安全码认证
+       $auth = $this->input->get('auth', true);
+       if ($auth != md5(SYS_KEY)) {
+       // 授权认证码不正确
+       $data = array('msg' => '授权认证码不正确', 'code' => 0);
+       } else {
+       // 解析数据
+       $cache = '';
+       $param = $this->input->get('param');
+       if (isset($param['cache']) && $param['cache']) {
+       $cache = md5(dr_array2string($param));
+       $data = $this->get_cache_data($cache);
+       }
+       if (!$data) {
+       if ($param == 'login') {
+       // 登录认证
+       $code = $this->member_model->login(
+       $this->input->get('username'),
+       $this->input->get('password'),
+       0, 1);
+       if (is_array($code)) {
+       $data = array(
+       'msg' => 'ok',
+       'code' => 1,
+       'return' => $this->member_model->get_member($code['uid'])
+       );
+       } elseif ($code == -1) {
+       $data = array('msg' => fc_lang('会员不存在'), 'code' => 0);
+       } elseif ($code == -2) {
+       $data = array('msg' => fc_lang('密码不正确'), 'code' =>
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-64507）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-64507)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-64507). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

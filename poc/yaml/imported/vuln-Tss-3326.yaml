@@ -1,0 +1,85 @@
+Id:
+VulnIde: 'vuln-Tss-3326'
+Name: 'Epage sql 注入漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/vulnerability/ZD-2020-00601'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/vulnerability/ZD-2020-00601%3Ccursor'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Epage sql 注入漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="af1ab0bf" data-lake-id="b3ea09c064b5f0f59b05318880dc7cbf"%3EEpage sql 注入漏洞%3C/h1%3E%3Cp data-lake-id="5e172a88b782c2235b7291bac4c514ae"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="1b42176dad6917330d165ceefbf690c0"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="11d08160b2d1361ef9733b0953b39fe2"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="7f96f1c5b63c127c956cc9a8f06c1654"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="422ddb13e1c2190edf85e7e14fddc28f"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90" data-lake-id="a89d83f175512f8ebb528f7d0fd4b536"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="4293d6ef8f3565404ce8920c6c9bf7f0"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="e827339684098cd778a0a5c4cead24a3"%3E将单引号用来站内搜寻时发现不可注入，正准备放弃时发现搜索结果的第N页的连结中使用了php序列刚好最近学到php序列不安全，未检查的情况下unserialize后会造成许多问题，甚至RCE看了一下序列的长相是否有机可称：%3C/p%3E%3Cp data-lake-id="34c5e00fc8ddeb9312c8a5909e694fe2"%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Ewc=a:3:{s:3:"Key";s:4:"test";s:8:"pagesize";s:2:"10";s:3:"Rcg";i:0;}%3C/pre%3E%3Cp data-lake-id="5a23382abfd04f379ca22
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-497）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100497
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Epage sql 注入漏洞
+    Description: |
+      【语料描述】Epage sql 注入漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="af1ab0bf" data-lake-id="b3ea09c064b5f0f59b05318880dc7cbf"%3EEpage sql 注入漏洞%3C/h1%3E%3Cp data-lake-id="5e172a88b782c2235b7291bac4c514ae"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="1b42176dad6917330d165ceefbf690c0"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="11d08160b2d1361ef9733b0953b39fe2"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="7f96f1c5b63c127c956cc9a8f06c1654"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="422ddb13e1c2190edf85e7e14fddc28f"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90" data-lake-id="a89d83f175512f8ebb528f7d0fd4b536"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="4293d6ef8f3565404ce8920c6c9bf7f0"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="e827339684098cd778a0a5c4cead24a3"%3E将单引号用来站内搜寻时发现不可注入，正准备放弃时发现搜索结果的第N页的连结中使用了php序列刚好最近学到php序列不安全，未检查的情况下unserialize后会造成许多问题，甚至RCE看了一下序列的长相是否有机可称：%3C/p%3E%3Cp data-lake-id="34c5e00fc8ddeb9312c8a5909e694fe2"%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Ewc=a:3:{s:3:"Key";s:4:"test";s:8:"pagesize";s:2:"10";s:3:"Rcg";i:0;}%3C/pre%3E%3Cp data-lake-id="5a23382abfd04f379ca22
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-497）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-497)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-497). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

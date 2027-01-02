@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-nacos
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Nacos 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /nacos/v1/console/server/state（Nacos 公开的运行状态端点），响应 JSON 含 console_ui_enabled 字段确认组件，"version" 字段提取版本号（如有）。
+      识别成功后资产 Service 记为 nacos，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-NACOS：Match 正则精确限定 enableAuth=false——控制台鉴权关闭时命中，已开启鉴权的实例不误报）。Nacos 1.4.x 需另行关注 CVE-2021-29441（User-Agent: Nacos-Server 身份绕过）与 2.2.x 之前的默认 JWT 密钥（SecretKey01234...）问题。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-NACOS，开启鉴权并轮换默认密钥，控制台不要暴露公网。
+    AffectedProducts: Alibaba Nacos / Nacos 2.x
+  en:
+    Name: Nacos component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /nacos/v1/console/server/state (Nacos' public runtime-state endpoint); the JSON reply carrying console_ui_enabled confirms the component, and the "version" field, when present, carries the version.
+      On success the asset Service is recorded as nacos; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable), reported at the rule's severity.
+      Bundled 1 rule (UNAUTH-NACOS: gated by a Match regex to enableAuth=false — hits only when console authentication is off). Nacos 1.4.x should also be checked for CVE-2021-29441 (User-Agent: Nacos-Server identity bypass) and the pre-2.2.x default JWT key issue.
+    Solution: Identification itself is risk-free; if UNAUTH-NACOS hits, enable authentication, rotate the default key and keep the console off the public internet.
+    AffectedProducts: Alibaba Nacos / Nacos 2.x
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: nacos
+  Network: tcp
+  TLSMode: plain
+  Ports: "8848"
+  Steps:
+    - SendHex: 474554202f6e61636f732f76312f636f6e736f6c652f7365727665722f737461746520485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"console_ui_enabled"'
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]*)"'
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-NACOS
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: Nacos 控制台未鉴权（enableAuth=false）
+    FixedHint: 开启鉴权（nacos.core.auth.enabled=true）并修改默认密钥；Nacos 1.4.x 注意 CVE-2021-29441 身份识别绕过，升级到修复版本
+    Match: '"enableAuth":false'

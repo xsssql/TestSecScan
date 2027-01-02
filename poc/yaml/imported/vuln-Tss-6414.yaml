@@ -1,0 +1,144 @@
+Id:
+VulnIde: 'vuln-Tss-6414'
+Name: 'Rocket.Chat 输入验证错误漏洞（CVE-2021-22911）'
+CVEId: 'CVE-2021-22911'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/reports/1130721'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Rocket.Chat 输入验证错误漏洞（CVE-2021-22911）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2021-22911%3C/h1%3E
+  %3Cp%3E预授权盲NoSQL注入导致Rocket Chat中的远程代码执行3.12.1%3C/p%3E
+  %3Cul%3E
+  %3Cli%3EgetPasswordPolicy方法容易受到NoSQL注入攻击，并且不需要身份验证/授权。它可以用于通过泄露密码重置令牌来接管帐户。接管管理员帐户会导致远程代码执行。%3C/li%3E
+  %3C/ul%3E
+  %3Ch3%3E解释%3C/h3%3E
+  %3Cp%3E1)** 劫持用户帐户（未经验证）**%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E密码重置 %3Cstrong%3Etoken%3C/strong%3E 参数中的 %3Cstrong%3EgetPasswordPolicy%3C/strong%3E 端点中存在NoSQL注入，该参数采用json对象，允许我们使用 %3Cstrong%3E$regex%3C/strong%3E 操作符。我们使用它来执行盲nosql注入以获取重置令牌。%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E2)** 特权升级为管理员（已验证）**%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cp%3E因此管理员用户最有可能受到2 fa的保护。因此，即使我们通过（1）更改管理员密码，登录时也会提示输入2 fa代码。%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E%3Cstrong%3Eusers.list%3C/strong%3E api端点接受容易受到nosql注入的查询参数。我们还能够通过抛出错误来检索数据。%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E我们运行以下查询以获取管理员的2fa秘密：'{'$where '：' This. userforms =' admin '' s =' s =' s ' s '''%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E接下来，我们只需执行（1）重置管理员的密码并使用2 fa秘密生成我们可以用来登录的代码。%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E** 更新：您还可以通过检索2fa secret的相同方式检索重置令牌 **：'{“$where”：“This. userName==' admin '' s =' s ='' s =' s ='' s ' s '%3C/p%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E3)%3Cstrong%3ERCE（授权-管理员）%3C/strong%3E%3C/p%3E
+  %3Cul%3E
+  %3Cli%3ERocket.Chat有一个名为Integrations的功能，允许创建入站和出站网络挂钩。这些网络挂钩可以具有与
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-13383）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113383
+  https://github.com/MrDottt/CVE-2021-22911
+  https://www.exploit-db.com/exploits/49960AA
+  https://www.exploit-db.com/exploits/49960AA%3C/a%3E
+  https://www.exploit-db.com/exploits/50108AA
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Rocket.Chat 输入验证错误漏洞（CVE-2021-22911）
+    Description: |
+      【语料描述】Rocket.Chat 输入验证错误漏洞（CVE-2021-22911）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2021-22911%3C/h1%3E
+      %3Cp%3E预授权盲NoSQL注入导致Rocket Chat中的远程代码执行3.12.1%3C/p%3E
+      %3Cul%3E
+      %3Cli%3EgetPasswordPolicy方法容易受到NoSQL注入攻击，并且不需要身份验证/授权。它可以用于通过泄露密码重置令牌来接管帐户。接管管理员帐户会导致远程代码执行。%3C/li%3E
+      %3C/ul%3E
+      %3Ch3%3E解释%3C/h3%3E
+      %3Cp%3E1)** 劫持用户帐户（未经验证）**%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E密码重置 %3Cstrong%3Etoken%3C/strong%3E 参数中的 %3Cstrong%3EgetPasswordPolicy%3C/strong%3E 端点中存在NoSQL注入，该参数采用json对象，允许我们使用 %3Cstrong%3E$regex%3C/strong%3E 操作符。我们使用它来执行盲nosql注入以获取重置令牌。%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E2)** 特权升级为管理员（已验证）**%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cp%3E因此管理员用户最有可能受到2 fa的保护。因此，即使我们通过（1）更改管理员密码，登录时也会提示输入2 fa代码。%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E%3Cstrong%3Eusers.list%3C/strong%3E api端点接受容易受到nosql注入的查询参数。我们还能够通过抛出错误来检索数据。%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E我们运行以下查询以获取管理员的2fa秘密：'{'$where '：' This. userforms =' admin '' s =' s =' s ' s '''%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E接下来，我们只需执行（1）重置管理员的密码并使用2 fa秘密生成我们可以用来登录的代码。%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E** 更新：您还可以通过检索2fa secret的相同方式检索重置令牌 **：'{“$where”：“This. userName==' admin '' s =' s ='' s =' s ='' s ' s '%3C/p%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E3)%3Cstrong%3ERCE（授权-管理员）%3C/strong%3E%3C/p%3E
+      %3Cul%3E
+      %3Cli%3ERocket.Chat有一个名为Integrations的功能，允许创建入站和出站网络挂钩。这些网络挂钩可以具有与
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-13383）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-13383)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-13383). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

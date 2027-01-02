@@ -1,0 +1,121 @@
+Id:
+VulnIde: 'vuln-Tss-19051'
+Name: 'GoAhead Server 远程命令执行漏洞 CVE-2017-17562'
+CVEId: 'CVE-2017-17562'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cgi-bin/index?LD_PRELOAD=/proc/self/fd/0，CGI'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/goahead/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】GoAhead Server 远程命令执行漏洞 CVE-2017-17562
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EGoAhead Server 远程命令执行漏洞 CVE-2017-17562%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EGoAhead是一个开源(商业许可)、简单、轻巧、功能强大、可以在多个平台运行的Web Server，多用于嵌入式系统、智能设备。其支持运行ASP、Javascript和标准的CGI程序，这个漏洞就出现在运行CGI程序的时候。%3C/p%3E
+  %3Cp%3EGoAhead在接收到请求后，将会从URL参数中取出键和值注册进CGI程序的环境变量，且只过滤了REMOTE_HOST和HTTP_AUTHORIZATION。我们能够控制环境变量，就有很多攻击方式。比如在Linux中，LD_开头的环境变量和动态链接库有关，如LD_PRELOAD中指定的动态链接库，将会被自动加载；LD_LIBRARY_PATH指定的路径，程序会去其中寻找动态链接库。%3C/p%3E
+  %3Cp%3E我们可以指定LD_PRELOAD=/proc/self/fd/0，因为/proc/self/fd/0是标准输入，而在CGI程序中，POST数据流即为标准输入流。我们编译一个动态链接库，将其放在POST Body中，发送给http://target/cgi-bin/index?LD_PRELOAD=/proc/self/fd/0，CGI就会加载我们发送的动态链接库，造成远程命令执行漏洞。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://www.elttam.com.au/blog/goahead/"%3Ehttps://www.elttam.com.au/blog/goahead/%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E漏洞影响%3C/h2%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub启动漏洞环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E启动完成后，访问http://your-ip:8080/即可看到欢迎页面。但是访问http://your-ip:8080/cgi-bin/index不能查看到Hello页面，%3Cstrong%3E重新搭建复现环境%3C/strong%3E。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E参考阅读：https://xz.aliyun.com/t/6407%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E下载、编译并运行存在该漏洞的GoAhead（3.6.4）：%3C/p%3E
+  %3Cpre class="bru
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49042）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149042
+  https://xz.aliyun.com/t/6407%3C/li%3E
+  https://github.com/embedthis/goahead.git
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: GoAhead Server 远程命令执行漏洞 CVE-2017-17562
+    Description: |
+      【语料描述】GoAhead Server 远程命令执行漏洞 CVE-2017-17562
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EGoAhead Server 远程命令执行漏洞 CVE-2017-17562%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EGoAhead是一个开源(商业许可)、简单、轻巧、功能强大、可以在多个平台运行的Web Server，多用于嵌入式系统、智能设备。其支持运行ASP、Javascript和标准的CGI程序，这个漏洞就出现在运行CGI程序的时候。%3C/p%3E
+      %3Cp%3EGoAhead在接收到请求后，将会从URL参数中取出键和值注册进CGI程序的环境变量，且只过滤了REMOTE_HOST和HTTP_AUTHORIZATION。我们能够控制环境变量，就有很多攻击方式。比如在Linux中，LD_开头的环境变量和动态链接库有关，如LD_PRELOAD中指定的动态链接库，将会被自动加载；LD_LIBRARY_PATH指定的路径，程序会去其中寻找动态链接库。%3C/p%3E
+      %3Cp%3E我们可以指定LD_PRELOAD=/proc/self/fd/0，因为/proc/self/fd/0是标准输入，而在CGI程序中，POST数据流即为标准输入流。我们编译一个动态链接库，将其放在POST Body中，发送给http://target/cgi-bin/index?LD_PRELOAD=/proc/self/fd/0，CGI就会加载我们发送的动态链接库，造成远程命令执行漏洞。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://www.elttam.com.au/blog/goahead/"%3Ehttps://www.elttam.com.au/blog/goahead/%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E漏洞影响%3C/h2%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub启动漏洞环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E启动完成后，访问http://your-ip:8080/即可看到欢迎页面。但是访问http://your-ip:8080/cgi-bin/index不能查看到Hello页面，%3Cstrong%3E重新搭建复现环境%3C/strong%3E。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E参考阅读：https://xz.aliyun.com/t/6407%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E下载、编译并运行存在该漏洞的GoAhead（3.6.4）：%3C/p%3E
+      %3Cpre class="bru
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49042）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49042)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49042). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

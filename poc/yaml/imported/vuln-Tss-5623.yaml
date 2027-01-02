@@ -1,0 +1,158 @@
+Id:
+VulnIde: 'vuln-Tss-5623'
+Name: 'Linux Bluetooth  未经授权管理命令执行(CVE-2023-2002)'
+CVEId: 'CVE-2023-2002'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/docs/security/enhancements/enhancements43'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/linux-bluetooth/20230416081404.8227-1-lrh2000@pku.edu.cn%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Linux Bluetooth  未经授权管理命令执行(CVE-2023-2002)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ELinux蓝牙：未经授权的管理命令执行（UTE-2023-2002）%3C/h1%3E
+  %3Cp%3E在的蓝牙子系统中发现权限检查不充分%3Cbr%3E
+  处理ucci插槽的iocTL系统调用时的Linux内核。这导致%3Cbr%3E
+  没有适当CAP_NET_Veritas功能的任务可以轻松标记ucci插槽%3Cbr%3E
+  作为_值得信赖的_。受信任的套接字旨在启用发送和接收%3Cbr%3E
+  管理命令和事件，例如与新的%3Cbr%3E
+  设备.因此，无特权用户可以获得受信任的插座，领先%3Cbr%3E
+  未经授权执行管理命令。该漏洞仅需要%3Cbr%3E
+  一组常用的Setuid程序的存在（例如，su，sudo）。%3C/p%3E
+  %3Cp%3E##原因%3C/p%3E
+  %3Cp%3E造成该漏洞的直接原因是以下代码片段：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Estatic int hci_sock_ioctl(struct socket *sock, unsigned int cmd,
+   unsigned long arg)
+  {
+   ...
+   if (hci_sock_gen_cookie(sk)) {
+   ...
+   if (capable(CAP_NET_ADMIN))
+   hci_sock_set_flag(sk, HCI_SOCK_TRUSTED);
+   ...
+   }
+   ...
+  }
+  %3C/pre%3E
+  %3Cp%3EiocTL系统调用的实现验证任务是否调用%3Cbr%3E
+  该呼叫具有更新%3Cbr%3E
+  ucci_SOCK_TRUSTED标志。然而，此检查仅考虑调用任务，%3Cbr%3E
+  其可能不一定是插座开启器。例如，插座可以%3Cbr%3E
+  使用fork和execve与另一个任务共享，其中后一个任务可以%3Cbr%3E
+  具有特权，例如setuid程序。此外，如果插座用作%3Cbr%3E
+  stdout或stderr时，会调用iocTL以获取tty参数，这些参数可以是%3Cbr%3E
+  已通过strace命令验证。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E# strace -e trace=ioctl sudo > /dev/null
+  ioctl(3, TIOCGPGRP, [30305]) = 0
+  ioctl(2, TIOCGWINSZ, {ws_row=45, ws_col=190, ws_xpixel=0, ws_ypixel=0}) = 0
+  %3C/pre%3E
+  %3Cp%3EiocTL对tty参数的调用永远不会在ucci插槽上成功，但它们%3Cbr%3E
+  足以将ucci插槽标记为受信任。因此，
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9786）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109786
+  https://github.com/lrh2000/CVE-2023-2002
+  https://github.com/lrh2000/CVE-2023-2002/tree/master/exp%3C/p%3E
+  https://nvd.nist.gov/vuln/detail/CVE-2014-0181%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Linux Bluetooth  未经授权管理命令执行(CVE-2023-2002)
+    Description: |
+      【语料描述】Linux Bluetooth  未经授权管理命令执行(CVE-2023-2002)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ELinux蓝牙：未经授权的管理命令执行（UTE-2023-2002）%3C/h1%3E
+      %3Cp%3E在的蓝牙子系统中发现权限检查不充分%3Cbr%3E
+      处理ucci插槽的iocTL系统调用时的Linux内核。这导致%3Cbr%3E
+      没有适当CAP_NET_Veritas功能的任务可以轻松标记ucci插槽%3Cbr%3E
+      作为_值得信赖的_。受信任的套接字旨在启用发送和接收%3Cbr%3E
+      管理命令和事件，例如与新的%3Cbr%3E
+      设备.因此，无特权用户可以获得受信任的插座，领先%3Cbr%3E
+      未经授权执行管理命令。该漏洞仅需要%3Cbr%3E
+      一组常用的Setuid程序的存在（例如，su，sudo）。%3C/p%3E
+      %3Cp%3E##原因%3C/p%3E
+      %3Cp%3E造成该漏洞的直接原因是以下代码片段：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Estatic int hci_sock_ioctl(struct socket *sock, unsigned int cmd,
+       unsigned long arg)
+      {
+       ...
+       if (hci_sock_gen_cookie(sk)) {
+       ...
+       if (capable(CAP_NET_ADMIN))
+       hci_sock_set_flag(sk, HCI_SOCK_TRUSTED);
+       ...
+       }
+       ...
+      }
+      %3C/pre%3E
+      %3Cp%3EiocTL系统调用的实现验证任务是否调用%3Cbr%3E
+      该呼叫具有更新%3Cbr%3E
+      ucci_SOCK_TRUSTED标志。然而，此检查仅考虑调用任务，%3Cbr%3E
+      其可能不一定是插座开启器。例如，插座可以%3Cbr%3E
+      使用fork和execve与另一个任务共享，其中后一个任务可以%3Cbr%3E
+      具有特权，例如setuid程序。此外，如果插座用作%3Cbr%3E
+      stdout或stderr时，会调用iocTL以获取tty参数，这些参数可以是%3Cbr%3E
+      已通过strace命令验证。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E# strace -e trace=ioctl sudo > /dev/null
+      ioctl(3, TIOCGPGRP, [30305]) = 0
+      ioctl(2, TIOCGWINSZ, {ws_row=45, ws_col=190, ws_xpixel=0, ws_ypixel=0}) = 0
+      %3C/pre%3E
+      %3Cp%3EiocTL对tty参数的调用永远不会在ucci插槽上成功，但它们%3Cbr%3E
+      足以将ucci插槽标记为受信任。因此，
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9786）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9786)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9786). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

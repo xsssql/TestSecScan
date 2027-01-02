@@ -1,0 +1,158 @@
+Checked: false
+Id: 2
+VulnIde: vuln-unauth-040-legacy
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /swagger-ui.html
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /swagger-ui.html
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /swagger-ui/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /swagger-ui/
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /swagger-ui/index.html
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /swagger-ui/index.html
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /v2/api-docs
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /v2/api-docs
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /v3/api-docs
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /v3/api-docs
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /openapi.json
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /openapi.json
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /docs
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /docs
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /redoc
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /redoc
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api-docs
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /api-docs
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /swagger-resources
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /swagger-resources
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: status
+    Condition: equals
+    Content: "200"
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      "paths"
+      "swagger"
+      "openapi"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-dir
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "5.3"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+  - swagger
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: "[旧版](cn) Swagger / OpenAPI 文档暴露"
+    Description: |-
+      检测 Swagger / OpenAPI 文档暴露 的未授权访问 / 暴露面。
+
+      判定依据：先按测试深度 single-dir（**目录扫描**）把每个勾选的 URL 裂变为各级目录，再在每一级目录上
+      **逐条请求**下列探测路径（/swagger-ui.html / /swagger-ui/ / /swagger-ui/index.html / /v2/api-docs / /v3/api-docs / /openapi.json / /docs / /redoc / /api-docs / /swagger-resources）；响应状态码为 200 且响应体命中下列任一特征组合即判定存在暴露：
+      ("swagger" 或 "openapi") + "paths"
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: springfox / springdoc-openapi / Swashbuckle 等接口文档组件
+  en:
+    Name: "[legacy](en) Swagger / OpenAPI Document Exposure"
+    Description: |-
+      Detects unauthorized access / exposure of Swagger / OpenAPI Document Exposure.
+
+      Judgment basis: with TestDepth single-dir (**directory scan**) each selected URL is first split into its
+      directory levels, then every probe path below is **requested one by one** on each level (/swagger-ui.html / /swagger-ui/ / /swagger-ui/index.html / /v2/api-docs / /v3/api-docs / /openapi.json / /docs / /redoc / /api-docs / /swagger-resources);
+      a hit requires HTTP 200 plus the response body matching any one of the following signature groups:
+      ("swagger" or "openapi") + "paths"
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: Swagger / OpenAPI Document Exposure (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-29T13:54:24.9084725+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 10
+SearchText: ""
+Hash: 5846cd511e7c535da338b06af9a746ba
+Vip: 0

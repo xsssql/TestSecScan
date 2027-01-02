@@ -1,0 +1,160 @@
+Id:
+VulnIde: 'vuln-Tss-11511'
+Name: 'SMB 默认凭据 — 强制执行smb-default-creds_SMB Default Credential - Bruteforce'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/nsedoc/scripts/smb-brute.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SMB 默认凭据 — 强制执行smb-default-creds_SMB Default Credential - Bruteforce
+  
+  【复现要点（语料节选）】
+  %3Cbr%3ESMB 默认凭据 — 强制执行smb-default-creds_SMB Default Credential - Bruteforce%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: smb-default-creds
+  info:
+   name: SMB Default Credential - Bruteforce
+   author: pussycat0x
+   severity: high
+   description: |
+   Attempts to guess username/password combinations over SMB.
+   reference:
+   - https://nmap.org/nsedoc/scripts/smb-brute.html
+   metadata:
+   verified: true
+   max-request: 9
+   shodan-query: "port:445"
+   tags: js,network,smb,enum,default,bruteforce
+  javascript:
+   - code: |
+   var m = require("nuclei/smb");
+   var c = new m.SMBClient();
+   var response = c.ListShares(Host, Port, User, Pass);
+   response;
+   args:
+   Host: "{{Host}}"
+   Port: "445"
+   User: "{{usernames}}"
+   Pass: "{{passwords}}"
+   attack: clusterbomb
+   payloads:
+   usernames:
+   - 'admin'
+   - 'administrator'
+   - 'guest'
+   passwords:
+   - 'admin'
+   - 'password'
+   - 'guest'
+   stop-at-first-match: true
+   matchers:
+   - type: dsl
+   dsl:
+   - 'response != "[]"'
+   - 'success == true'
+   condition: and
+  # digest: 4a0a00473045022100e4e4c6b26aee87ee4e9049bc95f669a4f5ea3dad6588ce20344199115d43052e0220243f2d99ab65b5b97c603640b1415e81a9b424a03025e820492c47e88a2de49f:922c64590222798bb761d5b6d8e72950%3C/pre%3E%3Cbr%
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-23969）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=123969
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SMB 默认凭据 — 强制执行smb-default-creds_SMB Default Credential - Bruteforce
+    Description: |
+      【语料描述】SMB 默认凭据 — 强制执行smb-default-creds_SMB Default Credential - Bruteforce
+      
+      【复现要点（语料节选）】
+      %3Cbr%3ESMB 默认凭据 — 强制执行smb-default-creds_SMB Default Credential - Bruteforce%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: smb-default-creds
+      info:
+       name: SMB Default Credential - Bruteforce
+       author: pussycat0x
+       severity: high
+       description: |
+       Attempts to guess username/password combinations over SMB.
+       reference:
+       - https://nmap.org/nsedoc/scripts/smb-brute.html
+       metadata:
+       verified: true
+       max-request: 9
+       shodan-query: "port:445"
+       tags: js,network,smb,enum,default,bruteforce
+      javascript:
+       - code: |
+       var m = require("nuclei/smb");
+       var c = new m.SMBClient();
+       var response = c.ListShares(Host, Port, User, Pass);
+       response;
+       args:
+       Host: "{{Host}}"
+       Port: "445"
+       User: "{{usernames}}"
+       Pass: "{{passwords}}"
+       attack: clusterbomb
+       payloads:
+       usernames:
+       - 'admin'
+       - 'administrator'
+       - 'guest'
+       passwords:
+       - 'admin'
+       - 'password'
+       - 'guest'
+       stop-at-first-match: true
+       matchers:
+       - type: dsl
+       dsl:
+       - 'response != "[]"'
+       - 'success == true'
+       condition: and
+      # digest: 4a0a00473045022100e4e4c6b26aee87ee4e9049bc95f669a4f5ea3dad6588ce20344199115d43052e0220243f2d99ab65b5b97c603640b1415e81a9b424a03025e820492c47e88a2de49f:922c64590222798bb761d5b6d8e72950%3C/pre%3E%3Cbr%
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-23969）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-23969)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-23969). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

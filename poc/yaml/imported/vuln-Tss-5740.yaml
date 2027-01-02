@@ -1,0 +1,106 @@
+Id:
+VulnIde: 'vuln-Tss-5740'
+Name: 'CVE-2007-4559-python 目录遍历任意文件写入漏洞'
+CVEId: 'CVE-2007-4559'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/pep-0706/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/3/library/tarfile.html#extraction-filters'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/pipermail/python-dev/2007-August/074290.html）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2007-4559-python 目录遍历任意文件写入漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#[UTE-2007-4559]（https://nvd.nist.gov/vuln/detail/CVE-2007-4559）的演示%3C/p%3E
+  %3Cp%3E##这是什么？%3C/p%3E
+  %3Cp%3E这演示了Python v3.11.4之前的Python对焦油文件提取的默认处理如何容易受到简单的符号链接攻击。下面的说明描述了如何制作恶意有效负载。脚本“untar.py”演示了3.11.4中添加的功能如何以及为何发挥作用-特别是在每次写入每个文件之前调用诸如“os.PATH.realPATH（）”之类的内容的必要性。该脚本采用与pPython>= 3.11.4中包含的“提取过滤器”功能中完全相同的检查方法，除了它不会将文件写入磁盘。因此，它展示了“os.PATH.realPATH（）”如何无法正确解析符号链接，从而允许将焦油成员写入到预期的文件系统位置之外。%3C/p%3E
+  %3Cp%3E##这里有什么？%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cp%3E有关如何设置沙箱和恶意焦油文件的说明（此文件）。%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3Epython script untar.py that will demonstrate the 'why' behind the recent implementation of enhanced tar validation in the python tarfile library. Due to how os.path.realpath() works, you can't rely on it to resolve symlinks unless those links are already on the filesystem. This means you can't rely on os.path.realpath() alone to inspect tar member paths prior to extracting the archive. You must instead call os.path.realpath() before every write for every member in the archive to ensure detection of malicious link activity. See %3Ca href="https://peps.python.org/pep-0706/"%3EPEP-706%3C/a%3E and %3Ca href="https://docs.python.org/3/library/tarfile.html#extraction-filters"%3Etarfil
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-10085）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110085
+  https://github.com/davidholiday/CVE-2007-4559
+  https://nvd.nist.gov/vuln/detail/CVE-2007-4559）的演示%3C/p%3E
+  https://stackoverflow.com/a/10077309）%3C/p%3E
+  https://github.com/python/cpython/blob/17f994174de9211b2baaff217eeb1033343230fc/Lib/tarfile.py#L718）%3C/p%3E
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2007-4559-python 目录遍历任意文件写入漏洞
+    Description: |
+      【语料描述】CVE-2007-4559-python 目录遍历任意文件写入漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#[UTE-2007-4559]（https://nvd.nist.gov/vuln/detail/CVE-2007-4559）的演示%3C/p%3E
+      %3Cp%3E##这是什么？%3C/p%3E
+      %3Cp%3E这演示了Python v3.11.4之前的Python对焦油文件提取的默认处理如何容易受到简单的符号链接攻击。下面的说明描述了如何制作恶意有效负载。脚本“untar.py”演示了3.11.4中添加的功能如何以及为何发挥作用-特别是在每次写入每个文件之前调用诸如“os.PATH.realPATH（）”之类的内容的必要性。该脚本采用与pPython>= 3.11.4中包含的“提取过滤器”功能中完全相同的检查方法，除了它不会将文件写入磁盘。因此，它展示了“os.PATH.realPATH（）”如何无法正确解析符号链接，从而允许将焦油成员写入到预期的文件系统位置之外。%3C/p%3E
+      %3Cp%3E##这里有什么？%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cp%3E有关如何设置沙箱和恶意焦油文件的说明（此文件）。%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3Epython script untar.py that will demonstrate the 'why' behind the recent implementation of enhanced tar validation in the python tarfile library. Due to how os.path.realpath() works, you can't rely on it to resolve symlinks unless those links are already on the filesystem. This means you can't rely on os.path.realpath() alone to inspect tar member paths prior to extracting the archive. You must instead call os.path.realpath() before every write for every member in the archive to ensure detection of malicious link activity. See %3Ca href="https://peps.python.org/pep-0706/"%3EPEP-706%3C/a%3E and %3Ca href="https://docs.python.org/3/library/tarfile.html#extraction-filters"%3Etarfil
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-10085）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-10085)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-10085). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

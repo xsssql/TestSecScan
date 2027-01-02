@@ -1,0 +1,124 @@
+Id:
+VulnIde: 'vuln-Tss-19855'
+Name: '【漏洞分析】CVE-2021-4145 dirty cred漏洞复现'
+CVEId: 'CVE-2021-4145'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/linux/v5.13.3/source'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】【漏洞分析】CVE-2021-4145 dirty cred漏洞复现
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E【漏洞分析】CVE-2021-4145 dirty cred漏洞复现%3C/h1%3E
+  %3Cp%3E原创 吾爱pojie 吾爱破解论坛 2024-03-16 09:25%3C/p%3E
+  %3Cp%3E%3Cstrong%3E作者%3Cstrong%3E%3Cstrong%3E论%3C/strong%3E%3C/strong%3E坛账号：xia0ji233%3C/strong%3E%3C/p%3E
+  %3Cp%3E复现一下 dirty cred 漏洞%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E同样本篇文章采用的还是 环境配置——漏洞验证——源码分析——代码调试 这四部分。%3C/p%3E
+  %3Ch2%3E环境配置%3C/h2%3E
+  %3Ch3%3E内核编译%3C/h3%3E
+  %3Cp%3E选用一个漏洞存在的版本，例如 5.13.2。%3C/p%3E
+  %3Cp%3E下面就是编译内核会踩得一些坑，我将完整复述一遍：%3C/p%3E
+  %3Cp%3E源码下载好之后，先 make menuconfig 开启调试符号，kernel hacking->kernel debugging 勾选，kernel hacking->Compile-time checks and compiler options->Compile the kernel with debug info 勾选。%3C/p%3E
+  %3Cp%3E保存退出之后还需要加上两个选项。%3C/p%3E
+  %3Cp%3Evim .config，打开之后找到两个选项，一个是 CONFIG_FUSE_FS 另一个是 CONFIG_USER_NS，这两个选项都需要启动，默认生成的 config 应该是没有启用这两个选项的。%3C/p%3E
+  %3Cp%3E配置完成之后就可以开始编译了。%3C/p%3E
+  %3Cp%3E编译完成之后，在本目录下得到带完整符号的 vmlinux，在 arch/x86/boot/ 得到启动内核 bzImage%3C/p%3E
+  %3Ch3%3E文件系统编译%3C/h3%3E
+  %3Cp%3E依然是采用 busybox，方法和之前是一致的，看我最开始的环境搭建即可，这里可以提前把 EXP 编译进去然后打包文件系统。%3C/p%3E
+  %3Ch3%3E启动脚本%3C/h3%3E
+  %3Cp%3E就是传说中的 start.sh%3C/p%3E
+  %3Cp%3E这里给大家参考一下我的 qemu 启动参数。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eqemu-system-x86_64 \
+          -m 256M \
+          -smp 2,cores=2,threads=1\
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51937）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151937
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844904991537.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844904920995.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844905216577.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 【漏洞分析】CVE-2021-4145 dirty cred漏洞复现
+    Description: |
+      【语料描述】【漏洞分析】CVE-2021-4145 dirty cred漏洞复现
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E【漏洞分析】CVE-2021-4145 dirty cred漏洞复现%3C/h1%3E
+      %3Cp%3E原创 吾爱pojie 吾爱破解论坛 2024-03-16 09:25%3C/p%3E
+      %3Cp%3E%3Cstrong%3E作者%3Cstrong%3E%3Cstrong%3E论%3C/strong%3E%3C/strong%3E坛账号：xia0ji233%3C/strong%3E%3C/p%3E
+      %3Cp%3E复现一下 dirty cred 漏洞%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E同样本篇文章采用的还是 环境配置——漏洞验证——源码分析——代码调试 这四部分。%3C/p%3E
+      %3Ch2%3E环境配置%3C/h2%3E
+      %3Ch3%3E内核编译%3C/h3%3E
+      %3Cp%3E选用一个漏洞存在的版本，例如 5.13.2。%3C/p%3E
+      %3Cp%3E下面就是编译内核会踩得一些坑，我将完整复述一遍：%3C/p%3E
+      %3Cp%3E源码下载好之后，先 make menuconfig 开启调试符号，kernel hacking->kernel debugging 勾选，kernel hacking->Compile-time checks and compiler options->Compile the kernel with debug info 勾选。%3C/p%3E
+      %3Cp%3E保存退出之后还需要加上两个选项。%3C/p%3E
+      %3Cp%3Evim .config，打开之后找到两个选项，一个是 CONFIG_FUSE_FS 另一个是 CONFIG_USER_NS，这两个选项都需要启动，默认生成的 config 应该是没有启用这两个选项的。%3C/p%3E
+      %3Cp%3E配置完成之后就可以开始编译了。%3C/p%3E
+      %3Cp%3E编译完成之后，在本目录下得到带完整符号的 vmlinux，在 arch/x86/boot/ 得到启动内核 bzImage%3C/p%3E
+      %3Ch3%3E文件系统编译%3C/h3%3E
+      %3Cp%3E依然是采用 busybox，方法和之前是一致的，看我最开始的环境搭建即可，这里可以提前把 EXP 编译进去然后打包文件系统。%3C/p%3E
+      %3Ch3%3E启动脚本%3C/h3%3E
+      %3Cp%3E就是传说中的 start.sh%3C/p%3E
+      %3Cp%3E这里给大家参考一下我的 qemu 启动参数。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eqemu-system-x86_64 \
+              -m 256M \
+              -smp 2,cores=2,threads=1\
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51937）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51937)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51937). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

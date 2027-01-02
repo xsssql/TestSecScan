@@ -1,0 +1,128 @@
+Id:
+VulnIde: 'vuln-Tss-5911'
+Name: 'Microweber 文件上传漏洞 (CVE-2023-49052)'
+CVEId: 'CVE-2023-49052'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/userfiles/media/default/contact_form/poc.htm%60'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/userfiles/media/default/contact_form/poc.htm`'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Microweber 文件上传漏洞 (CVE-2023-49052)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-49052 - Microweber CMS v2.0.4 -卸载恶意文件%3C/h1%3E
+  %3Ch3%3E描述%3C/h3%3E
+  %3Cp%3E在Microweber CMS的2.0.4版本中，文件上传选项在创建的表单中处于活动状态，即使在该字段中应用了某些类型的验证，也可能发送恶意“HTML”文件。%3C/p%3E
+  %3Cp%3E此漏洞允许攻击者上传包含脚本的文件，这些脚本可能导致各种恶意活动，例如窃取会话cookie或登录凭据、重定向、安装恶意软件等。%3C/p%3E
+  %3Ch3%3E修复建议%3C/h3%3E
+  %3Cp%3E更新到最新版本的Microweber。%3C/p%3E
+  %3Ch3%3E复制步骤：%3C/h3%3E
+  %3Cp%3E%3Cstrong%3E1）%3C/strong%3E 在Microweber CMS安装中，创建一个带有联系表格的页面并添加“文件上传”字段。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E2）%3C/strong%3E 创建包含以下内容的新文件并保存为' poc.htm '：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E<svg></svg>
+  <html>
+   <head> 
+   </head>
+   <body>
+   <h1>Hi!</h1>
+   <script>
+   alert(document.cookie)
+   </script>
+   </body>
+  </html>
+  %3C/pre%3E
+  %3Cp%3E%3Cstrong%3E3）%3C/strong%3E 访问表单页面并上传创建的' poc.htm '文件。%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240628/1719525046309698.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E4）%3C/strong%3E 现在，要运行发送的文件，只需访问' %3Ca href="http://yoursite.com/userfiles/media/default/contact_form/poc.htm%60"%3Ehttp://yoursite.com/userfiles/media/default/contact_form/poc.htm`%3C/a%3E%3C/p%3E
+  %3Cp%3E%3Cem%3E（将' %3Ca href="https://yoursite.com"%3Ehttps://yoursite.com%3C/a%3E`替换为您的测试安装地址。）%3C/em%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/uedi
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-10702）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110702
+  https://github.com/Cyber-Wo0dy/CVE-2023-49052
+  https://github.com/microweber/microweber/releases/tag/v2.0.5AA）以下是世界上最受欢迎的网站列表。%3C/li%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Microweber 文件上传漏洞 (CVE-2023-49052)
+    Description: |
+      【语料描述】Microweber 文件上传漏洞 (CVE-2023-49052)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-49052 - Microweber CMS v2.0.4 -卸载恶意文件%3C/h1%3E
+      %3Ch3%3E描述%3C/h3%3E
+      %3Cp%3E在Microweber CMS的2.0.4版本中，文件上传选项在创建的表单中处于活动状态，即使在该字段中应用了某些类型的验证，也可能发送恶意“HTML”文件。%3C/p%3E
+      %3Cp%3E此漏洞允许攻击者上传包含脚本的文件，这些脚本可能导致各种恶意活动，例如窃取会话cookie或登录凭据、重定向、安装恶意软件等。%3C/p%3E
+      %3Ch3%3E修复建议%3C/h3%3E
+      %3Cp%3E更新到最新版本的Microweber。%3C/p%3E
+      %3Ch3%3E复制步骤：%3C/h3%3E
+      %3Cp%3E%3Cstrong%3E1）%3C/strong%3E 在Microweber CMS安装中，创建一个带有联系表格的页面并添加“文件上传”字段。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E2）%3C/strong%3E 创建包含以下内容的新文件并保存为' poc.htm '：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E<svg></svg>
+      <html>
+       <head> 
+       </head>
+       <body>
+       <h1>Hi!</h1>
+       <script>
+       alert(document.cookie)
+       </script>
+       </body>
+      </html>
+      %3C/pre%3E
+      %3Cp%3E%3Cstrong%3E3）%3C/strong%3E 访问表单页面并上传创建的' poc.htm '文件。%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240628/1719525046309698.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E4）%3C/strong%3E 现在，要运行发送的文件，只需访问' %3Ca href="http://yoursite.com/userfiles/media/default/contact_form/poc.htm%60"%3Ehttp://yoursite.com/userfiles/media/default/contact_form/poc.htm`%3C/a%3E%3C/p%3E
+      %3Cp%3E%3Cem%3E（将' %3Ca href="https://yoursite.com"%3Ehttps://yoursite.com%3C/a%3E`替换为您的测试安装地址。）%3C/em%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/uedi
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-10702）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-10702)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-10702). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

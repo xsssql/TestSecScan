@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-6266'
+Name: 'CVE-2021-33514：Netgear 多款交换机命令注入漏洞'
+CVEId: 'CVE-2021-33514'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/cgi/setup.cgi?token='
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-33514：Netgear 多款交换机命令注入漏洞
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/Z_VpuANZpih704K9lUEjmQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681772756534.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E作者：OneShell@知道创宇 404 实验室%3Cbr%3E
+  时间：2021 年 7 月 21 日%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E漏洞信息%3C/strong%3E%3C/p%3E
+  %3Cp%3ECVE-2021-33514 是发生在 Netgear 多款交换机上的命令注入漏洞，可以未认证远程代码执行，CVSS3：9.8（高危）。%3C/p%3E
+  %3Cp%3E漏洞产生的根本原因是 libsal.so.0.0 中的函数sal_sys_ssoReturnToken_chk存在命令注入，这个函数用于处理 url 中的tocken字段，直接将tocken传递到格式化字符串中，然后调用popen执行。后端处理 setup.cgi 加载了该 so 文件，并且在处理 url 的时候调用了该存在漏洞的函数。漏洞利用起来也非常简单，直接给 cgi 发送构造了命令的请求就可以。%3C/p%3E
+  %3Cp%3ENetgear 官方给出的受漏洞影响设备和固件版本如下表：%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E%3Cstrong%3E漏洞复现%3C/strong%3E%3C/p%3E
+  %3Cp%3E复现过程仅仅使用了 python 的 requests 模块，设备使用的是放置在公网的 GS110TPP，固件版本 V7.0.1.16，使用的 so 和 cgi 程序关键代码差别不大，具有代表性。通过分析交换机固件发现里面常见的可以反弹 shell 的程序都木有，那验证命令执行就使用了 curl，用它去访问我的公网 VPS，如果 nc 检测到访问，说明发生了命令注入。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eimport requests
+  vul_url = 'https://X.X.X.X/cgi/setup.cgi?token=\';$(cat);\''
+  payload
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-12299）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112299
+  https://mp.weixin.qq.com/s/Z_VpuANZpih704K9lUEjmQ
+  https://www.cnblogs.com/liuzhang/p/3929198.html
+  https://www.cnblogs.com/liuzhang/p/3929198.html%3C/a%3E%3C/h2%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-33514：Netgear 多款交换机命令注入漏洞
+    Description: |
+      【语料描述】CVE-2021-33514：Netgear 多款交换机命令注入漏洞
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/Z_VpuANZpih704K9lUEjmQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681772756534.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E作者：OneShell@知道创宇 404 实验室%3Cbr%3E
+      时间：2021 年 7 月 21 日%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E漏洞信息%3C/strong%3E%3C/p%3E
+      %3Cp%3ECVE-2021-33514 是发生在 Netgear 多款交换机上的命令注入漏洞，可以未认证远程代码执行，CVSS3：9.8（高危）。%3C/p%3E
+      %3Cp%3E漏洞产生的根本原因是 libsal.so.0.0 中的函数sal_sys_ssoReturnToken_chk存在命令注入，这个函数用于处理 url 中的tocken字段，直接将tocken传递到格式化字符串中，然后调用popen执行。后端处理 setup.cgi 加载了该 so 文件，并且在处理 url 的时候调用了该存在漏洞的函数。漏洞利用起来也非常简单，直接给 cgi 发送构造了命令的请求就可以。%3C/p%3E
+      %3Cp%3ENetgear 官方给出的受漏洞影响设备和固件版本如下表：%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E%3Cstrong%3E漏洞复现%3C/strong%3E%3C/p%3E
+      %3Cp%3E复现过程仅仅使用了 python 的 requests 模块，设备使用的是放置在公网的 GS110TPP，固件版本 V7.0.1.16，使用的 so 和 cgi 程序关键代码差别不大，具有代表性。通过分析交换机固件发现里面常见的可以反弹 shell 的程序都木有，那验证命令执行就使用了 curl，用它去访问我的公网 VPS，如果 nc 检测到访问，说明发生了命令注入。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eimport requests
+      vul_url = 'https://X.X.X.X/cgi/setup.cgi?token=\';$(cat);\''
+      payload
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-12299）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-12299)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-12299). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

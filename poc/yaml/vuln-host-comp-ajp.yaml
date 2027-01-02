@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-ajp
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: AJP 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 AJP13 CPing 报文（前导 0x1234 + 长度 0x0001 + 命令字 0x10），Tomcat/JBoss 等 AJP 连接器回 Pong（前导 "AB"=0x41 0x42 + 长度 0x0001 + 命令字 0x09），确认组件。
+      识别成功后资产 Service 记为 ajp；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——AJP 端口历史高危为 CVE-2020-1938 Ghostcat（任意文件读取/包含，影响 Tomcat AJP 连接器 6/7/8/9 默认配置），由 Web 扫描的对应 CVE 模板做请求级验证；AJP 响应本身不回显产品版本。
+    Solution: 组件识别本身无风险；AJP 端口不应暴露公网（secretRequired=true + 监听 127.0.0.1，或直接停用 AJP 连接器），对照 CVE-2020-1938 通告核对 Tomcat 版本。
+    AffectedProducts: Apache Tomcat AJP Connector / JBoss Web
+  en:
+    Name: AJP component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends an AJP13 CPing packet (0x1234 magic + 0x0001 length + 0x10 command); AJP connectors such as Tomcat/JBoss answer with Pong ("AB"=0x41 0x42 + 0x0001 + 0x09), confirming the component.
+      On success the asset Service is recorded as ajp; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — the notable AJP advisory is CVE-2020-1938 Ghostcat (arbitrary file read/include on Tomcat AJP connectors 6/7/8/9 default configs), verified at request level by its web CVE template; AJP replies carry no product version.
+    Solution: Identification itself is risk-free; the AJP port must not be exposed publicly (secretRequired=true + bind 127.0.0.1, or disable the connector) and the Tomcat version should be checked against CVE-2020-1938.
+    AffectedProducts: Apache Tomcat AJP Connector / JBoss Web
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: ajp
+  Network: tcp
+  TLSMode: plain
+  Ports: 8009,8010,8019
+  Steps:
+    - SendHex: "1234000110"
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^\x41\x42\x00\x01\x09
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

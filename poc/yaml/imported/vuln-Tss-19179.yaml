@@ -1,0 +1,115 @@
+Id:
+VulnIde: 'vuln-Tss-19179'
+Name: '红队技巧：隐藏windows服务'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/red-team-tactics-hiding-windows-services/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】红队技巧：隐藏windows服务
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  <h1>红队技巧：隐藏windows服务</h1><div class="line-numbers my-3 article-content markdown">
+                      <p>
+      在<a href="https://mrxn.net/tag/%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95" target="_blank">后渗透测试</a>中，我们拿到了目标机器的权限后，要想办法维持权限，保持持久，嗯，很重要，不管生活还是工作都需要持久！
+  </p>
+  <p>
+      利用windows服务来植入我们的后门也是一种常见的利用方式，但是往往一般植入的服务很容易被管理员在任务管理器看到。如果可以隐藏的话，就大大提高了我们的持久性，今天就介绍下一种利用powershell来进行隐藏windows服务的技巧，重启后也可以正常启动。
+  </p>
+  <p>
+      首先创建一个服务（需要系统管理员权限运行的CMD）：
+  </p>
+  <pre class="prettyprint lang-pl">sc create mrxn binPath=C:/Users/mrxn.net/Desktop/mrxn.exe start=auto</pre>
+  <p><a target="_blank" href="https://mrxn.net/content/uploadfile/202010/88a81602820320.png" id="ematt:2934"><img src="https://mrxn.net/content/uploadfile/202010/thum-88a81602820320.png" alt="红队技巧：隐藏windows服务" title="点击查看原图" width="600" height="283"></a> </p>
+  <p>
+      如上图所示可以看到成功创建了一个名为 mrxn 的windows服务，实战过程可以加上一些描述，取一个迷惑性的名字等等操作迷惑对手。
+  </p>
+  <p>
+      然后以管理员权限打开一个 powershell 窗口，运行安全描述符定义语言(SDDL)命令来隐藏我们创建的 mrxn 服务：
+  </p>
+  <pre class="prettyprint lang-pl">&amp; $env:SystemRoot\System32\sc.exe sdset mrxn "D:(D;;DCLCWPDTSD;;;IU)(D;;DCLCWPDTSD;;;SU)(D;;DCLCWPDTSD;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)(A;;CCLCSWRPWPD
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49448）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149448
+  https://mrxn.net/tag/%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95
+  https://mrxn.net/content/uploadfile/202010/88a81602820320.png
+  https://mrxn.net/content/uploadfile/202010/thum-88a81602820320.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 红队技巧：隐藏windows服务
+    Description: |
+      【语料描述】红队技巧：隐藏windows服务
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      <h1>红队技巧：隐藏windows服务</h1><div class="line-numbers my-3 article-content markdown">
+                          <p>
+          在<a href="https://mrxn.net/tag/%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95" target="_blank">后渗透测试</a>中，我们拿到了目标机器的权限后，要想办法维持权限，保持持久，嗯，很重要，不管生活还是工作都需要持久！
+      </p>
+      <p>
+          利用windows服务来植入我们的后门也是一种常见的利用方式，但是往往一般植入的服务很容易被管理员在任务管理器看到。如果可以隐藏的话，就大大提高了我们的持久性，今天就介绍下一种利用powershell来进行隐藏windows服务的技巧，重启后也可以正常启动。
+      </p>
+      <p>
+          首先创建一个服务（需要系统管理员权限运行的CMD）：
+      </p>
+      <pre class="prettyprint lang-pl">sc create mrxn binPath=C:/Users/mrxn.net/Desktop/mrxn.exe start=auto</pre>
+      <p><a target="_blank" href="https://mrxn.net/content/uploadfile/202010/88a81602820320.png" id="ematt:2934"><img src="https://mrxn.net/content/uploadfile/202010/thum-88a81602820320.png" alt="红队技巧：隐藏windows服务" title="点击查看原图" width="600" height="283"></a> </p>
+      <p>
+          如上图所示可以看到成功创建了一个名为 mrxn 的windows服务，实战过程可以加上一些描述，取一个迷惑性的名字等等操作迷惑对手。
+      </p>
+      <p>
+          然后以管理员权限打开一个 powershell 窗口，运行安全描述符定义语言(SDDL)命令来隐藏我们创建的 mrxn 服务：
+      </p>
+      <pre class="prettyprint lang-pl">&amp; $env:SystemRoot\System32\sc.exe sdset mrxn "D:(D;;DCLCWPDTSD;;;IU)(D;;DCLCWPDTSD;;;SU)(D;;DCLCWPDTSD;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)(A;;CCLCSWRPWPD
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49448）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49448)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49448). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

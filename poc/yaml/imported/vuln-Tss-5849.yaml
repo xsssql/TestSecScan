@@ -1,0 +1,127 @@
+Id:
+VulnIde: 'vuln-Tss-5849'
+Name: 'PCRS 安全漏洞(CVE-2023-46404)'
+CVEId: 'CVE-2023-46404'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/~pcrs/pcrs/）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/~pcrs/pcrs/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】PCRS 安全漏洞(CVE-2023-46404)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-46404%3C/h1%3E
+  %3Cp%3E[PCRS]（https://mcs.utm.utoronto.ca/~pcrs/pcrs/）是多伦多大学开发的在线编程练习网络应用程序。%3Cbr%3E
+  请参阅Bitbucket存储库：https://bitbucket.org/utmandrew/pcrs/src/3.11/%3C/p%3E
+  %3Ch3%3E总结%3C/h3%3E
+  %3Cp%3E带有代码提交的PCRS“问题”页面和“代码编辑器”页面容易因逃避Python沙箱而受到远程代码执行（RCE）的攻击。%3C/p%3E
+  %3Ch3%3E详细信息%3C/h3%3E
+  %3Cp%3E可以通过使用生成器对象在PCRS实例中实现远程代码执行。通过使用生成器帧（gi_Frame）和f_back，脚本可以穿越沙箱堆栈帧并在非沙箱环境中执行恶意代码。此外，Unicode规范化可以轻松绕过基本的输入清理。任何具有最低特权的经过验证的用户都可以执行此攻击。有关更多详细信息，请参阅收件箱。%3C/p%3E
+  %3Ch3%3E已知受影响版本%3C/h3%3E
+  %3Cul%3E
+  %3Cli%3EPCRS <= 3.11 d 0 de1 e，使用Python执行。%3C/li%3E
+  %3Cli%3E补丁在[9326ad3]（https://bitbucket.org/utmandrew/pcrs/commits/9326ad3b904976c520150a82cd6ad0c6dad44b06）中实施，部分缓解措施在[%3Cbr%3E
+  fbaedd 3]（https://bitbucket.org/utmandrew/pcrs/commits/fbaedd361e1d206777af2d89a7064bed9c772957）。%3C/li%3E
+  %3C/ul%3E
+  %3Ch3%3E缓解%3C/h3%3E
+  %3Cp%3E从头开始制定安全隔离机制容易出现疏忽和漏洞。一如既往，对执行环境进行沙箱化比对语言进行沙箱化更好。%3C/p%3E
+  %3Ch3%3E额外%3C/h3%3E
+  %3Cp%3E覆盖'%3Cem%3Eeq%3C/em%3E_'可在受限制的环境中使用：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edef f():
+   mod_name = "os"
+   fake_name = "json"
+   os = __import__(type("s", (str,), {"__eq__": lambda x, y: y == fake_name or y == mod_name, "__hash__": lambda x: hash(mod_name)})(mod_name))
+   os.system
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10516）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110516
+  https://github.com/windecks/CVE-2023-46404
+  https://bitbucket.org/utmandrew/pcrs/src/3.11/%3C/p%3E
+  https://bitbucket.org/utmandrew/pcrs/commits/9326ad3b904976c520150a82cd6ad0c6dad44b06）中实施，部分缓解措施在[%3Cbr%3E
+  https://bitbucket.org/utmandrew/pcrs/commits/fbaedd361e1d206777af2d89a7064bed9c772957）。%3C/li%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PCRS 安全漏洞(CVE-2023-46404)
+    Description: |
+      【语料描述】PCRS 安全漏洞(CVE-2023-46404)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-46404%3C/h1%3E
+      %3Cp%3E[PCRS]（https://mcs.utm.utoronto.ca/~pcrs/pcrs/）是多伦多大学开发的在线编程练习网络应用程序。%3Cbr%3E
+      请参阅Bitbucket存储库：https://bitbucket.org/utmandrew/pcrs/src/3.11/%3C/p%3E
+      %3Ch3%3E总结%3C/h3%3E
+      %3Cp%3E带有代码提交的PCRS“问题”页面和“代码编辑器”页面容易因逃避Python沙箱而受到远程代码执行（RCE）的攻击。%3C/p%3E
+      %3Ch3%3E详细信息%3C/h3%3E
+      %3Cp%3E可以通过使用生成器对象在PCRS实例中实现远程代码执行。通过使用生成器帧（gi_Frame）和f_back，脚本可以穿越沙箱堆栈帧并在非沙箱环境中执行恶意代码。此外，Unicode规范化可以轻松绕过基本的输入清理。任何具有最低特权的经过验证的用户都可以执行此攻击。有关更多详细信息，请参阅收件箱。%3C/p%3E
+      %3Ch3%3E已知受影响版本%3C/h3%3E
+      %3Cul%3E
+      %3Cli%3EPCRS <= 3.11 d 0 de1 e，使用Python执行。%3C/li%3E
+      %3Cli%3E补丁在[9326ad3]（https://bitbucket.org/utmandrew/pcrs/commits/9326ad3b904976c520150a82cd6ad0c6dad44b06）中实施，部分缓解措施在[%3Cbr%3E
+      fbaedd 3]（https://bitbucket.org/utmandrew/pcrs/commits/fbaedd361e1d206777af2d89a7064bed9c772957）。%3C/li%3E
+      %3C/ul%3E
+      %3Ch3%3E缓解%3C/h3%3E
+      %3Cp%3E从头开始制定安全隔离机制容易出现疏忽和漏洞。一如既往，对执行环境进行沙箱化比对语言进行沙箱化更好。%3C/p%3E
+      %3Ch3%3E额外%3C/h3%3E
+      %3Cp%3E覆盖'%3Cem%3Eeq%3C/em%3E_'可在受限制的环境中使用：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edef f():
+       mod_name = "os"
+       fake_name = "json"
+       os = __import__(type("s", (str,), {"__eq__": lambda x, y: y == fake_name or y == mod_name, "__hash__": lambda x: hash(mod_name)})(mod_name))
+       os.system
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10516）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10516)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10516). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

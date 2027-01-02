@@ -1,0 +1,128 @@
+Id:
+VulnIde: 'vuln-Tss-10123'
+Name: '为ILM用户启用自助密码更改iam-user-password-change_Enable Self-Service Password Change for IAM Users'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cli/latest/reference/iam/get-account-password-policy.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】为ILM用户启用自助密码更改iam-user-password-change_Enable Self-Service Password Change for IAM Users
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E为ILM用户启用自助密码更改iam-user-password-change_Enable Self-Service Password Change for IAM Users%3Cbr%3E%3Cbr%3E
+  请提供需要翻译的内容，我才能帮你进行翻译。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: iam-user-password-change
+  info:
+   name: Enable Self-Service Password Change for IAM Users
+   author: princechaddha
+   severity: high
+   description: |
+   Verifies that all Amazon IAM users have permissions to change their own console passwords, allowing access to 'iam:ChangePassword' for their accounts and 'iam:GetAccountPasswordPolicy' action.
+   reference:
+   - https://docs.aws.amazon.com/cli/latest/reference/iam/get-account-password-policy.html
+   tags: cloud,devops,aws,amazon,iam,aws-cloud-config
+  self-contained: true
+  code:
+   - engine:
+   - sh
+   - bash
+   source: |
+   aws iam get-account-password-policy --query 'PasswordPolicy.AllowUsersToChangePassword'
+   matchers:
+   - type: word
+   words:
+   - "true"
+   extractors:
+   - type: dsl
+   dsl:
+   - '"AllowUsersToChangePassword Policy is not enabled in your AWS account"'
+  # digest: 4b0a00483046022100b046545d3c72c54dee9c4051661d61c8241cbce1fb0f655fa4bb1e8461b3f295022100a7bb33ba3ddff07e68db9bd748802715215b8d62be69ab27fab22c5e539cbb28:922c64590222798bb761d5b6d8e72950%3C/pre%3E%3Cbr
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-22350）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=122350
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 为ILM用户启用自助密码更改iam-user-password-change_Enable Self-Service Password Change for IAM Users
+    Description: |
+      【语料描述】为ILM用户启用自助密码更改iam-user-password-change_Enable Self-Service Password Change for IAM Users
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E为ILM用户启用自助密码更改iam-user-password-change_Enable Self-Service Password Change for IAM Users%3Cbr%3E%3Cbr%3E
+      请提供需要翻译的内容，我才能帮你进行翻译。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: iam-user-password-change
+      info:
+       name: Enable Self-Service Password Change for IAM Users
+       author: princechaddha
+       severity: high
+       description: |
+       Verifies that all Amazon IAM users have permissions to change their own console passwords, allowing access to 'iam:ChangePassword' for their accounts and 'iam:GetAccountPasswordPolicy' action.
+       reference:
+       - https://docs.aws.amazon.com/cli/latest/reference/iam/get-account-password-policy.html
+       tags: cloud,devops,aws,amazon,iam,aws-cloud-config
+      self-contained: true
+      code:
+       - engine:
+       - sh
+       - bash
+       source: |
+       aws iam get-account-password-policy --query 'PasswordPolicy.AllowUsersToChangePassword'
+       matchers:
+       - type: word
+       words:
+       - "true"
+       extractors:
+       - type: dsl
+       dsl:
+       - '"AllowUsersToChangePassword Policy is not enabled in your AWS account"'
+      # digest: 4b0a00483046022100b046545d3c72c54dee9c4051661d61c8241cbce1fb0f655fa4bb1e8461b3f295022100a7bb33ba3ddff07e68db9bd748802715215b8d62be69ab27fab22c5e539cbb28:922c64590222798bb761d5b6d8e72950%3C/pre%3E%3Cbr
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-22350）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-22350)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-22350). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

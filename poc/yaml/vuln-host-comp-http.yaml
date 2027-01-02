@@ -1,0 +1,107 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-http
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: HTTP 服务器组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-25）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——连接后发送 GET /（HTTP/1.0，自动模式含 TLS：443/8443 先 TLS 失败回退明文），按响应行与 Server 头识别服务端软件并提取版本号。发请求而非零步读 banner：HTTP 服务器连接后不主动回包，单发实测（GUI「测试」/poc.host_probe_test）也能独立识别。
+      识别成功后资产 Service 记为 http，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 5 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: nginx / Apache httpd / IIS / Tomcat 等
+  en:
+    Name: HTTP server component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-25): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — send GET / on connect (HTTP/1.0; auto mode covers TLS: 443/8443 try TLS first and fall back to plaintext), identify the server software via the status line and Server header and extract the version. A request is sent instead of a zero-step banner read because HTTP servers send nothing on connect — this also makes single-shot tests (GUI "Test" / poc.host_probe_test) work standalone.
+      On success the asset Service is recorded as http; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 5 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: nginx / Apache httpd / IIS / Tomcat 等
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: http
+  Network: tcp
+  TLSMode: auto
+  Ports: 80,443,8080,8443
+  Steps:
+    - SendHex: 474554202f20485454502f312e300d0a486f73743a2070726f62650d0a557365722d4167656e743a20546573745365635363616e2d486f737450726f62652f312e300d0a4163636570743a202a2f2a0d0a0d0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: HTTP/1\.[01]
+  IdentifyStep: 0
+  VersionExtract: (?i)Server:[^\r\n]*?([0-9][0-9A-Za-z.\-]*)
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2021-41773
+    MinVer: 2.4.49
+    MaxVer: 2.4.50
+    Level: critical
+    Title: Apache HTTP Server 路径穿越与 RCE（CVE-2021-41773）
+    FixedHint: 升级到 2.4.50 及以上（修复版本）
+    Match: (?i)Apache
+  - CVEId: CVE-2021-42013
+    MinVer: 2.4.49
+    MaxVer: 2.4.51
+    Level: critical
+    Title: Apache HTTP Server 路径穿越绕过与 RCE（CVE-2021-42013）
+    FixedHint: 升级到 2.4.51 及以上（修复版本）
+    Match: (?i)Apache
+  - CVEId: CVE-2019-0211
+    MinVer: 2.4.17
+    MaxVer: 2.4.39
+    Level: high
+    Title: Apache HTTP Server 本地权限提升（CVE-2019-0211）
+    FixedHint: 升级到 2.4.39 及以上（修复版本）
+    Match: (?i)Apache
+  - CVEId: CVE-2021-23017
+    MinVer: 1.1.0
+    MaxVer: 1.21.0
+    Level: high
+    Title: nginx DNS 解析器 Off-by-one（CVE-2021-23017）
+    FixedHint: 升级到 1.21.0 及以上（修复版本）
+    Match: (?i)nginx
+  - CVEId: CVE-2017-7269
+    MinVer: 6.0.0
+    MaxVer: 6.1.0
+    Level: critical
+    Title: IIS 6.0 WebDAV 缓冲区溢出远程代码执行（CVE-2017-7269）
+    FixedHint: 关闭 WebDAV 或安装厂商补丁；IIS 6.0 已停止支持建议迁移
+    Match: (?i)IIS

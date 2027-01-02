@@ -1,0 +1,99 @@
+Id:
+VulnIde: 'vuln-Tss-5600'
+Name: 'cve-2020-7388-sage adxadmin 使用欺骗进行的认证绕过'
+CVEId: 'cve-2020-7388'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/post/2021/07/07/cve-2020-7387-7390-multiple-sage-x3-vulnerabilities/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】cve-2020-7388-sage adxadmin 使用欺骗进行的认证绕过
+  
+  【复现要点（语料节选）】
+  %3Ch1%3Esagex3-cve-2020 - 7388-poc%3C/h1%3E
+  %3Cp%3ECVS-2020-7388的概念验证利用代码，这是一个未经验证的RCE，作为Sage X3 AdxDS rv服务上的系统%3C/p%3E
+  %3Cp%3E##概览%3Cbr%3E
+  Sage X3在进程“AdxDS rv. Exec”（AdxAdministration组件的一部分）下暴露了端口TCP/1818（默认，但可更改）上的管理服务。该服务用于通过Sage X3控制台远程管理Sage企业资源规划解决方案。服务中的漏洞允许恶意行为者向暴露的服务精心设计请求，以“NT CLARITY/SYS”用户的身份在服务器上执行命令。%3C/p%3E
+  %3Cp%3E详细的漏洞利用记录可以从Rapid 7博客上的原始出版物中找到https://www.rapid7.com/blog/post/2021/07/07/cve-2020-7387-7390-multiple-sage-x3-vulnerabilities/%3C/p%3E
+  %3Cp%3E##利用详情%3Cbr%3E
+  AdxDS rv默认运行在TCP1818端口上，并在Namp中列为未知服务。此存储库包含两个PSE脚本，用于识别易受攻击的服务和AdxdSrv本身。%3C/p%3E
+  %3Cp%3E' python3 adxsrv_bypass.py --cmd%3C!-- raw HTML omitted --%3E--ip%3C!-- raw HTML omitted --%3E--port %3C!-- raw HTML omitted --%3E'%3C/p%3E
+  %3Cp%3E#粗糙警告%3Cbr%3E
+  注意：这是一个粗略的收件箱，以特定顺序发送字节流，可能需要进行调整。我们访问该软件的时间有限，无法对漏洞进行微调。如果您遇到有漏洞的实例并修复了收件箱，请提交PR！或者，如果您正在尝试修复它并想要合作，请随时联系。%3C/p%3E
+  %3Ch1%3E# 学分%3C/h1%3E
+  %3Cp%3E在2020年的一次网络渗透测试中，Cale Black在Sage X3 RP的网络管理面板中发现了新漏洞。这促使人们对Jonathan peterson（@deadjakk）、Aaron Herndon（@ac3lives）、Cale Black、Ryan Villarreal（@XjCrazy09）和William Vu之间的申请进行进一步调查。我们深入研究并确定了AdxDS rv自定义Sage X3服务，该服务用于远程管理。经过一番倒车和模糊处理后，我们带着四个CVS着陆，其中一个是CVSS 10 unauth远程代码主管。主要向这里的重量级举重运动员@Deadjakk大喊，了解了很多倒车和初始超速模型。%3C/p%3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9718）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109718
+  https://github.com/ac3lives/sagex3-cve-2020-7388-poc
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: cve-2020-7388-sage adxadmin 使用欺骗进行的认证绕过
+    Description: |
+      【语料描述】cve-2020-7388-sage adxadmin 使用欺骗进行的认证绕过
+      
+      【复现要点（语料节选）】
+      %3Ch1%3Esagex3-cve-2020 - 7388-poc%3C/h1%3E
+      %3Cp%3ECVS-2020-7388的概念验证利用代码，这是一个未经验证的RCE，作为Sage X3 AdxDS rv服务上的系统%3C/p%3E
+      %3Cp%3E##概览%3Cbr%3E
+      Sage X3在进程“AdxDS rv. Exec”（AdxAdministration组件的一部分）下暴露了端口TCP/1818（默认，但可更改）上的管理服务。该服务用于通过Sage X3控制台远程管理Sage企业资源规划解决方案。服务中的漏洞允许恶意行为者向暴露的服务精心设计请求，以“NT CLARITY/SYS”用户的身份在服务器上执行命令。%3C/p%3E
+      %3Cp%3E详细的漏洞利用记录可以从Rapid 7博客上的原始出版物中找到https://www.rapid7.com/blog/post/2021/07/07/cve-2020-7387-7390-multiple-sage-x3-vulnerabilities/%3C/p%3E
+      %3Cp%3E##利用详情%3Cbr%3E
+      AdxDS rv默认运行在TCP1818端口上，并在Namp中列为未知服务。此存储库包含两个PSE脚本，用于识别易受攻击的服务和AdxdSrv本身。%3C/p%3E
+      %3Cp%3E' python3 adxsrv_bypass.py --cmd%3C!-- raw HTML omitted --%3E--ip%3C!-- raw HTML omitted --%3E--port %3C!-- raw HTML omitted --%3E'%3C/p%3E
+      %3Cp%3E#粗糙警告%3Cbr%3E
+      注意：这是一个粗略的收件箱，以特定顺序发送字节流，可能需要进行调整。我们访问该软件的时间有限，无法对漏洞进行微调。如果您遇到有漏洞的实例并修复了收件箱，请提交PR！或者，如果您正在尝试修复它并想要合作，请随时联系。%3C/p%3E
+      %3Ch1%3E# 学分%3C/h1%3E
+      %3Cp%3E在2020年的一次网络渗透测试中，Cale Black在Sage X3 RP的网络管理面板中发现了新漏洞。这促使人们对Jonathan peterson（@deadjakk）、Aaron Herndon（@ac3lives）、Cale Black、Ryan Villarreal（@XjCrazy09）和William Vu之间的申请进行进一步调查。我们深入研究并确定了AdxDS rv自定义Sage X3服务，该服务用于远程管理。经过一番倒车和模糊处理后，我们带着四个CVS着陆，其中一个是CVSS 10 unauth远程代码主管。主要向这里的重量级举重运动员@Deadjakk大喊，了解了很多倒车和初始超速模型。%3C/p%3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9718）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9718)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9718). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

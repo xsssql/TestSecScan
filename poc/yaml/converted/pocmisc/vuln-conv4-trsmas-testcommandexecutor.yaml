@@ -1,0 +1,80 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv4-trsmas-testcommandexecutor
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+    - Method: GET
+      Url: /mas/sysinfo/testCommandExecutor.jsp
+      Headers: ""
+      PostData: ""
+      AdditionalParams: ""
+      Remark: 研发测试遗留的命令执行页面，未授权可直接访问
+      ExecuteCondition: ""
+MatchRules:
+    - MatchType: text
+      ResponseIndex: -1
+      Target: body
+      Condition: contains_any
+      Content: |-
+        测试命令行进程执行
+        testCommandExecutor
+      Logic: ""
+      SpecialRules: []
+    - MatchType: status
+      ResponseIndex: -1
+      Target: status
+      Condition: contains
+      Content: "200"
+      Logic: and
+      SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 86
+Author: TestSecScan
+CweId: CWE-489
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+    - java
+Tags:
+    - rce
+    - debugpage
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+DefaultLanguage: cn
+Languages:
+    cn:
+        Name: TRS MAS testCommandExecutor.jsp 测试页面暴露
+        Description: |
+            拓尔思 TRS MAS 传媒系统在 /mas/sysinfo/ 下遗留了研发调试用的 testCommandExecutor.jsp，该页面无需登录即可执行任意系统命令。
+            判定依据：页面为固定功能的调试页，响应必含「测试命令行进程执行」标题或 testCommandExecutor 特征字样，正常业务页面不含这些内容，命中即确认存在可未授权访问的命令执行入口。
+        Solution: |
+            删除测试页面；发布前清理调试代码；对 /mas/sysinfo/ 做访问控制。
+        AffectedProducts: ""
+    en:
+        Name: TRS MAS testCommandExecutor.jsp Debug Page Exposure
+        Description: |
+            TRS MAS leaves the development debug page testCommandExecutor.jsp under /mas/sysinfo/, which can run arbitrary system commands without authentication.
+            Detection: the fixed debug page always contains the title "测试命令行进程执行" or the testCommandExecutor identifier; normal business pages never include them, so a hit confirms an unauthenticated command execution entry.
+        Solution: |
+            Remove the test page; strip debug code before release; restrict access to /mas/sysinfo/.
+        AffectedProducts: ""
+PocType: ""
+AddTime: 0001-01-01T00:00:00Z
+References: ""
+TestConfig:
+    RequestSource: ""
+    ForceHttps: false
+    EngineNode: ""
+    RequestData: ""
+    ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -182,7 +182,8 @@ func TestTrafficGateOnPendingThenApprovedAndCached(t *testing.T) {
 	for _, e := range s.trafficLogSnapshot("", 0) {
 		verdicts[e.Verdict]++
 	}
-	if verdicts[trafficApproved] != 1 || verdicts["pending"] != 1 {
+	// 2027-01-02：裁决就地回填到 pending 那一行（Seq 不变），流水里一个请求只有一行
+	if verdicts[trafficApproved] != 1 || verdicts["pending"] != 0 {
 		t.Fatalf("流水应含 pending 与 approved 各一条，实际 %v", verdicts)
 	}
 	// 同一请求第二次：不再弹确认，直接按已批准放行

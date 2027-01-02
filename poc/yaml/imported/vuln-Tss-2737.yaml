@@ -1,0 +1,89 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2737
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: POST
+    Url: /nacos/v1/auth/users?
+    Headers: ""
+    PostData: username=peiqi&password=peiqi
+    AdditionalParams: ""
+    Remark: 第1步：语料记载的登录请求（使用其记载的凭据，会话 Cookie 由引擎自动携带）
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /nacos/v1/auth/users?pageNo=1&pageSize=100
+    Headers: ""
+    PostData: |-
+      q=0.8
+      Accept-Language: zh-CN,zh;q=0.8,en-US;q=0.5,en;q=0.3
+      Accept-Encoding: gzip, deflate
+      DNT: 1
+      Connection: close
+    AdditionalParams: ""
+    Remark: 弱判定探测：访问敏感端点，按状态 200 且响应非 HTML 页面判定（软 404 防护）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: not_contains
+    Content: <html
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Nacos 未授权访问漏洞
+    Description: |-
+      2020年12月29日，Nacos官方在github发布的issue中披露Alibaba Nacos 存在一个由于不当处理User-Agent导致的未授权访问漏洞 。通过该漏洞，攻击者可以进行任意操作，包括创建新用户并进行登录后操作。
+      未授权访问/敏感信息探测：端点返回状态 200 且响应体不是 HTML 页面（排除 SPA 兜底与统一错误页）即判定。弱判定规则，命中后必须人工复核。
+      误报率高于其他类型：端点存在但需鉴权时可能仍返回 200 JSON；防护按 UA/来源差异化时漏报。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: plain title="Nacos"
+  en:
+    Name: Nacos Unauthorized Access (Soft-404 Guarded)
+    Description: |-
+      Loose unauthorized-access probe: status 200 with a non-HTML body (soft-404 guarded) suggests the endpoint is exposed. Weak rule — manual review required after a hit.
+      Higher false-positive risk than other rules; misses when the endpoint differentiates by UA/source or returns HTML error pages.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: Nacos
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://www.yuque.com/mstir/xinyue-wiki/34966bd67efcd47c15887097c0caae74
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

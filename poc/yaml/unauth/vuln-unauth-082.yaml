@@ -1,0 +1,109 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-082
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /api/v1/dashboard/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测未认证仪表盘列表接口（正常应返回 401/403）
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/v1/chart/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测未认证图表列表接口
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/v1/database/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测未认证数据库列表接口
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_all
+    Content: |-
+      "list_columns"
+      "label_columns"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Superset 未授权访问
+    Description: |-
+      检测 Apache Superset 未授权访问 的未授权访问 / 暴露面。
+
+      判定依据：先按测试深度 single-domain（**域名扫描**）直接对站点根目录
+      请求 `/api/v1/dashboard/`、`/api/v1/chart/`、`/api/v1/database/`；响应状态码为 200 **且**响应体同时出现
+      Superset API 的列表结构 `"list_columns": [` 与 `"label_columns": [` 才判定存在未授权访问。
+      只命中通用词 Superset/dashboard/slice/result（或登录页）不再判定；正常部署返回 401/403。
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: Apache Superset 1.x-3.x（含默认口令与 CVE-2023-27524 利用前置）
+  en:
+    Name: Apache Superset Unauthorized Access
+    Description: |-
+      Detects unauthorized access / exposure of Apache Superset Unauthorized Access.
+
+      Judgment basis: with TestDepth single-domain (**domain scan**) `/api/v1/dashboard/`, `/api/v1/chart/` and `/api/v1/database/` are requested on each
+      level; a hit requires HTTP 200 **and** both Superset API list fields `"list_columns": [` and
+      `"label_columns": [` in the response. Generic words Superset/dashboard/slice/result (or a login page) no
+      longer count; a protected deployment returns 401/403.
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: Apache Superset Unauthorized Access (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 3
+SearchText: ""
+Hash: ""
+Vip: 0

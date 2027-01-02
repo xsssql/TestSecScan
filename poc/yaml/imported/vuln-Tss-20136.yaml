@@ -1,0 +1,121 @@
+Id:
+VulnIde: 'vuln-Tss-20136'
+Name: 'Apache Dubbo恶意代码执行CVE-2020-1948'
+CVEId: 'CVE-2020-1948'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/webapps/redirect/signon?nexturl=https://download.oracle.com/otn/java/jdk/8u151-b12/e758a0de34e24606bca991d704f6dcbf/jdk-8u151-macosx-x64.dmg'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/archives/1338'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache Dubbo恶意代码执行CVE-2020-1948
+  
+  【复现要点（语料节选）】
+  %3Cp%3E关注该漏洞的童鞋，应该对 Dubbo 这个架构优秀的 RPC 框架不陌生，所以直入主题%3C/p%3E
+  %3Cp%3E腾讯安全玄武实验室研究员发现，Dubbo 2.7.6 或更低版本采用的默认反序列化方式存在代码执行漏洞，当 Dubbo 服务端暴露时(默认端口：20880)，攻击者可以发送未经验证的服务名或方法名的RPC请求，同时配合附加恶意的参数负载。当恶意参数被反序列化时，它将执行恶意代码。%3C/p%3E
+  %3Cp%3E经验证该反序列化漏洞需要服务端存在可以被利用的第三方库，而研究发现极大多数开发者都会使用的某些第三方库存在能够利用的攻击链，攻击者可以利用它们直接对 Dubbo 服务端进行恶意代码执行，影响广泛。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E影响版本%3C/strong%3E%3C/p%3E
+  %3Cp%3Edubbo 2.7.6 以下的版本%3C/p%3E
+  %3Cp%3E%3Cstrong%3E复现环境%3C/strong%3E%3C/p%3E
+  %3Cul%3E
+  %3Cli%3Emac 10.15%3C/li%3E
+  %3Cli%3Eidea 2020.1%3C/li%3E
+  %3Cli%3Ejdk-8u151（%3Ca href="https://www.oracle.com/webapps/redirect/signon?nexturl=https://download.oracle.com/otn/java/jdk/8u151-b12/e758a0de34e24606bca991d704f6dcbf/jdk-8u151-macosx-x64.dmg"%3E下载地址%3C/a%3E）%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E%3Cstrong%3E漏洞注入简介%3C/strong%3E%3C/p%3E
+  %3Cp%3E漏洞发现者 rui0，使用 Remo 模块，最终是通过 JdbcRowSetImpl 调用 jndi 来进行远程代码执行%3C/p%3E
+  %3Cp%3E%3Cstrong%3E由于该场景复现依赖于低版本的 jdk，之前使用 jdk-8u221 没能复现，去官网下载回低版本，使用低版本后成功复现%3C/strong%3E%3C/p%3E
+  %3Chr%3E
+  %3Cul%3E
+  %3Cli%3E%3Cstrong%3EPoC：%3C/strong%3E Proof Of Concept 的缩写。在黑客圈指：观点验证程序。%3C/li%3E
+  %3Cli%3E%3Cstrong%3ECVE：%3C/strong%3E Common Vulnerabilities & Exposures 通用漏洞披露。%3C/li%3E
+  %3Cli%3E%3Cstrong%3EExp%3C/strong%3E：Expl
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-64684）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164684
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://github.com/apache/dubbo-spring-boot-project.git
+  http://img.sevenyuan.cn/dubbo/CVE-2020-1948/dubbo_sample_provider_import.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270681309998.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Dubbo恶意代码执行CVE-2020-1948
+    Description: |
+      【语料描述】Apache Dubbo恶意代码执行CVE-2020-1948
+      
+      【复现要点（语料节选）】
+      %3Cp%3E关注该漏洞的童鞋，应该对 Dubbo 这个架构优秀的 RPC 框架不陌生，所以直入主题%3C/p%3E
+      %3Cp%3E腾讯安全玄武实验室研究员发现，Dubbo 2.7.6 或更低版本采用的默认反序列化方式存在代码执行漏洞，当 Dubbo 服务端暴露时(默认端口：20880)，攻击者可以发送未经验证的服务名或方法名的RPC请求，同时配合附加恶意的参数负载。当恶意参数被反序列化时，它将执行恶意代码。%3C/p%3E
+      %3Cp%3E经验证该反序列化漏洞需要服务端存在可以被利用的第三方库，而研究发现极大多数开发者都会使用的某些第三方库存在能够利用的攻击链，攻击者可以利用它们直接对 Dubbo 服务端进行恶意代码执行，影响广泛。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E影响版本%3C/strong%3E%3C/p%3E
+      %3Cp%3Edubbo 2.7.6 以下的版本%3C/p%3E
+      %3Cp%3E%3Cstrong%3E复现环境%3C/strong%3E%3C/p%3E
+      %3Cul%3E
+      %3Cli%3Emac 10.15%3C/li%3E
+      %3Cli%3Eidea 2020.1%3C/li%3E
+      %3Cli%3Ejdk-8u151（%3Ca href="https://www.oracle.com/webapps/redirect/signon?nexturl=https://download.oracle.com/otn/java/jdk/8u151-b12/e758a0de34e24606bca991d704f6dcbf/jdk-8u151-macosx-x64.dmg"%3E下载地址%3C/a%3E）%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E%3Cstrong%3E漏洞注入简介%3C/strong%3E%3C/p%3E
+      %3Cp%3E漏洞发现者 rui0，使用 Remo 模块，最终是通过 JdbcRowSetImpl 调用 jndi 来进行远程代码执行%3C/p%3E
+      %3Cp%3E%3Cstrong%3E由于该场景复现依赖于低版本的 jdk，之前使用 jdk-8u221 没能复现，去官网下载回低版本，使用低版本后成功复现%3C/strong%3E%3C/p%3E
+      %3Chr%3E
+      %3Cul%3E
+      %3Cli%3E%3Cstrong%3EPoC：%3C/strong%3E Proof Of Concept 的缩写。在黑客圈指：观点验证程序。%3C/li%3E
+      %3Cli%3E%3Cstrong%3ECVE：%3C/strong%3E Common Vulnerabilities & Exposures 通用漏洞披露。%3C/li%3E
+      %3Cli%3E%3Cstrong%3EExp%3C/strong%3E：Expl
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-64684）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-64684)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-64684). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

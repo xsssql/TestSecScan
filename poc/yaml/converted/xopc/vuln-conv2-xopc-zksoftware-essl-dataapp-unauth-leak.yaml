@@ -1,0 +1,93 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-xopc-zksoftware-essl-dataapp-unauth-leak
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: /form/DataApp
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: 'style=1'
+    AdditionalParams: ''
+    Remark: 未授权请求 DataApp 数据导出接口，以下载附件形式返回考勤数据库文件
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: status
+    Condition: contains
+    Content: '200'
+    Logic: ''
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: header
+    Condition: contains
+    Content: application/binary
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: header
+    Condition: contains
+    Content: attachment
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: ZK
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: '9.1'
+Fingerprint: eSSL Security DataApp
+Lang:
+  - java
+Tags:
+  - unauth
+  - info-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: eSSL DataApp 未授权访问数据库泄露
+    Description: |
+      ZKTeco/eSSL 考勤系统的 /form/DataApp 接口未做任何鉴权，POST style=1 即可
+      以附件形式下载系统数据库文件，其中包含员工姓名、考勤记录乃至口令哈希等
+      敏感数据。
+      判定依据（**多重强特征**）：命中需同时满足响应为 200、Content-Type 为
+      application/binary、Content-Disposition 为 attachment 附件下载、且响应体含
+      ZKTeco 数据库文件特有的 ZK 魔数标识——正常功能页面不会同时满足这四项，
+      误报率极低。
+      已知边界：仅覆盖响应直接回传数据库文件的部署形态；接口被防火墙策略禁用
+      或改为鉴权访问的实例漏报。
+    Solution: |
+      对 /form/DataApp 接口增加登录鉴权；限制导出功能仅限管理网段访问；
+      定期更换数据库口令并加密敏感字段。
+  en:
+    Name: eSSL DataApp Unauthenticated Database Disclosure
+    Description: |
+      The /form/DataApp endpoint of ZKTeco/eSSL attendance systems requires no
+      authentication; a simple POST style=1 downloads the system database as an
+      attachment containing employee names, attendance records and password hashes.
+      Detection (multiple strong signatures): a hit requires status 200,
+      Content-Type application/binary, Content-Disposition attachment, and the ZK
+      magic marker specific to ZKTeco database files in the body — a normal page
+      never satisfies all four at once, so false positives are minimal.
+      Known limits: only deployments that return the database directly are covered;
+      instances where the endpoint is firewalled or auth-protected are missed.
+    Solution: |
+      Add authentication to /form/DataApp; restrict export features to management
+      networks; rotate database passwords and encrypt sensitive fields.

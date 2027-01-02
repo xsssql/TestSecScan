@@ -1,0 +1,116 @@
+Id:
+VulnIde: 'vuln-Tss-5300'
+Name: 'Apache HTTPd 2.4.49 路径穿越与命令执行漏洞（CVE-2021-41773）'
+CVEId: 'CVE-2021-41773'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.min.css'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache HTTPd 2.4.49 路径穿越与命令执行漏洞（CVE-2021-41773）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE-2021-41773%3C/h1%3E
+  %3Cp%3E这是针对Apache 2.4.49的部署，使用Docker容器与CVE-2021-41773关联。%3C/p%3E
+  %3Ch2%3E描述：%3C/h2%3E
+  %3Cp%3E在Apache HTTP服务器2.4.49中对路径规范化所做的更改中发现了一个缺陷。攻击者可以利用路径遍历攻击将URL映射到别名类似指令配置的目录之外的文件。如果这些目录外的文件没有被通常的默认配置“require all denied”保护，这些请求就可以成功。如果也为这些别名路径启用了CGI脚本，这可能会导致远程代码执行。这个问题已知在野外被利用。这个问题只影响Apache 2.4.49版本，不影响早期版本。%3C/p%3E
+  %3Ch2%3E需求：%3C/h2%3E
+  %3Cp%3E至少需要1个CPU、1GB RAM和25GB存储空间，如果使用Digital Ocean的droplet。（每月仅需约5美元）%3C/p%3E
+  %3Ch2%3E设置：%3C/h2%3E
+  %3Ch3%3E本地文件包含：%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up --build -d apache-lfi
+  %3C/pre%3E
+  %3Ch3%3E远程代码执行：%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up --build -d apache-rce
+  %3C/pre%3E
+  %3Ch2%3E卷：%3C/h2%3E
+  %3Ch2%3E参考：%3C/h2%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://blogs.juniper.net/en-us/threat-research/apache-http-server-cve-2021-42013-and-cve-2021-41773-exploited"%3Ehttps://blogs.juniper.net/en-us/threat-research/apache-http-server-cve-2021-42013-and-cve-2021-41773-exploited%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-41773"%3Ehttps://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-41773%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https:
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8841）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108841
+  https://github.com/cryst4lliz3/CVE-2021-41773
+  https://blogs.juniper.net/en-us/threat-research/apache-http-server-cve-2021-42013-and-cve-2021-41773-exploited
+  https://blogs.juniper.net/en-us/threat-research/apache-http-server-cve-2021-42013-and-cve-2021-41773-exploited%3C/a%3E%3C/li%3E
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-41773
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache HTTPd 2.4.49 路径穿越与命令执行漏洞（CVE-2021-41773）
+    Description: |
+      【语料描述】Apache HTTPd 2.4.49 路径穿越与命令执行漏洞（CVE-2021-41773）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE-2021-41773%3C/h1%3E
+      %3Cp%3E这是针对Apache 2.4.49的部署，使用Docker容器与CVE-2021-41773关联。%3C/p%3E
+      %3Ch2%3E描述：%3C/h2%3E
+      %3Cp%3E在Apache HTTP服务器2.4.49中对路径规范化所做的更改中发现了一个缺陷。攻击者可以利用路径遍历攻击将URL映射到别名类似指令配置的目录之外的文件。如果这些目录外的文件没有被通常的默认配置“require all denied”保护，这些请求就可以成功。如果也为这些别名路径启用了CGI脚本，这可能会导致远程代码执行。这个问题已知在野外被利用。这个问题只影响Apache 2.4.49版本，不影响早期版本。%3C/p%3E
+      %3Ch2%3E需求：%3C/h2%3E
+      %3Cp%3E至少需要1个CPU、1GB RAM和25GB存储空间，如果使用Digital Ocean的droplet。（每月仅需约5美元）%3C/p%3E
+      %3Ch2%3E设置：%3C/h2%3E
+      %3Ch3%3E本地文件包含：%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up --build -d apache-lfi
+      %3C/pre%3E
+      %3Ch3%3E远程代码执行：%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up --build -d apache-rce
+      %3C/pre%3E
+      %3Ch2%3E卷：%3C/h2%3E
+      %3Ch2%3E参考：%3C/h2%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://blogs.juniper.net/en-us/threat-research/apache-http-server-cve-2021-42013-and-cve-2021-41773-exploited"%3Ehttps://blogs.juniper.net/en-us/threat-research/apache-http-server-cve-2021-42013-and-cve-2021-41773-exploited%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-41773"%3Ehttps://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-41773%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https:
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8841）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8841)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8841). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

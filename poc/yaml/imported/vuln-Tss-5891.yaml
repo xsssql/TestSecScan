@@ -1,0 +1,140 @@
+Id:
+VulnIde: 'vuln-Tss-5891'
+Name: 'Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）'
+CVEId: 'CVE-2022-22965'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/detecting-spring4shell-cve-2022-22965-with-wazuh/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/room/spring4shell'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/example/vulnerable'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E#Spring 4Shell漏洞-UTE-2022-22965：close_book：%3C/h1%3E
+  %3Cul%3E
+  %3Cli%3E介绍%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3Espring 4shell漏洞之所以如此命名，是因为2022年初发现了2个漏洞并被攻击者广泛利用。其中一个漏洞位于名为“Spring Cloud Functions”（不太重要）的框架组件中，第二个也是更重要的组件位于框架的核心，名为“Spring Core”。通过这2个关键漏洞，社区开了一个笑话，讲述了2021年披露的另一个名为Log4shell的关键漏洞。%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Ch3%3E它是如何工作的？%3C/h3%3E
+  %3Cp%3ESpring MVP的功能之一是，当根据发送到端点的参数发出请求时，它会自动实例化和填充指定类的对象。简而言之，这可能会被滥用来覆盖父类的重要属性，从而导致远程代码执行。Spring 4Shell漏洞的大多数利用都是通过迫使应用程序将.jsp文件写入到Web服务器来操作的。然后可以执行此webshell以获得目标上的远程命令执行。%3C/p%3E
+  %3Ch3%3E限制%3C/h3%3E
+  %3Cp%3E为了发生这种利用，有必要遵循一系列使环境容易受到此jp文件导入的影响的因素，它们是;%3C/p%3E
+  %3Cul%3E
+  %3Cli%3ESpring Core da versão 5.2（版本5.3.0-17和5.2.0-19）。%3C/li%3E
+  %3Cli%3EJava开发套件（JK）大于或等于9。%3C/li%3E
+  %3Cli%3E将Apache Tomcat作为Spring应用程序的服务器，打包为WAR。%3C/li%3E
+  %3Cli%3EDependency on the spring-webmvc and/or spring-webflux components of the Spring Framework.%3C/li%3E
+  %3C/ul%3E
+  %3Ch3%3E我们去Pod吧%3C/h3%3E
+  %3Cp%3E对于这次探索，我们将使用已为此目的创建的脚本，名为poc.py，该脚本附在同一存储库中。%3Cbr%3E
+  %3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3E[!注]%3Cbr%3E
+  此poc的脚本（poc.py）在同一存储库中可用，请在上面检查。%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E如果有脚本帮助，请务必使用，这样会更清楚地理解。%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E此攻击需要ht
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10641）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110641
+  https://github.com/LucasPDiniz/CVE-2022-22965
+  https://github.com/GuayoyoCyber/CVE-2022-22965/blob/main/detection/wazuh%20detection/rule_Spring4Shell.xml
+  https://github.com/reznok/Spring4Shell-POC/blob/master/exploit.py
+  https://github.com/reznok/Spring4Shell-POC/blob/master/exploit.py%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+    Description: |
+      【语料描述】Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E#Spring 4Shell漏洞-UTE-2022-22965：close_book：%3C/h1%3E
+      %3Cul%3E
+      %3Cli%3E介绍%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3Espring 4shell漏洞之所以如此命名，是因为2022年初发现了2个漏洞并被攻击者广泛利用。其中一个漏洞位于名为“Spring Cloud Functions”（不太重要）的框架组件中，第二个也是更重要的组件位于框架的核心，名为“Spring Core”。通过这2个关键漏洞，社区开了一个笑话，讲述了2021年披露的另一个名为Log4shell的关键漏洞。%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Ch3%3E它是如何工作的？%3C/h3%3E
+      %3Cp%3ESpring MVP的功能之一是，当根据发送到端点的参数发出请求时，它会自动实例化和填充指定类的对象。简而言之，这可能会被滥用来覆盖父类的重要属性，从而导致远程代码执行。Spring 4Shell漏洞的大多数利用都是通过迫使应用程序将.jsp文件写入到Web服务器来操作的。然后可以执行此webshell以获得目标上的远程命令执行。%3C/p%3E
+      %3Ch3%3E限制%3C/h3%3E
+      %3Cp%3E为了发生这种利用，有必要遵循一系列使环境容易受到此jp文件导入的影响的因素，它们是;%3C/p%3E
+      %3Cul%3E
+      %3Cli%3ESpring Core da versão 5.2（版本5.3.0-17和5.2.0-19）。%3C/li%3E
+      %3Cli%3EJava开发套件（JK）大于或等于9。%3C/li%3E
+      %3Cli%3E将Apache Tomcat作为Spring应用程序的服务器，打包为WAR。%3C/li%3E
+      %3Cli%3EDependency on the spring-webmvc and/or spring-webflux components of the Spring Framework.%3C/li%3E
+      %3C/ul%3E
+      %3Ch3%3E我们去Pod吧%3C/h3%3E
+      %3Cp%3E对于这次探索，我们将使用已为此目的创建的脚本，名为poc.py，该脚本附在同一存储库中。%3Cbr%3E
+      %3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3E[!注]%3Cbr%3E
+      此poc的脚本（poc.py）在同一存储库中可用，请在上面检查。%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E如果有脚本帮助，请务必使用，这样会更清楚地理解。%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E此攻击需要ht
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10641）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10641)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10641). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

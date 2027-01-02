@@ -1,0 +1,81 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-xopc-jupyter-notebook-rce
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: /api/terminals
+    Headers: "X-XSRFToken: 2|7a4faae0|819f5adf7edaef5e74502c9d0c75a604|1653492335\ncookie: _xsrf=2|7a4faae0|819f5adf7edaef5e74502c9d0c75a604|1653492335"
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 未授权调用创建终端 API，返回 JSON 即暴露可新建终端
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: status
+    Condition: contains
+    Content: '200'
+    Logic: ''
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: last_activity
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: name
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: ''
+CvssScore: '9.8'
+Fingerprint: ''
+Lang: [python]
+Tags: [unauth, rce]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Jupyter Notebook 未授权访问创建终端致远程命令执行
+    Description: |
+      Jupyter Notebook 的 /api/terminals 接口未配置鉴权（未启用 token/密码）时，
+      攻击者可直接 POST 创建伪终端，进而通过 WebSocket 在服务器上执行任意命令。
+      判定依据（**强特征回显**）：POST 成功返回 200，响应为终端对象的 JSON，
+      包含 last_activity 与 name 字段——这是该 API 的专属返回结构，
+      已启用鉴权的实例会返回 403，误报率低。
+      已知边界：本模板只验证未授权创建终端的能力，不通过 WebSocket 下发命令；
+      较新版本 Jupyter 校验 _xsrf 有效性时固定探针 token 会失败（漏报）。
+    Solution: |
+      启动 Jupyter 时务必配置 token 或密码（NotebookApp.token），监听地址避免
+      0.0.0.0；对 /api/ 接口做反向代理访问控制。
+  en:
+    Name: Jupyter Notebook Unauthenticated Terminal Creation Leading to RCE
+    Description: |
+      When Jupyter Notebook runs without token/password authentication, the
+      /api/terminals endpoint lets attackers create a pseudo-terminal and run arbitrary
+      commands on the server via WebSocket.
+      Detection (strong echo): a successful POST returns 200 with the terminal object JSON
+      containing last_activity and name — the API's dedicated response shape;
+      authenticated instances return 403, so false positives are minimal.
+      Known limits: the template only verifies unauthenticated terminal creation and does
+      not send commands over WebSocket; newer Jupyter versions validating _xsrf will
+      reject the fixed probe token (false negatives).
+    Solution: |
+      Always configure a token or password (NotebookApp.token) when starting Jupyter,
+      avoid binding to 0.0.0.0; restrict /api/ endpoints at the reverse proxy.

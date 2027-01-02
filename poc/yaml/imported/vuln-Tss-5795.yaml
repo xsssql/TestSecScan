@@ -1,0 +1,140 @@
+Id:
+VulnIde: 'vuln-Tss-5795'
+Name: 'Python 安全漏洞(CVE-2023-24329)'
+CVEId: 'CVE-2023-24329'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/3/library/urllib.parse.html#url-parsing）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Python 安全漏洞(CVE-2023-24329)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E介绍%3C/h1%3E
+  %3Cp%3EURL解析功能的重点是将URL字符串拆分为其组件，或将URL组件组合为URL字符串。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E[urllib.parse.urlparse]（https://docs.python.org/3/library/urllib.parse.html#url-parsing）%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E** 只需 **' urllib.parse '用于解析网址，我们可以通过在网址前添加空白来绕过它。这种情况发生在Python“3.11.4”及之前版本中。%3C/p%3E
+  %3Ch1%3EPoC%3C/h1%3E
+  %3Cp%3E让我们分解‘example.py’%3C/p%3E
+  %3Cp%3E以下是您不应该访问的一组网站：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eblocked_list = [
+   "http://example.com/",
+   "http://example2.com/"
+  ]
+  %3C/pre%3E
+  %3Cp%3E该功能检查网站是否在阻止列表中，如果在阻止列表中，则应返回“URL Blocked”%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edef is_url_blocked(url):
+   parse = urllib.parse.urlparse(url).geturl()
+   if parse in blocked_list: return 'URL Blocked'
+   else: return 'Bypassed'
+  %3C/pre%3E
+  %3Cp%3E现在我添加了两个网址，并检查其中是否有任何一个被阻止并且无法访问：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epayload1 = " http://example.com/"
+  payload2 = "http://example.com/"
+  print(
+   is_url_blocked(payload1),
+   "\n",
+   is_url_blocked(payload2)
+  )
+  %3C/pre%3E
+  %3Cp%3E“payfeed 1”是我绕过“is_url_blocked（）”的地方，因为在url之前添加长空间将绕过“urllib.parse.urlparse（url）.geturl（）”它不会像预期那样执行。%3Cbr%3E
+  这就是为什么输出是%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EBypassed
+  %3C/
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-10374）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110374
+  https://github.com/JawadPy/CVE-2023-24329
+  https://cdn.buymeacoffee.com/buttons/v2/default-green.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Python 安全漏洞(CVE-2023-24329)
+    Description: |
+      【语料描述】Python 安全漏洞(CVE-2023-24329)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E介绍%3C/h1%3E
+      %3Cp%3EURL解析功能的重点是将URL字符串拆分为其组件，或将URL组件组合为URL字符串。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E[urllib.parse.urlparse]（https://docs.python.org/3/library/urllib.parse.html#url-parsing）%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E** 只需 **' urllib.parse '用于解析网址，我们可以通过在网址前添加空白来绕过它。这种情况发生在Python“3.11.4”及之前版本中。%3C/p%3E
+      %3Ch1%3EPoC%3C/h1%3E
+      %3Cp%3E让我们分解‘example.py’%3C/p%3E
+      %3Cp%3E以下是您不应该访问的一组网站：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eblocked_list = [
+       "http://example.com/",
+       "http://example2.com/"
+      ]
+      %3C/pre%3E
+      %3Cp%3E该功能检查网站是否在阻止列表中，如果在阻止列表中，则应返回“URL Blocked”%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edef is_url_blocked(url):
+       parse = urllib.parse.urlparse(url).geturl()
+       if parse in blocked_list: return 'URL Blocked'
+       else: return 'Bypassed'
+      %3C/pre%3E
+      %3Cp%3E现在我添加了两个网址，并检查其中是否有任何一个被阻止并且无法访问：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epayload1 = " http://example.com/"
+      payload2 = "http://example.com/"
+      print(
+       is_url_blocked(payload1),
+       "\n",
+       is_url_blocked(payload2)
+      )
+      %3C/pre%3E
+      %3Cp%3E“payfeed 1”是我绕过“is_url_blocked（）”的地方，因为在url之前添加长空间将绕过“urllib.parse.urlparse（url）.geturl（）”它不会像预期那样执行。%3Cbr%3E
+      这就是为什么输出是%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EBypassed
+      %3C/
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-10374）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-10374)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-10374). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

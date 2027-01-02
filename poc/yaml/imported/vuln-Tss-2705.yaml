@@ -1,0 +1,90 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2705
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第1步：产品指纹识别（响应需包含产品标识，否则第2步不发送）
+    ExecuteCondition: ""
+  - Method: POST
+    Url: /druid/submitLogin
+    Headers: ""
+    PostData: loginUsername=ttx&loginPassword=ttx123456.
+    AdditionalParams: ""
+    Remark: 第2步：使用语料记载的默认口令单次登录（指纹通过才发送，非爆破）
+    ExecuteCondition: contains(GetRespBody(0), "通天星")
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: 通天星
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains
+    Content: ttx
+    Logic: and
+    SpecialRules: []
+  - MatchType: status
+    ResponseIndex: 1
+    Target: status
+    Condition: equals
+    Content: "200"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-798
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: '[默认口令] 通天星CMSV6车载视频监控平台_Druid存在弱口令漏洞'
+    Description: |-
+      **font style="color:rgba(0, 0, 0, 0.9);"通天星车载视频监控平台软件拥有多种语言版本，应用于公交车车载视频监控、校车车载视频监控、大巴车车载视频监控、物流车载监控、油品运输车载监控等公共交通上。通天星车载视频监控平台存在Druid弱口令漏洞，攻击者可以通过此漏洞获取系统权限。/font**
+      默认口令探测：第 1 步识别产品（响应含「通天星」），识别通过才发送第 2 步登录；使用语料记载的默认口令对（ttx/******）单次登录，响应回显登录名 ttx 且状态 200 即判定。非爆破行为。
+      产品标识未出现在首页/登录页时第 2 步不发送（漏报）；登录响应以表单回显用户名、返回 200 JSON 错误结构时可能误报——命中后必须人工复核。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: '[默认口令] ●hunter:web.body="./open/webApi.html" ●特征'
+  en:
+    Name: Tongtianxing Default Credential
+    Description: |-
+      Default-credential probe: step 1 fingerprints the product (response must contain the product marker), step 2 (gated by ExecuteCondition) logs in once with the corpus-documented pair; the response echoing the login name with status 200 confirms it. No brute force.
+      Misses when the marker is absent from the landing page; possible false positives when failed logins re-render the form with the username — manual review required.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: Tongtianxing
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://www.yuque.com/mstir/xinyue-wiki/acebca3181d3dd85e86d377a4b9a3acd
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-1600
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /Ashx/GetTeacherList.ashx
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测请求：未授权访问敏感接口，按状态码与响应特征判定
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: not_contains
+    Content: <!DOCTYPE html
+    Logic: and
+    SpecialRules: []
+  - MatchType: regex
+    ResponseIndex: 0
+    Target: body
+    Condition: match
+    Content: ^[\{\[]
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - aspx
+Tags:
+  - info-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 南京先极科技有限公司毕业设计GetTeacherList（论文）智能管理系统存在敏感信息泄露漏洞
+    Description: |-
+      加解密函数算法位置：/Scripts/Common/JsAESEncryptHelper.js
+      判定依据：该接口是 **.NET Ashx 数据接口**，泄露的是数据本身（JSON），故判据 = 状态码 200 **且** 正文不是 HTML 文档（不含 `<!DOCTYPE html`）**且** 正文以 `{` 或 `[` 开头（JSON 信封）。**已知欠债**：公开复现文章被付费墙拦截，未能取得响应体的逐字字段名，本判据属**结构级**护栏（把"整站首页/404 页也回 200"这一类误报挡掉），命中后需人工复核。原规则只判状态码 200。
+      命中后仍需人工复核确认（特征匹配只证明“接口可达且回显了预期内容”，不等于可直接利用）。
+    Solution: 为相关接口增加鉴权与访问控制；升级官方修复版本。
+    AffectedProducts: title="毕业设计" && body="先极科技"
+  en:
+    Name: GetTeacherList Unauthorized Access (Status-based)
+    Description: |-
+      Judgment basis: this is a .NET Ashx data endpoint leaking data (JSON), so the rule requires 200 AND the body is not an HTML document AND starts with `{` or `[`. **Known debt**: public write-ups are paywalled and no byte-exact field names could be obtained, so this is a structural guard that filters out "the site homepage/404 also returns 200" false positives; hits need manual review. The previous rule checked status 200 only.
+      A hit still needs manual confirmation (a signature match only shows the endpoint is reachable and returned the expected content, not that it is exploitable).
+    Solution: Add authentication and access control to the affected endpoints; upgrade to the official fixed version.
+    AffectedProducts: GetTeacherList
+PocType: yaml
+AddTime: 2026-09-29T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

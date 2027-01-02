@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-020
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求站点根路径，匹配 uWSGI 服务特征
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uWSGI Error
+      uWSGI
+      uwsgi
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 60
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - rce
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: uWSGI 未授权访问
+    Description: |-
+      检测 uWSGI（默认 1717 端口）的未授权访问。uWSGI 二进制协议端口对外开放时，攻击者可用
+      uwsgi 协议直接通信，UWSGI_FILE/UWSGI_PYHOME 等变量可指定加载任意 Python 脚本——无需认证即远程代码
+      执行（uWSGI 未授权访问是已知 RCE 入口，常配合 --http-socket 误配出现）。
+      判定依据（**服务特征判定**）：响应命中 uWSGI 错误页/服务特征（uWSGI Error 等）即判定目标由 uWSGI
+      对外服务。
+      已知边界：uwsgi 是二进制协议（modifier1 头），yaml 引擎只发 HTTP 请求，**无法在 1717 端口完成真实
+      协议握手**——本模版是 Web 侧特征近似检测，命中仅证明 uWSGI 在 Web 层可达；1717 裸端口的可利用性
+      需用 uwsgi 协议客户端人工验证。
+    Solution: uwsgi 端口绑定 127.0.0.1/内网（http-socket 不对外）；生产环境关闭 uwsgi 协议裸端口（1717）；前置 nginx 并限制来源；排查服务器上是否出现非预期 Python 进程/脚本。
+    AffectedProducts: uWSGI 2.x（1717 端口或 --http-socket 误配）
+  en:
+    Name: uWSGI Unauthorized Access
+    Description: |-
+      Detects unauthorized access to uWSGI (default port 1717). When the uWSGI binary protocol
+      port is open, attackers speak uwsgi directly, and variables such as UWSGI_FILE/UWSGI_PYHOME load arbitrary
+      Python scripts — remote code execution without authentication (a known RCE entry, often via
+      --http-socket misconfiguration).
+      Judgment basis (**service signature judgment**): a hit requires the response to match uWSGI error-page/
+      service signatures (uWSGI Error, etc.), meaning the target is served by uWSGI.
+      Known limitations: uwsgi is a binary protocol (modifier1 header) and the yaml engine only sends HTTP
+      requests, so **a real protocol handshake on port 1717 is impossible** — this template is a web-side
+      signature approximation; a hit only proves uWSGI is reachable at the web layer; exploitability of the raw
+      1717 port must be verified manually with a uwsgi protocol client.
+    Solution: Bind uwsgi ports to 127.0.0.1/the intranet (http-socket not exposed); disable raw uwsgi protocol ports (1717) in production; front with nginx and restrict sources; investigate for unexpected Python processes/scripts on the server.
+    AffectedProducts: uWSGI 2.x (port 1717 or --http-socket misconfiguration)
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

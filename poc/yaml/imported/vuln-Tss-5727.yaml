@@ -1,0 +1,145 @@
+Id:
+VulnIde: 'vuln-Tss-5727'
+Name: 'Apache Tomcat FORM 重定向漏洞(CVE-2023-41080)'
+CVEId: 'CVE-2023-41080'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '//secret.html;@example.com'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache Tomcat FORM 重定向漏洞(CVE-2023-41080)
+  
+  【复现要点（语料节选）】
+  %3Cul%3E
+  %3Cli%3E脆弱的：http://localhost:8081//secret.html;@example.com
+  %3Cul%3E
+  %3Cli%3E重定向至任意网站（在本例中，https://example.com）。%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3Cli%3E已修补：http://localhost:8082//secret.html;@example.com%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E参考号：https://github.com/advisories/GHSA-q3mw-pvr8-9ggc%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  - vulnerable: http://localhost:8081//secret.html;@example.com
+      - Redirect to arbitrary web site (in this case, https://example.com).
+  - patched: http://localhost:8082//secret.html;@example.com
+  ref: https://github.com/advisories/GHSA-q3mw-pvr8-9ggc
+  name: cve-2023-41080
+  services:
+    tomcat-9-0-79:
+      image: tomcat:9.0.79
+      ports:
+        - 8081:8080
+      volumes:
+        - ./webapps/ROOT:/usr/local/tomcat/webapps/ROOT
+        - ./conf/tomcat-users.xml:/usr/local/tomcat/conf/tomcat-users.xml
+        - ./conf/web.xml:/usr/local/tomcat/conf/web.xml
+    tomcat-9-0-80:
+      image: tomcat:9.0.80
+      ports:
+        - 8082:8080
+      volumes:
+        - ./webapps/ROOT:/usr/local/tomcat/webapps/ROOT
+        - ./conf/tomcat-users.xml:/usr/local/tomcat/conf/tomcat-users.xml
+        - ./conf/web.xml:/usr/local/tomcat/conf/web.xml
+  <?xml version="1.0" encoding="UTF-8"?>
+  <!--
+    Licensed to the Apach
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-10049）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110049
+  https://github.com/shiomiyan/CVE-2023-41080
+  https://github.com/advisories/GHSA-q3mw-pvr8-9ggc%3C/p%3E
+  http://www.apache.org/licenses/LICENSE-2.0
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Tomcat FORM 重定向漏洞(CVE-2023-41080)
+    Description: |
+      【语料描述】Apache Tomcat FORM 重定向漏洞(CVE-2023-41080)
+      
+      【复现要点（语料节选）】
+      %3Cul%3E
+      %3Cli%3E脆弱的：http://localhost:8081//secret.html;@example.com
+      %3Cul%3E
+      %3Cli%3E重定向至任意网站（在本例中，https://example.com）。%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3Cli%3E已修补：http://localhost:8082//secret.html;@example.com%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E参考号：https://github.com/advisories/GHSA-q3mw-pvr8-9ggc%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      - vulnerable: http://localhost:8081//secret.html;@example.com
+          - Redirect to arbitrary web site (in this case, https://example.com).
+      - patched: http://localhost:8082//secret.html;@example.com
+      ref: https://github.com/advisories/GHSA-q3mw-pvr8-9ggc
+      name: cve-2023-41080
+      services:
+        tomcat-9-0-79:
+          image: tomcat:9.0.79
+          ports:
+            - 8081:8080
+          volumes:
+            - ./webapps/ROOT:/usr/local/tomcat/webapps/ROOT
+            - ./conf/tomcat-users.xml:/usr/local/tomcat/conf/tomcat-users.xml
+            - ./conf/web.xml:/usr/local/tomcat/conf/web.xml
+        tomcat-9-0-80:
+          image: tomcat:9.0.80
+          ports:
+            - 8082:8080
+          volumes:
+            - ./webapps/ROOT:/usr/local/tomcat/webapps/ROOT
+            - ./conf/tomcat-users.xml:/usr/local/tomcat/conf/tomcat-users.xml
+            - ./conf/web.xml:/usr/local/tomcat/conf/web.xml
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!--
+        Licensed to the Apach
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-10049）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-10049)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-10049). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

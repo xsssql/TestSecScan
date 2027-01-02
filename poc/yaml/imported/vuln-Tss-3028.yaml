@@ -1,0 +1,96 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-3028
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: false
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: /sqli/Less-11/
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: |-
+      1.  Host: 192.168.10.1
+
+      2.  User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64; rv:55.0) Gecko/20100101 Firefox/55.0
+
+      3.  Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+
+      4.  Accept-Language: zh-CN,zh;q=0.8,en-US;q=0.5,en;q=0.3
+
+      5.  Content-Type: application/x-www-form-urlencoded
+
+      6.  Content-Length: 38
+
+      7.  Referer: http://192.168.10.1/sqli/Less-11/
+
+      8.  Connection: close
+
+      9.  Upgrade-Insecure-Requests: 1
+
+      10.  uname=admin&passwd=admin&submit=Submit
+
+
+      然后我们可以指定这个数据包进行探测
+
+      sqlmap -r post.txt  #探测 post.txt 文件中的 http 数据包是否存在 sql 注入漏洞
+
+      他也会和我们进行交互，询问我们，这里就不一一解释了
+    AdditionalParams: ""
+    Remark: 探测请求：命令注入回显命令输出
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: "uid=\ngid=\nnt authority\\\nnt authority\\system\nnt-authority\nWindows IP Configuration\nEthernet adapter\nPPP adapter\nroot:x:0:0\nLinux version\ntotal \nDirectory of"
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: CWE-78
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - sqli
+  - command-injection
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 工具使用 _ Sqlmap 使用详解
+    Description: |-
+      **Sqlmap** 是一个自动化的 SQL 注入工具，其主要功能是扫描，发现并利用给定的 URL 进行 SQL 注入。目前支持的数据库有 MySql、Oracle、Access、PostageSQL、SQL Server、IBM DB2、SQLite、Firebird、Sybase 和 SAP MaxDB 等
+      命令注入回显命令输出，响应命中任一命令输出特征（uid=/nt authority/ipconfig 等）即判定。
+      命令被禁用、输出被吞或接口需鉴权时漏报；特征串误现于正常页面时可能误报，命中后建议复核。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: 工具使用 _ Sqlmap 使用详解
+  en:
+    Name: Sqlmap Remote Command Execution (Echo)
+    Description: |-
+      Command injection echoing command output; any command-output signature (uid=/nt authority/ipconfig etc.) confirms it.
+      Misses when command execution is disabled or output is swallowed; review after a hit.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: Sqlmap
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

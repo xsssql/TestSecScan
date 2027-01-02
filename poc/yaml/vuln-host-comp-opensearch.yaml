@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-opensearch
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: OpenSearch 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /，OpenSearch 的根响应 tagline 为 "The OpenSearch Project: https://opensearch.org"（与 Elasticsearch 的 "You Know, for Search" 不同，两个模板互不抢认），确认组件并从 version.number 提取版本号。
+      识别成功后资产 Service 记为 opensearch，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——OpenSearch 的漏洞面与其 Elasticsearch 血统一致（脚本/管道查询注入类），建议对照资产版本与 OpenSearch 安全通告核对；匿名可读的 /_cat、/_cluster 状态类信息泄露由 Elasticsearch 未授权规则思路一致，可在「CVE 规则」页签按需添加。
+    Solution: 组件识别本身无风险；OpenSearch 不要暴露公网（启用 security plugin 与 TLS），对照资产版本核对安全通告。
+    AffectedProducts: OpenSearch 1.x / 2.x
+  en:
+    Name: OpenSearch component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /; OpenSearch's root reply tagline is "The OpenSearch Project: https://opensearch.org" (distinct from Elasticsearch's "You Know, for Search", so the two templates never steal each other's ports). The component is confirmed and the version extracted from version.number.
+      On success the asset Service is recorded as opensearch; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — OpenSearch inherits Elasticsearch's advisory surface (script/pipeline query injection classes); check the asset version against OpenSearch security advisories, and add anonymous /_cat, /_cluster info-leak rules in the "CVE rules" tab as needed.
+    Solution: Identification itself is risk-free; keep OpenSearch off the public internet (enable the security plugin with TLS) and check advisories against the asset version.
+    AffectedProducts: OpenSearch 1.x / 2.x
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: opensearch
+  Network: tcp
+  TLSMode: auto
+  Ports: "9200"
+  Steps:
+    - SendHex: 474554202f20485454502f312e300d0a486f73743a2070726f62650d0a557365722d4167656e743a20546573745365635363616e2d486f737450726f62652f312e300d0a4163636570743a202a2f2a0d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: The OpenSearch Project
+  IdentifyStep: 0
+  VersionExtract: '"number"\s*:\s*"([0-9][0-9A-Za-z.\-]+)"'
+  VersionStep: 0

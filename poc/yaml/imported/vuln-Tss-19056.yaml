@@ -1,0 +1,109 @@
+Id:
+VulnIde: 'vuln-Tss-19056'
+Name: 'DNS域传送漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/articles/dns-zone-transfers-axfr/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/nsedoc/scripts/dns-zone-transfer.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】DNS域传送漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EDNS域传送漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EDNS协议支持使用axfr类型的记录进行区域传送，用来解决主从同步的问题。如果管理员在配置DNS服务器的时候没有限制允许获取记录的来源，将会导致DNS域传送漏洞。%3C/p%3E
+  %3Cp%3Eaxfr：DNS Zone Transfer Protocol (AXFR)，dns的全量更新协议，dns主从架构更新，从向主获取zone的全量数据，由主返回axfr消息，全量刷新该zone的slave信息。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://www.acunetix.com/blog/articles/dns-zone-transfers-axfr/"%3Ehttps://www.acunetix.com/blog/articles/dns-zone-transfers-axfr/%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://nmap.org/nsedoc/scripts/dns-zone-transfer.html"%3Ehttps://nmap.org/nsedoc/scripts/dns-zone-transfer.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub使用%3Ca href="https://wiki.debian.org/Bind9"%3EBind9%3C/a%3E来搭建dns服务器，但不代表只有Bind9支持AXFR记录。运行DNS服务器：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E环境运行后，将会监听TCP和UDP的53端口，DNS协议同时支持从这两个端口进行数据传输。%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E在Linux下，我们可以使用dig命令来发送dns请求。比如，我们可以用dig @your-ip www.vulhub.org获取域名www.vulhub.org在目标dns服务器上的A记录：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602442991609.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E发送axfr类型的dns请求：dig @your-ip -t axfr vulhub.org%3C/p%3E
+  %3Cp%3E
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-49056）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149056
+  https://wiki.debian.org/Bind9
+  https://poc.xsssql.com/ueditor/php/upload/image/20250414/1744602442991609.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: DNS域传送漏洞
+    Description: |
+      【语料描述】DNS域传送漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EDNS域传送漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EDNS协议支持使用axfr类型的记录进行区域传送，用来解决主从同步的问题。如果管理员在配置DNS服务器的时候没有限制允许获取记录的来源，将会导致DNS域传送漏洞。%3C/p%3E
+      %3Cp%3Eaxfr：DNS Zone Transfer Protocol (AXFR)，dns的全量更新协议，dns主从架构更新，从向主获取zone的全量数据，由主返回axfr消息，全量刷新该zone的slave信息。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://www.acunetix.com/blog/articles/dns-zone-transfers-axfr/"%3Ehttps://www.acunetix.com/blog/articles/dns-zone-transfers-axfr/%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://nmap.org/nsedoc/scripts/dns-zone-transfer.html"%3Ehttps://nmap.org/nsedoc/scripts/dns-zone-transfer.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub使用%3Ca href="https://wiki.debian.org/Bind9"%3EBind9%3C/a%3E来搭建dns服务器，但不代表只有Bind9支持AXFR记录。运行DNS服务器：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E环境运行后，将会监听TCP和UDP的53端口，DNS协议同时支持从这两个端口进行数据传输。%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E在Linux下，我们可以使用dig命令来发送dns请求。比如，我们可以用dig @your-ip www.vulhub.org获取域名www.vulhub.org在目标dns服务器上的A记录：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602442991609.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E发送axfr类型的dns请求：dig @your-ip -t axfr vulhub.org%3C/p%3E
+      %3Cp%3E
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-49056）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-49056)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-49056). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

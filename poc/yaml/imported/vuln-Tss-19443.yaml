@@ -1,0 +1,101 @@
+Id:
+VulnIde: 'vuln-Tss-19443'
+Name: 'Win32k的内部结构以及可能出现的漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/win32k-analysis-part-1/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Win32k的内部结构以及可能出现的漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EWin32k的内部结构以及可能出现的漏洞%3C/h1%3E
+  %3Cp%3Exiaohui 嘶吼专业版 2023-06-26 12:01%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837571294046.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E2022年1月下旬，一个新的微软Windows特权升级漏洞(CVE-2022-21882)被发现，经分析，这是Win32k用户模式回调函数xxxClientAllocWindowClassExtraBytes中的一个漏洞。早在2021年，微软报告了一个非常类似的漏洞（CVE-2021-1732），并进行了修复。不过分析发现，CVE-2021-1732的补丁不足以阻止CVE-2022-21882。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837572908846.png" alt="image"%3E%3Cbr%3E
+     %3C/p%3E
+  %3Cp%3E   Win32k背景信息%3C/p%3E
+  %3Cp%3E在Windows NT 4.0之前，Microsoft在名为Client-Server Runtime SubSystem（CSRSS.exe）的用户模式进程中实现了Win32 API的GUI功能。然而，用户模式和内核模式之间的上下文切换计算成本高昂，并且需要大量内存消耗。%3C/p%3E
+  %3Cp%3E为了消除这些问题并提高整个Windows操作系统的速度，微软决定将Windows子系统(窗口管理器、GDI和图形驱动程序)转移到内核中。这种转变始于1996年的Windows NT 4.0。%3C/p%3E
+  %3Cp%3E这一变化是通过一个名为Win32k.sys的内核模式驱动程序实现的，现在被称为内核模式Windows子系统，Windows子系统的用户模式组件仍然驻留在CSRSS中。%3C/p%3E
+  %3Cp%3E尽管迁移到内核大大减少了所需的消耗，但微软不得不采用一些老办法，例如在客户端地址空间的用户模式部分缓存管理数据结构。事实上，为了进一步避免上下文切换，一些管理结构在历史上仅以用户模式存储。然而，为了消除内核地址泄漏，微软已经开始实现使用这些结构的用户模式和内核模式副本的方法，以防止内核地址存储在用户模式结构中。%3C/p%3E
+  %3Cp%3E此外，由于Win32k需要一种方法来访问这些用户模式结构，并支持一些现有的用户模式功能，如窗口挂钩，因此实现了用户模式回调来促进这些任务。%3C/p%3E
+  %3Cp%3E用户模式回调允许Win32k回调到用户模式，并执行诸如调用应用程序定义
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-50458）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150458
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745837571294046.gif
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745837572908846.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Win32k的内部结构以及可能出现的漏洞
+    Description: |
+      【语料描述】Win32k的内部结构以及可能出现的漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EWin32k的内部结构以及可能出现的漏洞%3C/h1%3E
+      %3Cp%3Exiaohui 嘶吼专业版 2023-06-26 12:01%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837571294046.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E2022年1月下旬，一个新的微软Windows特权升级漏洞(CVE-2022-21882)被发现，经分析，这是Win32k用户模式回调函数xxxClientAllocWindowClassExtraBytes中的一个漏洞。早在2021年，微软报告了一个非常类似的漏洞（CVE-2021-1732），并进行了修复。不过分析发现，CVE-2021-1732的补丁不足以阻止CVE-2022-21882。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837572908846.png" alt="image"%3E%3Cbr%3E
+         %3C/p%3E
+      %3Cp%3E   Win32k背景信息%3C/p%3E
+      %3Cp%3E在Windows NT 4.0之前，Microsoft在名为Client-Server Runtime SubSystem（CSRSS.exe）的用户模式进程中实现了Win32 API的GUI功能。然而，用户模式和内核模式之间的上下文切换计算成本高昂，并且需要大量内存消耗。%3C/p%3E
+      %3Cp%3E为了消除这些问题并提高整个Windows操作系统的速度，微软决定将Windows子系统(窗口管理器、GDI和图形驱动程序)转移到内核中。这种转变始于1996年的Windows NT 4.0。%3C/p%3E
+      %3Cp%3E这一变化是通过一个名为Win32k.sys的内核模式驱动程序实现的，现在被称为内核模式Windows子系统，Windows子系统的用户模式组件仍然驻留在CSRSS中。%3C/p%3E
+      %3Cp%3E尽管迁移到内核大大减少了所需的消耗，但微软不得不采用一些老办法，例如在客户端地址空间的用户模式部分缓存管理数据结构。事实上，为了进一步避免上下文切换，一些管理结构在历史上仅以用户模式存储。然而，为了消除内核地址泄漏，微软已经开始实现使用这些结构的用户模式和内核模式副本的方法，以防止内核地址存储在用户模式结构中。%3C/p%3E
+      %3Cp%3E此外，由于Win32k需要一种方法来访问这些用户模式结构，并支持一些现有的用户模式功能，如窗口挂钩，因此实现了用户模式回调来促进这些任务。%3C/p%3E
+      %3Cp%3E用户模式回调允许Win32k回调到用户模式，并执行诸如调用应用程序定义
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-50458）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-50458)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-50458). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

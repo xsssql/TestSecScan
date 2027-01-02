@@ -1,0 +1,92 @@
+Id:
+VulnIde: 'vuln-Tss-19771'
+Name: 'G.O.S.S.I.P 阅读推荐 2024-02-26 寻觅文件劫持漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/wp-content/uploads/2024-38-paper.pdf'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】G.O.S.S.I.P 阅读推荐 2024-02-26 寻觅文件劫持漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EG.O.S.S.I.P 阅读推荐 2024-02-26 寻觅文件劫持漏洞%3C/h1%3E
+  %3Cp%3E原创 G.O.S.S.I.P 安全研究GoSSIP 2024-02-26 20:26%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843301625756.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E看完上面这段话，有没有感觉到一种深深的绝望和恐惧？这里面涉及的就是我们今天要讨论的文件劫持漏洞（File Hijacking Vulnerability，FHVuln）。在今天分享的NDSS 2024论文File Hijacking Vulnerability: The Elephant in the Room中，作者对产生文件劫持漏洞的前因后果进行了系统地分析，深入调查了268个文件劫持漏洞相关的CVE，对其产生的原因进行分析，建立相关的威胁模型，并实现了一个文件劫持漏洞的动态检测工具JERRY。JERRY在438个常用程序中发现了多个文件劫持漏洞漏洞，其中有51 个获得了CVE编号。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843302895651.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E什么是文件劫持漏洞呢？简单地说，就是某个应用程序所使用的文件可能会被其他人修改，如果是攻击者恶意修改了这个文件，而相关的应用程序没有意识到这种恶意修改，不加校验和防护就轻易相信并使用修改过的文件（中的内容），那么就会产生非预期的行为（通常会造成任意代码执行），安全性遭到破坏。%3C/p%3E
+  %3Cp%3E下面这个例子（CVE-2022-24765，被本文的JERRY工具发现）是一个典型的文件劫持漏洞，漏洞原因是Git对文件路径处理不当，导致任意命令执行。该漏洞自Git项目诞生以来存在18年之久，可在所有主流操作系统中被利用。漏洞细节如下图所示。假设Bob是攻击者，Alice是受害者。 虽然Bob无权修改以下目录：C:\Users\Alice\和C:\Users\，但是所有通过身份验证的用户组中的任何人（包括Bob）都可以在路径C:\下创建目录，因此Bob创建了C:.git\目录，并可修改目录中的任何内容。当Alice在她的主目录（C:\Users\Alice\）中调用Git命令（如git log），假设该目录中没有.git\目录，Git客户端会递归搜索其父级目录中的.git\，而在这种情况下，Git客户端会搜索到Bob创建的C:.git\目录，并将其视为Git home目录。这时候，Bob可以通过事先部署在C:.git\
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51643）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151643
+  https://github.com/gelusus/wxvl
+  https://github.com/yinkaisheng/Python-UIAutomation-for-Windows
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745843301625756.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745843302895651.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: G.O.S.S.I.P 阅读推荐 2024-02-26 寻觅文件劫持漏洞
+    Description: |
+      【语料描述】G.O.S.S.I.P 阅读推荐 2024-02-26 寻觅文件劫持漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EG.O.S.S.I.P 阅读推荐 2024-02-26 寻觅文件劫持漏洞%3C/h1%3E
+      %3Cp%3E原创 G.O.S.S.I.P 安全研究GoSSIP 2024-02-26 20:26%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843301625756.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E看完上面这段话，有没有感觉到一种深深的绝望和恐惧？这里面涉及的就是我们今天要讨论的文件劫持漏洞（File Hijacking Vulnerability，FHVuln）。在今天分享的NDSS 2024论文File Hijacking Vulnerability: The Elephant in the Room中，作者对产生文件劫持漏洞的前因后果进行了系统地分析，深入调查了268个文件劫持漏洞相关的CVE，对其产生的原因进行分析，建立相关的威胁模型，并实现了一个文件劫持漏洞的动态检测工具JERRY。JERRY在438个常用程序中发现了多个文件劫持漏洞漏洞，其中有51 个获得了CVE编号。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843302895651.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E什么是文件劫持漏洞呢？简单地说，就是某个应用程序所使用的文件可能会被其他人修改，如果是攻击者恶意修改了这个文件，而相关的应用程序没有意识到这种恶意修改，不加校验和防护就轻易相信并使用修改过的文件（中的内容），那么就会产生非预期的行为（通常会造成任意代码执行），安全性遭到破坏。%3C/p%3E
+      %3Cp%3E下面这个例子（CVE-2022-24765，被本文的JERRY工具发现）是一个典型的文件劫持漏洞，漏洞原因是Git对文件路径处理不当，导致任意命令执行。该漏洞自Git项目诞生以来存在18年之久，可在所有主流操作系统中被利用。漏洞细节如下图所示。假设Bob是攻击者，Alice是受害者。 虽然Bob无权修改以下目录：C:\Users\Alice\和C:\Users\，但是所有通过身份验证的用户组中的任何人（包括Bob）都可以在路径C:\下创建目录，因此Bob创建了C:.git\目录，并可修改目录中的任何内容。当Alice在她的主目录（C:\Users\Alice\）中调用Git命令（如git log），假设该目录中没有.git\目录，Git客户端会递归搜索其父级目录中的.git\，而在这种情况下，Git客户端会搜索到Bob创建的C:.git\目录，并将其视为Git home目录。这时候，Bob可以通过事先部署在C:.git\
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51643）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51643)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51643). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

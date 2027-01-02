@@ -1,0 +1,125 @@
+Id:
+VulnIde: 'vuln-Tss-5497'
+Name: 'CVE-2022-37177-hirevue hiring_platform 使用已被攻破或存在风险的密码学算法'
+CVEId: 'CVE-2022-37177'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/code-breaking/rail-fence-cipher.'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-37177-hirevue hiring_platform 使用已被攻破或存在风险的密码学算法
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-37177 - HireVue-Broken-Or-Risky-Cryptographic-Almative%3C/p%3E
+  %3Cp%3E当访问HireVue为面试提供的面试邀请链接时，您会被引导到条款页面，在开始录制和计时的面试流程之前，您会在其中同意条款。此初始的HTTP响应包括使用铁路栅栏密码编码的面试期间将提出的面试问题。这很容易解密，可以在实际开始该过程之前访问所有面试问题。如果您不同意这些条款，则面试不会开始，因此您可以访问该链接，然后随意离开，直到您同意开始面试。HireVue的客户预计在面试开始之前不会知道面试问题，并且尝试使用铁路栅栏密码来隐藏这些问题，但这是一种弱加密形式。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E您还可以通过纯文本方式从此HTTP响应中收集其他信息，例如问题数量、每个问题回答的最长时间（秒）、尝试次数、开始录制前的准备时间等。*%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E初步回应来自：* hiring-org-subdomain*.hirevue.com/interviews/%3Cem%3Einterview-ID%3C/em%3E。您需要找到名为“questions”的部分，该部分包含了杨森格式的加密问题。问题将位于文本字段中。它看起来就像下面的HTTP响应的部分。%3C/p%3E
+  %3Cp%3E...%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E "问题" ： [
+   {
+   “id”：123456，
+   “类型”：“视频”，
+   “文本”：“hsi htteqetoswl oklk hnecytduigari ec ihr Z25 Ti swa h usin illo iewe nrpe SN alfnecpe。(..) ",
+   "最大持续时间" ： 180，
+   “isRatable”：真实，
+   "minDuration" ： 10，
+   “prepTimeSeconds”：120，
+   “disableCopyPaste”：假，
+   “secondsElapsed”：0，
+   “isAntero”：假，
+   “答案”：空，
+   “可用费用”：3
+   },
+   {
+   “id”：654321，
+   “类型”：“视频”，
+   “text”：“hsi htteqetoswl oklk hnecytduigari ec ihr digsim XR ethr o hsoe（..）Ti swa h usin illo iewe nrpe SN alfnecpe。Adn oeetatx eefrti n G19”，
+   "最大持续时间" ： 180，
+   “isRatable”：真实，
+   "minDurat
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-9433）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109433
+  https://github.com/JC175/CVE-2022-37177
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-37177-hirevue hiring_platform 使用已被攻破或存在风险的密码学算法
+    Description: |
+      【语料描述】CVE-2022-37177-hirevue hiring_platform 使用已被攻破或存在风险的密码学算法
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-37177 - HireVue-Broken-Or-Risky-Cryptographic-Almative%3C/p%3E
+      %3Cp%3E当访问HireVue为面试提供的面试邀请链接时，您会被引导到条款页面，在开始录制和计时的面试流程之前，您会在其中同意条款。此初始的HTTP响应包括使用铁路栅栏密码编码的面试期间将提出的面试问题。这很容易解密，可以在实际开始该过程之前访问所有面试问题。如果您不同意这些条款，则面试不会开始，因此您可以访问该链接，然后随意离开，直到您同意开始面试。HireVue的客户预计在面试开始之前不会知道面试问题，并且尝试使用铁路栅栏密码来隐藏这些问题，但这是一种弱加密形式。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E您还可以通过纯文本方式从此HTTP响应中收集其他信息，例如问题数量、每个问题回答的最长时间（秒）、尝试次数、开始录制前的准备时间等。*%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E初步回应来自：* hiring-org-subdomain*.hirevue.com/interviews/%3Cem%3Einterview-ID%3C/em%3E。您需要找到名为“questions”的部分，该部分包含了杨森格式的加密问题。问题将位于文本字段中。它看起来就像下面的HTTP响应的部分。%3C/p%3E
+      %3Cp%3E...%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E "问题" ： [
+       {
+       “id”：123456，
+       “类型”：“视频”，
+       “文本”：“hsi htteqetoswl oklk hnecytduigari ec ihr Z25 Ti swa h usin illo iewe nrpe SN alfnecpe。(..) ",
+       "最大持续时间" ： 180，
+       “isRatable”：真实，
+       "minDuration" ： 10，
+       “prepTimeSeconds”：120，
+       “disableCopyPaste”：假，
+       “secondsElapsed”：0，
+       “isAntero”：假，
+       “答案”：空，
+       “可用费用”：3
+       },
+       {
+       “id”：654321，
+       “类型”：“视频”，
+       “text”：“hsi htteqetoswl oklk hnecytduigari ec ihr digsim XR ethr o hsoe（..）Ti swa h usin illo iewe nrpe SN alfnecpe。Adn oeetatx eefrti n G19”，
+       "最大持续时间" ： 180，
+       “isRatable”：真实，
+       "minDurat
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-9433）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-9433)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-9433). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

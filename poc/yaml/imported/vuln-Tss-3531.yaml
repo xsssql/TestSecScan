@@ -1,0 +1,80 @@
+Id:
+VulnIde: 'vuln-Tss-3531'
+Name: 'SmartBi全版本 SQl注入 任意文件上传漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '//vision/FileResourceop=OPEN&resId=LOGIN_BG_IMG'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SmartBi全版本 SQl注入 任意文件上传漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Ch2 data-lake-id="df368884" id="df368884"%3E%3Cspan data-lake-id="ue3b22751" id="ue3b22751"%3E前言%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u5d935ec2" id="u5d935ec2"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="ue2abf1fc" id="ue2abf1fc"%3E%3Cspan data-lake-id="u20d02c14" id="u20d02c14"%3ESmarbi是由思迈特软件开发的一款企业级商业智能和大数据分析平台，满足用户在企业级报表、数据可视化分析、自助分析平台、数据挖掘建模、AI智能分析等大数据分析需求。致力于打造产品销售、产品整合、产品应用的生态系统，与上下游厂商、专业实施伙伴和销售渠道伙伴共同为最终用户服务，通过Smartbi应用商店（BI+行业应用）为客户提供场景化、行业化数据分析应用。通过官网可知国内大部分银行，央企，部委都部署有该系统。在一次安全评估项目中遇到该平台，在网上找到相关源码后遂对该平台进行分析审计，挖掘出了一些问题。%3C/span%3E%3C/p%3E%3Cp data-lake-id="ub32461b7" id="ub32461b7"%3E%3Cbr%3E%3C/p%3E%3Ch2 data-lake-id="4be321f0" id="4be321f0"%3E%3Cspan data-lake-id="u2819d8e1" id="u2819d8e1"%3ESQL注入%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u44b95ce9" id="u44b95ce9"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="ufe856c95" id="ufe856c95"%3E%3Cspan data-lake-id="u1b5a2430" id="u1b5a2430"%3E本来是想找个RCE的漏洞。但发现存在SQL注入。打开web.xml文件。发现一个FileResource类。感觉像是一个文件的读写类。我们追踪到class，然后看下类实现方法，通过浏览代码语法我们可以了解到该系统使用Servlet实现http的交互。这里简单的阐述一下Servlet的概念，方便后续理解。%
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-1038）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=101038
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SmartBi全版本 SQl注入 任意文件上传漏洞
+    Description: |
+      【语料描述】SmartBi全版本 SQl注入 任意文件上传漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Ch2 data-lake-id="df368884" id="df368884"%3E%3Cspan data-lake-id="ue3b22751" id="ue3b22751"%3E前言%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u5d935ec2" id="u5d935ec2"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="ue2abf1fc" id="ue2abf1fc"%3E%3Cspan data-lake-id="u20d02c14" id="u20d02c14"%3ESmarbi是由思迈特软件开发的一款企业级商业智能和大数据分析平台，满足用户在企业级报表、数据可视化分析、自助分析平台、数据挖掘建模、AI智能分析等大数据分析需求。致力于打造产品销售、产品整合、产品应用的生态系统，与上下游厂商、专业实施伙伴和销售渠道伙伴共同为最终用户服务，通过Smartbi应用商店（BI+行业应用）为客户提供场景化、行业化数据分析应用。通过官网可知国内大部分银行，央企，部委都部署有该系统。在一次安全评估项目中遇到该平台，在网上找到相关源码后遂对该平台进行分析审计，挖掘出了一些问题。%3C/span%3E%3C/p%3E%3Cp data-lake-id="ub32461b7" id="ub32461b7"%3E%3Cbr%3E%3C/p%3E%3Ch2 data-lake-id="4be321f0" id="4be321f0"%3E%3Cspan data-lake-id="u2819d8e1" id="u2819d8e1"%3ESQL注入%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u44b95ce9" id="u44b95ce9"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="ufe856c95" id="ufe856c95"%3E%3Cspan data-lake-id="u1b5a2430" id="u1b5a2430"%3E本来是想找个RCE的漏洞。但发现存在SQL注入。打开web.xml文件。发现一个FileResource类。感觉像是一个文件的读写类。我们追踪到class，然后看下类实现方法，通过浏览代码语法我们可以了解到该系统使用Servlet实现http的交互。这里简单的阐述一下Servlet的概念，方便后续理解。%
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-1038）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-1038)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-1038). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

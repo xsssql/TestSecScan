@@ -1,0 +1,126 @@
+Id:
+VulnIde: 'vuln-Tss-6271'
+Name: 'fastjson v1-2-68 RCE 利用链复现'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/pub/apache/tomcat/tomcat-8/v8.5.65/bin/apache-tomcat-8.5.65.tar.gz'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/s/1C022L851nIkq4zy5hiG_TA'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】fastjson v1-2-68 RCE 利用链复现
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/0yyZH_Axa0UTr8kquSixwQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch3%3E0x00 前言%3C/h3%3E
+  %3Cp%3E首先需要知道的是, 这是一条任意文件写入的利用链 (不受 autotype 限制), 而写入一个 jsp 文件放在现在的大多数情况下并不能够被解析, 而且也不知道要写在哪个位置, 难以利用.%3C/p%3E
+  %3Cp%3Efastjson-1.2.68 AutoCloseable 利用链其实公开也蛮久了, 但我是在前几个星期才又关注到, 以前没看懂文章... 加上近期 LandGrey 师傅分享的 "Spring Boot Fat Jar 写文件漏洞到稳定 RCE 的探索" 这篇文章, fastjson-1.2.68 也终于有了一条完整的 RCE 利用链.%3C/p%3E
+  %3Cp%3E整个漏洞利用过程并不繁琐, 甚至比之前的 JNDI 注入简单一些. 但原理却很复杂, 我也只是大概理清楚师傅们的文章思路, 复现过程纯属照葫芦画瓢, 详细原理请移步文末参考文章, 本文不做过多介绍.%3C/p%3E
+  %3Ch3%3E0x01 影响范围%3C/h3%3E
+  %3Cul%3E
+  %3Cli%3Efastjson<=1.2.68%3C/li%3E
+  %3C/ul%3E
+  %3Ch3%3E0x02 复现详情%3C/h3%3E
+  %3Cblockquote%3E
+  %3Cp%3E#本文复现环境%3C/p%3E
+  %3Cp%3Ecentos7%3C/p%3E
+  %3Cp%3Eapache-tomcat-8.5.65%3C/p%3E
+  %3Cp%3Efastjson-1.2.68%3C/p%3E
+  %3Cp%3Ejava-1.8%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E之前版本的 fastjson RCE 都是通过 JNDI 注入执行恶意代码, 受限于 jdk 版本; 而这条利用链根据 LandGrey 师傅收集的 jdk 目录与分享的利用代码, 推测是几乎很少受到限制, 但可能对应不同的场景仍需要一些小改动.%3C/p%3E
+  %3Cp%3E本文漏洞环境搭建用到的相关文件下载链接如下:%3C/p%3E
+  %3Cp%3Etomcat: %3Ca href="https://ftp.jaist.ac.jp/pub/apache/tomcat/tomcat-8/v8.5.65/bin/apach
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12320）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112320
+  https://mp.weixin.qq.com/s/0yyZH_Axa0UTr8kquSixwQ
+  https://ftp.jaist.ac.jp/pub/apache/tomcat/tomcat-8/v8.5.65/bin/apache-tomcat-8.5.65.tar.gz
+  https://repo1.maven.org/maven2/com/alibaba/fastjson/1.2.68/fastjson-1.2.68.jar
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: fastjson v1-2-68 RCE 利用链复现
+    Description: |
+      【语料描述】fastjson v1-2-68 RCE 利用链复现
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/0yyZH_Axa0UTr8kquSixwQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch3%3E0x00 前言%3C/h3%3E
+      %3Cp%3E首先需要知道的是, 这是一条任意文件写入的利用链 (不受 autotype 限制), 而写入一个 jsp 文件放在现在的大多数情况下并不能够被解析, 而且也不知道要写在哪个位置, 难以利用.%3C/p%3E
+      %3Cp%3Efastjson-1.2.68 AutoCloseable 利用链其实公开也蛮久了, 但我是在前几个星期才又关注到, 以前没看懂文章... 加上近期 LandGrey 师傅分享的 "Spring Boot Fat Jar 写文件漏洞到稳定 RCE 的探索" 这篇文章, fastjson-1.2.68 也终于有了一条完整的 RCE 利用链.%3C/p%3E
+      %3Cp%3E整个漏洞利用过程并不繁琐, 甚至比之前的 JNDI 注入简单一些. 但原理却很复杂, 我也只是大概理清楚师傅们的文章思路, 复现过程纯属照葫芦画瓢, 详细原理请移步文末参考文章, 本文不做过多介绍.%3C/p%3E
+      %3Ch3%3E0x01 影响范围%3C/h3%3E
+      %3Cul%3E
+      %3Cli%3Efastjson<=1.2.68%3C/li%3E
+      %3C/ul%3E
+      %3Ch3%3E0x02 复现详情%3C/h3%3E
+      %3Cblockquote%3E
+      %3Cp%3E#本文复现环境%3C/p%3E
+      %3Cp%3Ecentos7%3C/p%3E
+      %3Cp%3Eapache-tomcat-8.5.65%3C/p%3E
+      %3Cp%3Efastjson-1.2.68%3C/p%3E
+      %3Cp%3Ejava-1.8%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E之前版本的 fastjson RCE 都是通过 JNDI 注入执行恶意代码, 受限于 jdk 版本; 而这条利用链根据 LandGrey 师傅收集的 jdk 目录与分享的利用代码, 推测是几乎很少受到限制, 但可能对应不同的场景仍需要一些小改动.%3C/p%3E
+      %3Cp%3E本文漏洞环境搭建用到的相关文件下载链接如下:%3C/p%3E
+      %3Cp%3Etomcat: %3Ca href="https://ftp.jaist.ac.jp/pub/apache/tomcat/tomcat-8/v8.5.65/bin/apach
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12320）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12320)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12320). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

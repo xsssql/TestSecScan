@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1611
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /object?data=1
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第一步（基线）：不带注入的普通请求，实测本次网络下的正常耗时
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /object?data=$payload
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第二步（注入）：带延时 payload，耗时明显长于基线即判定
+    ExecuteCondition: ""
+    Payloads:
+      - rO0ABXNyADpvcmcuYXBhY2hlLmNvbW1vbnMuYmVhbnV0aWxzLkdvb2RMb2dNb2RlbAAA
+MatchRules:
+  - MatchType: time
+    ResponseIndex: 1
+    Target: body
+    Condition: gt_baseline
+    Content: ""
+    Logic: ""
+    DeltaMs: 3000
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-502
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - deserialization
+  - blind-sqli
+  - command-injection
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 反序列化时间盲注
+    Description: |-
+      Java 反序列化延时探测
+      注入请求（`rO0ABXNyADpvcmcuYXBhY2hlLmNvbW1vbnMuYmVhbnV0aWxzLkdvb2RMb2dNb2RlbAAA`）耗时 ≥ 基线请求耗时 + 3000ms 即判定。
+      【为什么用基线】绝对阈值在慢网络必误报、快网络易漏报；用同一次扫描里**未注入请求的实测耗时**作基线，自适应目标与网络。
+      目标侧有缓存/限流/抖动时可能误判；payload 需与目标数据库方言匹配（`rO0ABXNyADpvcmcuYXBhY2hlLmNvbW1vbnMuYmVhbnV0aWxzLkdvb2RMb2dNb2RlbAAA` 为示例）。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 升级组件 + 反序列化白名单
+    AffectedProducts: 存在 SQL/命令注入且可延时验证的应用（示例端点 /object?data=）
+  en:
+    Name: Deserialization - Time-based Blind
+    Description: |-
+      Java deserialization time-delay probing
+      A hit is judged when the injected request (`rO0ABXNyADpvcmcuYXBhY2hlLmNvbW1vbnMuYmVhbnV0aWxzLkdvb2RMb2RlbAAA`) takes ≥ the baseline request time + 3000ms.
+      [Why a baseline] An absolute threshold inevitably produces false positives on slow networks and missed detections on fast ones; the measured elapsed time of non-injected requests within the same scan is used as the baseline, adapting to the target and network.
+      May misjudge when the target side has caching/rate limiting/jitter; the payload must match the target database dialect (`rO0ABXNyADpvcmcuYXBhY2hlLmNvbW1vbnMuYmVhbnV0aWxzLkdvb2RMb2RlbAAA` is an example).
+      Migrated from Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Upgrade components + deserialization whitelist
+    AffectedProducts: Applications with SQL/command injection where time-delay verification is possible (example endpoint /object?data=)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,140 @@
+Id:
+VulnIde: 'vuln-Tss-11324'
+Name: '秘密模式数据库secret-patterns-db_Secret Patterns DB'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/api/webhooks/[0-9]+/[A-Za-z0-9\-]+'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/calendar/embed\?src=[A-Za-z0-9%@&;=\-_\./]+'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】秘密模式数据库secret-patterns-db_Secret Patterns DB
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E秘密模式数据库secret-patterns-db_Secret Patterns DB%3Cbr%3E%3Cbr%3E%3Cbr%3E
+  %3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: secret-patterns-db
+  info:
+   name: Secret Patterns DB
+   author: sl4x0
+   inspier: https://github.com/mazen160/secrets-patterns-db (shout out to him!)
+   severity: high
+   tags: token,exposure,key,secret
+  file:
+   - extensions:
+   - all
+   extractors:
+   - type: regex
+   regex:
+   - "(admin).+(secret|token|key|password).+"
+   - "'[0-9a-z]+.execute-api.[0-9a-z.-_]+.amazonaws.com'"
+   - "AKIA[0-9A-Z]{16}"
+   - "arn:aws:[a-z0-9-]+:[a-z]{2}-[a-z]+-[0-9]+:[0-9]+:.+"
+   - "(A3T[A-Z0-9]|AKIA|AGPA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}"
+   - "da2-[a-z0-9]{26}"
+   - "'[0-9a-z.-_]+.cloudfront.net'"
+   - ":[0-9A-Za-z]{8}-[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{12}"
+   - "ec2-[0-9a-z.-_]+.compute(-1)?.amazonaws.com"
+   - "'[0-9a-z.-_]+.compute(-1)?.internal'"
+   - "'[0-9a-z.-_]+.elb.amazonaws.com'"
+   - "'[0-9a-z.-_]+.cache.amazonaws.com'"
+   - "mzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+   - "amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+   - "'[0-9a-z.-_]+.rds.amazonaws.com'"
+   - "s3://[0-9a-z.-_/]+"
+   - "'[a-zA-Z0-9.-_]+.s3.[a-zA-Z0-9.
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-23727）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=123727
+  https://github.com/mazen160/secrets-patterns-db
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 秘密模式数据库secret-patterns-db_Secret Patterns DB
+    Description: |
+      【语料描述】秘密模式数据库secret-patterns-db_Secret Patterns DB
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E秘密模式数据库secret-patterns-db_Secret Patterns DB%3Cbr%3E%3Cbr%3E%3Cbr%3E
+      %3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: secret-patterns-db
+      info:
+       name: Secret Patterns DB
+       author: sl4x0
+       inspier: https://github.com/mazen160/secrets-patterns-db (shout out to him!)
+       severity: high
+       tags: token,exposure,key,secret
+      file:
+       - extensions:
+       - all
+       extractors:
+       - type: regex
+       regex:
+       - "(admin).+(secret|token|key|password).+"
+       - "'[0-9a-z]+.execute-api.[0-9a-z.-_]+.amazonaws.com'"
+       - "AKIA[0-9A-Z]{16}"
+       - "arn:aws:[a-z0-9-]+:[a-z]{2}-[a-z]+-[0-9]+:[0-9]+:.+"
+       - "(A3T[A-Z0-9]|AKIA|AGPA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}"
+       - "da2-[a-z0-9]{26}"
+       - "'[0-9a-z.-_]+.cloudfront.net'"
+       - ":[0-9A-Za-z]{8}-[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{12}"
+       - "ec2-[0-9a-z.-_]+.compute(-1)?.amazonaws.com"
+       - "'[0-9a-z.-_]+.compute(-1)?.internal'"
+       - "'[0-9a-z.-_]+.elb.amazonaws.com'"
+       - "'[0-9a-z.-_]+.cache.amazonaws.com'"
+       - "mzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+       - "amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+       - "'[0-9a-z.-_]+.rds.amazonaws.com'"
+       - "s3://[0-9a-z.-_/]+"
+       - "'[a-zA-Z0-9.-_]+.s3.[a-zA-Z0-9.
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-23727）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-23727)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-23727). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

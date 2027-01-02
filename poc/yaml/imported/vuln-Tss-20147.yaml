@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-20147'
+Name: 'WebLogic UniversalExtractor反序列化漏洞(CVE-2020-14645)'
+CVEId: 'CVE-2020-14645'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/articles/884170141841.htm'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】WebLogic UniversalExtractor反序列化漏洞(CVE-2020-14645)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E# WebLogic UniversalExtractor反序列化漏洞(CVE-2020-14645)%3C/h1%3E
+  %3Cp%3E简介%3C/p%3E
+  %3Cp%3EWebLogic 是美国 Oracle 公司的 Java 应用服务器，确切说是一个中间件，被用于WEB应用、数据库应用等的集成开发部署。%3C/p%3E
+  %3Cp%3EWebLogic 的 T3 协议易被利用，从而采用 JNDI 注入、反序列化方法达到远程代码执行的目标。%3C/p%3E
+  %3Cp%3E存在安全缺陷的版本：WebLogic12.2.1.4.x，【JDK版本：6u211以下；7u201以下；8u191以下】。本文使用JDK1.8.0_181。%3C/p%3E
+  %3Cp%3E1.3 漏洞挖掘能力条件%3C/p%3E
+  %3Cp%3E认为应掌握JNDI注入方法，并清晰WebLogic的coherence源码的逻辑功能。%3C/p%3E
+  %3Cp%3E1.4 利用方法%3C/p%3E
+  %3Ch3%3E%3Cstrong%3E1.4.1 环境%3C/strong%3E%3C/h3%3E
+  %3Cp%3E在 WIN10 的 WSL2 下用 docker 镜像 weblogic122140jdk8u181new:latest、ubuntu 创建三个容器，称为weblogic122140jdk8u181new、ubuntu-JNDI、ubuntu-gongji，作用分别为WebLogic 服务器、JNDI服务器、攻击机。%3C/p%3E
+  %3Cp%3E对于 weblogic122140jdk8u181new 容器【ip:172.17.0.2】的生成过程，需要进入【WeblogicEnvironment】文件夹，参照【https://github.com/QAX-A-Team/WeblogicEnvironment】方法即可生成，命令是：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker build --build-arg JDK_PKG=jdk-8u181-linux-x64.tar.gz --build-arg WEBLOGIC_JAR=fmw_12.2.1.4.0_wls_lite_generic.jar -t weblogic122140jdk8u181new .
+  %3C/pre%3E
+  %3Cul%3E
+  %3Cli%3E%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker run -d -p 7001:7001 -p 8453:8453 -p 5556:
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-64704）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164704
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://github.com/QAX-A-Team/WeblogicEnvironment】方法即可生成，命令是：%3C/p%3E
+  https://www.cnblogs.com/hellojesson/p/11684299.html】安装好jdk，执行命令：%3C/p%3E
+  https://www.cnblogs.com/hellojesson/p/11684299.html】安装好jdk。%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WebLogic UniversalExtractor反序列化漏洞(CVE-2020-14645)
+    Description: |
+      【语料描述】WebLogic UniversalExtractor反序列化漏洞(CVE-2020-14645)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E# WebLogic UniversalExtractor反序列化漏洞(CVE-2020-14645)%3C/h1%3E
+      %3Cp%3E简介%3C/p%3E
+      %3Cp%3EWebLogic 是美国 Oracle 公司的 Java 应用服务器，确切说是一个中间件，被用于WEB应用、数据库应用等的集成开发部署。%3C/p%3E
+      %3Cp%3EWebLogic 的 T3 协议易被利用，从而采用 JNDI 注入、反序列化方法达到远程代码执行的目标。%3C/p%3E
+      %3Cp%3E存在安全缺陷的版本：WebLogic12.2.1.4.x，【JDK版本：6u211以下；7u201以下；8u191以下】。本文使用JDK1.8.0_181。%3C/p%3E
+      %3Cp%3E1.3 漏洞挖掘能力条件%3C/p%3E
+      %3Cp%3E认为应掌握JNDI注入方法，并清晰WebLogic的coherence源码的逻辑功能。%3C/p%3E
+      %3Cp%3E1.4 利用方法%3C/p%3E
+      %3Ch3%3E%3Cstrong%3E1.4.1 环境%3C/strong%3E%3C/h3%3E
+      %3Cp%3E在 WIN10 的 WSL2 下用 docker 镜像 weblogic122140jdk8u181new:latest、ubuntu 创建三个容器，称为weblogic122140jdk8u181new、ubuntu-JNDI、ubuntu-gongji，作用分别为WebLogic 服务器、JNDI服务器、攻击机。%3C/p%3E
+      %3Cp%3E对于 weblogic122140jdk8u181new 容器【ip:172.17.0.2】的生成过程，需要进入【WeblogicEnvironment】文件夹，参照【https://github.com/QAX-A-Team/WeblogicEnvironment】方法即可生成，命令是：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker build --build-arg JDK_PKG=jdk-8u181-linux-x64.tar.gz --build-arg WEBLOGIC_JAR=fmw_12.2.1.4.0_wls_lite_generic.jar -t weblogic122140jdk8u181new .
+      %3C/pre%3E
+      %3Cul%3E
+      %3Cli%3E%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker run -d -p 7001:7001 -p 8453:8453 -p 5556:
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-64704）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-64704)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-64704). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

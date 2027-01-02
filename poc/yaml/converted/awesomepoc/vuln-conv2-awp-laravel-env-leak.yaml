@@ -1,0 +1,57 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-awp-laravel-env-leak
+CVEId: "CVE-2017-16894"
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: "/.env"
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: "Web 根直接暴露 .env 配置文件"
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      APP_NAME
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: CWE-538
+CvssScore: '7.5'
+Fingerprint: Laravel
+Lang:
+  - php
+Tags:
+  - info-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Laravel .env 配置文件泄露漏洞
+    Description: |
+      Laravel framework <= 5.5.21 在部分错误配置下，Web 根目录可直接访问 .env 文件，泄露数据库账号密码、APP_KEY 等敏感配置。
+      判定依据：.env 文件必含 APP_NAME= 键值，静态资源 404 或框架路由页都不会包含该内容。
+      已知边界：APP_NAME 被改名的极少实例可能不命中。
+    Solution: |
+      禁止 Web 根暴露 .env；在 Web 服务器配置中拒绝 .env 请求；升级 Laravel。
+  en:
+    Name: Laravel .env Configuration File Disclosure
+    Description: |
+      Laravel <= 5.5.21 with certain misconfigurations exposes the .env file, leaking DB credentials and APP_KEY. Detection: a real .env always contains APP_NAME=.
+      Known limits: renamed keys may not hit.
+    Solution: |
+      Block .env requests at the web server; upgrade Laravel.

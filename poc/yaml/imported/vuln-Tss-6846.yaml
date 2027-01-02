@@ -1,0 +1,115 @@
+Id:
+VulnIde: 'vuln-Tss-6846'
+Name: 'CVE-2024-38063-Windows TCP/IP 远程执行代码漏洞'
+CVEId: 'CVE-2024-38063'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/2024/08/exploiting-CVE-2024-38063.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      Traceback (most recent call last)
+      Django Version
+      stack trace
+      Whoops
+      Ignition
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-209'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-38063-Windows TCP/IP 远程执行代码漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E这是一个（相当不稳定的）针对CVE-2024-38063的PoC，该漏洞在tcpip.sys上修补于2024年8月13日。我没有发现并报告这个漏洞，那应该是%3Ca href="AAAAAAAAAA3003AAAAAAA"%3EWei%3C/a%3E。%3C/p%3E
+  %3Ch3%3E需求%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epip3 install scapy
+  %3C/pre%3E
+  %3Ch3%3E使用方法%3C/h3%3E
+  %3Cp%3E修改脚本中的字段：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3Eiface <- 如果你有多个适配器，你需要选择一个用来发送数据包的接口。例如在linux上的"eth0"或在windows上的"Hyper-V Virtual Ethernet Adapter"。如果你想使用默认接口，就留空。%3C/li%3E
+  %3Cli%3Eip_addr <- 目标系统的IP地址（IPv6）%3C/li%3E
+  %3Cli%3Enum_tries & num_batches <- 要发送多少不同的数据包批次。越多=越多的堆损坏+触发漏洞的可能性越高。%3C/li%3E
+  %3Cli%3Emac_addr <- 留空，除非scapy抱怨它找不到mac地址。参见下面的故障排除。%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E运行脚本：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 cve-2024-38063.py
+  %3C/pre%3E
+  %3Cp%3E最容易复现漏洞的方法是使用bcdedit /set debug on在目标系统上，然后重启机器/VM。这将使默认的网络适配器驱动程序kdnic.sys非常乐意地合并数据包。如果你想在不同的设置上复现漏洞，你需要让系统处于可以合并你发送的数据包的状态。你可以在下面的故障排除部分阅读更多细节。%3C/p%3E
+  %3Ch3%3E演示%3C/h3%3E
+  %3Cp%3E%3Ca href="AAAAAAAAAA3004AAAAAAA"%3Ecve-2024-38063.webm%3C/a%3E%3C/p%3E
+  %3Ch3%3E粗略的rca%3C/h3%3E
+  %3Cp%3E你可以阅读%3Ca href="AAAAAAAAAA3005AAAAAAA"%3EMarcus%3C/a%3E对漏洞的精彩分析，如果你对技术细节感兴趣的话。我在这里写的详细信息是为了作为摘要，而不是严肃的技术分析。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E在某些情况下，Windows会将多个IP数据包合并在一起并进行批处理处理。它首先处理每个扩展头部，然后再处理每个
+  
+  【判定依据】响应出现调试堆栈特征即判定。
+  【语料来源】xsssql（xsssql/aid-16236）
+Solution: |-
+  生产环境关闭调试模式与调试端点，错误统一兜底页返回。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=116236
+  https://github.com//ynwarcs/CVE-2024-38063
+  https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38063
+  https://github.com/user-attachments/assets/ed474abf-448f-4830-8365-68f99740ac46
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-38063-Windows TCP/IP 远程执行代码漏洞
+    Description: |
+      【语料描述】CVE-2024-38063-Windows TCP/IP 远程执行代码漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E这是一个（相当不稳定的）针对CVE-2024-38063的PoC，该漏洞在tcpip.sys上修补于2024年8月13日。我没有发现并报告这个漏洞，那应该是%3Ca href="AAAAAAAAAA3003AAAAAAA"%3EWei%3C/a%3E。%3C/p%3E
+      %3Ch3%3E需求%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epip3 install scapy
+      %3C/pre%3E
+      %3Ch3%3E使用方法%3C/h3%3E
+      %3Cp%3E修改脚本中的字段：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3Eiface <- 如果你有多个适配器，你需要选择一个用来发送数据包的接口。例如在linux上的"eth0"或在windows上的"Hyper-V Virtual Ethernet Adapter"。如果你想使用默认接口，就留空。%3C/li%3E
+      %3Cli%3Eip_addr <- 目标系统的IP地址（IPv6）%3C/li%3E
+      %3Cli%3Enum_tries & num_batches <- 要发送多少不同的数据包批次。越多=越多的堆损坏+触发漏洞的可能性越高。%3C/li%3E
+      %3Cli%3Emac_addr <- 留空，除非scapy抱怨它找不到mac地址。参见下面的故障排除。%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E运行脚本：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 cve-2024-38063.py
+      %3C/pre%3E
+      %3Cp%3E最容易复现漏洞的方法是使用bcdedit /set debug on在目标系统上，然后重启机器/VM。这将使默认的网络适配器驱动程序kdnic.sys非常乐意地合并数据包。如果你想在不同的设置上复现漏洞，你需要让系统处于可以合并你发送的数据包的状态。你可以在下面的故障排除部分阅读更多细节。%3C/p%3E
+      %3Ch3%3E演示%3C/h3%3E
+      %3Cp%3E%3Ca href="AAAAAAAAAA3004AAAAAAA"%3Ecve-2024-38063.webm%3C/a%3E%3C/p%3E
+      %3Ch3%3E粗略的rca%3C/h3%3E
+      %3Cp%3E你可以阅读%3Ca href="AAAAAAAAAA3005AAAAAAA"%3EMarcus%3C/a%3E对漏洞的精彩分析，如果你对技术细节感兴趣的话。我在这里写的详细信息是为了作为摘要，而不是严肃的技术分析。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E在某些情况下，Windows会将多个IP数据包合并在一起并进行批处理处理。它首先处理每个扩展头部，然后再处理每个
+      
+      【判定依据】响应出现调试堆栈特征即判定。
+      【语料来源】xsssql（xsssql/aid-16236）
+    Solution: |
+      生产环境关闭调试模式与调试端点，错误统一兜底页返回。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Debug Interface Exposure (xsssql aid-16236)
+    Description: |
+      [Corpus] Debug Interface Exposure in the component described by the article (aid-16236). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug mode and debug endpoints in production; return generic error pages.
+    AffectedProducts: ""

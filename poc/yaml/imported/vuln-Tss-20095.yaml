@@ -1,0 +1,89 @@
+Id:
+VulnIde: 'vuln-Tss-20095'
+Name: 'WDJACMS1.5.2模板注入漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/passport/?type=register'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/passport/address/index.php?type=list'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】WDJACMS1.5.2模板注入漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3EWDJA CMS 1.5.2模板注入漏洞 漏洞发掘分析 前言 这是年初无聊在家审的一个小众的CMS，漏洞官方已经修复，现在分享出来给大家，希望一起共同学习和进步。 代码审计 漏洞文件：\common\incfiles\function.inc.php 全局搜索中发现这个cms的模板引擎是使用eval来实现的。 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452666910.png" alt="image"%3E 我们 跟进ii_eval()函数。非常这里$strers可控疑似存在代码执行。我们在继续跟进ii_eval()看谁调用了他。 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452212453.png" alt="image"%3E 漏洞文件：\common\incfiles\function.inc.php 只有一个地方对他进行了调用，他是ii_creplace()函数 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452726239.png" alt="image"%3E 我们看ii_creplace()代码，$strers可控，但是它必须匹配({\$=(.[^\}]*)})这个正则类似于下面： {$=phpinfo()} %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452658266.png" alt="image"%3E 漏洞文件passport\address\common\incfiles\manage_config.inc.php 那么我们继续跟进ii_creplace()函数看谁对他进行了调用，找了很多但是都对函数中的$进行了转义，但是在passport\address\common\incfiles\manage_config.inc.php中的wdja_cms_admin_manage_list()并未做任何过滤。我们继续跟进。 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270453377086.png" alt="image"%3E 我们发现\passport\address\manage.php对passport\address\common\incfiles\manage_conf
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-64565）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164565
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452666910.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452212453.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452726239.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WDJACMS1.5.2模板注入漏洞
+    Description: |
+      【语料描述】WDJACMS1.5.2模板注入漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3EWDJA CMS 1.5.2模板注入漏洞 漏洞发掘分析 前言 这是年初无聊在家审的一个小众的CMS，漏洞官方已经修复，现在分享出来给大家，希望一起共同学习和进步。 代码审计 漏洞文件：\common\incfiles\function.inc.php 全局搜索中发现这个cms的模板引擎是使用eval来实现的。 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452666910.png" alt="image"%3E 我们 跟进ii_eval()函数。非常这里$strers可控疑似存在代码执行。我们在继续跟进ii_eval()看谁调用了他。 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452212453.png" alt="image"%3E 漏洞文件：\common\incfiles\function.inc.php 只有一个地方对他进行了调用，他是ii_creplace()函数 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452726239.png" alt="image"%3E 我们看ii_creplace()代码，$strers可控，但是它必须匹配({\$=(.[^\}]*)})这个正则类似于下面： {$=phpinfo()} %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270452658266.png" alt="image"%3E 漏洞文件passport\address\common\incfiles\manage_config.inc.php 那么我们继续跟进ii_creplace()函数看谁对他进行了调用，找了很多但是都对函数中的$进行了转义，但是在passport\address\common\incfiles\manage_config.inc.php中的wdja_cms_admin_manage_list()并未做任何过滤。我们继续跟进。 %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270453377086.png" alt="image"%3E 我们发现\passport\address\manage.php对passport\address\common\incfiles\manage_conf
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-64565）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-64565)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-64565). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

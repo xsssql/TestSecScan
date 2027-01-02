@@ -1,0 +1,115 @@
+Id:
+VulnIde: 'vuln-Tss-5994'
+Name: 'Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）'
+CVEId: 'CVE-2024-23897'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/security/advisory/2024-01-24/#SECURITY-3314'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E%3Cem%3EJenkins具有内置命令行界面（CLI），可以从脚本或shell环境访问Jenkins。%3C/em%3E%3C/p%3E
+  %3Cp%3E处理CLI命令时，Jenkins使用args 4j库来解析Jenkins控制器上的命令参数和选项。此命令解析器具有一项功能，可以将参数中的@字符后面跟着文件路径替换为文件的内容（expandAtFile）。默认情况下启用此功能，Jenkins 2.441及更早版本、RTS 2.426.2及更早版本不会禁用它。%3C/p%3E
+  %3Cp%3E这允许攻击者使用Jenkins控制器进程的默认字符编码读取Jenkins控制器文件系统上的任意文件。%3C/p%3E
+  %3Cp%3E具有总体/读取权限的攻击者可以读取整个文件。%3C/p%3E
+  %3Cp%3E没有总体/读取权限的攻击者可以读取前几行文件。可以读取的行数取决于可用的CLI命令。截至本公告发布时，Jenkins安全团队已经找到了在不安装任何插件的情况下读取Jenkins最新版本中前三行文件的方法，并且尚未识别出任何会增加此行计数的插件。%3C/p%3E
+  %3Cp%3E修复描述：%3Cbr%3E
+  Jenkins 2.442、RTS 2.426.3禁用命令解析器功能，该功能将参数中后面跟着文件路径的@字符替换为CLI命令的文件内容。%3C/p%3E
+  %3Cp%3E如果此修复程序出现问题，请通过将Java系统属性hudson.. CLICord. allowAttendance设置为true来禁用此更改。在非Jenkins管理员的用户访问的任何网络上，强烈不鼓励这样做。%3C/p%3E
+  %3Cp%3E解决方法 ：%3Cbr%3E
+  禁用对CLI的访问预计可以完全防止利用。强烈建议无法立即更新到Jenkins 2.442、LTS 2.426.3的管理员这样做。应用此解决方案不需要重新启动Jenkins%3C/p%3E
+  %3Cp%3E更多信息请访问https://www.jenkins.io/security/advisory/2024-01-24/#SECURITY-3314%3C/p%3E
+  %3Cp%3E要运行的命令：%3Cem%3Epython UTE-2024-23897 Jenkins.py list. ttt-f/et/passWD%3C/em%3E%3C/p%3E
+  %3Cp%3EVFU输出响应可能包含不止守护进程或bin，如果您想添加更多，请在第28行添加。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  import argparse
+  import threading
+  import http.client
+  import uuid
+  import urllib.parse
+  # Color constants
+  RED = '\0
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-11019）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111019
+  https://github.com/viszsec/CVE-2024-23897
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+    Description: |
+      【语料描述】Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E%3Cem%3EJenkins具有内置命令行界面（CLI），可以从脚本或shell环境访问Jenkins。%3C/em%3E%3C/p%3E
+      %3Cp%3E处理CLI命令时，Jenkins使用args 4j库来解析Jenkins控制器上的命令参数和选项。此命令解析器具有一项功能，可以将参数中的@字符后面跟着文件路径替换为文件的内容（expandAtFile）。默认情况下启用此功能，Jenkins 2.441及更早版本、RTS 2.426.2及更早版本不会禁用它。%3C/p%3E
+      %3Cp%3E这允许攻击者使用Jenkins控制器进程的默认字符编码读取Jenkins控制器文件系统上的任意文件。%3C/p%3E
+      %3Cp%3E具有总体/读取权限的攻击者可以读取整个文件。%3C/p%3E
+      %3Cp%3E没有总体/读取权限的攻击者可以读取前几行文件。可以读取的行数取决于可用的CLI命令。截至本公告发布时，Jenkins安全团队已经找到了在不安装任何插件的情况下读取Jenkins最新版本中前三行文件的方法，并且尚未识别出任何会增加此行计数的插件。%3C/p%3E
+      %3Cp%3E修复描述：%3Cbr%3E
+      Jenkins 2.442、RTS 2.426.3禁用命令解析器功能，该功能将参数中后面跟着文件路径的@字符替换为CLI命令的文件内容。%3C/p%3E
+      %3Cp%3E如果此修复程序出现问题，请通过将Java系统属性hudson.. CLICord. allowAttendance设置为true来禁用此更改。在非Jenkins管理员的用户访问的任何网络上，强烈不鼓励这样做。%3C/p%3E
+      %3Cp%3E解决方法 ：%3Cbr%3E
+      禁用对CLI的访问预计可以完全防止利用。强烈建议无法立即更新到Jenkins 2.442、LTS 2.426.3的管理员这样做。应用此解决方案不需要重新启动Jenkins%3C/p%3E
+      %3Cp%3E更多信息请访问https://www.jenkins.io/security/advisory/2024-01-24/#SECURITY-3314%3C/p%3E
+      %3Cp%3E要运行的命令：%3Cem%3Epython UTE-2024-23897 Jenkins.py list. ttt-f/et/passWD%3C/em%3E%3C/p%3E
+      %3Cp%3EVFU输出响应可能包含不止守护进程或bin，如果您想添加更多，请在第28行添加。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      import argparse
+      import threading
+      import http.client
+      import uuid
+      import urllib.parse
+      # Color constants
+      RED = '\0
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-11019）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-11019)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-11019). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

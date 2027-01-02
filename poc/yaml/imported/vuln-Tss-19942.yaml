@@ -1,0 +1,124 @@
+Id:
+VulnIde: 'vuln-Tss-19942'
+Name: 'Magento2.2SQL注入漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/magento-sqli'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/guides/v2.2/release-notes/ReleaseNotes2.2.8CE.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Magento2.2SQL注入漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMagento 2.2 SQL注入漏洞%3C/h1%3E
+  %3Ch1%3EMagento 2.2 SQL注入漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EMagento（麦进斗）是一款新的专业开源电子商务平台，采用php进行开发，使用Zend Framework框架。设计得非常灵活，具有模块化架构体系和丰富的功能。%3C/p%3E
+  %3Cp%3E其prepareSqlCondition函数存在一处二次格式化字符串的bug，导致引入了非预期的单引号，造成SQL注入漏洞。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://www.ambionics.io/blog/magento-sqli"%3Ehttps://www.ambionics.io/blog/magento-sqli%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://devdocs.magento.com/guides/v2.2/release-notes/ReleaseNotes2.2.8CE.html"%3Ehttps://devdocs.magento.com/guides/v2.2/release-notes/ReleaseNotes2.2.8CE.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub执行如下命令启动Magento 2.2.7：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E环境启动后，访问http://your-ip:8080，即可看到Magento的安装页面。安装Magento时，数据库地址填写mysql，账号密码均为root，其他保持默认：%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101674631372.png" alt="image"%3E%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E分别访问如下链接：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ehttp://your-vp-ip:8080/catalog/product_frontend_action/synchronize?type_id=recently_products&ids[0][added_at]=&id
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-60792）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=160792
+  http://your-ip:8080，即可看到Magento的安装页面。安装Magento时，数据库地址填写mysql，账号密码均为root，其他保持默认：%3C/p%3E
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101674631372.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101674372056.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Magento2.2SQL注入漏洞
+    Description: |
+      【语料描述】Magento2.2SQL注入漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMagento 2.2 SQL注入漏洞%3C/h1%3E
+      %3Ch1%3EMagento 2.2 SQL注入漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EMagento（麦进斗）是一款新的专业开源电子商务平台，采用php进行开发，使用Zend Framework框架。设计得非常灵活，具有模块化架构体系和丰富的功能。%3C/p%3E
+      %3Cp%3E其prepareSqlCondition函数存在一处二次格式化字符串的bug，导致引入了非预期的单引号，造成SQL注入漏洞。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://www.ambionics.io/blog/magento-sqli"%3Ehttps://www.ambionics.io/blog/magento-sqli%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://devdocs.magento.com/guides/v2.2/release-notes/ReleaseNotes2.2.8CE.html"%3Ehttps://devdocs.magento.com/guides/v2.2/release-notes/ReleaseNotes2.2.8CE.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub执行如下命令启动Magento 2.2.7：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E环境启动后，访问http://your-ip:8080，即可看到Magento的安装页面。安装Magento时，数据库地址填写mysql，账号密码均为root，其他保持默认：%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101674631372.png" alt="image"%3E%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E分别访问如下链接：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ehttp://your-vp-ip:8080/catalog/product_frontend_action/synchronize?type_id=recently_products&ids[0][added_at]=&id
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-60792）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-60792)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-60792). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

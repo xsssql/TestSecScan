@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-druid
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Druid 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /status（Druid Coordinator/Historical/Overlord 等节点的状态端点），响应 JSON 含 "service":"druid/..." 确认组件并从 version 字段提取版本号。
+      识别成功后资产 Service 记为 druid，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——Druid 的高危面集中在 API：CVE-2021-25646（sampler JavaScript 注入 RCE）、CVE-2021-26919/26920（JWT 弱默认）等由 Web 扫描对应模板做请求级验证；无鉴权部署下 /druid/indexer 等管理 API 任何人可调用。
+    Solution: 组件识别本身无风险；Druid 管理端口（8081/8082/8083/8888）不要暴露公网，按官方指引开启认证与授权扩展。
+    AffectedProducts: Apache Druid Coordinator / Historical / Overlord / MiddleManager
+  en:
+    Name: Apache Druid component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /status (the status endpoint of Druid Coordinator/Historical/Overlord nodes); the JSON reply's "service":"druid/..." confirms the component and the version is extracted from the version field.
+      On success the asset Service is recorded as druid; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — Druid's high-impact surface lives in its APIs: CVE-2021-25646 (sampler JavaScript injection RCE), CVE-2021-26919/26920 (weak JWT defaults) etc. are verified at request level by their web templates; unauthenticated deployments expose /druid/indexer management APIs to anyone.
+    Solution: Identification itself is risk-free; never expose Druid management ports (8081/8082/8083/8888) publicly and enable authentication/authorization extensions per the official guide.
+    AffectedProducts: Apache Druid Coordinator / Historical / Overlord / MiddleManager
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: druid
+  Network: tcp
+  TLSMode: plain
+  Ports: 8081,8082,8083,8888
+  Steps:
+    - SendHex: 474554202f73746174757320485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"druid'
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)'
+  VersionStep: 0

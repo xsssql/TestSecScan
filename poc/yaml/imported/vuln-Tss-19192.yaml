@@ -1,0 +1,133 @@
+Id:
+VulnIde: 'vuln-Tss-19192'
+Name: 'CVE-2022-0995分析（内核越界 watch_queue_set_filter）'
+CVEId: 'CVE-2022-0995'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/pub/scm/linux/kernel/git/torvalds/linux.git/tree/include/linux/types.h'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/pub/scm/linux/kernel/git/torvalds/linux.git/tree/ipc/msgutil.c'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-0995分析（内核越界 watch_queue_set_filter）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE-2022-0995分析（内核越界 watch_queue_set_filter）%3C/h1%3E
+  %3Cp%3Einquisiter 看雪学苑 2022-04-20 18:11%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833132282936.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E本文为看雪论坛优秀%3Cbr%3E
+  ‍‍‍文章看雪论坛作者ID：inquisiter%3C/p%3E
+  %3Ch2%3E漏洞成因%3C/h2%3E
+  %3Cp%3E此漏洞与CVE-2021-22555（%3Cbr%3E
+  %3Ca href="https://blog.csdn.net/bme314/article/details/123841867?spm=1001.2014.3001.5502"%3Ehttps://blog.csdn.net/bme314/article/details/123841867?spm=1001.2014.3001.5502%3C/a%3E%3Cbr%3E
+  ）利用方式相似。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E@@ -320,7 +319,7 @@ long watch_queue_set_filter(struct pipe_inode_info *pipe,
+   tf[i].info_mask & WATCH_INFO_LENGTH)
+   goto err_filter;
+   /* Ignore any unknown types */
+  - if (tf[i].type >= sizeof(wfilter->type_filter) * 8)
+  + if (tf[i].type >= WATCH_TYPE__NR)
+   continue;
+   nr_filter++;
+   }
+  @@ -336,7 +335,7 @@ long watch_queue_set_filter(struct pipe_inode_info *pipe,
+   q = wfilter->filters;
+   for (i = 0; i < filter.nr_filters; i++) {
+  - if (tf[i].type >= sizeof(wfilter->type_filter) * BITS_PER_LONG)
+  + if (tf[i].type >= WATCH_TYPE__NR)
+   continue;
+   q->type = tf[i].type;
+  @@ -371,6 +370,7 @@ static void __put_watch_queue(struct kref *kr
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49552）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149552
+  https://github.com/gelusus/wxvl
+  https://blog.csdn.net/bme314/article/details/123841867?spm=1001.2014.3001.5502
+  https://blog.csdn.net/bme314/article/details/123841867?spm=1001.2014.3001.5502%3C/a%3E%3Cbr%3E
+  https://blog.csdn.net/bme314/article/details/123841867?spm=1001.2014.3001.5501
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-0995分析（内核越界 watch_queue_set_filter）
+    Description: |
+      【语料描述】CVE-2022-0995分析（内核越界 watch_queue_set_filter）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE-2022-0995分析（内核越界 watch_queue_set_filter）%3C/h1%3E
+      %3Cp%3Einquisiter 看雪学苑 2022-04-20 18:11%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833132282936.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E本文为看雪论坛优秀%3Cbr%3E
+      ‍‍‍文章看雪论坛作者ID：inquisiter%3C/p%3E
+      %3Ch2%3E漏洞成因%3C/h2%3E
+      %3Cp%3E此漏洞与CVE-2021-22555（%3Cbr%3E
+      %3Ca href="https://blog.csdn.net/bme314/article/details/123841867?spm=1001.2014.3001.5502"%3Ehttps://blog.csdn.net/bme314/article/details/123841867?spm=1001.2014.3001.5502%3C/a%3E%3Cbr%3E
+      ）利用方式相似。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E@@ -320,7 +319,7 @@ long watch_queue_set_filter(struct pipe_inode_info *pipe,
+       tf[i].info_mask & WATCH_INFO_LENGTH)
+       goto err_filter;
+       /* Ignore any unknown types */
+      - if (tf[i].type >= sizeof(wfilter->type_filter) * 8)
+      + if (tf[i].type >= WATCH_TYPE__NR)
+       continue;
+       nr_filter++;
+       }
+      @@ -336,7 +335,7 @@ long watch_queue_set_filter(struct pipe_inode_info *pipe,
+       q = wfilter->filters;
+       for (i = 0; i < filter.nr_filters; i++) {
+      - if (tf[i].type >= sizeof(wfilter->type_filter) * BITS_PER_LONG)
+      + if (tf[i].type >= WATCH_TYPE__NR)
+       continue;
+       q->type = tf[i].type;
+      @@ -371,6 +370,7 @@ static void __put_watch_queue(struct kref *kr
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49552）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49552)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49552). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

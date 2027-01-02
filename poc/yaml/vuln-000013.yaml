@@ -1,0 +1,76 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000013
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules: []
+TestDepth: pack
+Verification: unverified
+Confidence: 90
+Author: ""
+CweId: "79"
+CvssScore: "8.6"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - xss
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: XSS跨站脚本-反射型
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：对流量包参数注入含唯一随机
+      标记的 HTML 执行 payload（<script>/<img onerror>/<svg onload>，按 ScanSeed 分级，含引号
+      属性逃逸形态），检测响应中 payload 是否被【完整原样】反射，且反射位置处于【可执行上下文】
+      （HTML 正文或属性逃逸成功）。反射 ≠ 可执行——引号属性值内（value="<script>..."）、
+      未加引号属性值内、textarea/title/style/script 纯文本容器内、HTML 注释内的反射均为 inert
+      不判定（状态机上下文分析，显著降低误报）。响应为 JSON 接口（Content-Type 为
+      application/json 或 *+json，含无 Content-Type 但响应体是合法 JSON）时一律不判定：
+      浏览器直接访问 JSON 只会展示原文，不会把其中的标签解析为 XSS；前端若另有 sink
+      需前端代码审计/浏览器实测确认，黑盒扫描不据此上报。命中后响应包金黄高亮反射的 payload。
+      可在"请求包"中自定义检测 payload：Url / PostData / Headers 支持模板函数，渲染后与内置自动去重合并。
+    Solution: |
+      对所有用户可控输出按上下文进行转义（HTML 实体编码 / 属性编码 / JavaScript 编码 / URL 编码），
+      属性值必须加引号并对引号编码；设置 Content-Security-Policy 限制内联脚本；
+      对富文本输入使用服务端白名单净化。
+    AffectedProducts: ""
+  en:
+    Name: XSS - Reflected
+    Description: |
+      Built-in privileged detection on the scan node (no probing rules required; automatically routed by vulnerability template ID): traffic packet parameters are injected with HTML execution payloads containing a unique random
+      marker (<script>/<img onerror>/<svg onload>, tiered by ScanSeed, including quoted
+      attribute-escape forms); the check determines whether the payload is reflected [verbatim in full] in the response and whether the reflection location is in an [executable context]
+      (HTML body or successful attribute escape). Reflection ≠ executable — reflections inside quoted attribute values (value="<script>..."),
+      inside unquoted attribute values, inside plain-text containers such as textarea/title/style/script, and inside HTML comments are all inert
+      and not counted (state-machine context analysis, significantly reducing false positives).
+      Responses from JSON APIs (Content-Type application/json or *+json, or no Content-Type with a valid JSON body) are never judged:
+      browsers display raw JSON as text and do not parse tags inside it as XSS; if a front-end sink consumes the data, that requires
+      front-end code audit or browser-based verification and is not reported by black-box scanning. On a hit, the reflected payload is highlighted in gold in the response packet.
+      Custom detection payloads can be defined in the "request packet": Url / PostData / Headers support template functions; after rendering, they are automatically deduplicated and merged with the built-in payloads.
+    Solution: |
+      Escape all user-controlled output according to context (HTML entity encoding / attribute encoding / JavaScript encoding / URL encoding),
+      quote attribute values and encode quotes; set Content-Security-Policy to restrict inline scripts;
+      sanitize rich-text input with a server-side whitelist.
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-10T00:00:00+08:00
+References: https://owasp.org/www-community/attacks/xss/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

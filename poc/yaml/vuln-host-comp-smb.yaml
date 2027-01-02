@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-smb
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SMB 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-25）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——发送 SMB NEGOTIATE（SMB1 形式，dialects 含 NT LM 0.12 / SMB 2.002 / SMB 2.???，与主流客户端一致）：SMB2 服务器以 \xfeSMB 头响应、SMB1 服务器在响应体回 NT LM 0.12，任一命中即确认。协商响应不回显操作系统/软件版本，版本留空（仅识别组件；只读协商，无副作用）。（各步骤无条件顺序发送。）
+      识别成功后资产 Service 记为 smb，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      种子未内置任何 CVE 规则——请按官方通告整理后在此模板的「CVE 规则」中添加（格式见 md/主机漏洞模板编写指南.md），避免使用未经核实的区间造成误报。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: Windows SMB / Samba
+  en:
+    Name: SMB component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-25): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — send an SMB NEGOTIATE (SMB1 form, dialects NT LM 0.12 / SMB 2.002 / SMB 2.???, matching mainstream clients): an SMB2 server answers with an \xfeSMB header and an SMB1 server with NT LM 0.12 in the body; either hit confirms the component. The negotiation reply carries no OS/software version, so version is left empty (identification only; read-only negotiation). (steps are sent unconditionally in order.)
+      On success the asset Service is recorded as smb; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      No CVE rules are bundled in this seed — add them per official advisories (format in md/主机漏洞模板编写指南.md) to avoid false positives from unverified ranges.
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: Windows SMB / Samba
+PocType: yaml
+AddTime: 2026-10-25T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: smb
+  Network: tcp
+  TLSMode: plain
+  Ports: "445"
+  Steps:
+    - SendHex: 00000045ff534d4272000000001801c8000000000000000000000000ffff000000000000002200024e54204c4d20302e31320002534d4220322e3030320002534d4220322e3f3f3f00
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: \xfeSMB|NT LM 0\.12
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

@@ -1,0 +1,160 @@
+Id:
+VulnIde: 'vuln-Tss-5374'
+Name: 'F5 BIG-IP iControl REST 远程代码执行漏洞（CVE-2022-1388）'
+CVEId: 'CVE-2022-1388'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/mgmt/shared/authn/login'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】F5 BIG-IP iControl REST 远程代码执行漏洞（CVE-2022-1388）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#核心模板UTE-2022-1388 BIG-IP iControl REST暴露%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E[2022年5月6日]这仅通过点击身份验证端点来验证API的存在%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E此漏洞可能允许未经身份验证的攻击者通过管理端口和/或自身IP地址进行网络访问BIG-IP系统，以执行任意系统命令、创建或删除文件或禁用服务。没有数据平面暴露;这只是控制平面问题。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719130562677629.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E#此模板是一个简单的检查%3Cbr%3E
+  发送请求：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E路径
+  %3Cul%3E
+  %3Cli%3E{{aseURL}}/mgdt/共享/authn/登录%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3Cli%3E匹配者：
+  %3Cul%3E
+  %3Cli%3E话：
+  %3Cul%3E
+  %3Cli%3E"回应"%3C/li%3E
+  %3Cli%3E“消息”%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3Cli%3E状态代码：
+  %3Cul%3E
+  %3Cli%3E401%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3EPOC 手册 # #%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecurl -sk --max-time 2 "https://{TARGET}/mgmt/shared/authn/login" | egrep "message|resterrorresponse" | jq
+  %3C/pre%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E{
+   "code": 401,
+   "message": "Authorization failed: no user authentication header or token detected. Uri:http://localhost:8100/mgmt/shared/authn/login Referrer:xxx.xxx.177.228 Sender:xxx.xxx.177.228",
+   "referer": "xxx.xxx.177.228",
+   "restOperationId": 1461894338,
+   "kind": ":resterrorresponse"
+  }
+  %3C/
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9042）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109042
+  https://github.com/MrCl0wnLab/Nuclei-Template-CVE-2022-1388-BIG-IP-iControl-REST-Exposed
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=2022-1388
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=2022-1388%3C/a%3E%3C/li%3E
+  https://github.com/tenable/audit_files/tree/master/cve-2022-1388
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: F5 BIG-IP iControl REST 远程代码执行漏洞（CVE-2022-1388）
+    Description: |
+      【语料描述】F5 BIG-IP iControl REST 远程代码执行漏洞（CVE-2022-1388）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#核心模板UTE-2022-1388 BIG-IP iControl REST暴露%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E[2022年5月6日]这仅通过点击身份验证端点来验证API的存在%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E此漏洞可能允许未经身份验证的攻击者通过管理端口和/或自身IP地址进行网络访问BIG-IP系统，以执行任意系统命令、创建或删除文件或禁用服务。没有数据平面暴露;这只是控制平面问题。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719130562677629.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E#此模板是一个简单的检查%3Cbr%3E
+      发送请求：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E路径
+      %3Cul%3E
+      %3Cli%3E{{aseURL}}/mgdt/共享/authn/登录%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3Cli%3E匹配者：
+      %3Cul%3E
+      %3Cli%3E话：
+      %3Cul%3E
+      %3Cli%3E"回应"%3C/li%3E
+      %3Cli%3E“消息”%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3Cli%3E状态代码：
+      %3Cul%3E
+      %3Cli%3E401%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3EPOC 手册 # #%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecurl -sk --max-time 2 "https://{TARGET}/mgmt/shared/authn/login" | egrep "message|resterrorresponse" | jq
+      %3C/pre%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E{
+       "code": 401,
+       "message": "Authorization failed: no user authentication header or token detected. Uri:http://localhost:8100/mgmt/shared/authn/login Referrer:xxx.xxx.177.228 Sender:xxx.xxx.177.228",
+       "referer": "xxx.xxx.177.228",
+       "restOperationId": 1461894338,
+       "kind": ":resterrorresponse"
+      }
+      %3C/
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9042）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9042)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9042). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

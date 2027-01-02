@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-6251'
+Name: 'CVE-2020-35489 WP 插件 Contact Form 7 任意文件上传'
+CVEId: 'CVE-2020-35489'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/contact-form-7-vulnerability/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-35489 WP 插件 Contact Form 7 任意文件上传
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/mkQCbYA1xfxE1_M9QBJq_w"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E        CVE-2020-35489。在 Contact Form 7 插件中发现不受限制的文件上传漏洞，影响 5M + 网站。%3C/p%3E
+  %3Cp%3E在一个名为 Contact Form 7 的流行 WordPress 插件中发现了一个高严重性的不受限制的文件上传漏洞，跟踪为 CVE-2020-35489，目前安装在 500 万 + 网站上，使他们容易受到攻击，如网络钓鱼，完全接管网站，数据泄露，网络钓鱼和信用卡欺诈。%3C/p%3E
+  %3Cp%3E在这篇博文中，我们将介绍造成该漏洞的原因、在沙箱环境下的概念验证 (PoC) 示例以及缓解步骤。%3C/p%3E
+  %3Cp%3EWordPress 5.3.2 之前的 contact-form-7（又名 Contact Form 7）插件允许不受限制的文件上传和远程代码执行，因为文件名可能包含特殊字符。%3C/p%3E
+  %3Cp%3E我将用 4 个简单的步骤来解释这个问题。%3C/p%3E
+  %3Cp%3E该插件允许 WP 管理员在他们的网站上创建联系表格，访客可以在其中输入联系信息，如反馈或支持。%3C/p%3E
+  %3Cp%3E如果一个恶意用户上传了一个文件，文件名包含双扩展名，用不可打印或特殊字符分隔，例如一个名为 test.php.jpg 的文件（/t 字符是分隔符）。%3C/p%3E
+  %3Cp%3E那么联系表格 7 不会从上传的文件名中删除特殊字符，并解析文件名直到第一个扩展名，但由于分隔符的存在，会丢弃第二个扩展名。因此，最终的文件名会变成 test.php (见下图).%3C/p%3E
+  %3Cp%3E这个文件可以通过远程代码执行来访问或在服务器上执行。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681285904974.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E在这里，我将做一个 WordPress 的本地设置来展示概念验证的开发。我将使用联系表格 7 v5.3.1 来展示这个漏洞，因为这个漏洞已经在 2020 年 12 月 17 日的 5.3.2 版本中被修复。%3C/p%3E
+  %3Cp%3E设置%3C/p%3E
+  %3Col%3E
+  %3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12259）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112259
+  https://mp.weixin.qq.com/s/mkQCbYA1xfxE1_M9QBJq_w
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719681285904974.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-35489 WP 插件 Contact Form 7 任意文件上传
+    Description: |
+      【语料描述】CVE-2020-35489 WP 插件 Contact Form 7 任意文件上传
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/mkQCbYA1xfxE1_M9QBJq_w"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E        CVE-2020-35489。在 Contact Form 7 插件中发现不受限制的文件上传漏洞，影响 5M + 网站。%3C/p%3E
+      %3Cp%3E在一个名为 Contact Form 7 的流行 WordPress 插件中发现了一个高严重性的不受限制的文件上传漏洞，跟踪为 CVE-2020-35489，目前安装在 500 万 + 网站上，使他们容易受到攻击，如网络钓鱼，完全接管网站，数据泄露，网络钓鱼和信用卡欺诈。%3C/p%3E
+      %3Cp%3E在这篇博文中，我们将介绍造成该漏洞的原因、在沙箱环境下的概念验证 (PoC) 示例以及缓解步骤。%3C/p%3E
+      %3Cp%3EWordPress 5.3.2 之前的 contact-form-7（又名 Contact Form 7）插件允许不受限制的文件上传和远程代码执行，因为文件名可能包含特殊字符。%3C/p%3E
+      %3Cp%3E我将用 4 个简单的步骤来解释这个问题。%3C/p%3E
+      %3Cp%3E该插件允许 WP 管理员在他们的网站上创建联系表格，访客可以在其中输入联系信息，如反馈或支持。%3C/p%3E
+      %3Cp%3E如果一个恶意用户上传了一个文件，文件名包含双扩展名，用不可打印或特殊字符分隔，例如一个名为 test.php.jpg 的文件（/t 字符是分隔符）。%3C/p%3E
+      %3Cp%3E那么联系表格 7 不会从上传的文件名中删除特殊字符，并解析文件名直到第一个扩展名，但由于分隔符的存在，会丢弃第二个扩展名。因此，最终的文件名会变成 test.php (见下图).%3C/p%3E
+      %3Cp%3E这个文件可以通过远程代码执行来访问或在服务器上执行。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681285904974.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E在这里，我将做一个 WordPress 的本地设置来展示概念验证的开发。我将使用联系表格 7 v5.3.1 来展示这个漏洞，因为这个漏洞已经在 2020 年 12 月 17 日的 5.3.2 版本中被修复。%3C/p%3E
+      %3Cp%3E设置%3C/p%3E
+      %3Col%3E
+      %3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12259）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12259)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12259). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

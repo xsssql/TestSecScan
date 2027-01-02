@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-3829'
+Name: '织梦(Dedecms) 5.1 feedback_js.php 注入漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/archives/dedecms-5-1-feedback_js-php-0day.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/appdir/织梦'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】织梦(Dedecms) 5.1 feedback_js.php 注入漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cp%3E%3Ca href="https://blog.csdn.net/weixin_33997389/article/details/86194199spm=1001.2101.3001.6650.1&utm_medium=distribute.pc_relevant.none-task-blog-2~default~CTRLIST~Rate-1-86194199-blog-116261472.pc_relevant_3mothn_strategy_and_data_recovery&depth_1-utm_source=distribute.pc_relevant.none-task-blog-2~default~CTRLIST~Rate-1-86194199-blog-116261472.pc_relevant_3mothn_strategy_and_data_recovery&utm_relevant_index=2" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="漏洞版本-"%3E%3C/a%3E%3Ch4 id="741d02ab"%3E漏洞版本:%3C/h4%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3EDEDECMS 5.1%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="漏洞描述-"%3E%3C/a%3E%3Ch4 id="d759e54d"%3E漏洞描述:%3C/h4%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E同样是在magic_quotes_gpc=off的情况下可用
+  此漏洞可拿到后台管理员的帐号和加密HASH,漏洞存在文件plus/feedback_js.php,未过滤参数为$arcurl
+  ......
+  $urlindex = 0;
+  if(empty($arcID))
+  {
+  $row = $dlist->dsql->GetOne("Select id From `#@__cache_feedbackurl` where url='$arcurl' ");
+  //此处$arcurl没有过滤
+  if(is_array($row)) $urlindex = $row['id'];
+  //存在结果则把$urlindex赋值为查询到的$row['id'],我们可以构造SQL语句带入下面的操作中了
+  }
+  if(empty($arc
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-2040）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102040
+  https://blog.csdn.net/weixin_33997389/article/details/86194199spm=1001.2101.3001.6650.1&utm_medium=distribute.pc_relevant.none-task-blog-2~default~CTRLIST~Rate-1-86194199-blog-116261472.pc_relevant_3mothn_strategy_and_data_recovery&depth_1-utm_source=distribute.pc_relevant.none-task-blog-2~default~CTRLIST~Rate-1-86194199-blog-116261472.pc_relevant_3mothn_strategy_and_data_recovery&utm_relevant_index=2
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 织梦(Dedecms) 5.1 feedback_js.php 注入漏洞
+    Description: |
+      【语料描述】织梦(Dedecms) 5.1 feedback_js.php 注入漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cp%3E%3Ca href="https://blog.csdn.net/weixin_33997389/article/details/86194199spm=1001.2101.3001.6650.1&utm_medium=distribute.pc_relevant.none-task-blog-2~default~CTRLIST~Rate-1-86194199-blog-116261472.pc_relevant_3mothn_strategy_and_data_recovery&depth_1-utm_source=distribute.pc_relevant.none-task-blog-2~default~CTRLIST~Rate-1-86194199-blog-116261472.pc_relevant_3mothn_strategy_and_data_recovery&utm_relevant_index=2" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="漏洞版本-"%3E%3C/a%3E%3Ch4 id="741d02ab"%3E漏洞版本:%3C/h4%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3EDEDECMS 5.1%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="漏洞描述-"%3E%3C/a%3E%3Ch4 id="d759e54d"%3E漏洞描述:%3C/h4%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E同样是在magic_quotes_gpc=off的情况下可用
+      此漏洞可拿到后台管理员的帐号和加密HASH,漏洞存在文件plus/feedback_js.php,未过滤参数为$arcurl
+      ......
+      $urlindex = 0;
+      if(empty($arcID))
+      {
+      $row = $dlist->dsql->GetOne("Select id From `#@__cache_feedbackurl` where url='$arcurl' ");
+      //此处$arcurl没有过滤
+      if(is_array($row)) $urlindex = $row['id'];
+      //存在结果则把$urlindex赋值为查询到的$row['id'],我们可以构造SQL语句带入下面的操作中了
+      }
+      if(empty($arc
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-2040）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-2040)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-2040). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

@@ -1,0 +1,84 @@
+Id:
+VulnIde: 'vuln-Tss-3644'
+Name: 'Apache Solr 任意文件读取漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/solr/admin/coresindexInfo=false&wt=json'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/solr/ckan/config'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache Solr 任意文件读取漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 data-lake-id="fe8987cec5045b5f598a9988041a4bca"%3EApache Solr 任意文件读取漏洞%3C/h1%3E%3Ch2 data-lake-id="a0365a208b27d148291e74c005b0fed3"%3E漏洞描述%3C/h2%3E%3Cp data-lake-id="5b624a05ccb5705ba29080dc03a5f52f"%3EApache Solr 存在任意文件读取漏洞，攻击者可以在未授权的情况下获取目标服务器敏感文件%3C/p%3E%3Ch2 data-lake-id="c1442e1183c6f89033e122e286f22083"%3E漏洞影响%3C/h2%3E%3Cp data-lake-id="588dc132b45798e24eda10de3b6c9006"%3E%3Cem%3E%3C/em%3E Note%3C/p%3E%3Cp data-lake-id="4baa1c38c604ab9f42035731da57ec91"%3EApache Solr <= 8.8.1%3C/p%3E%3Ch2 id="fofa" data-lake-id="13c3985436a31db888517ec6ed8456f6"%3EFOFA%3C/h2%3E%3Cp data-lake-id="6aecf7a3c9793ab8da8b29e2213baa7f"%3E%3Cem%3E%3C/em%3E Note%3C/p%3E%3Cp data-lake-id="1f4b74ad047761d9386ff8212c606119"%3Etitle="Solr Admin"%3C/p%3E%3Ch2 data-lake-id="604a132cec088b0d74bb85a4963e6b87"%3E漏洞复现%3C/h2%3E%3Cp data-lake-id="91472a23b06677cea32f79c07e9ea802"%3E访问 Solr Admin 管理员页面%3C/p%3E%3Cp data-lake-id="6c4ed4402670bc56ec5a03dc0a482ffb"%3E
+  %3Cimg src="/ueditor/php/upload/image/20231214/1702541520761340.png" title="Apache Solr 任意文件
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-1396）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=101396
+  https://github.com/PeiQi0
+  https://github.com/PeiQi0/PeiQi-WIKI-POC
+  https://github.com/PeiQi0/PeiQi-WIKI-POC%3C/a%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Solr 任意文件读取漏洞
+    Description: |
+      【语料描述】Apache Solr 任意文件读取漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 data-lake-id="fe8987cec5045b5f598a9988041a4bca"%3EApache Solr 任意文件读取漏洞%3C/h1%3E%3Ch2 data-lake-id="a0365a208b27d148291e74c005b0fed3"%3E漏洞描述%3C/h2%3E%3Cp data-lake-id="5b624a05ccb5705ba29080dc03a5f52f"%3EApache Solr 存在任意文件读取漏洞，攻击者可以在未授权的情况下获取目标服务器敏感文件%3C/p%3E%3Ch2 data-lake-id="c1442e1183c6f89033e122e286f22083"%3E漏洞影响%3C/h2%3E%3Cp data-lake-id="588dc132b45798e24eda10de3b6c9006"%3E%3Cem%3E%3C/em%3E Note%3C/p%3E%3Cp data-lake-id="4baa1c38c604ab9f42035731da57ec91"%3EApache Solr <= 8.8.1%3C/p%3E%3Ch2 id="fofa" data-lake-id="13c3985436a31db888517ec6ed8456f6"%3EFOFA%3C/h2%3E%3Cp data-lake-id="6aecf7a3c9793ab8da8b29e2213baa7f"%3E%3Cem%3E%3C/em%3E Note%3C/p%3E%3Cp data-lake-id="1f4b74ad047761d9386ff8212c606119"%3Etitle="Solr Admin"%3C/p%3E%3Ch2 data-lake-id="604a132cec088b0d74bb85a4963e6b87"%3E漏洞复现%3C/h2%3E%3Cp data-lake-id="91472a23b06677cea32f79c07e9ea802"%3E访问 Solr Admin 管理员页面%3C/p%3E%3Cp data-lake-id="6c4ed4402670bc56ec5a03dc0a482ffb"%3E
+      %3Cimg src="/ueditor/php/upload/image/20231214/1702541520761340.png" title="Apache Solr 任意文件
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-1396）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-1396)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-1396). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

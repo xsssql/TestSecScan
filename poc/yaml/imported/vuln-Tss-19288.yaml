@@ -1,0 +1,127 @@
+Id:
+VulnIde: 'vuln-Tss-19288'
+Name: 'V8 Array.prototype.concat函数出现过的issues和他们的POC们'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/CVE_2021_21225.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/CVE_2021_21225_exploit.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】V8 Array.prototype.concat函数出现过的issues和他们的POC们
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EV8 Array.prototype.concat函数出现过的issues和他们的POC们%3C/h1%3E
+  %3Cp%3E苏啊树 看雪学苑 2022-09-06 18:05%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745834626953015.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E本文为看雪论坛精华文章%3C/p%3E
+  %3Cp%3E看雪论坛作者ID：苏啊树%3C/p%3E
+  %3Ch1%3E%3C/h1%3E
+  %3Cp%3E%3Cstrong%3E1：写在前面：%3C/strong%3E%3C/p%3E
+  %3Cp%3E最近老是做一些根据文档和代码构造POC的事情，经常想着怎么锻炼这一方面的能力。以v8为例，如果让别人直接指出某个地方有问题，然后让我去找出来，构造POC以至于EXP，以我现在对v8的熟练程度，简直是开玩笑。%3C/p%3E
+  %3Cp%3E于是秉着循序渐进的原则，想到了高中做物理题目，就把这个过程理解为高中做开放物理课题的过程。%3C/p%3E
+  %3Cp%3E先假设有个出题人，给出了所有满足解题的条件，然后尝试根据这些题目给出的提示解出正确的答案。秉着这个思路给自己设计了一个练习方案。%3C/p%3E
+  %3Cp%3E这次设计的练习主要参考的是这篇文章：%3C/p%3E
+  %3Cp%3E%3Ca href="https://tiszka.com/blog/CVE_2021_21225.html"%3Ehttps://tiszka.com/blog/CVE_2021_21225.html%3C/a%3E%3C/p%3E
+  %3Cp%3E选择这篇文章做练习的原因：%3C/p%3E
+  %3Cp%3E1：这位师傅对这一系列漏洞触发的成因和条件描写得令人发指的详细。%3C/p%3E
+  %3Cp%3E2：这个系列的漏洞本人以往只是做过利用，对漏洞的原因和触发的条件却%3Cbr%3E
+  是一知半解了，很适合目前的我用来练习构造v8 POC的课题。%3C/p%3E
+  %3Cp%3E     %3C/p%3E
+  %3Cp%3E先假设这篇文章所说的内容就认为是解题需要的所有条件。%3C/p%3E
+  %3Cp%3E当然，不需要跟某些大佬设置的CTF考试一样闭卷考……可以搜索互联网上POC和EXP除外的所有知识要点。%3C/p%3E
+  %3Cp%3E尝试根据文中给出代码提示和自己掌握的和搜索的知识构造出POC。%3C/p%3E
+  %3Cp%3E最后看看根据自己的理解和实验构造出的POC，和原文给出的POC有什么区别。%3C/p%3E
+  %3Cp%3E因为包含三个漏洞，所以没有构建v8环境进行调试，也没有看源代码，其实就这个目的来说也没太大必要，%3Cbr%3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49832）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149832
+  https://github.com/gelusus/wxvl
+  https://stackoverflow.com/questions/61420580/can-anyone-explain-v8-bytecode-ldathehole
+  https://stackoverflow.com/questions/61420580/can-anyone-explain-v8-bytecode-ldathehole%3C/a%3E%3C/p%3E
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458467650&idx=2&sn=3097b919b0c0f037c2a31719929399b7&chksm=b18e0dc886f984de4952af2b3c3127a347efce4cb4c4638effb0b96618b022aa70d85ddb1978&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: V8 Array.prototype.concat函数出现过的issues和他们的POC们
+    Description: |
+      【语料描述】V8 Array.prototype.concat函数出现过的issues和他们的POC们
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EV8 Array.prototype.concat函数出现过的issues和他们的POC们%3C/h1%3E
+      %3Cp%3E苏啊树 看雪学苑 2022-09-06 18:05%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745834626953015.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E本文为看雪论坛精华文章%3C/p%3E
+      %3Cp%3E看雪论坛作者ID：苏啊树%3C/p%3E
+      %3Ch1%3E%3C/h1%3E
+      %3Cp%3E%3Cstrong%3E1：写在前面：%3C/strong%3E%3C/p%3E
+      %3Cp%3E最近老是做一些根据文档和代码构造POC的事情，经常想着怎么锻炼这一方面的能力。以v8为例，如果让别人直接指出某个地方有问题，然后让我去找出来，构造POC以至于EXP，以我现在对v8的熟练程度，简直是开玩笑。%3C/p%3E
+      %3Cp%3E于是秉着循序渐进的原则，想到了高中做物理题目，就把这个过程理解为高中做开放物理课题的过程。%3C/p%3E
+      %3Cp%3E先假设有个出题人，给出了所有满足解题的条件，然后尝试根据这些题目给出的提示解出正确的答案。秉着这个思路给自己设计了一个练习方案。%3C/p%3E
+      %3Cp%3E这次设计的练习主要参考的是这篇文章：%3C/p%3E
+      %3Cp%3E%3Ca href="https://tiszka.com/blog/CVE_2021_21225.html"%3Ehttps://tiszka.com/blog/CVE_2021_21225.html%3C/a%3E%3C/p%3E
+      %3Cp%3E选择这篇文章做练习的原因：%3C/p%3E
+      %3Cp%3E1：这位师傅对这一系列漏洞触发的成因和条件描写得令人发指的详细。%3C/p%3E
+      %3Cp%3E2：这个系列的漏洞本人以往只是做过利用，对漏洞的原因和触发的条件却%3Cbr%3E
+      是一知半解了，很适合目前的我用来练习构造v8 POC的课题。%3C/p%3E
+      %3Cp%3E     %3C/p%3E
+      %3Cp%3E先假设这篇文章所说的内容就认为是解题需要的所有条件。%3C/p%3E
+      %3Cp%3E当然，不需要跟某些大佬设置的CTF考试一样闭卷考……可以搜索互联网上POC和EXP除外的所有知识要点。%3C/p%3E
+      %3Cp%3E尝试根据文中给出代码提示和自己掌握的和搜索的知识构造出POC。%3C/p%3E
+      %3Cp%3E最后看看根据自己的理解和实验构造出的POC，和原文给出的POC有什么区别。%3C/p%3E
+      %3Cp%3E因为包含三个漏洞，所以没有构建v8环境进行调试，也没有看源代码，其实就这个目的来说也没太大必要，%3Cbr%3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49832）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49832)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49832). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

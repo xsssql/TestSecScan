@@ -1,0 +1,81 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1307
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /login/Login.jsp
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第一步：请求页面并用正则提取隐藏 token/CSRF
+    ExecuteCondition: ""
+  - Method: POST
+    Url: /login/Login.jsp
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: token=$token&op=login
+    AdditionalParams: $token=regexExtract(GetRespBody(0), name="token" value="([\w]+)")
+    Remark: 第二步：携带提取到的 token 提交表单
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains
+    Content: index
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-352
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - java
+Tech:
+  - weaver
+Tags:
+  - csrf
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 泛微 OA CSRF 绕过
+    Description: |-
+      泛微 OA 表单无 CSRF
+      先从 `/login/Login.jsp` 提取 token（正则 `name="token" value="([\w]+)"`），再带 token 提交到 `/login/Login.jsp`，响应出现 `index` 说明 token 提取与提交链路成立。
+      token 正则按示例页面写死，页面结构不同会提取不到（此时不命中）；本模版证明的是「能提取并提交」，不单独构成漏洞结论。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 启用 CSRF 校验
+    AffectedProducts: 表单页带 CSRF token 的应用（示例页面 /login/Login.jsp）
+  en:
+    Name: Weaver OA CSRF Bypass
+    Description: |-
+      Weaver OA form has no CSRF
+      First extract the token from `/login/Login.jsp` (regex `name="token" value="([\w]+)"`), then submit to `/login/Login.jsp` with the token; the appearance of `index` in the response indicates the token extraction and submission chain works.
+      The token regex is hardcoded for the sample page and extraction fails (no hit) when the page structure differs; this template only proves that "extraction and submission are possible" and does not by itself constitute a vulnerability conclusion.
+      This template was migrated from a Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, so loading and execution no longer go through the yaegi interpreter.
+    Solution: Enable CSRF validation
+    AffectedProducts: Applications whose form pages carry a CSRF token (sample page /login/Login.jsp)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

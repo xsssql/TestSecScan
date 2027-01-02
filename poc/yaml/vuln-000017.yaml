@@ -1,0 +1,120 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000017
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测点是请求里的各个参数位置（query/form/json/formjson），逐参数注入"专项规则"里的文件路径
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: ""
+    Logic: and
+    SpecialRules:
+      - accuracy: high
+        describe: 内置文件清单（用户可增删；AI 也可在单次检测里临时增删，不影响本模板）
+        isImportant: "true"
+        isOpen: "true"
+        keyword: |-
+          ../../../../../../etc/passwd
+          ../../../../../etc/passwd
+          ../../../../etc/passwd
+          ../../../etc/passwd
+          ../../etc/passwd
+          ../etc/passwd
+          /etc/passwd
+          ../../../../../../etc/shadow
+          ../../../../../../etc/hosts
+          ../../../../../../proc/self/environ
+          C:\Windows\win.ini
+          C:\boot.ini
+          C:\Windows\System32\drivers\etc\hosts
+          ../../../../../../Windows/win.ini
+        location: param
+        match: fileread
+        type: 敏感文件
+TestDepth: pack
+Verification: unverified
+Confidence: 85
+Author: ""
+CweId: "22"
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - path-traversal
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 任意文件读取
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：先取"专项漏洞规则"里
+      match=fileread 的 keyword（换行分隔的文件路径清单，即本模板里的内置文件清单），再叠加本次调用
+      临时追加的路径，然后对请求的每个参数位置（query / form / json 嵌套 / 表单内嵌 JSON）逐个替换成
+      文件路径 payload 发送，按响应特征判定是否存在任意文件读取：
+        · 已知文件用强特征判定（/etc/passwd 的 root:x:0:0:、/etc/shadow 的 root:$、hosts 的
+          127.0.0.1+localhost、/proc/self/environ 的 PATH=、win.ini 的 [fonts]、boot.ini 的 [boot loader]）；
+        · AI 临时追加的未知路径用通用判定（响应与 404 基线不同，且不是 HTML 文档）——命中会在匹配公式里
+          标注"通用判定"，便于人工复核。
+      命中后完整请求/响应作为证明数据包上报，响应包内命中的文件内容特征金黄高亮。
+      【清单维护】内置路径写在"专项漏洞规则"里，可在 GUI 直接增删（keyword 多行文本）；
+      AI 通过内置工具 builtin_detect(vuln_type=file_read) 调用时可传 extra_payloads **临时**增删，
+      仅对本次调用生效，**不会修改本模板**。
+      已知边界：路径穿越深度有限（内置清单覆盖 1~6 层 ../ 与绝对路径）；参数值被应用二次编码/白名单校验时
+      可能读不到；判定依赖响应回显文件内容，盲读（无回显）不在本检测范围内。
+    Solution: |
+      禁止把用户可控参数直接拼进文件路径；需要按标识取文件时用白名单映射（id → 固定文件）；
+      对路径做规范化校验并拒绝 `..`、绝对路径与空字节；限制读取目录在业务目录内；
+      以最小权限运行 Web 服务，敏感文件（/etc/shadow、站点配置）对其不可读。
+    AffectedProducts: ""
+  en:
+    Name: Arbitrary File Read
+    Description: |
+      Built-in privileged detection on the scan node (no probing rules required; automatically routed by vulnerability template ID): first takes the keyword of match=fileread from the "Special Vulnerability Rules"
+      (a newline-separated file path list, i.e. the built-in file list of this template), then adds the paths temporarily appended by the current invocation,
+      then replaces each parameter position of the request (query / form / nested JSON / form-embedded JSON) one by one with
+      file path payloads and sends them, judging whether arbitrary file read exists by response characteristics:
+        · Known files are judged by strong characteristics (root:x:0:0: of /etc/passwd, root:$ of /etc/shadow,
+          127.0.0.1+localhost of hosts, PATH= of /proc/self/environ, [fonts] of win.ini, [boot loader] of boot.ini);
+        · Unknown paths temporarily appended by AI are judged generically (response differs from the 404 baseline and is not an HTML document) — hits are annotated
+          as "generic judgment" in the matching formula for easy manual review.
+      On a hit, the full request/response is reported as proof packets, with the matched file content characteristics highlighted in gold in the response packet.
+      [List maintenance]: built-in paths are written in the "Special Vulnerability Rules" and can be added/removed directly in the GUI (multi-line keyword text);
+      when AI invokes via the built-in tool builtin_detect(vuln_type=file_read), it can pass extra_payloads to **temporarily** add/remove paths,
+      effective only for the current invocation and **never modifying this template**.
+      [Known limitations]: path traversal depth is limited (the built-in list covers 1~6 levels of ../ and absolute paths); when parameter values are re-encoded or whitelist-validated by the application,
+      reads may fail; the judgment relies on the response echoing file contents; blind reads (no echo) are out of scope for this check.
+    Solution: |
+      Disallow concatenating user-controlled parameters directly into file paths; when files must be fetched by identifier, use whitelist mapping (id → fixed file);
+      normalize and validate paths, rejecting `..`, absolute paths, and null bytes; restrict reads to within the business directory;
+      run the web service with least privilege so that sensitive files (/etc/shadow, site configuration) are unreadable to it.
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-17T00:00:00+08:00
+References: https://owasp.org/www-community/attacks/Path_Traversal
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

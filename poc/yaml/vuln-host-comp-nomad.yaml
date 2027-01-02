@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-nomad
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: HashiCorp Nomad 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /v1/agent/self（Nomad 公开 agent 信息端点），响应 JSON 的 config/member 块含 Version/Region 确认组件并提取版本号。
+      识别成功后资产 Service 记为 nomad，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——Nomad 默认无 ACL 时任何可达者可提交/停止作业（在节点上执行任意任务 = RCE 面），属高危配置风险；4646 必须网络隔离并启用 ACL。
+    Solution: 组件识别本身无风险；Nomad 4646 不暴露公网，启用 ACL（acl.enabled=true）与 TLS，对照版本核对官方安全通告。
+    AffectedProducts: HashiCorp Nomad
+  en:
+    Name: HashiCorp Nomad component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /v1/agent/self (Nomad's public agent-info endpoint); the config/member blocks carrying Version/Region confirm the component and the version is extracted.
+      On success the asset Service is recorded as nomad; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — without ACLs, any reachable peer can submit/stop jobs (running arbitrary tasks on nodes = RCE surface), a high-risk configuration; 4646 must be network-isolated with ACLs enabled.
+    Solution: Identification itself is risk-free; keep Nomad's 4646 off the public internet, enable ACLs (acl.enabled=true) and TLS, and check advisories against the asset version.
+    AffectedProducts: HashiCorp Nomad
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: nomad
+  Network: tcp
+  TLSMode: auto
+  Ports: "4646"
+  Steps:
+    - SendHex: 474554202f76312f6167656e742f73656c6620485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"Region".*"Version"'
+  IdentifyStep: 0
+  VersionExtract: '"Version":"([0-9][0-9.]+)"'
+  VersionStep: 0

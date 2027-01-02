@@ -1,0 +1,130 @@
+Id:
+VulnIde: 'vuln-Tss-5327'
+Name: 'CVE-2021-37740-MDT KNXnet/IP Secure router和MDT KNX IP interface 安全漏洞'
+CVEId: 'CVE-2021-37740'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/produkte/produktdetail.html?tx_mdtproducts_detail%5Baction%5D=detail&tx_mdtproducts_detail%5Bcontroller%5D=Productseries&tx_mdtproducts_detail%5Bseries%5D=61&cHash=b5790b112aaa7ae5fe450726ea614983'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-37740-MDT KNXnet/IP Secure router和MDT KNX IP interface 安全漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2021-37740的概念验证%3C/p%3E
+  %3Cp%3E##目录%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E[简介]（#introduction）%3C/li%3E
+  %3Cli%3E[漏洞]（#the-vulnerability）%3C/li%3E
+  %3Cli%3E[执行收件箱]（#executing-the-poc）%3C/li%3E
+  %3Cli%3E[补救]（#补救）%3C/li%3E
+  %3Cli%3E[协调漏洞披露]（#协调漏洞-披露）%3C/li%3E
+  %3Cli%3E[License]（#license）%3C/li%3E
+  %3Cli%3E[变更日志]（#change—log）以下是最常用的日志列表。%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E##简介%3C/p%3E
+  %3Cp%3E[UTE-2021-37740]（https://nvd.nist.gov/vuln/detail/CVE-2021-37740）是一个拒绝服务（DPS）漏洞，影响KNXnet/IP安全路由器SCN-IP 100.03和IDT接口SCN-IP 000.03的版本。%3Cbr%3E
+  特制的KNXnet/IP安全帧会导致设备对进一步的请求没有响应，需要重新启动才能恢复正常操作。%3Cbr%3E
+  该存储库包含一个概念证明，演示了如何触发漏洞，该证明最初是为了协调漏洞披露而开发的。%3C/p%3E
+  %3Cp%3E##漏洞%3C/p%3E
+  %3Cp%3E攻击者可以通过与目标设备建立CP连接来利用该漏洞，然后发送带有修改后的总长度字段（包含“0x 0259”或更高的值）的“SESSION_LEGEST”帧。%3Cbr%3E
+  受该漏洞影响的设备将不再响应任何连接中的KNXnet/IP Safe帧。如ISO 22510：2019所规定，“SESSION_LEGEST”是KNXnet/IP安全单播协议握手期间发送的第一个帧。%3Cbr%3E
+  它的固定长度应为46个字节。该标准要求丢弃长度偏差的帧。%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E##执行概念验证%3C/p%3E
+  %3Cp%3E本仓库提供的脚本需要Python 3。healthcheck.py用于测试设备是否仍然有响应。%3Cbr%3E
+  它将与目标设备建立一个传输协议，并尝试启动KNXnet/IP安全的单点握手。%3Cbr%3E
+  如果设备发送回复，它将以十六进制形式打印到“stdout”。%3Cbr%3E
+  “poc.py”尝试通过发送无效的“SESSION_LEGEST”帧来触发DPS漏洞。如果设备容易受到攻击，则后续执行“healthcheck.py”将不会产生回复，除非目标设备重新启动。%3C/p%3E
+  %3Cp%3E可以使用以下
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8904）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108904
+  https://github.com/robertguetzkow/CVE-2021-37740
+  https://nvd.nist.gov/vuln/detail/CVE-2021-37740）是一个拒绝服务（DPS）漏洞，影响KNXnet/IP安全路由器SCN-IP
+  https://www.mdt.de/download/MDT_CL_SCN_IP_03_IP_Interface_Router.pdf
+  https://github.com/robertguetzkow/CVE-2021-37740/archive/refs/tags/v1.0.0.zip）%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-37740-MDT KNXnet/IP Secure router和MDT KNX IP interface 安全漏洞
+    Description: |
+      【语料描述】CVE-2021-37740-MDT KNXnet/IP Secure router和MDT KNX IP interface 安全漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2021-37740的概念验证%3C/p%3E
+      %3Cp%3E##目录%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E[简介]（#introduction）%3C/li%3E
+      %3Cli%3E[漏洞]（#the-vulnerability）%3C/li%3E
+      %3Cli%3E[执行收件箱]（#executing-the-poc）%3C/li%3E
+      %3Cli%3E[补救]（#补救）%3C/li%3E
+      %3Cli%3E[协调漏洞披露]（#协调漏洞-披露）%3C/li%3E
+      %3Cli%3E[License]（#license）%3C/li%3E
+      %3Cli%3E[变更日志]（#change—log）以下是最常用的日志列表。%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E##简介%3C/p%3E
+      %3Cp%3E[UTE-2021-37740]（https://nvd.nist.gov/vuln/detail/CVE-2021-37740）是一个拒绝服务（DPS）漏洞，影响KNXnet/IP安全路由器SCN-IP 100.03和IDT接口SCN-IP 000.03的版本。%3Cbr%3E
+      特制的KNXnet/IP安全帧会导致设备对进一步的请求没有响应，需要重新启动才能恢复正常操作。%3Cbr%3E
+      该存储库包含一个概念证明，演示了如何触发漏洞，该证明最初是为了协调漏洞披露而开发的。%3C/p%3E
+      %3Cp%3E##漏洞%3C/p%3E
+      %3Cp%3E攻击者可以通过与目标设备建立CP连接来利用该漏洞，然后发送带有修改后的总长度字段（包含“0x 0259”或更高的值）的“SESSION_LEGEST”帧。%3Cbr%3E
+      受该漏洞影响的设备将不再响应任何连接中的KNXnet/IP Safe帧。如ISO 22510：2019所规定，“SESSION_LEGEST”是KNXnet/IP安全单播协议握手期间发送的第一个帧。%3Cbr%3E
+      它的固定长度应为46个字节。该标准要求丢弃长度偏差的帧。%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E##执行概念验证%3C/p%3E
+      %3Cp%3E本仓库提供的脚本需要Python 3。healthcheck.py用于测试设备是否仍然有响应。%3Cbr%3E
+      它将与目标设备建立一个传输协议，并尝试启动KNXnet/IP安全的单点握手。%3Cbr%3E
+      如果设备发送回复，它将以十六进制形式打印到“stdout”。%3Cbr%3E
+      “poc.py”尝试通过发送无效的“SESSION_LEGEST”帧来触发DPS漏洞。如果设备容易受到攻击，则后续执行“healthcheck.py”将不会产生回复，除非目标设备重新启动。%3C/p%3E
+      %3Cp%3E可以使用以下
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8904）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8904)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8904). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

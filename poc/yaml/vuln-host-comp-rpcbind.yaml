@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-rpcbind
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: RPC 端口映射组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 ONC-RPC NULL 调用（program=100000/portmap、version=2），响应 xid 回显 + reply_stat=accepted 确认组件。
+      识别成功后资产 Service 记为 rpcbind；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——rpcbind 是服务发现端点，公网暴露会被用于端口枚举与 DDoS 反射放大（攻击面提示见描述，不作为漏洞上报）。
+    Solution: 组件识别本身无风险；rpcbind 不应暴露公网（防火墙阻断 111 端口，或关闭不用的 RPC 服务）。
+    AffectedProducts: rpcbind / portmap (Linux/Unix)
+  en:
+    Name: RPC portmapper component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends an ONC-RPC NULL call (program=100000/portmap, version=2); the reply (xid echo + reply_stat=accepted) confirms the component.
+      On success the asset Service is recorded as rpcbind; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — rpcbind is a service-discovery endpoint; public exposure enables port enumeration and DDoS reflection/amplification (noted as attack-surface context, not a vulnerability report).
+    Solution: Identification itself is risk-free; rpcbind must not be exposed publicly (firewall 111, or disable unused RPC services).
+    AffectedProducts: rpcbind / portmap (Linux/Unix)
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: rpcbind
+  Network: tcp
+  TLSMode: plain
+  Ports: "111"
+  Steps:
+    - SendHex: 1234abcd0000000000000002000186a000000002000000040000000000000000000000000000000000000000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^\x12\x34\xab\xcd\x00\x00\x00\x01\x00\x00\x00\x00
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

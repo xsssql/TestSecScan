@@ -1,0 +1,107 @@
+Id:
+VulnIde: 'vuln-Tss-6212'
+Name: 'Ladon 内网横向移动 Wmiexec-psexec-atexec-psexec-webshell'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/p/ladon_cs_shell.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Ladon 内网横向移动 Wmiexec-psexec-atexec-psexec-webshell
+  
+  【复现要点（语料节选）】
+  %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [www.cnblogs.com](%3Ca href="https://www.cnblogs.com/k8gege/p/12993054.html"%3Ehttps://www.cnblogs.com/k8gege/p/12993054.html%3C/a%3E)%3C/p%3E
+  %3Ch3%3E前言%3C/h3%3E
+  %3Cp%3E在内网渗透中，横向移动用的最多的就是远程执行命令了，网上有很多相关工具，系统也自带相关命令。但不是体积大就是命令繁琐，如 schtasks 命令等，执行需先创建任务、执行任务、删除任务等，命令长，输错会浪费很多时间，即使复制粘贴也很麻烦。体积大的如 Impacket 中的 psexec/atexec/smbexec/wmiexec 等，若是使用 PY2.7 编译低版本最小也 5M 左右，最大可能 37.5M，无论是内存加载或是传到目标都很麻烦，如果后渗透工具垃圾，区区这几 M 还未必能传上去，传上去得浪费很多时间。传一个就 5M，传 4 个不得 20M? 基于以上原因，Ladon 添加常用的远程执行命令功能，6.5 体积仅 844K 就包含以上工具功能，扫描到相关密码，即可使用对应模块横向移动，一站式工具，完美一条龙服务。%3C/p%3E
+  %3Ch3%3ELadon 远程执行命令%3C/h3%3E
+  %3Ch4%3EPSEXEC 交互式回显%3C/h4%3E
+  %3Cp%3E需先连接 IPC，然后再通过 psexec 执行命令，类似 psexec 需 445 端口%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Enet user \\\\192.168.1.8 k8gege520 /user:k8gege
+  Ladon psexec 192.168.1.8
+  psexec> whoami
+  nt authority\\system
+  %3C/pre%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240629/1719672958946063.png" alt="image"%3E%3C/p%3E
+  %3Ch4%3EWmiExec 非交互回显%3C/h4%3E
+  %3Cp%3E并非所有机器都允许连接 445 端口，所以可通过 135 端口执行命令%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3ELadon wmiexec 192.168.1.8 k8gege k8g
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12006）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112006
+  https://www.cnblogs.com/k8gege/p/12993054.html
+  https://www.cnblogs.com/k8gege/p/12993054.html%3C/a%3E
+  https://github.com/k8gege/Ladon/releases
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Ladon 内网横向移动 Wmiexec-psexec-atexec-psexec-webshell
+    Description: |
+      【语料描述】Ladon 内网横向移动 Wmiexec-psexec-atexec-psexec-webshell
+      
+      【复现要点（语料节选）】
+      %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [www.cnblogs.com](%3Ca href="https://www.cnblogs.com/k8gege/p/12993054.html"%3Ehttps://www.cnblogs.com/k8gege/p/12993054.html%3C/a%3E)%3C/p%3E
+      %3Ch3%3E前言%3C/h3%3E
+      %3Cp%3E在内网渗透中，横向移动用的最多的就是远程执行命令了，网上有很多相关工具，系统也自带相关命令。但不是体积大就是命令繁琐，如 schtasks 命令等，执行需先创建任务、执行任务、删除任务等，命令长，输错会浪费很多时间，即使复制粘贴也很麻烦。体积大的如 Impacket 中的 psexec/atexec/smbexec/wmiexec 等，若是使用 PY2.7 编译低版本最小也 5M 左右，最大可能 37.5M，无论是内存加载或是传到目标都很麻烦，如果后渗透工具垃圾，区区这几 M 还未必能传上去，传上去得浪费很多时间。传一个就 5M，传 4 个不得 20M? 基于以上原因，Ladon 添加常用的远程执行命令功能，6.5 体积仅 844K 就包含以上工具功能，扫描到相关密码，即可使用对应模块横向移动，一站式工具，完美一条龙服务。%3C/p%3E
+      %3Ch3%3ELadon 远程执行命令%3C/h3%3E
+      %3Ch4%3EPSEXEC 交互式回显%3C/h4%3E
+      %3Cp%3E需先连接 IPC，然后再通过 psexec 执行命令，类似 psexec 需 445 端口%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Enet user \\\\192.168.1.8 k8gege520 /user:k8gege
+      Ladon psexec 192.168.1.8
+      psexec> whoami
+      nt authority\\system
+      %3C/pre%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240629/1719672958946063.png" alt="image"%3E%3C/p%3E
+      %3Ch4%3EWmiExec 非交互回显%3C/h4%3E
+      %3Cp%3E并非所有机器都允许连接 445 端口，所以可通过 135 端口执行命令%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3ELadon wmiexec 192.168.1.8 k8gege k8g
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12006）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12006)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12006). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

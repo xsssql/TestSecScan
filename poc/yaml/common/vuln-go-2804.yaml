@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2804
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: POST
+    Url: /
+    Headers: ""
+    PostData: "POST / HTTP/1.1\r\nHost: {{Host}}\r\nContent-Length: 66\r\nTransfer-Encoding: $te\r\nConnection: keep-alive\r\n\r\n1\r\nA\r\n0\r\n\r\nGET /smug-{{randAlpha:8}} HTTP/1.0\r\nConnection: keep-alive\r\n\r\n"
+    AdditionalParams: ""
+    Remark: 原始报文步骤：按字节直发，一次写入读回同一连接上的全部响应
+    ExecuteCondition: ""
+    Unsafe: true
+    Payloads: ["xchunked", "chunked;x", "chunked,"]
+    PayloadVar: te
+MatchRules:
+  - MatchType: regex
+    ResponseIndex: 0
+    Target: body
+    Condition: match
+    Content: "HTTP/1\\.[01] \\d{3}[\\s\\S]*HTTP/1\\.[01] \\d{3}"
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+PocNum: 1
+PocType: yaml
+References: https://owasp.org/www-community/attacks/Request_Smuggling
+Confidence: 70
+Author: TestSecScan
+CweId: CWE-444
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - request-smuggling
+TagStatus: auto
+TagSource: manual
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: HTTP 请求走私 - 混淆的 Transfer-Encoding 值被当作分块编码（TE.TE）
+    Description: |-
+      逐个尝试规范的代理不会识别为分块编码的 Transfer-Encoding 值（xchunked / chunked;x / chunked,），同时带一个覆盖整个请求体的 Content-Length，
+      请求体 = 一个完整的分块体 + 一个完整的 GET 请求。
+      规范的服务器应忽略该头、按 Content-Length 读完整个请求体（或直接拒绝），只产生 1 个响应；
+      若服务器把混淆后的值仍当作 chunked 处理，就只读分块体部分，把随后的 GET 请求当作同一连接上的下一个请求，一次写入读回 2 个响应——即命中。
+      这类服务器与前端的解析不一致时即形成 TE.TE 走私。命中详情的 payload 字段记录了命中的具体 TE 值。
+      【迁移来源】本模版由 Go 热加载 POC 迁移而来（2026-12-26）：检测逻辑改用 yaml 引擎实现，原始报文步骤按字节直发（Unsafe=true）。
+      [Provenance] Migrated from the Go hot-load POC batch (2026-12-26): detection logic now runs on the YAML engine, and the raw-packet step is sent byte-for-byte (Unsafe=true).
+    Solution: |-
+      按 RFC 7230 统一前端代理与后端服务器的报文边界解析：同时出现 Content-Length 与 Transfer-Encoding 时必须拒绝请求或以 Transfer-Encoding 为准；
+      升级受影响的组件（如 Tomcat 升级到 9.0.47 / 8.5.68 / 10.0.7 及以上）；前端代理拒绝不规范的 Transfer-Encoding 值；
+      前后端复用连接时关闭不必要的 keep-alive 或改用各自独立的连接池。
+    AffectedProducts: "通用 Web 服务器 / 应用"
+  en:
+    Name: HTTP Request Smuggling - obfuscated Transfer-Encoding values honoured as chunked (TE.TE)
+    Description: |-
+      Tries Transfer-Encoding values that a compliant proxy does not recognise as chunked (xchunked / chunked;x / chunked,), each with a Content-Length covering the whole body;
+      the body is a complete chunked body followed by a complete GET request.
+      A compliant server ignores the header and reads the body by Content-Length (or rejects the request), giving 1 response.
+      A server that still treats the obfuscated value as chunked reads only the chunked part and parses the following GET request as the next request on the connection,
+      so one write yields 2 responses - a hit. Combined with a front-end that parses differently this is a TE.TE desync. The hit payload is recorded in the finding.
+    Solution: |-
+      Make the front-end proxy and the back-end server agree on message boundaries per RFC 7230: reject requests carrying both Content-Length and Transfer-Encoding,
+      or honour Transfer-Encoding only. Upgrade affected components (e.g. Tomcat 9.0.47 / 8.5.68 / 10.0.7 or later);
+      reject malformed Transfer-Encoding values at the proxy; avoid unnecessary keep-alive connection reuse between front and back ends.
+    AffectedProducts: "通用 Web 服务器 / 应用"

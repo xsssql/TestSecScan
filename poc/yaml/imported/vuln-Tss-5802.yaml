@@ -1,0 +1,158 @@
+Id:
+VulnIde: 'vuln-Tss-5802'
+Name: 'Koha 安全漏洞(CVE-2023-44962)'
+CVEId: 'CVE-2023-44962'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/cgi-bin/koha/tools/viewlog.pl'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Koha 安全漏洞(CVE-2023-44962)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-44962%3Cbr%3E
+  UTE-2023-44962的收件箱%3C/p%3E
+  %3Cp%3E#描述%3Cbr%3E
+  这是Koha Library Software v.23.05.04及之前版本中的任意文件读取漏洞，远程攻击者可以从koha服务器读取任意文件。%3C/p%3E
+  %3Cp%3E#分析%3C/p%3E
+  %3Cp%3E重传“upload-cover-image. pi”中包含符号链接的档案文件可能会泄露链接文件的一些内容。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E...
+  foreach my $dir (@directories) {
+   my $file;
+   if ( -e "$dir/idlink.txt" ) {
+   $file = "$dir/idlink.txt";
+   }
+   elsif ( -e "$dir/datalink.txt" ) {
+   $file = "$dir/datalink.txt";
+   }
+   else {
+   next;
+   }
+   if ( open( my $fh, '<', $file ) ) {
+   while ( my $line = <$fh> ) {
+   my $delim =
+   ( $line =~ /\t/ ) ? "\t"
+   : ( $line =~ /,/ ) ? ","
+   : "";
+   unless ( $delim eq "," || $delim eq "\t" ) {
+   warn
+   "Unrecognized or missing field delimeter. Please verify that you are using either a ',' or a 'tab'";
+   $error = 'DELERR';
+   }
+   else {
+   ( $biblionumber, $filename ) = split $delim, $line, 2;
+   $biblionumber =~
+   s/[\"\r\n]//g; # remove offensive characters
+   $filename =~ s/[\"\r\n]//g;
+   $filename =~ s/^\s+//;
+   $filename =~ s/\s+$//;
+   if (C4::Context->preference("CataloguingLog")) {
+   logaction('CATALOGUING', 'MODIFY', $biblionumber, "biblio cover image: $filename");
+   }
+  ...
+  %3C/pre%3E
+  %3Cp%3E
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-10384）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110384
+  https://github.com/ggb0n/CVE-2023-44962
+  http://koha_ip:intranet_port/cgi-bin/koha/tools/upload-cover-image.pl
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Koha 安全漏洞(CVE-2023-44962)
+    Description: |
+      【语料描述】Koha 安全漏洞(CVE-2023-44962)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-44962%3Cbr%3E
+      UTE-2023-44962的收件箱%3C/p%3E
+      %3Cp%3E#描述%3Cbr%3E
+      这是Koha Library Software v.23.05.04及之前版本中的任意文件读取漏洞，远程攻击者可以从koha服务器读取任意文件。%3C/p%3E
+      %3Cp%3E#分析%3C/p%3E
+      %3Cp%3E重传“upload-cover-image. pi”中包含符号链接的档案文件可能会泄露链接文件的一些内容。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E...
+      foreach my $dir (@directories) {
+       my $file;
+       if ( -e "$dir/idlink.txt" ) {
+       $file = "$dir/idlink.txt";
+       }
+       elsif ( -e "$dir/datalink.txt" ) {
+       $file = "$dir/datalink.txt";
+       }
+       else {
+       next;
+       }
+       if ( open( my $fh, '<', $file ) ) {
+       while ( my $line = <$fh> ) {
+       my $delim =
+       ( $line =~ /\t/ ) ? "\t"
+       : ( $line =~ /,/ ) ? ","
+       : "";
+       unless ( $delim eq "," || $delim eq "\t" ) {
+       warn
+       "Unrecognized or missing field delimeter. Please verify that you are using either a ',' or a 'tab'";
+       $error = 'DELERR';
+       }
+       else {
+       ( $biblionumber, $filename ) = split $delim, $line, 2;
+       $biblionumber =~
+       s/[\"\r\n]//g; # remove offensive characters
+       $filename =~ s/[\"\r\n]//g;
+       $filename =~ s/^\s+//;
+       $filename =~ s/\s+$//;
+       if (C4::Context->preference("CataloguingLog")) {
+       logaction('CATALOGUING', 'MODIFY', $biblionumber, "biblio cover image: $filename");
+       }
+      ...
+      %3C/pre%3E
+      %3Cp%3E
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-10384）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-10384)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-10384). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

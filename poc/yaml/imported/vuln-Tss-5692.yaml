@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-5692'
+Name: 'CVE-2023-21746-Windows NTLM 特权提升漏洞'
+CVEId: 'CVE-2023-21746'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/2023/02/13/localpotato-when-swapping-the-context-leads-you-to-system/）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/2023/02/13/localpotato-when-swapping-the-context-leads-you-to-system/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/localpotato_html/LocalPotato.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-21746-Windows NTLM 特权提升漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E2022年9月9日，Andrea Pierini（@decoder_it）和Antonio Cocomazzi（@splinter_code）向Microsoft报告了Windows中的本地特权升级（LPE）漏洞。该漏洞允许主机上具有低特权帐户的攻击者读取/写入具有SYS特权的任意文件。%3C/p%3E
+  %3Cp%3E虽然该漏洞本身不直接允许作为SYS执行命令，但我们可以将其与多个载体结合起来来实现这一结果。方便的是，2月13日，BlackArrowSec发布了另一个特权升级收件箱，该收件箱滥用StorSvin服务，允许攻击者以SYS形式执行代码，只要他们可以向PATH中的任何目录写入一个动态链接。%3C/p%3E
+  %3Cp%3ELocalPotato Buttons利用TLR身份验证的特殊情况中的缺陷，即TLR本地身份验证，诱骗特权进程验证攻击者针对本地SMB服务器启动的会话。结果，攻击者最终获得了一个连接，该连接授予他对任何具有被欺骗进程特权的共享的访问权限，包括C$或Veritas $等特殊共享。%3C/p%3E
+  %3Cp%3E利用该漏洞的过程如下：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E攻击者将触发特权进程以连接到其控制下的流氓服务器。这与之前的Potato漏洞攻击类似，其中无特权用户可以强迫操作系统创建使用特权用户（通常是SYS）的连接。%3C/li%3E
+  %3Cli%3E流氓服务器将为特权连接实例化安全上下文A，但不会立即将其发送回。相反，攻击者将启动流氓客户端，该客户端同时使用其当前的非特权凭据发起针对本地SMB服务器（Windows文件共享）的连接。客户端将发送Type 1消息来启动连接，服务器将通过发送带有新安全上下文B ID的Type 2消息来进行回复。%3C/li%3E
+  %3Cli%3E攻击者将交换两个连接的上下文ID，以便特权进程接收SMB服务器连接的上下文，而不是其自己的上下文。因此，特权客户端将将其用户（SYS）与攻击者创建的SMB连接的安全上下文B关联。因此，攻击者的客户端现在可以访问具有SYS特权的任何网络共享！%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E通过拥有与SMB共享的特权连接，攻击者可以将文件读取或写入任何位置的目标计算机。虽然这不允许我们直接针对易受攻击的机器运行命令，但我们将将其与不同的攻击载体结合起来来实现这一目标。%3C/p%3E
+  %3Cp%3E请注意，该漏洞存在于LMA协议中，而不是SMB服务器中，因此理论上，这个相同的攻击载体可以用于针对任何通过LMA利用身份验证的服务。但在实践中，在选择攻击协议时必须处理一些警告。收件箱使用SMB服务器来避免为其他协议提供一些额外的保护以防止类似的攻击载体，甚至实现快速绕过以使该漏洞利用针对SMB服务器。%3Cbr%3E
+  原始利用作者
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-9950）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109950
+  https://github.com/Muhammad-Ali007/LocalPotato_CVE-2023-21746
+  https://github.com/blackarrowsec/redteam-research/tree/26e6fc0c0d30d364758fa11c2922064a9a7fd309/LPE通过StorSvin）所发现的那样，攻击者可以向“StorSvin”服务提供的“SvcReBootToFlash
+  https://github.com/decoder-it/LocalPotato）%3Cbr%3E
+  https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_localpotato.yml）。%3C/p%3E
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-21746-Windows NTLM 特权提升漏洞
+    Description: |
+      【语料描述】CVE-2023-21746-Windows NTLM 特权提升漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E2022年9月9日，Andrea Pierini（@decoder_it）和Antonio Cocomazzi（@splinter_code）向Microsoft报告了Windows中的本地特权升级（LPE）漏洞。该漏洞允许主机上具有低特权帐户的攻击者读取/写入具有SYS特权的任意文件。%3C/p%3E
+      %3Cp%3E虽然该漏洞本身不直接允许作为SYS执行命令，但我们可以将其与多个载体结合起来来实现这一结果。方便的是，2月13日，BlackArrowSec发布了另一个特权升级收件箱，该收件箱滥用StorSvin服务，允许攻击者以SYS形式执行代码，只要他们可以向PATH中的任何目录写入一个动态链接。%3C/p%3E
+      %3Cp%3ELocalPotato Buttons利用TLR身份验证的特殊情况中的缺陷，即TLR本地身份验证，诱骗特权进程验证攻击者针对本地SMB服务器启动的会话。结果，攻击者最终获得了一个连接，该连接授予他对任何具有被欺骗进程特权的共享的访问权限，包括C$或Veritas $等特殊共享。%3C/p%3E
+      %3Cp%3E利用该漏洞的过程如下：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E攻击者将触发特权进程以连接到其控制下的流氓服务器。这与之前的Potato漏洞攻击类似，其中无特权用户可以强迫操作系统创建使用特权用户（通常是SYS）的连接。%3C/li%3E
+      %3Cli%3E流氓服务器将为特权连接实例化安全上下文A，但不会立即将其发送回。相反，攻击者将启动流氓客户端，该客户端同时使用其当前的非特权凭据发起针对本地SMB服务器（Windows文件共享）的连接。客户端将发送Type 1消息来启动连接，服务器将通过发送带有新安全上下文B ID的Type 2消息来进行回复。%3C/li%3E
+      %3Cli%3E攻击者将交换两个连接的上下文ID，以便特权进程接收SMB服务器连接的上下文，而不是其自己的上下文。因此，特权客户端将将其用户（SYS）与攻击者创建的SMB连接的安全上下文B关联。因此，攻击者的客户端现在可以访问具有SYS特权的任何网络共享！%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E通过拥有与SMB共享的特权连接，攻击者可以将文件读取或写入任何位置的目标计算机。虽然这不允许我们直接针对易受攻击的机器运行命令，但我们将将其与不同的攻击载体结合起来来实现这一目标。%3C/p%3E
+      %3Cp%3E请注意，该漏洞存在于LMA协议中，而不是SMB服务器中，因此理论上，这个相同的攻击载体可以用于针对任何通过LMA利用身份验证的服务。但在实践中，在选择攻击协议时必须处理一些警告。收件箱使用SMB服务器来避免为其他协议提供一些额外的保护以防止类似的攻击载体，甚至实现快速绕过以使该漏洞利用针对SMB服务器。%3Cbr%3E
+      原始利用作者
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-9950）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-9950)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-9950). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

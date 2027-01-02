@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-xopc-ezoffice-oa-officeserverservlet-writefile
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /defaultroot/officeserverservlet
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 探测 officeserverservlet 组件及其 DBSTEP 协议头特征
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: status
+    Condition: contains
+    Content: '200'
+    Logic: ''
+    SpecialRules: []
+  - MatchType: regex
+    ResponseIndex: 0
+    Target: body
+    Condition: regex
+    Content: 'DBSTEP\s+[v|V]3\.0\s+\d+\s+\d+'
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 70
+Author: TestSecScan
+CweId: ''
+CvssScore: '9.8'
+Fingerprint: ''
+Lang: [java]
+Tags: [upload, unauth]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 万户 ezOFFICE officeserverservlet 任意文件上传组件暴露
+    Description: |
+      万户 ezOFFICE OA 的 /defaultroot/officeserverservlet 在线编辑组件存在任意文件
+      上传/写入漏洞（DBSTEP 协议报文可控落盘路径），未授权可直接控制服务器。
+      判定依据：GET 该 servlet 返回 200 且响应体匹配 DBSTEP v3.0 协议头正则，说明
+      组件暴露且使用该协议解析请求。该特征为组件指纹级判定，未实际触发文件写入，
+      存在一定不确定性，建议命中后人工验证。
+      已知边界：本模板只验证组件暴露（DBSTEP 协议回显），不发送写入报文；已关闭
+      该 servlet 的实例会漏报。
+    Solution: |
+      升级 ezOFFICE 到官方修复版本；对 officeserverservlet 做鉴权限制，禁用
+      未使用的在线编辑组件并禁用上传目录脚本解析。
+  en:
+    Name: Whir ezOFFICE officeserverservlet Arbitrary File Upload Component Exposure
+    Description: |
+      The /defaultroot/officeserverservlet online-editing component of Whir ezOFFICE OA
+      allows arbitrary file upload/write via DBSTEP protocol messages with attacker-
+      controlled paths, leading to unauthenticated server takeover.
+      Detection: a 200 response matching the DBSTEP v3.0 protocol header regex indicates
+      the component is exposed and parses this protocol. This is a fingerprint-level
+      check and does not trigger an actual write, so some uncertainty remains — verify
+      manually on a hit.
+      Known limits: the template only verifies component exposure (DBSTEP echo) and does
+      not send a write payload; instances with the servlet disabled will be missed.
+    Solution: |
+      Upgrade ezOFFICE to the official fixed build; enforce authentication on
+      officeserverservlet, disable unused online-editing components and script parsing
+      in upload directories.

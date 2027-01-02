@@ -1,0 +1,83 @@
+Id:
+VulnIde: 'vuln-Tss-3251'
+Name: 'MySQL LOAD DATA 读取客户端任意文件'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/doc/refman/8.0/en/load-data.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/abusing-mysql-clients/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MySQL LOAD DATA 读取客户端任意文件
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="a898ebc2" data-lake-id="12d8aa1fb31496c9510d385eb2cf142e"%3EMySQL LOAD DATA 读取客户端任意文件%3C/h1%3E%3Cp data-lake-id="d958bdc6a50acf82dfb5555100d21b9b"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="b762a6c6e27d29596721e271b5f52598"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="be1c926748786a29cc39e659ba2ac678"%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="ceabce92" data-lake-id="0fb0536da4c302c462369c2f01e62a4d"%3ELOAD DATA INFILE%3C/h3%3E%3Cp data-lake-id="fe5eff7bcc37257fa66630ace5dddfc1"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="24190fc686d287dc158be84d6449727c"%3Emysql的LOAD DATA%3C/p%3E%3Cp data-lake-id="c9a39baae9a479f76584976c300e68a2"%3EINFILE语句主要用于读取一个文件的内容并且存入一个表中。通常有两种用法，分别是：%3C/p%3E%3Cp data-lake-id="66649ec3c5b384e2ce8fa53978484bab"%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eload data infile "/etc/passwd" into table TestTable fields terminated by '分隔符';
+  load data local infile "/etc/passwd" into table TestTable fields terminated by '分隔符';%3C/pre%3E%3Cp data-lake-id="b3eb5bfdbda0c7a562cd4e0441725e98"%3E%3Cbr /%3E%3C/
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-317）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100317
+  https://github.com/allyshka/Rogue-MySql-Server
+  https://github.com/allyshka/Rogue-MySql-Server%3C/a%3E%3C/p%3E%3Cp
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MySQL LOAD DATA 读取客户端任意文件
+    Description: |
+      【语料描述】MySQL LOAD DATA 读取客户端任意文件
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="a898ebc2" data-lake-id="12d8aa1fb31496c9510d385eb2cf142e"%3EMySQL LOAD DATA 读取客户端任意文件%3C/h1%3E%3Cp data-lake-id="d958bdc6a50acf82dfb5555100d21b9b"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="b762a6c6e27d29596721e271b5f52598"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="be1c926748786a29cc39e659ba2ac678"%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="ceabce92" data-lake-id="0fb0536da4c302c462369c2f01e62a4d"%3ELOAD DATA INFILE%3C/h3%3E%3Cp data-lake-id="fe5eff7bcc37257fa66630ace5dddfc1"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="24190fc686d287dc158be84d6449727c"%3Emysql的LOAD DATA%3C/p%3E%3Cp data-lake-id="c9a39baae9a479f76584976c300e68a2"%3EINFILE语句主要用于读取一个文件的内容并且存入一个表中。通常有两种用法，分别是：%3C/p%3E%3Cp data-lake-id="66649ec3c5b384e2ce8fa53978484bab"%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eload data infile "/etc/passwd" into table TestTable fields terminated by '分隔符';
+      load data local infile "/etc/passwd" into table TestTable fields terminated by '分隔符';%3C/pre%3E%3Cp data-lake-id="b3eb5bfdbda0c7a562cd4e0441725e98"%3E%3Cbr /%3E%3C/
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-317）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-317)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-317). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

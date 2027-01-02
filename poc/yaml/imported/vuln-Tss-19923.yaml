@@ -1,0 +1,125 @@
+Id:
+VulnIde: 'vuln-Tss-19923'
+Name: 'ApacheAirflow示例DAG中的命令注入CVE-2020-11978'
+CVEId: 'CVE-2020-11978'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/admin/airflow/login进入airflow'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ApacheAirflow示例DAG中的命令注入CVE-2020-11978
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EApache Airflow 示例DAG中的命令注入 CVE-2020-11978%3C/h1%3E
+  %3Ch1%3EApache Airflow 示例DAG中的命令注入 CVE-2020-11978%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EApache Airflow是一款开源的分布式任务调度框架，通过DAG（Directed acyclic graph 有向无环图）来管理任务流程的任务调度工具，不需要知道业务数据的具体内容，设置任务的依赖关系即可实现任务调度。%3C/p%3E
+  %3Cp%3E在其1.10.10版本及以前的示例DAG中存在一处命令注入漏洞，未授权的访问者可以通过这个漏洞在Worker中执行任意命令。%3C/p%3E
+  %3Cp%3E由于启动的组件比较多，可能会有点卡，运行此环境可能需要准备2G以上的内存。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx"%3Ehttps://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://github.com/pberba/CVE-2020-11978"%3Ehttps://github.com/pberba/CVE-2020-11978%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub依次执行如下命令启动Apache Airflow 1.10.10：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E#初始化数据库
+  docker-compose run airflow-init
+  #启动服务
+  docker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E服务器启动后，访问http://your-ip:8080/admin/airflow/login即可查看到登录页面。%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E访问http://your-ip:8080/admin/airflow/login进入airflow管理端，将example_trigger_target_dag前面的Off改为On：%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/2
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-60654）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=160654
+  https://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx
+  https://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx%3C/a%3E%3C/li%3E
+  https://github.com/pberba/CVE-2020-11978
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ApacheAirflow示例DAG中的命令注入CVE-2020-11978
+    Description: |
+      【语料描述】ApacheAirflow示例DAG中的命令注入CVE-2020-11978
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EApache Airflow 示例DAG中的命令注入 CVE-2020-11978%3C/h1%3E
+      %3Ch1%3EApache Airflow 示例DAG中的命令注入 CVE-2020-11978%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EApache Airflow是一款开源的分布式任务调度框架，通过DAG（Directed acyclic graph 有向无环图）来管理任务流程的任务调度工具，不需要知道业务数据的具体内容，设置任务的依赖关系即可实现任务调度。%3C/p%3E
+      %3Cp%3E在其1.10.10版本及以前的示例DAG中存在一处命令注入漏洞，未授权的访问者可以通过这个漏洞在Worker中执行任意命令。%3C/p%3E
+      %3Cp%3E由于启动的组件比较多，可能会有点卡，运行此环境可能需要准备2G以上的内存。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx"%3Ehttps://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://github.com/pberba/CVE-2020-11978"%3Ehttps://github.com/pberba/CVE-2020-11978%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub依次执行如下命令启动Apache Airflow 1.10.10：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E#初始化数据库
+      docker-compose run airflow-init
+      #启动服务
+      docker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E服务器启动后，访问http://your-ip:8080/admin/airflow/login即可查看到登录页面。%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E访问http://your-ip:8080/admin/airflow/login进入airflow管理端，将example_trigger_target_dag前面的Off改为On：%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/2
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-60654）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-60654)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-60654). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

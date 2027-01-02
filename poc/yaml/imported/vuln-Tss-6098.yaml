@@ -1,0 +1,131 @@
+Id:
+VulnIde: 'vuln-Tss-6098'
+Name: 'CVE-2023-44792-'
+CVEId: 'CVE-2023-44792'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/spreadsheets/d/1AzXspN8oBAJ80YQxfN44bpbOuNzA3PZEccQ6IGQMs5E/edit?usp=sharing）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-44792-
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE—2023 — 45503漏洞详细信息%3C/h1%3E
+  %3Ch3%3E概览%3C/h3%3E
+  %3Cp%3E在Macrob7 Macs框架内容管理系统（CMS）1.1.4f及更早版本中，对用户输入的不安全处理会导致16个SQL注入漏洞。执行任意SQL查询的能力可能会导致私人数据被泄露，包括用户的密码哈希以及修改其他用户凭据和特权级别的能力。影响可能包括特权升级和潜在的远程代码执行（RCE）。%3C/p%3E
+  %3Cp%3E概述每个受影响端点、易受攻击参数和易受攻击功能的电子表格可在[此链接]（https://docs.google.com/spreadsheets/d/1AzXspN8oBAJ80YQxfN44bpbOuNzA3PZEccQ6IGQMs5E/edit?usp=sharing）中找到。%3C/p%3E
+  %3Cp%3E%3Cstrong%3ECWE分类：%3C/strong%3E CWE-89：SQL命令（“SQL注入”）中使用的特殊元素的中和不当%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cul%3E
+  %3Cli%3E报告人：** Ally Petitt%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E** 受影响的产品 **：Macrob7 Macs CMS%3C/p%3E
+  %3Cp%3E** 受影响的版本 **：1.1.4f及更早版本%3C/p%3E
+  %3Ch3%3E# 技术细节%3C/h3%3E
+  %3Cp%3E在我发现的16个例子中，收到用户输入时没有进行适当的清理或参数化。例如，在此CMS的“忘记密码”功能中，会请求电子邮件地址。%3C/p%3E
+  %3Cp%3E%3Cem%3E应用程序/插件/CMS/控制器/CMS.php：224%3C/em%3E%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E public function forgotPasswordProcess()
+   {
+   $this->loadModels();
+   $emailAddress = Post::getByKey('emailAddress');
+   $user = $this->usersModel->getUserByEmailAddress($emailAddress);
+  %3C/pre%3E
+  %3Cp%3E然后，电子邮件地址被传递到方法“getuserByMailAccess（）”，该方法将电子邮件传递到“selectSingle（）”，该方法无法正确防止注入的SQL查询。%3C/p%3E
+  %3Cp%3E%3Cem%3E应用程序/插件/CMS/模型/用户_模型.php：41%3C/em%3E%3C/p%3E
+  %3
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-11341）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111341
+  https://github.com/ally-petitt/CVE-2023-44792
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-44792-
+    Description: |
+      【语料描述】CVE-2023-44792-
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE—2023 — 45503漏洞详细信息%3C/h1%3E
+      %3Ch3%3E概览%3C/h3%3E
+      %3Cp%3E在Macrob7 Macs框架内容管理系统（CMS）1.1.4f及更早版本中，对用户输入的不安全处理会导致16个SQL注入漏洞。执行任意SQL查询的能力可能会导致私人数据被泄露，包括用户的密码哈希以及修改其他用户凭据和特权级别的能力。影响可能包括特权升级和潜在的远程代码执行（RCE）。%3C/p%3E
+      %3Cp%3E概述每个受影响端点、易受攻击参数和易受攻击功能的电子表格可在[此链接]（https://docs.google.com/spreadsheets/d/1AzXspN8oBAJ80YQxfN44bpbOuNzA3PZEccQ6IGQMs5E/edit?usp=sharing）中找到。%3C/p%3E
+      %3Cp%3E%3Cstrong%3ECWE分类：%3C/strong%3E CWE-89：SQL命令（“SQL注入”）中使用的特殊元素的中和不当%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cul%3E
+      %3Cli%3E报告人：** Ally Petitt%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E** 受影响的产品 **：Macrob7 Macs CMS%3C/p%3E
+      %3Cp%3E** 受影响的版本 **：1.1.4f及更早版本%3C/p%3E
+      %3Ch3%3E# 技术细节%3C/h3%3E
+      %3Cp%3E在我发现的16个例子中，收到用户输入时没有进行适当的清理或参数化。例如，在此CMS的“忘记密码”功能中，会请求电子邮件地址。%3C/p%3E
+      %3Cp%3E%3Cem%3E应用程序/插件/CMS/控制器/CMS.php：224%3C/em%3E%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E public function forgotPasswordProcess()
+       {
+       $this->loadModels();
+       $emailAddress = Post::getByKey('emailAddress');
+       $user = $this->usersModel->getUserByEmailAddress($emailAddress);
+      %3C/pre%3E
+      %3Cp%3E然后，电子邮件地址被传递到方法“getuserByMailAccess（）”，该方法将电子邮件传递到“selectSingle（）”，该方法无法正确防止注入的SQL查询。%3C/p%3E
+      %3Cp%3E%3Cem%3E应用程序/插件/CMS/模型/用户_模型.php：41%3C/em%3E%3C/p%3E
+      %3
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-11341）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-11341)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-11341). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

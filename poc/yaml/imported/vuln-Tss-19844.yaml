@@ -1,0 +1,112 @@
+Id:
+VulnIde: 'vuln-Tss-19844'
+Name: 'Pwn2Own 2021 Jscript9 远程代码执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/code/jscript9-exploit.zip'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Pwn2Own 2021 Jscript9 远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EPwn2Own 2021 Jscript9 远程代码执行漏洞%3C/h1%3E
+  %3Cp%3EOts安全 2024-03-24 12:33%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844476545531.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E这是我前段时间为 Jscript9.dll 中的 JavaScript JIT 类型混淆漏洞编写的漏洞利用的简短文章。%3C/p%3E
+  %3Cp%3E我展示了一种利用 JavaScript 引擎中类型混淆漏洞的经典技术。该漏洞利用完全动态的 ASLR 旁路，以及避免崩溃的最先进的进程延续。不使用堆喷射，该漏洞通过精确控制程序状态和 shellcode 的原子放置来发挥作用。影响是任意远程代码执行。该漏洞并未武器化，并且出于教育目的而发布。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E文件%3C/strong%3E%3C/p%3E
+  %3Cp%3Eexploit.html：漏洞利用的发布版本。demo.mp4：视频演示。debug/：带有调试助手和注释的代码的特殊版本。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E错误%3C/strong%3E%3C/p%3E
+  %3Cp%3E该错误已于 2017 年修复，这是由于 JIT 优化而导致 Microsoft Jscript9 JavaScript 引擎代码中的类型混淆，其中对象可能被错误地视为内存地址或相反。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E利用架构%3C/strong%3E%3C/p%3E
+  %3Cp%3E我在我的漏洞利用代码中遵循系统工程流程。我首先在适当的内存损坏漏洞之上定义基本原语，例如 write() 和 read() 任意内存。之后，我定义下一个顺序（但仍然是低级）原语，例如 getObjectAt() 和 getAddrOf()。之后，我定义了高级漏洞利用原语，例如 getStack() 和bypassASLR()。完成所有这些后，利用主函数就只有三行代码。%3C/p%3E
+  %3Cp%3E带有调试注释的高级漏洞 API 示例：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Efunction getStack() {
+  let type = read32( getAddrOf([{}]) + 4)
+  log("Type: 0x" + type.toString(16))
+  let javascriptLibrary = read32(type + 4)
+  log("JavascriptLibrary: 0x" + javascriptLibra
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51890）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151890
+  https://github.com/gelusus/wxvl
+  https://github.com/badd1e/Pwn/tree/main/jscript9-RCE
+  https://github.com/badd1e/Pwn/tree/main/jscript9-RCE%3C/a%3E%3C/p%3E
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844476545531.gif
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Pwn2Own 2021 Jscript9 远程代码执行漏洞
+    Description: |
+      【语料描述】Pwn2Own 2021 Jscript9 远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EPwn2Own 2021 Jscript9 远程代码执行漏洞%3C/h1%3E
+      %3Cp%3EOts安全 2024-03-24 12:33%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844476545531.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E这是我前段时间为 Jscript9.dll 中的 JavaScript JIT 类型混淆漏洞编写的漏洞利用的简短文章。%3C/p%3E
+      %3Cp%3E我展示了一种利用 JavaScript 引擎中类型混淆漏洞的经典技术。该漏洞利用完全动态的 ASLR 旁路，以及避免崩溃的最先进的进程延续。不使用堆喷射，该漏洞通过精确控制程序状态和 shellcode 的原子放置来发挥作用。影响是任意远程代码执行。该漏洞并未武器化，并且出于教育目的而发布。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E文件%3C/strong%3E%3C/p%3E
+      %3Cp%3Eexploit.html：漏洞利用的发布版本。demo.mp4：视频演示。debug/：带有调试助手和注释的代码的特殊版本。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E错误%3C/strong%3E%3C/p%3E
+      %3Cp%3E该错误已于 2017 年修复，这是由于 JIT 优化而导致 Microsoft Jscript9 JavaScript 引擎代码中的类型混淆，其中对象可能被错误地视为内存地址或相反。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E利用架构%3C/strong%3E%3C/p%3E
+      %3Cp%3E我在我的漏洞利用代码中遵循系统工程流程。我首先在适当的内存损坏漏洞之上定义基本原语，例如 write() 和 read() 任意内存。之后，我定义下一个顺序（但仍然是低级）原语，例如 getObjectAt() 和 getAddrOf()。之后，我定义了高级漏洞利用原语，例如 getStack() 和bypassASLR()。完成所有这些后，利用主函数就只有三行代码。%3C/p%3E
+      %3Cp%3E带有调试注释的高级漏洞 API 示例：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Efunction getStack() {
+      let type = read32( getAddrOf([{}]) + 4)
+      log("Type: 0x" + type.toString(16))
+      let javascriptLibrary = read32(type + 4)
+      log("JavascriptLibrary: 0x" + javascriptLibra
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51890）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51890)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51890). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

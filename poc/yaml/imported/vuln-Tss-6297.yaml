@@ -1,0 +1,92 @@
+Id:
+VulnIde: 'vuln-Tss-6297'
+Name: 'weblogic CVE-2020-2963、CNVD-2020-23019  反序列化漏洞分析与复现'
+CVEId: 'CVE-2020-2963'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/encyclopedia/ips/48965'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】weblogic CVE-2020-2963、CNVD-2020-23019  反序列化漏洞分析与复现
+  
+  【复现要点（语料节选）】
+  %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [mp.weixin.qq.com](%3Ca href="https://mp.weixin.qq.com/s/RlEmkwit1cDxHhRBo-eY8A"%3Ehttps://mp.weixin.qq.com/s/RlEmkwit1cDxHhRBo-eY8A%3C/a%3E)%3C/p%3E
+  %3Ch2%3E简介%3C/h2%3E
+  %3Cp%3E这两个洞应该都是 5 月更新的补丁，分析时候无意中发现的。看了一下漏洞挺简单，就是利用有点苛刻%3C/p%3E
+  %3Ch2%3ESOAPInvokeState  CNVD-2020-23019%3C/h2%3E
+  %3Cp%3Ediff 补丁，截图如下%3Cimg src="/ueditor/php/upload/image/20240630/1719685746908025.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E可以很明显的看出，将 ObjectInputStream 更改为 FilterInputStream。在 weblogic 中，FilterInputStream 负责检查反序列化的类种是否存在可以利用的 Gadget，而 ObjectInputStream 不会。并且在类的 readObject 方法中，通过 T3 协议反序列化默认的参数为 FilterInputStream，以此来防御反序列化漏洞。%3C/p%3E
+  %3Cp%3E除非类的 readObject 中乱调用 ObjectInputStream，否则是不会产生反序列化漏洞的。%3C/p%3E
+  %3Cp%3E在 SOAPInvokeState 的 readExternal 中，我们只要能走入以下的流程即可%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eif ((flags & 1) != 0) {            try {                len = in.readInt();                byte\[\] bytes = new byte\[len\];                in.readFully(bytes);                bytes = EncryptionUtil.decrypt(bytes);                ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-12429）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112429
+  https://mp.weixin.qq.com/s/RlEmkwit1cDxHhRBo-eY8A
+  https://mp.weixin.qq.com/s/RlEmkwit1cDxHhRBo-eY8A%3C/a%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: weblogic CVE-2020-2963、CNVD-2020-23019  反序列化漏洞分析与复现
+    Description: |
+      【语料描述】weblogic CVE-2020-2963、CNVD-2020-23019  反序列化漏洞分析与复现
+      
+      【复现要点（语料节选）】
+      %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [mp.weixin.qq.com](%3Ca href="https://mp.weixin.qq.com/s/RlEmkwit1cDxHhRBo-eY8A"%3Ehttps://mp.weixin.qq.com/s/RlEmkwit1cDxHhRBo-eY8A%3C/a%3E)%3C/p%3E
+      %3Ch2%3E简介%3C/h2%3E
+      %3Cp%3E这两个洞应该都是 5 月更新的补丁，分析时候无意中发现的。看了一下漏洞挺简单，就是利用有点苛刻%3C/p%3E
+      %3Ch2%3ESOAPInvokeState  CNVD-2020-23019%3C/h2%3E
+      %3Cp%3Ediff 补丁，截图如下%3Cimg src="/ueditor/php/upload/image/20240630/1719685746908025.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E可以很明显的看出，将 ObjectInputStream 更改为 FilterInputStream。在 weblogic 中，FilterInputStream 负责检查反序列化的类种是否存在可以利用的 Gadget，而 ObjectInputStream 不会。并且在类的 readObject 方法中，通过 T3 协议反序列化默认的参数为 FilterInputStream，以此来防御反序列化漏洞。%3C/p%3E
+      %3Cp%3E除非类的 readObject 中乱调用 ObjectInputStream，否则是不会产生反序列化漏洞的。%3C/p%3E
+      %3Cp%3E在 SOAPInvokeState 的 readExternal 中，我们只要能走入以下的流程即可%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eif ((flags & 1) != 0) {            try {                len = in.readInt();                byte\[\] bytes = new byte\[len\];                in.readFully(bytes);                bytes = EncryptionUtil.decrypt(bytes);                ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-12429）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-12429)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-12429). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

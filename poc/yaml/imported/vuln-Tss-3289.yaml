@@ -1,0 +1,71 @@
+Id:
+VulnIde: 'vuln-Tss-3289'
+Name: '（CVE-2007-1036）JBoss JMX Console HtmlAdaptor Getshell'
+CVEId: 'CVE-2007-1036'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/jmx-console/HtmlAdaptoraction=inspectMBean&name=jboss.admin:service=DeploymentFileRepository'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2007-1036）JBoss JMX Console HtmlAdaptor Getshell
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="43c092be" data-lake-id="47bba44c1f3ff210ee63963ff51fff22"%3E（CVE-2007-1036）JBoss JMX Console HtmlAdaptor Getshell%3C/h1%3E%3Cp data-lake-id="9966f56a6746510667cd0c273bd4cf83"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="f36d5098c693e60b61c32955daba37ed"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="1d03ec539c5eee83672c380a48a946d0"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="98266714bda2f550cfb3f25a8c7e3573"%3E此漏洞主要是由于JBoss中/jmx-console/HtmlAdaptor路径对外开放，并且没有任何身份验证机制，导致攻击者可以进入到jmx控制台，并在其中执行任何功能。该漏洞利用的是后台中jboss.admin%3C/p%3E%3Cp data-lake-id="b344c14a5c836f6d909e76e7d95cdcc8"%3E-> DeploymentFileRepository ->%3C/p%3E%3Cp data-lake-id="fea18b73eef6eeb427d541bbebac84b4"%3Estore()方法，通过向四个参数传入信息，达到上传shell的目的，其中arg0传入的是部署的war包名字，arg1传入的是上传的文件的文件名，arg2传入的是上传文件的文件格式，arg3传入的是上传文件中的内容。通过控制这四个参数即可上传shell，控制整台服务器。但是通过实验发现，arg1和arg2可以进行文件的拼接，例如arg1=she，arg2=ll.jsp。这个时候服务器还是会进行拼接，将shell.jsp传入到指定路径下%3C/p%3E%3Cp data-lake-id="6e75d8de8720c7cc7eac2527073e32cc"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="a5d96d6c30939d6c24abc3d91973dd5
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-396）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100396
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2007-1036）JBoss JMX Console HtmlAdaptor Getshell
+    Description: |
+      【语料描述】（CVE-2007-1036）JBoss JMX Console HtmlAdaptor Getshell
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="43c092be" data-lake-id="47bba44c1f3ff210ee63963ff51fff22"%3E（CVE-2007-1036）JBoss JMX Console HtmlAdaptor Getshell%3C/h1%3E%3Cp data-lake-id="9966f56a6746510667cd0c273bd4cf83"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="f36d5098c693e60b61c32955daba37ed"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="1d03ec539c5eee83672c380a48a946d0"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="98266714bda2f550cfb3f25a8c7e3573"%3E此漏洞主要是由于JBoss中/jmx-console/HtmlAdaptor路径对外开放，并且没有任何身份验证机制，导致攻击者可以进入到jmx控制台，并在其中执行任何功能。该漏洞利用的是后台中jboss.admin%3C/p%3E%3Cp data-lake-id="b344c14a5c836f6d909e76e7d95cdcc8"%3E-> DeploymentFileRepository ->%3C/p%3E%3Cp data-lake-id="fea18b73eef6eeb427d541bbebac84b4"%3Estore()方法，通过向四个参数传入信息，达到上传shell的目的，其中arg0传入的是部署的war包名字，arg1传入的是上传的文件的文件名，arg2传入的是上传文件的文件格式，arg3传入的是上传文件中的内容。通过控制这四个参数即可上传shell，控制整台服务器。但是通过实验发现，arg1和arg2可以进行文件的拼接，例如arg1=she，arg2=ll.jsp。这个时候服务器还是会进行拼接，将shell.jsp传入到指定路径下%3C/p%3E%3Cp data-lake-id="6e75d8de8720c7cc7eac2527073e32cc"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="a5d96d6c30939d6c24abc3d91973dd5
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-396）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-396)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-396). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

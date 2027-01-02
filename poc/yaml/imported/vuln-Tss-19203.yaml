@@ -1,0 +1,106 @@
+Id:
+VulnIde: 'vuln-Tss-19203'
+Name: '使用打印机漏洞获取Active Directory特权'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/goons/percx/praeda/pass-back-attack.pdf'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/wp-content/uploads/2020/02/cert_Security_Mini_Bulletin_XRX20D_for_ConnectKey.pdf'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login success
+      登录成功
+      admin admin
+      HTTP/1.1 200
+      token
+      session
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-287'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】使用打印机漏洞获取Active Directory特权
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E使用打印机漏洞获取Active Directory特权%3C/h1%3E
+  %3Cp%3EDarkarmour Labs 默安玄甲实验室 2022-04-22 12:52%3C/p%3E
+  %3Cp%3E由于轻量级目录访问协议 (LDAP) 漏洞，黑客可以对具有弱或默认凭据的打印机发起%3Cstrong%3E回传攻击%3C/strong%3E。这会暴露 Active Directory 用户的登录信息（包括具有管理权限的用户），并可用于进一步控制组织的网络。%3C/p%3E
+  %3Cp%3E“回传攻击”的研究首次出现在foofus.net 上发表的一份文件中。%3C/p%3E
+  %3Cp%3E以某打印机为例子。在针对某组织的信息收集后,可以使用未授权访问漏洞或者默认登录凭据访问受影响的打印机的 Web 界面。即使用户名和密码已更改，它们也可能会被暴力破解。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833253550529.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E接下来，找到在设备上配置的 LDAP 连接，并将服务器 IP 地址或主机名更改为他们自己的 IP 地址，如下图所示。由于此打印机固件不需要在更改其服务器地址之前重新输入或验证 LDAP 凭据，因此攻击者可以很好的进行回传攻击。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833254540433.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833254158078.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E接下来，攻击者使用诸如 netcat 之类的工具来侦听传入连接并以明文形式显示输出。使用 LDAP 服务器搜索字段，他们可以搜索任何名称并连接到相应的帐户。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833255200454.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E我们使用netcat监听获取到了用户名、密码。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833255497039.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E后续可以进一步登录域内用户或者使用密码喷洒获取域内其他机器甚至域控。%3C/p%
+  
+  【判定依据】响应出现登录/授权成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-49576）
+Solution: |-
+  删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149576
+  https://github.com/gelusus/wxvl
+  https://securitydocs.business.xerox.com/wp-content/uploads/2020/02/cert_Security_Mini_Bulletin_XRX20D_for_ConnectKey.pdf
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745833253550529.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745833254540433.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 使用打印机漏洞获取Active Directory特权
+    Description: |
+      【语料描述】使用打印机漏洞获取Active Directory特权
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E使用打印机漏洞获取Active Directory特权%3C/h1%3E
+      %3Cp%3EDarkarmour Labs 默安玄甲实验室 2022-04-22 12:52%3C/p%3E
+      %3Cp%3E由于轻量级目录访问协议 (LDAP) 漏洞，黑客可以对具有弱或默认凭据的打印机发起%3Cstrong%3E回传攻击%3C/strong%3E。这会暴露 Active Directory 用户的登录信息（包括具有管理权限的用户），并可用于进一步控制组织的网络。%3C/p%3E
+      %3Cp%3E“回传攻击”的研究首次出现在foofus.net 上发表的一份文件中。%3C/p%3E
+      %3Cp%3E以某打印机为例子。在针对某组织的信息收集后,可以使用未授权访问漏洞或者默认登录凭据访问受影响的打印机的 Web 界面。即使用户名和密码已更改，它们也可能会被暴力破解。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833253550529.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E接下来，找到在设备上配置的 LDAP 连接，并将服务器 IP 地址或主机名更改为他们自己的 IP 地址，如下图所示。由于此打印机固件不需要在更改其服务器地址之前重新输入或验证 LDAP 凭据，因此攻击者可以很好的进行回传攻击。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833254540433.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833254158078.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E接下来，攻击者使用诸如 netcat 之类的工具来侦听传入连接并以明文形式显示输出。使用 LDAP 服务器搜索字段，他们可以搜索任何名称并连接到相应的帐户。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833255200454.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E我们使用netcat监听获取到了用户名、密码。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833255497039.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E后续可以进一步登录域内用户或者使用密码喷洒获取域内其他机器甚至域控。%3C/p%
+      
+      【判定依据】响应出现登录/授权成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-49576）
+    Solution: |
+      删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Authentication Bypass / Unauthorized Access (xsssql aid-49576)
+    Description: |
+      [Corpus] Authentication Bypass / Unauthorized Access in the component described by the article (aid-49576). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove or disable default and weak credentials, enforce strong password policy; require session validation and least privilege on unauthenticated endpoints.
+    AffectedProducts: ""

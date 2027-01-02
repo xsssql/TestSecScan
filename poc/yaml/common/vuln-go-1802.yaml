@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1802
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: //
+    Headers: 'Host: evil.com'
+    PostData: ""
+    AdditionalParams: ""
+    Remark: '伪造 Host: evil.com 请求受保护接口，检查是否被当成内网/可信来源放行'
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: evil.com
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-644
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Host 头注入检测
+    Description: |-
+      Host 头污染导致缓存投毒
+      带伪造头 `Host: evil.com` 请求 `//`，响应出现受保护页面特征 `evil.com`，说明访问控制信任了客户端可控的请求头。
+      特征串 `evil.com` 若在未授权页面上也出现，会误报；端点按示例写死，需按实际调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: Host 白名单
+    AffectedProducts: 信任 X-Forwarded-For/Host 等头做访问控制的应用（示例端点 //）
+  en:
+    Name: Host Header Injection Detection
+    Description: |-
+      Host header pollution leading to cache poisoning
+      Requesting `//` with the forged header `Host: evil.com`, the response shows the protected-page signature `evil.com`, which means the access control trusts client-controlled request headers.
+      If the signature string `evil.com` also appears on unauthorized pages, it causes a false positive; the endpoint is hardcoded as an example and must be adjusted to the actual target.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the YAML engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Host whitelist
+    AffectedProducts: Applications that trust headers such as X-Forwarded-For/Host for access control (example endpoint //)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

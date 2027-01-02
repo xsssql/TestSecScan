@@ -1,0 +1,90 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-3201
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第1步：知识补全探测请求
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /manager/html
+    Headers: 'Authorization: Basic dG9tY2F0OnRvbWNhdA=='
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第2步：知识补全探测请求
+    ExecuteCondition: contains(GetRespBody(0), "Apache Tomcat")
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: Apache Tomcat
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains
+    Content: Tomcat Manager Application
+    Logic: and
+    SpecialRules: []
+  - MatchType: status
+    ResponseIndex: 1
+    Target: status
+    Condition: equals
+    Content: "200"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-798
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: '[默认口令] Tomcat 弱口令&& 后台getshell'
+    Description: |-
+      tomcat启用manager（后台管理）功能，且存在弱口令
+      默认口令探测：第 1 步识别产品（响应含「Apache Tomcat」），识别通过才发送第 2 步登录；使用语料记载的口令对单次登录，成功判定见规则。非爆破行为。 依据：口令对 tomcat/tomcat 逐字来自原文（conf/tomcat-users.xml 弱口令配置，仅此一组）；指纹=Apache Tomcat（Tomcat 默认首页公知特征）；第2步为 Basic 认证访问 /manager/html（公知利用方式，原文亦记载访问 /manager/html）；成功判定=响应200且页面含 Tomcat Manager Application（截图取证：1678954656889 中可见 ma
+      产品标识不在首页/登录页、登录响应特征变化或接口变更时漏报；响应回显登录名类判定在表单回显场景存在误报可能，命中后须人工复核。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: '[默认口令] Tomcat 弱口令&& 后台getshell'
+  en:
+    Name: Tomcat Default Credential
+    Description: |-
+      Default-credential probe: step 1 fingerprints the product (the response must contain the product marker) and only then sends the single documented login; judged by the documented success signature. Not a brute force.
+      Misses when the marker is absent or the login response changes; username-echo judgments can false-positive on form echo — review after a hit.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: Tomcat
+PocType: yaml
+AddTime: 2026-11-01T00:00:00+08:00
+References: https://www.yuque.com/xiaokp7/ocvun2/emrnpwb7s3yekcqc
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

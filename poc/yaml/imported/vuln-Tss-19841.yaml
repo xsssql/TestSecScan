@@ -1,0 +1,105 @@
+Id:
+VulnIde: 'vuln-Tss-19841'
+Name: 'Microsoft Designer AI SSRF漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/v1.0/$metadata#users'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/v1.0/me/drive/special/approot:/My%20stuff:/children?expand=thumbnails'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      dnslog
+      oob
+      lark
+      feishu
+      webhook
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-918'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Microsoft Designer AI SSRF漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMicrosoft Designer AI SSRF漏洞%3C/h1%3E
+  %3Cp%3E安全路人A 军机故阁 2024-03-09 15:01%3C/p%3E
+  %3Cp%3E近期 %3Cbr%3E
+  5h3rl0ck 老哥发现并成功利用了 Microsoft 的一款 AI 产品的%3Cbr%3E
+  SSRF（服务器端请求伪造）漏洞，产品为Microsoft Designer。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844453451623.png" alt="image"%3E%3C/p%3E
+  %3Cp%3EMicrosoft Designer 是一款基于 AI 的图形设计应用，可帮助快速创建的社交媒体帖子、邀请函、数字明信片、图形等。%3C/p%3E
+  %3Cp%3E当尝试在应用程序上找到一些 IDOR 时，遇到了一个节点，这节点是用一些参数（包括名为 nextlink 的参数）并从中检索图像，然后它从中生成缩略图并将其托管在 Onedrive 上，看到这触发了 spidey SSRF 的意义并触发 burp 回显，但报了 500 响应错误，其中有一个显示解析错误的小标头，如下所示：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844454663699.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E在多次尝试重现URL SSRF 失败之后，就转向检查下一个 URL 的原始值的输出。它似乎是一个代表驱动对象的 JSON 对象，该 JSON 类似于以下结构：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E{
+   "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('elhabtiesoufiane%40gmail.com')/drive/special('approot')/children",
+   "@odata.count": 33,
+   "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/drive/special/approot:/My%20stuff:/children?expand=thumbnails(select%3dmedium)&top=9&orderby=lastModifiedDateTime+desc&select=id%2cname%2ccreatedDateTime%2clastModifiedDateTime%2cthumbn
+  
+  【判定依据】目标发起外连或返回探测特征即判定。
+  【语料来源】xsssql（xsssql/aid-51884）
+Solution: |-
+  限制服务端可访问的目标与协议，禁用 file/gopher 等危险协议，出口侧限制主动外连。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151884
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844453451623.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844454663699.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844454101179.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Microsoft Designer AI SSRF漏洞
+    Description: |
+      【语料描述】Microsoft Designer AI SSRF漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMicrosoft Designer AI SSRF漏洞%3C/h1%3E
+      %3Cp%3E安全路人A 军机故阁 2024-03-09 15:01%3C/p%3E
+      %3Cp%3E近期 %3Cbr%3E
+      5h3rl0ck 老哥发现并成功利用了 Microsoft 的一款 AI 产品的%3Cbr%3E
+      SSRF（服务器端请求伪造）漏洞，产品为Microsoft Designer。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844453451623.png" alt="image"%3E%3C/p%3E
+      %3Cp%3EMicrosoft Designer 是一款基于 AI 的图形设计应用，可帮助快速创建的社交媒体帖子、邀请函、数字明信片、图形等。%3C/p%3E
+      %3Cp%3E当尝试在应用程序上找到一些 IDOR 时，遇到了一个节点，这节点是用一些参数（包括名为 nextlink 的参数）并从中检索图像，然后它从中生成缩略图并将其托管在 Onedrive 上，看到这触发了 spidey SSRF 的意义并触发 burp 回显，但报了 500 响应错误，其中有一个显示解析错误的小标头，如下所示：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844454663699.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E在多次尝试重现URL SSRF 失败之后，就转向检查下一个 URL 的原始值的输出。它似乎是一个代表驱动对象的 JSON 对象，该 JSON 类似于以下结构：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E{
+       "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('elhabtiesoufiane%40gmail.com')/drive/special('approot')/children",
+       "@odata.count": 33,
+       "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/drive/special/approot:/My%20stuff:/children?expand=thumbnails(select%3dmedium)&top=9&orderby=lastModifiedDateTime+desc&select=id%2cname%2ccreatedDateTime%2clastModifiedDateTime%2cthumbn
+      
+      【判定依据】目标发起外连或返回探测特征即判定。
+      【语料来源】xsssql（xsssql/aid-51884）
+    Solution: |
+      限制服务端可访问的目标与协议，禁用 file/gopher 等危险协议，出口侧限制主动外连。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Server-Side Request Forgery (xsssql aid-51884)
+    Description: |
+      [Corpus] Server-Side Request Forgery in the component described by the article (aid-51884). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Restrict server-side destinations and protocols, block dangerous schemes such as file/gopher, and limit outbound egress.
+    AffectedProducts: ""

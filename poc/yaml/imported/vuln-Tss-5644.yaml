@@ -1,0 +1,116 @@
+Id:
+VulnIde: 'vuln-Tss-5644'
+Name: 'CVE-2021-41091-Moby 安全漏洞'
+CVEId: 'CVE-2021-41091'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/resources/threat-research-blog/how-docker-made-me-more-capable-and-the-host-less-secure'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-41091-Moby 安全漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2021-41091%3C/p%3E
+  %3Cp%3E此漏洞深入研究了UTE-2021-41091安全漏洞，并提供了如何利用漏洞脚本在主机上实现特权升级的分步指南。%3C/p%3E
+  %3Cp%3E##漏洞摘要%3C/p%3E
+  %3Cp%3EUTE-2021-41091是Moby（Docker Engine）中的一个缺陷，由于权限限制不当，该缺陷允许无特权的Linux用户在数据目录（通常位于/var/lib/docker）中穿越和执行程序。当容器包含具有扩展权限的可执行程序（例如setuid）时，就会出现此漏洞。然后，无特权的Linux用户可以发现并执行这些程序，并修改文件，如果主机上用户的UID与容器内的文件所有者或组匹配。%3C/p%3E
+  %3Ch1%3E# 叠加%3C/h1%3E
+  %3Cp%3E覆盖文件系统是利用此漏洞的关键组件。Docker的覆盖文件系统使容器的文件系统能够分层在主机的文件系统之上，从而允许主机系统访问和操作容器内的文件。在UTE-2021-41091的情况下，/var/lib/docker/overlay 2中过于宽松的目录权限使无特权用户能够访问和执行容器内的程序，从而导致潜在的特权升级攻击。%3Cbr%3E
+  剥削步骤%3C/p%3E
+  %3Cp%3E1.连接到您的机器上托管的Docker容器并获得根访问权限。%3C/p%3E
+  %3Cp%3E2.在容器内部，使用以下命令设置/bin/bash上的setuid位：' chmodu +s /bin/bash '%3C/p%3E
+  %3Cp%3E3.在主机系统上，通过克隆存储库并执行如下脚本来运行提供的漏洞利用脚本（poc.sh）：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/UncleJ4ck/CVE-2021-41091
+  cd CVE-2021-41091
+  chmod +x ./poc.sh
+  ./poc.sh
+  %3C/pre%3E
+  %3Cp%3E4.该脚本会提示您确认是否正确设置了Docker容器中的/bin/bash上的setuid位。如果答案为“是”，则脚本将检查主机是否容易受到攻击并重新运行可用的Overlay 2文件系统。如果系统确实存在漏洞，脚本将尝试通过在漏洞路径（您在/bin/bash上执行setuid命令的Docker容器的文件系统）中生成Shell来获得根访问权限。%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cblockquote%3E
+  %3Cp%3E在 docker 引擎版本 20.10.5 + dfsg1 上测试%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E#缓解%3
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-9840）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109840
+  https://github.com/UncleJ4ck/CVE-2021-41091
+  https://i.imgur.com/gWUcKUX.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-41091-Moby 安全漏洞
+    Description: |
+      【语料描述】CVE-2021-41091-Moby 安全漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2021-41091%3C/p%3E
+      %3Cp%3E此漏洞深入研究了UTE-2021-41091安全漏洞，并提供了如何利用漏洞脚本在主机上实现特权升级的分步指南。%3C/p%3E
+      %3Cp%3E##漏洞摘要%3C/p%3E
+      %3Cp%3EUTE-2021-41091是Moby（Docker Engine）中的一个缺陷，由于权限限制不当，该缺陷允许无特权的Linux用户在数据目录（通常位于/var/lib/docker）中穿越和执行程序。当容器包含具有扩展权限的可执行程序（例如setuid）时，就会出现此漏洞。然后，无特权的Linux用户可以发现并执行这些程序，并修改文件，如果主机上用户的UID与容器内的文件所有者或组匹配。%3C/p%3E
+      %3Ch1%3E# 叠加%3C/h1%3E
+      %3Cp%3E覆盖文件系统是利用此漏洞的关键组件。Docker的覆盖文件系统使容器的文件系统能够分层在主机的文件系统之上，从而允许主机系统访问和操作容器内的文件。在UTE-2021-41091的情况下，/var/lib/docker/overlay 2中过于宽松的目录权限使无特权用户能够访问和执行容器内的程序，从而导致潜在的特权升级攻击。%3Cbr%3E
+      剥削步骤%3C/p%3E
+      %3Cp%3E1.连接到您的机器上托管的Docker容器并获得根访问权限。%3C/p%3E
+      %3Cp%3E2.在容器内部，使用以下命令设置/bin/bash上的setuid位：' chmodu +s /bin/bash '%3C/p%3E
+      %3Cp%3E3.在主机系统上，通过克隆存储库并执行如下脚本来运行提供的漏洞利用脚本（poc.sh）：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/UncleJ4ck/CVE-2021-41091
+      cd CVE-2021-41091
+      chmod +x ./poc.sh
+      ./poc.sh
+      %3C/pre%3E
+      %3Cp%3E4.该脚本会提示您确认是否正确设置了Docker容器中的/bin/bash上的setuid位。如果答案为“是”，则脚本将检查主机是否容易受到攻击并重新运行可用的Overlay 2文件系统。如果系统确实存在漏洞，脚本将尝试通过在漏洞路径（您在/bin/bash上执行setuid命令的Docker容器的文件系统）中生成Shell来获得根访问权限。%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cblockquote%3E
+      %3Cp%3E在 docker 引擎版本 20.10.5 + dfsg1 上测试%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E#缓解%3
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-9840）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-9840)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-9840). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

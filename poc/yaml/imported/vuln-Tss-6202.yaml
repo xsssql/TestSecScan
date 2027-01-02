@@ -1,0 +1,101 @@
+Id:
+VulnIde: 'vuln-Tss-6202'
+Name: 'SMBv3 远程代码执行漏洞 (CVE-2020-0796) 分析 - 斗象能力中心'
+CVEId: 'CVE-2020-0796'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/%e9%9b%b6%e5%9f%ba%e7%a1%80%e6%8e%a2%e7%b4%a2smbv3%e8%bf%9c%e7%a8%8b%e4%bb%a3%e7%a0%81%e6%89%a7%e8%a1%8c%e6%bc%8f%e6%b4%9epoc/#i-4'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SMBv3 远程代码执行漏洞 (CVE-2020-0796) 分析 - 斗象能力中心
+  
+  【复现要点（语料节选）】
+  %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [blog.riskivy.com](%3Ca href="https://blog.riskivy.com/%e9%9b%b6%e5%9f%ba%e7%a1%80%e6%8e%a2%e7%b4%a2smbv3%e8%bf%9c%e7%a8%8b%e4%bb%a3%e7%a0%81%e6%89%a7%e8%a1%8c%e6%bc%8f%e6%b4%9epoc/#i-4"%3Ehttps://blog.riskivy.com/%e9%9b%b6%e5%9f%ba%e7%a1%80%e6%8e%a2%e7%b4%a2smbv3%e8%bf%9c%e7%a8%8b%e4%bb%a3%e7%a0%81%e6%89%a7%e8%a1%8c%e6%bc%8f%e6%b4%9epoc/#i-4%3C/a%3E)%3C/p%3E
+  %3Cp%3E2020.03.11 凌晨左右, 微软泄露一个 SMB 远程代码执行漏洞 (CVE-2020-0796), 根据该漏洞描述是 CompressionTransformHeader 的使用出现了问题。%3Cbr%3E
+  2020.03.11 胖虎弟作为一个纯 Web 狗, 只知道 SMB 走 445 端口能开文件共享服务，可是通过简单的搜索发现这个漏洞复现应该很简单，于是尝试写出溢出 POC。%3C/p%3E
+  %3Cp%3E%3Cdel%3E本文是偏向 Web 狗的视角去描述一次发掘并利用二进制漏洞的过程，给大家图一乐%3C/del%3E%3C/p%3E
+  %3Cp%3E2020.03.11 刚拿到这个漏洞信息去 google 了一下（SMB3 deCompression）%3Cbr%3E
+  %3Ca href="https://www.mail-archive.com/cifs-protocol@lists.samba.org/msg00639.html"%3Ehttps://www.mail-archive.com/cifs-protocol@lists.samba.org/msg00639.html%3C/a%3E%3Cbr%3E
+  这个链接很有意思%3Cbr%3E
+  花了半天时间把邮件看了一下， 收集到如下信息%3Cbr%3E
+  1. 这个洞是 smb 3.1.1 才有%3Cbr%3E
+  2. 可能跟 lz77 压缩算法解密代码有关系%3Cbr%3E
+  3. 问题提出者 Aurélien Aptel 是 这个 SUSE Labs Samba 团队的, 并且把修复后的代码贡献到 wireshark 里面了%3Cbr%3E
+  4
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11989）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111989
+  https://docs.microsoft.com/en-us/openspecs/windows
+  https://docs.microsoft.com/en-us/openspecs/windows%3C/a%3E_protocols/ms-xca/34cb9ab9-5ce6-42d7-a518-107c1c7c65e7%3C/p%3E
+  https://github.com/jborean93/smbprotocol
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SMBv3 远程代码执行漏洞 (CVE-2020-0796) 分析 - 斗象能力中心
+    Description: |
+      【语料描述】SMBv3 远程代码执行漏洞 (CVE-2020-0796) 分析 - 斗象能力中心
+      
+      【复现要点（语料节选）】
+      %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [blog.riskivy.com](%3Ca href="https://blog.riskivy.com/%e9%9b%b6%e5%9f%ba%e7%a1%80%e6%8e%a2%e7%b4%a2smbv3%e8%bf%9c%e7%a8%8b%e4%bb%a3%e7%a0%81%e6%89%a7%e8%a1%8c%e6%bc%8f%e6%b4%9epoc/#i-4"%3Ehttps://blog.riskivy.com/%e9%9b%b6%e5%9f%ba%e7%a1%80%e6%8e%a2%e7%b4%a2smbv3%e8%bf%9c%e7%a8%8b%e4%bb%a3%e7%a0%81%e6%89%a7%e8%a1%8c%e6%bc%8f%e6%b4%9epoc/#i-4%3C/a%3E)%3C/p%3E
+      %3Cp%3E2020.03.11 凌晨左右, 微软泄露一个 SMB 远程代码执行漏洞 (CVE-2020-0796), 根据该漏洞描述是 CompressionTransformHeader 的使用出现了问题。%3Cbr%3E
+      2020.03.11 胖虎弟作为一个纯 Web 狗, 只知道 SMB 走 445 端口能开文件共享服务，可是通过简单的搜索发现这个漏洞复现应该很简单，于是尝试写出溢出 POC。%3C/p%3E
+      %3Cp%3E%3Cdel%3E本文是偏向 Web 狗的视角去描述一次发掘并利用二进制漏洞的过程，给大家图一乐%3C/del%3E%3C/p%3E
+      %3Cp%3E2020.03.11 刚拿到这个漏洞信息去 google 了一下（SMB3 deCompression）%3Cbr%3E
+      %3Ca href="https://www.mail-archive.com/cifs-protocol@lists.samba.org/msg00639.html"%3Ehttps://www.mail-archive.com/cifs-protocol@lists.samba.org/msg00639.html%3C/a%3E%3Cbr%3E
+      这个链接很有意思%3Cbr%3E
+      花了半天时间把邮件看了一下， 收集到如下信息%3Cbr%3E
+      1. 这个洞是 smb 3.1.1 才有%3Cbr%3E
+      2. 可能跟 lz77 压缩算法解密代码有关系%3Cbr%3E
+      3. 问题提出者 Aurélien Aptel 是 这个 SUSE Labs Samba 团队的, 并且把修复后的代码贡献到 wireshark 里面了%3Cbr%3E
+      4
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11989）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11989)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11989). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

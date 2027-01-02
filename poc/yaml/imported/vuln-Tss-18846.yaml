@@ -1,0 +1,70 @@
+Id:
+VulnIde: 'vuln-Tss-18846'
+Name: 'KubePi存在JWT token验证绕过漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/kubepi/user-management/users/create'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】KubePi存在JWT token验证绕过漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="paragraphSpacing" content="relax"/%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="8325ad7c7534c10760c7306705215fd4" id="iC4bf"%3EFOFA语法%3C/h2%3E%3Cp data-lake-id="1aaace91af0a642b78e80d57f408ae74"%3E"kubepi"%3C/p%3E%3Ch2 data-lake-id="69c091e889a95e4644c26d8e5019781c" id="IWnOs"%3E漏洞描述%3C/h2%3E%3Cp data-lake-id="23defe42d74da6f8a0e656224ae884e5"%3Ekubepi jwttoken 校验存在缺陷，默认配置文件中jwt密钥为空，虽然读取配置文件相关逻辑中检测到密钥为空时，会生成一个随机32位字符串覆盖配置文件中的密钥，但是实际校验时，密钥为空，使用空密钥生成jwttoken可绕过登录校验，可直接接管后台.服务重启后虽然会按照写入了随机的32为key的配置文件启动，但是未重启过服务的都是空字符串key。%3C/p%3E%3Ch2 data-lake-id="d841fc83a696732a416e5ffa0331650f" id="vyLjx"%3E漏洞复现%3C/h2%3E%3Cp data-lake-id="69d4022a3bcd4cd8af73793990212744"%3E1.搭建最新版kubepi%3C/p%3E%3Cp data-lake-id="eee32f3d4d20f65406e582fa8808c3f8"%3Esudo docker run --privileged -d --restart=unless-stopped -p 9982:80 1panel/kubepi%3C/p%3E%3Col data-lake-id="25c756bfe7c1cf2ca8bdb7e5d739f950"%3E%3Cli data-lake-id="7092146e572b936195100372a77cec7a"%3E使用空密钥生成jwttoken%3C/li%3E%3C/ol%3E%3Cp data-lake-id="7fce5fc2e7503da1ee7059a5dcffca01"%3E eyJhbGciOiJIUzI1NiIsI
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-41119）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=141119
+  http://127.0.0.1:9982\
+  http://127.0.0.1:9982%3C/a%3E%3C/p%3E%3Cp
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: KubePi存在JWT token验证绕过漏洞
+    Description: |
+      【语料描述】KubePi存在JWT token验证绕过漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="paragraphSpacing" content="relax"/%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="8325ad7c7534c10760c7306705215fd4" id="iC4bf"%3EFOFA语法%3C/h2%3E%3Cp data-lake-id="1aaace91af0a642b78e80d57f408ae74"%3E"kubepi"%3C/p%3E%3Ch2 data-lake-id="69c091e889a95e4644c26d8e5019781c" id="IWnOs"%3E漏洞描述%3C/h2%3E%3Cp data-lake-id="23defe42d74da6f8a0e656224ae884e5"%3Ekubepi jwttoken 校验存在缺陷，默认配置文件中jwt密钥为空，虽然读取配置文件相关逻辑中检测到密钥为空时，会生成一个随机32位字符串覆盖配置文件中的密钥，但是实际校验时，密钥为空，使用空密钥生成jwttoken可绕过登录校验，可直接接管后台.服务重启后虽然会按照写入了随机的32为key的配置文件启动，但是未重启过服务的都是空字符串key。%3C/p%3E%3Ch2 data-lake-id="d841fc83a696732a416e5ffa0331650f" id="vyLjx"%3E漏洞复现%3C/h2%3E%3Cp data-lake-id="69d4022a3bcd4cd8af73793990212744"%3E1.搭建最新版kubepi%3C/p%3E%3Cp data-lake-id="eee32f3d4d20f65406e582fa8808c3f8"%3Esudo docker run --privileged -d --restart=unless-stopped -p 9982:80 1panel/kubepi%3C/p%3E%3Col data-lake-id="25c756bfe7c1cf2ca8bdb7e5d739f950"%3E%3Cli data-lake-id="7092146e572b936195100372a77cec7a"%3E使用空密钥生成jwttoken%3C/li%3E%3C/ol%3E%3Cp data-lake-id="7fce5fc2e7503da1ee7059a5dcffca01"%3E eyJhbGciOiJIUzI1NiIsI
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-41119）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-41119)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-41119). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

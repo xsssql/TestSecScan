@@ -1,0 +1,81 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1305
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /index.php?m=Login
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第一步：请求页面并用正则提取隐藏 token/CSRF
+    ExecuteCondition: ""
+  - Method: POST
+    Url: /index.php?m=Login
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: __token__=$token&username=admin
+    AdditionalParams: $token=regexExtract(GetRespBody(0), name="__token__" value="([\w]+)")
+    Remark: 第二步：携带提取到的 token 提交表单
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains
+    Content: success
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-352
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - php
+Tech:
+  - thinkphp
+Tags:
+  - csrf
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ThinkPHP CSRF 绕过
+    Description: |-
+      ThinkPHP 表单无 CSRF
+      先从 `/index.php?m=Login` 提取 token（正则 `name="__token__" value="([\w]+)"`），再带 token 提交到 `/index.php?m=Login`，响应出现 `success` 说明 token 提取与提交链路成立。
+      token 正则按示例页面写死，页面结构不同会提取不到（此时不命中）；本模版证明的是「能提取并提交」，不单独构成漏洞结论。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 启用 Token 验证中间件
+    AffectedProducts: 表单页带 CSRF token 的应用（示例页面 /index.php?m=Login）
+  en:
+    Name: ThinkPHP CSRF Bypass
+    Description: |-
+      ThinkPHP form has no CSRF
+      First extract the token from `/index.php?m=Login` (regex `name="__token__" value="([\w]+)"`), then submit to `/index.php?m=Login` with the token; the appearance of `success` in the response indicates the token extraction and submission chain works.
+      The token regex is hardcoded for the sample page and extraction fails (no hit) when the page structure differs; this template only proves that "extraction and submission are possible" and does not by itself constitute a vulnerability conclusion.
+      This template was migrated from a Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, so loading and execution no longer go through the yaegi interpreter.
+    Solution: Enable the token validation middleware
+    AffectedProducts: Applications whose form pages carry a CSRF token (sample page /index.php?m=Login)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

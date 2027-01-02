@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-6080'
+Name: 'Ray Dashboard 未授权访问致代码执行漏洞（CVE-2023-48022）'
+CVEId: 'CVE-2023-48022'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/vsociety/posts/the-story-of-shadowray-cve-2023-48022）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/vsociety/posts/the-story-of-shadowray-cve-2023-48022'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Ray Dashboard 未授权访问致代码执行漏洞（CVE-2023-48022）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E针对Ray框架中的远程命令执行漏洞的警告（UTE-2023-48022）%3C/h1%3E
+  %3Cp%3E此漏洞利用脚本和收件箱是为了对[vsociety]（https://www.vicarius.io/vsociety/posts/the-story-of-shadowray-cve-2023-48022）进行深入的MBE分析而编写的。%3C/p%3E
+  %3Cp%3ERay框架是基于Python的人工智能和机器学习应用程序的重要工具，它遇到了重大的安全挑战。本质上，Ray就像是从事人工智能和大数据项目的人们的瑞士军刀。此漏洞标识为UTE-2023-48022，专门影响作业提交API。官方描述指出，该缺陷允许远程攻击者执行任意代码，对使用这些版本Ray的系统构成相当大的风险。该漏洞的发现凸显了软件框架中稳健安全协议的重要性，尤其是那些具有大量数据和计算能力的人工智能和ML项目不可或缺的协议。%3C/p%3E
+  %3Ch3%3E用途%3C/h3%3E
+  %3Cp%3E首先，安装Ray：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epip3 install -U "ray[default]"==2.8.0
+  %3C/pre%3E
+  %3Cp%3E然后，开始Ray：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eray start --head --dashboard-host=0.0.0.0
+  %3C/pre%3E
+  %3Cp%3E运行Python漏洞利用：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py --host http://192.168.150.16:8265 --cmd '<cmd>'
+  %3C/pre%3E
+  %3Ch3%3EMetasploit模块%3C/h3%3E
+  %3Cp%3E将Ruby文件复制到Metasploit的相关文件夹：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecp ray_job_rce.rb /usr/share/metasploit-framework/modules/exploits/multi/misc/
+  %3C/pre%3E
+  %3Cp%3E如果找不到添加的模块，请使用“msfconsole”启动Metasploit，并使用“release_all”重新发布模块。%3Cbr%3E
+  您可以使用“use propriate/multi/misc/ray_work_rce”进行选择。%3Cbr%3E
+  设置必要的选项（' RSTORE '、'、'命令'等）并使用“
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11283）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111283
+  https://github.com/jakabakos/ShadowRay-RCE-PoC-CVE-2023-48022-
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Ray Dashboard 未授权访问致代码执行漏洞（CVE-2023-48022）
+    Description: |
+      【语料描述】Ray Dashboard 未授权访问致代码执行漏洞（CVE-2023-48022）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E针对Ray框架中的远程命令执行漏洞的警告（UTE-2023-48022）%3C/h1%3E
+      %3Cp%3E此漏洞利用脚本和收件箱是为了对[vsociety]（https://www.vicarius.io/vsociety/posts/the-story-of-shadowray-cve-2023-48022）进行深入的MBE分析而编写的。%3C/p%3E
+      %3Cp%3ERay框架是基于Python的人工智能和机器学习应用程序的重要工具，它遇到了重大的安全挑战。本质上，Ray就像是从事人工智能和大数据项目的人们的瑞士军刀。此漏洞标识为UTE-2023-48022，专门影响作业提交API。官方描述指出，该缺陷允许远程攻击者执行任意代码，对使用这些版本Ray的系统构成相当大的风险。该漏洞的发现凸显了软件框架中稳健安全协议的重要性，尤其是那些具有大量数据和计算能力的人工智能和ML项目不可或缺的协议。%3C/p%3E
+      %3Ch3%3E用途%3C/h3%3E
+      %3Cp%3E首先，安装Ray：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epip3 install -U "ray[default]"==2.8.0
+      %3C/pre%3E
+      %3Cp%3E然后，开始Ray：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eray start --head --dashboard-host=0.0.0.0
+      %3C/pre%3E
+      %3Cp%3E运行Python漏洞利用：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py --host http://192.168.150.16:8265 --cmd '<cmd>'
+      %3C/pre%3E
+      %3Ch3%3EMetasploit模块%3C/h3%3E
+      %3Cp%3E将Ruby文件复制到Metasploit的相关文件夹：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecp ray_job_rce.rb /usr/share/metasploit-framework/modules/exploits/multi/misc/
+      %3C/pre%3E
+      %3Cp%3E如果找不到添加的模块，请使用“msfconsole”启动Metasploit，并使用“release_all”重新发布模块。%3Cbr%3E
+      您可以使用“use propriate/multi/misc/ray_work_rce”进行选择。%3Cbr%3E
+      设置必要的选项（' RSTORE '、'、'命令'等）并使用“
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11283）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11283)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11283). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

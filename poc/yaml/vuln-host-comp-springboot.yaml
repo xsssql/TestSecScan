@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-springboot
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Spring Boot Actuator 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /actuator（TLSMode=auto 适配 8080 明文与 HTTPS 实例），响应 JSON 的 _links 里出现 "health":{"href" 结构确认组件——响应本身即证明 actuator 端点匿名可读（401/404 的实例不会识别成功）。
+      识别成功后资产 Service 记为 spring-boot，同时命中「未授权」规则（识别成功即命中：Identify 正则已含未授权语义，有鉴权的实例不识别、不误报）。
+      提取到版本则遍历「CVE 规则」做区间匹配；本模板未内置版本区间（Spring Boot 版本一般不经 /actuator 回显，CVE-2022-22965 Spring4Shell 等由 Web 扫描的对应模板验证）。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-SPRING-ACTUATOR，收敛建 management.endpoints.web.exposure.include（不要暴露 env/heapdump/gateway），或为 actuator 引入鉴权。
+    AffectedProducts: Spring Boot (Actuator)
+  en:
+    Name: Spring Boot Actuator component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends HTTP GET /actuator (TLSMode=auto fits plaintext 8080 and HTTPS instances); the "health":{"href" structure inside the JSON _links confirms the component — the reply itself proves the actuator endpoint is anonymously readable (instances answering 401/404 are not identified).
+      On success the asset Service is recorded as spring-boot and the unauth rule hits (a component hit IS a finding: the Identify regex already carries the unauth semantics; authenticated instances are not identified, no false positives).
+      Extracted versions are range-matched; no bundled version ranges (Spring Boot versions are generally not echoed by /actuator; Spring4Shell CVE-2022-22965 etc. are covered by their web templates).
+    Solution: Identification itself is risk-free; if UNAUTH-SPRING-ACTUATOR hits, tighten management.endpoints.web.exposure.include (never expose env/heapdump/gateway) or protect actuator with Spring Security.
+    AffectedProducts: Spring Boot (Actuator)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: spring-boot
+  Network: tcp
+  TLSMode: auto
+  Ports: 8080,8081,8082,8090
+  Steps:
+    - SendHex: 474554202f6163747561746f7220485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"health":{"href"'
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-SPRING-ACTUATOR
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: Spring Boot Actuator 未授权访问（/actuator 可读）
+    FixedHint: 关闭暴露的敏感端点（management.endpoints.web.exposure）或引入 Spring Security 鉴权；env/heapdump 端点会直接泄露配置与内存
+    Match: ""

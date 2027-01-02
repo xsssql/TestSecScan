@@ -1,0 +1,105 @@
+Id:
+VulnIde: 'vuln-Tss-5569'
+Name: 'CVE-2020-17382-msi ambientlink_mslo64_firmware 跨界内存写'
+CVEId: 'CVE-2020-17382'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/2020/09/24/weaponizing-cve-2020-17382/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/core-labs/advisories/msi-ambient-link-multiple-vulnerabilities'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-17382-msi ambientlink_mslo64_firmware 跨界内存写
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2020-17382 Windows 10 x64 2004 Build 19041.264漏洞利用%3C/p%3E
+  %3Cp%3EKudos to %3Ca href="https://twitter.com/matteomalvica"%3E@matteomalvica%3C/a%3E for asking me so many questions about this vulnerability that forced me to write an exploit for him for the latest Windows 10 release 19041.264 without KVA Shadow (i.e. non Specter vulnerable CPUs) and without VBS. Trivial to adapt to older Windows versions (Matteo adapted it to 1709, check his blog %3Ca href="https://www.matteomalvica.com/blog/2020/09/24/weaponizing-cve-2020-17382/"%3Epost%3C/a%3E).%3C/p%3E
+  %3Cp%3E在容易受到[UTE-2018-3620]（https://portal.msrc.microsoft.com/en-US/security-guidance/advisory/ADV180018）影响的中央处理器上，这变得很棘手，因为您的opp链将大幅增长以使PML 4可执行，并且您最终将获得您“想要”返回的 %3Cstrong%3Entoskrnl%3C/strong%3E 函数的RST堆栈cookie。%3C/p%3E
+  %3Cp%3E此处提供学分和原始咨询https://www.coresecurity.com/core-labs/advisories/msi-ambient-link-multiple-vulnerabilities%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  #include <stdio.h>
+  #include <string.h>
+  #include <Windows.h>
+  #include <Psapi.h>
+  #pragma warning( disable : 6387 )
+  VOID eopMsio(HANDLE hFile, INT64 kernel_base, DWORD pid, DWORD IoControlCode) {
+      BYTE token_steal[] =
+          "\x65\x48\x8B\x14\x25\x88\x01\x00\x00"
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-9640）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109640
+  https://github.com/houseofxyz/CVE-2020-17382
+  https://portal.msrc.microsoft.com/en-US/security-guidance/advisory/ADV180018）影响的中央处理器上，这变得很棘手，因为您的opp链将大幅增长以使PML
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-17382-msi ambientlink_mslo64_firmware 跨界内存写
+    Description: |
+      【语料描述】CVE-2020-17382-msi ambientlink_mslo64_firmware 跨界内存写
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2020-17382 Windows 10 x64 2004 Build 19041.264漏洞利用%3C/p%3E
+      %3Cp%3EKudos to %3Ca href="https://twitter.com/matteomalvica"%3E@matteomalvica%3C/a%3E for asking me so many questions about this vulnerability that forced me to write an exploit for him for the latest Windows 10 release 19041.264 without KVA Shadow (i.e. non Specter vulnerable CPUs) and without VBS. Trivial to adapt to older Windows versions (Matteo adapted it to 1709, check his blog %3Ca href="https://www.matteomalvica.com/blog/2020/09/24/weaponizing-cve-2020-17382/"%3Epost%3C/a%3E).%3C/p%3E
+      %3Cp%3E在容易受到[UTE-2018-3620]（https://portal.msrc.microsoft.com/en-US/security-guidance/advisory/ADV180018）影响的中央处理器上，这变得很棘手，因为您的opp链将大幅增长以使PML 4可执行，并且您最终将获得您“想要”返回的 %3Cstrong%3Entoskrnl%3C/strong%3E 函数的RST堆栈cookie。%3C/p%3E
+      %3Cp%3E此处提供学分和原始咨询https://www.coresecurity.com/core-labs/advisories/msi-ambient-link-multiple-vulnerabilities%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      #include <stdio.h>
+      #include <string.h>
+      #include <Windows.h>
+      #include <Psapi.h>
+      #pragma warning( disable : 6387 )
+      VOID eopMsio(HANDLE hFile, INT64 kernel_base, DWORD pid, DWORD IoControlCode) {
+          BYTE token_steal[] =
+              "\x65\x48\x8B\x14\x25\x88\x01\x00\x00"
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-9640）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-9640)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-9640). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

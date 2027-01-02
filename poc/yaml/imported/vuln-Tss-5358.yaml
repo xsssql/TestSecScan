@@ -1,0 +1,126 @@
+Id:
+VulnIde: 'vuln-Tss-5358'
+Name: 'Moodle 代码注入漏洞 (CVE-2021-36394)'
+CVEId: 'CVE-2021-36394'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/login/index.php'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Moodle 代码注入漏洞 (CVE-2021-36394)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2021-36394-Pre-Auth-RCE-in-Moodle%3Cbr%3E
+  #漏洞介绍%3C/p%3E
+  %3Cp%3E“Moodle”是世界上最受欢迎的学习管理系统。几分钟内开始创建您的电子学习网站！%3C/p%3E
+  %3Cp%3E“Moodle”的“Shibboleth”身份验证模块中存在未经授权的远程代码执行漏洞。这在大学中广泛使用，允许一所大学的学生与其他大学进行认证，使他们能够参加外部课程并与他人一起玩得开心。%3C/p%3E
+  %3Cp%3E#环境设置%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/lavclash75/CVE-2021-36394-Pre-Auth-RCE-in-Moodle.git
+  cd "CVE-2021-36394 Pre-Auth RCE in Moodle"
+  docker-compose up -d
+  ``` '
+  然后转到' docker '并更改文件'/var/www/html/moodle-3.11.0/connect.php '
+  %3C/pre%3E
+  %3Cp%3E$CFG->wwwroot = 'http://127.0.0.1';%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E
+  将上面的链接更改为您自己的，一定是真实地址
+  %3C/pre%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2021-36394-Pre-Auth-RCE-in-Moodle
+  ### Vulnerability Introduction
+  `Moodle` is the most popular learning management system in the world. Start creating your eLearning website in minutes!
+  An unauthorized remote code execution vulnerability exists in the `Shibboleth` authentication module of `Moodle`. This is widely used in universities to allow students from one university to authenticate with other universities, allowing them to take external courses and have fun with others.
+  ### Environment setup
+  ````
+  git c
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-9004）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109004
+  https://github.com/lavclash75/CVE-2021-36394-Pre-Auth-RCE-in-Moodle
+  https://github.com/lavclash75/CVE-2021-36394-Pre-Auth-RCE-in-Moodle.git
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Moodle 代码注入漏洞 (CVE-2021-36394)
+    Description: |
+      【语料描述】Moodle 代码注入漏洞 (CVE-2021-36394)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2021-36394-Pre-Auth-RCE-in-Moodle%3Cbr%3E
+      #漏洞介绍%3C/p%3E
+      %3Cp%3E“Moodle”是世界上最受欢迎的学习管理系统。几分钟内开始创建您的电子学习网站！%3C/p%3E
+      %3Cp%3E“Moodle”的“Shibboleth”身份验证模块中存在未经授权的远程代码执行漏洞。这在大学中广泛使用，允许一所大学的学生与其他大学进行认证，使他们能够参加外部课程并与他人一起玩得开心。%3C/p%3E
+      %3Cp%3E#环境设置%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/lavclash75/CVE-2021-36394-Pre-Auth-RCE-in-Moodle.git
+      cd "CVE-2021-36394 Pre-Auth RCE in Moodle"
+      docker-compose up -d
+      ``` '
+      然后转到' docker '并更改文件'/var/www/html/moodle-3.11.0/connect.php '
+      %3C/pre%3E
+      %3Cp%3E$CFG->wwwroot = 'http://127.0.0.1';%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E
+      将上面的链接更改为您自己的，一定是真实地址
+      %3C/pre%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2021-36394-Pre-Auth-RCE-in-Moodle
+      ### Vulnerability Introduction
+      `Moodle` is the most popular learning management system in the world. Start creating your eLearning website in minutes!
+      An unauthorized remote code execution vulnerability exists in the `Shibboleth` authentication module of `Moodle`. This is widely used in universities to allow students from one university to authenticate with other universities, allowing them to take external courses and have fun with others.
+      ### Environment setup
+      ````
+      git c
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-9004）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-9004)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-9004). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

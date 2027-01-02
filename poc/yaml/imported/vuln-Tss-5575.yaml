@@ -1,0 +1,122 @@
+Id:
+VulnIde: 'vuln-Tss-5575'
+Name: 'CVE-2022-44311-html2xhtml_project html2xhtml 跨界内存读'
+CVEId: 'CVE-2022-44311'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/data/definitions/125.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-44311-html2xhtml_project html2xhtml 跨界内存读
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-44311的描述%3C/p%3E
+  %3Cp%3E发现html 2xhtml v1.3在Procesador.c上的静态val elm_close（tree_note_t *nodo）函数中包含Out-Of-Bounds读取。此漏洞允许攻击者通过精心设计的html文件访问敏感文件或导致拒绝服务（DPS）。%3C/p%3E
+  %3Cp%3E#复制%3C/p%3E
+  %3Cp%3E要重现该漏洞，请下载有漏洞的html2xhtml（v1.3）版本并编译项目：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ewget http://www.it.uc3m.es/jaf/html2xhtml/downloads/html2xhtml-1.3.tar.gz
+  tar -xzvf html2xhtml-1.3.tar.gz
+  cd html2xhtml-1.3
+  ./configure
+  make
+  cd src
+  %3C/pre%3E
+  %3Cp%3E一旦项目被编译，我们就可以将html 2xhtml指向此存储库中包含的概念证明文件（UTE-2022-44311_crash）：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E./html2xhtml -t frameset ./CVE-2022-44311_crash
+  %3C/pre%3E
+  %3Cp%3E上一个命令将产生崩溃并返回错误消息：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ezsh: segmentation fault ./src/html2xhtml -t frameset ./CVE-2022-44311_crash
+  %3C/pre%3E
+  %3Cp%3E将valgrind附加到该程序可以帮助我们了解导致崩溃的原因：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E└─$ valgrind ./src/html2xhtml -t frameset ./CVE-2022-44311_crash
+  ==267753== Memcheck, a memory error detector
+  ==267753== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+  ==267753== Using Valgrind-3.19.0 and LibVEX; rerun with -h for copyright info
+  ==267753== Command: ./src/html2xhtml -t
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-9651）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109651
+  https://github.com/Halcy0nic/CVE-2022-44311
+  http://www.it.uc3m.es/jaf/html2xhtml/downloads/html2xhtml-1.3.tar.gz
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-44311
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-44311%3C/a%3E%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-44311-html2xhtml_project html2xhtml 跨界内存读
+    Description: |
+      【语料描述】CVE-2022-44311-html2xhtml_project html2xhtml 跨界内存读
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-44311的描述%3C/p%3E
+      %3Cp%3E发现html 2xhtml v1.3在Procesador.c上的静态val elm_close（tree_note_t *nodo）函数中包含Out-Of-Bounds读取。此漏洞允许攻击者通过精心设计的html文件访问敏感文件或导致拒绝服务（DPS）。%3C/p%3E
+      %3Cp%3E#复制%3C/p%3E
+      %3Cp%3E要重现该漏洞，请下载有漏洞的html2xhtml（v1.3）版本并编译项目：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ewget http://www.it.uc3m.es/jaf/html2xhtml/downloads/html2xhtml-1.3.tar.gz
+      tar -xzvf html2xhtml-1.3.tar.gz
+      cd html2xhtml-1.3
+      ./configure
+      make
+      cd src
+      %3C/pre%3E
+      %3Cp%3E一旦项目被编译，我们就可以将html 2xhtml指向此存储库中包含的概念证明文件（UTE-2022-44311_crash）：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E./html2xhtml -t frameset ./CVE-2022-44311_crash
+      %3C/pre%3E
+      %3Cp%3E上一个命令将产生崩溃并返回错误消息：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ezsh: segmentation fault ./src/html2xhtml -t frameset ./CVE-2022-44311_crash
+      %3C/pre%3E
+      %3Cp%3E将valgrind附加到该程序可以帮助我们了解导致崩溃的原因：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E└─$ valgrind ./src/html2xhtml -t frameset ./CVE-2022-44311_crash
+      ==267753== Memcheck, a memory error detector
+      ==267753== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+      ==267753== Using Valgrind-3.19.0 and LibVEX; rerun with -h for copyright info
+      ==267753== Command: ./src/html2xhtml -t
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-9651）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-9651)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-9651). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

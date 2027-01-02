@@ -1,0 +1,127 @@
+Id:
+VulnIde: 'vuln-Tss-5241'
+Name: 'F5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)'
+CVEId: 'CVE-2023-46747'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/mgmt/shared/authn/login'
+    Headers: |-
+      Content-Type: application/x-www-form-urlencoded
+    PostData: |-
+      {"username":"admin", "password":"admin789456"}
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】F5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)
+  
+  【复现要点（语料节选）】
+  %3Ch2%3EF5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)%3C/h2%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3E%3Cstrong%3EF5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)%3C/strong%3E，未经授权的远程攻击者通过管理端口或自身IP地址访问BIG-IP系统，利用此漏洞可能绕过身份认证，导致在暴露流量管理用户界面（TMUI）的 F5 BIG-IP 实例上执行任意代码。%3C/p%3E
+  %3Ch2%3E影响版本%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EF5 BIG-IP <= 17.1.0
+  16.1.0 <= F5 BIG-IP <= 16.1.4
+  15.1.0 <= F5 BIG-IP <= 15.1.10
+  14.1.0 <= F5 BIG-IP <= 14.1.5
+  13.1.0 <= F5 BIG-IP <= 13.1.5
+  %3C/pre%3E
+  %3Ch2%3E环境下载%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ehttps://my.f5.com/manage/s/downloads?productFamily=BIG-IP&productLine=big-ip_v15.x&version=15.1.8&container=Virtual-Edition&files=BIGIP-15.1.8-0.0.7.ALL-vmware.ova&locations=JAPAN
+  链接：https://pan.baidu.com/s/1zLMXJCKtZtzIxCQGoxwPgg 
+  提取码：ksdn 
+  %3C/pre%3E
+  %3Cp%3E搭建方式很简单，下载BIGIP-15.1.8-0.0.7.ALL-vmware.ova，接着用vm打开ova即可%3C/p%3E
+  %3Cp%3E搭建过程 %3Ca href="https://blog.csdn.net/ice_age1/article/details/49998059"%3EF5 WMware虚拟机环境搭建-BIG-IP Virtual Edition 11.3.0-CSDN博客%3C/a%3E%3C/p%3E
+  %3Cp%3E重置web密码%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E进入tmsh模式 敲击
+  modify auth user admin password admin
+  %3C/pre%3E
+  %3Cp%3E搭建成功页面%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Ch3%3E第一步 发送 TMUI模块的请求%3C/h3%3E
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8153）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108153
+  https://mp.weixin.qq.com/s/iN7rlJJaI4sl-fiL0eMXsQ
+  https://github.com/projectdiscovery/nuclei-templates/blob/56d79688e0d2ebce5b8939961946f4f32e663700/http/cves/2023/CVE-2023-46747.yaml
+  https://mp.weixin.qq.com/s/wUoBy7ZiqJL2CUOMC-8Wdg
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: F5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)
+    Description: |
+      【语料描述】F5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)
+      
+      【复现要点（语料节选）】
+      %3Ch2%3EF5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)%3C/h2%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3E%3Cstrong%3EF5 BIG-IP 远程代码执行漏洞(CVE-2023-46747)%3C/strong%3E，未经授权的远程攻击者通过管理端口或自身IP地址访问BIG-IP系统，利用此漏洞可能绕过身份认证，导致在暴露流量管理用户界面（TMUI）的 F5 BIG-IP 实例上执行任意代码。%3C/p%3E
+      %3Ch2%3E影响版本%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EF5 BIG-IP <= 17.1.0
+      16.1.0 <= F5 BIG-IP <= 16.1.4
+      15.1.0 <= F5 BIG-IP <= 15.1.10
+      14.1.0 <= F5 BIG-IP <= 14.1.5
+      13.1.0 <= F5 BIG-IP <= 13.1.5
+      %3C/pre%3E
+      %3Ch2%3E环境下载%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ehttps://my.f5.com/manage/s/downloads?productFamily=BIG-IP&productLine=big-ip_v15.x&version=15.1.8&container=Virtual-Edition&files=BIGIP-15.1.8-0.0.7.ALL-vmware.ova&locations=JAPAN
+      链接：https://pan.baidu.com/s/1zLMXJCKtZtzIxCQGoxwPgg 
+      提取码：ksdn 
+      %3C/pre%3E
+      %3Cp%3E搭建方式很简单，下载BIGIP-15.1.8-0.0.7.ALL-vmware.ova，接着用vm打开ova即可%3C/p%3E
+      %3Cp%3E搭建过程 %3Ca href="https://blog.csdn.net/ice_age1/article/details/49998059"%3EF5 WMware虚拟机环境搭建-BIG-IP Virtual Edition 11.3.0-CSDN博客%3C/a%3E%3C/p%3E
+      %3Cp%3E重置web密码%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E进入tmsh模式 敲击
+      modify auth user admin password admin
+      %3C/pre%3E
+      %3Cp%3E搭建成功页面%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Ch3%3E第一步 发送 TMUI模块的请求%3C/h3%3E
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8153）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8153)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8153). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

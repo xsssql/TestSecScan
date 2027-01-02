@@ -1,0 +1,116 @@
+Id:
+VulnIde: 'vuln-Tss-19508'
+Name: 'CVE-2020-22253后门漏洞分析'
+CVEId: 'CVE-2020-22253'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/posts/mGYE'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-22253后门漏洞分析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE-2020-22253后门漏洞分析%3C/h1%3E
+  %3Cp%3E愿风载尘 看雪学苑 2023-08-23 18:03%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Cp%3E多款 Xiongmai 产品存在安全漏洞，该漏洞源于开放9530端口。未经身份验证的攻击者可与受害设备进行任意 Telnet 连接。以下产品和版本受到影响：AHB7008T-MH-V2、AHB7804R-ELS、AHB7804R-MH-V2、AHB7808R-MS-V2、AHB7808R-MS、AHB7808T-MS-V2、AHB7804R-LMS、HI3518E_50H10L_S39。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Cp%3E整个身份验证过程可能类似于某种 HMAC 质询-响应身份验证，只不过它使用对称密码而不是哈希。对于长度超过 8 字节的密钥，这种特殊的对称密码类似于 3DES-EDE2 的某些变体，对于较短的密钥则类似于简单 DES。%3C/p%3E
+  %3Cp%3E1.客户端打开与设备的 TCP 端口 9530 的连接，并发送OpenTelnet:OpenOnce%3Cbr%3E
+  前缀有指示总消息长度的字节的字符串。对于以前版本的后门，此步骤是最后一步。如果执行此步骤后没有响应，则可能 telnetd 已经启动。%3C/p%3E
+  %3Cp%3E2.服务器（设备）用字符串应答randNum:XXXXXXXX%3Cbr%3E
+  ，其中XXXXXXXX%3Cbr%3E
+  是 8 位随机十进制数。%3C/p%3E
+  %3Cp%3E3.客户端使用其预共享密钥并将加密密钥构造为接收到的随机数和 PSK 的串联。%3C/p%3E
+  %3Cp%3E4.客户端使用加密密钥加密随机数并在 string 之后发送randNum:%3Cbr%3E
+  。整个消息前面带有指示消息总长度的字节。%3C/p%3E
+  %3Cp%3E5.服务器从文件加载相同的预共享密钥，或者如果文件丢失则/mnt/custom/TelnetOEMPasswd%3Cbr%3E
+  使用默认密钥。2wj9fsa2%3C/p%3E
+  %3Cp%3E6.服务器对随机数进行加密并验证结果与客户端的字符串是否相同。成功后，服务器发送字符串verify:OK%3Cbr%3E
+  或verify:ERROR%3Cbr%3E
+  其他内容。%3C/p%3E
+  %3Cp%3E7.客户端加密 stringTelnet:OpenOnce%3Cbr%3E
+  ，在其前面添加总长度字节、CMD:%3Cbr%3E
+  字符串并发送到服务器。%3C/p%3E
+  %3Cp%3E8.服务器提取并解密收到的
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-50704）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150704
+  https://github.com/gelusus/wxvl
+  https://github.com/tothi/pyDes/blob/7a26fe09dc5b57b175c6439fbbf496414598a7a2/pyDes.py#L108
+  https://github.com/tothi/pyDes/blob/7a26fe09dc5b57b175c6439fbbf496414598a7a2/pyDes.py#L108%3C/a%3E%3C/p%3E
+  https://github.com/tothi/pwn-hisilicon-dvr#summary
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-22253后门漏洞分析
+    Description: |
+      【语料描述】CVE-2020-22253后门漏洞分析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE-2020-22253后门漏洞分析%3C/h1%3E
+      %3Cp%3E愿风载尘 看雪学苑 2023-08-23 18:03%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Cp%3E多款 Xiongmai 产品存在安全漏洞，该漏洞源于开放9530端口。未经身份验证的攻击者可与受害设备进行任意 Telnet 连接。以下产品和版本受到影响：AHB7008T-MH-V2、AHB7804R-ELS、AHB7804R-MH-V2、AHB7808R-MS-V2、AHB7808R-MS、AHB7808T-MS-V2、AHB7804R-LMS、HI3518E_50H10L_S39。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Cp%3E整个身份验证过程可能类似于某种 HMAC 质询-响应身份验证，只不过它使用对称密码而不是哈希。对于长度超过 8 字节的密钥，这种特殊的对称密码类似于 3DES-EDE2 的某些变体，对于较短的密钥则类似于简单 DES。%3C/p%3E
+      %3Cp%3E1.客户端打开与设备的 TCP 端口 9530 的连接，并发送OpenTelnet:OpenOnce%3Cbr%3E
+      前缀有指示总消息长度的字节的字符串。对于以前版本的后门，此步骤是最后一步。如果执行此步骤后没有响应，则可能 telnetd 已经启动。%3C/p%3E
+      %3Cp%3E2.服务器（设备）用字符串应答randNum:XXXXXXXX%3Cbr%3E
+      ，其中XXXXXXXX%3Cbr%3E
+      是 8 位随机十进制数。%3C/p%3E
+      %3Cp%3E3.客户端使用其预共享密钥并将加密密钥构造为接收到的随机数和 PSK 的串联。%3C/p%3E
+      %3Cp%3E4.客户端使用加密密钥加密随机数并在 string 之后发送randNum:%3Cbr%3E
+      。整个消息前面带有指示消息总长度的字节。%3C/p%3E
+      %3Cp%3E5.服务器从文件加载相同的预共享密钥，或者如果文件丢失则/mnt/custom/TelnetOEMPasswd%3Cbr%3E
+      使用默认密钥。2wj9fsa2%3C/p%3E
+      %3Cp%3E6.服务器对随机数进行加密并验证结果与客户端的字符串是否相同。成功后，服务器发送字符串verify:OK%3Cbr%3E
+      或verify:ERROR%3Cbr%3E
+      其他内容。%3C/p%3E
+      %3Cp%3E7.客户端加密 stringTelnet:OpenOnce%3Cbr%3E
+      ，在其前面添加总长度字节、CMD:%3Cbr%3E
+      字符串并发送到服务器。%3C/p%3E
+      %3Cp%3E8.服务器提取并解密收到的
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-50704）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-50704)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-50704). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

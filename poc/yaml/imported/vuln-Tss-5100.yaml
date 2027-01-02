@@ -1,0 +1,102 @@
+Id:
+VulnIde: 'vuln-Tss-5100'
+Name: '新正方教务系统越权漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/jwglxt/xtgl/yhgl_cxYhxx.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/jwglxt/xtgl/yhgl_cxYhxx.html]'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】新正方教务系统越权漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E新正方教务系统越权漏洞%3C/h1%3E
+  %3Ch2%3E影响版本%3C/h2%3E
+  %3Cp%3E新正方教务系统8.0以下版本%3C/p%3E
+  %3Ch2%3E漏洞原理%3C/h2%3E
+  %3Cp%3E在任何权限的用户登录进入系统以后，会获取相应的权限，用户的会话应该是保留在服务器的session里，然后用户每次进入一个功能页面，应该都会通过服务器上的session来查询用户的角色，并分配相应的权限%3C/p%3E
+  %3Cp%3E在新教务系统查成绩的爬虫的过程中，发现url中的一个get参数：”gnmkdm“是一个不可缺少的参数，去掉以后任何操作页面都会显示无权限，并且页面标题栏会变为空，于是猜想，gnmkdm是一个控制权限和标题的参数，为了进一步验证，尝试将学生的某个功能页面（比如成绩查询）中的gnmkdm参数改为其他页面(比如个人信息维护)中的值（N100808），然后会发现，页面标题变成了《学生个人信息维护》，而功能却还是查询成绩页面的功能，并且发现出现了个人信息维护中的按钮（如图）：%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240616/1718527549823220.png" alt="image"%3E%3Cbr%3E
+  于是断定gnmkdm是控制功能按钮与标题的页面，于是又尝试摸清楚gnmkdm代码的意思，去掉N100808中最后两个08，结果出现了如下画面：%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240616/1718527550928751.png" alt="image"%3E%3Cbr%3E
+  可以断定，gnmkdm这个参数是由N+”两位模块代码“+”两位控制器代码“+“两位方法代码”组成的，后续也通过验证证实了猜想%3Cbr%3E
+  继续的，点开标题栏的html源代码进行分析，发现代码中竟然显性地存放着功能模块的地址：%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240616/1718527550661878.png" alt="image"%3E%3Cbr%3E
+  于是断定程序是存在一个敏感目录泄露漏洞的，接着往下走，我通过尝试，获取到了用户管理页面的路径：%3Cbr%3E
+  %3Ca href="http://61.183.22.151:8080/jwglxt/xtgl/yhgl_cxYhxx.html"%3Ehttp://127.0.0.1:8080/jwglxt/xtgl/yhgl_cxYhxx.html%3C/a%3E%3Cbr%3E
+  并将学生个人信息维护权限的gnmkdm代码放入url参数，结果发现可以正确进入，验证成功具有越权操作漏洞：%3Cbr%
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-7037）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=107037
+  https://www.yuque.com/lemonlove7/wiki/id51gcm7xanxcb5z
+  https://www.yuque.com/lemonlove7/wiki/id51gcm7xanxcb5z%3C/a%3E%3C/p%3E
+  https://poc.xsssql.com/ueditor/php/upload/image/20240616/1718527549823220.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 新正方教务系统越权漏洞
+    Description: |
+      【语料描述】新正方教务系统越权漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E新正方教务系统越权漏洞%3C/h1%3E
+      %3Ch2%3E影响版本%3C/h2%3E
+      %3Cp%3E新正方教务系统8.0以下版本%3C/p%3E
+      %3Ch2%3E漏洞原理%3C/h2%3E
+      %3Cp%3E在任何权限的用户登录进入系统以后，会获取相应的权限，用户的会话应该是保留在服务器的session里，然后用户每次进入一个功能页面，应该都会通过服务器上的session来查询用户的角色，并分配相应的权限%3C/p%3E
+      %3Cp%3E在新教务系统查成绩的爬虫的过程中，发现url中的一个get参数：”gnmkdm“是一个不可缺少的参数，去掉以后任何操作页面都会显示无权限，并且页面标题栏会变为空，于是猜想，gnmkdm是一个控制权限和标题的参数，为了进一步验证，尝试将学生的某个功能页面（比如成绩查询）中的gnmkdm参数改为其他页面(比如个人信息维护)中的值（N100808），然后会发现，页面标题变成了《学生个人信息维护》，而功能却还是查询成绩页面的功能，并且发现出现了个人信息维护中的按钮（如图）：%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240616/1718527549823220.png" alt="image"%3E%3Cbr%3E
+      于是断定gnmkdm是控制功能按钮与标题的页面，于是又尝试摸清楚gnmkdm代码的意思，去掉N100808中最后两个08，结果出现了如下画面：%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240616/1718527550928751.png" alt="image"%3E%3Cbr%3E
+      可以断定，gnmkdm这个参数是由N+”两位模块代码“+”两位控制器代码“+“两位方法代码”组成的，后续也通过验证证实了猜想%3Cbr%3E
+      继续的，点开标题栏的html源代码进行分析，发现代码中竟然显性地存放着功能模块的地址：%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240616/1718527550661878.png" alt="image"%3E%3Cbr%3E
+      于是断定程序是存在一个敏感目录泄露漏洞的，接着往下走，我通过尝试，获取到了用户管理页面的路径：%3Cbr%3E
+      %3Ca href="http://61.183.22.151:8080/jwglxt/xtgl/yhgl_cxYhxx.html"%3Ehttp://127.0.0.1:8080/jwglxt/xtgl/yhgl_cxYhxx.html%3C/a%3E%3Cbr%3E
+      并将学生个人信息维护权限的gnmkdm代码放入url参数，结果发现可以正确进入，验证成功具有越权操作漏洞：%3Cbr%
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-7037）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-7037)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-7037). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

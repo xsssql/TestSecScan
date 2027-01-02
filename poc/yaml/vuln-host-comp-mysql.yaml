@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-mysql
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MySQL/MariaDB 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-24）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——连接后读取服务器主动下发的握手包（首字节协议版本 0x0a，随后为 NUL 结尾的版本串），提取版本号。
+      识别成功后资产 Service 记为 mysql，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 1 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: MySQL / MariaDB
+  en:
+    Name: MySQL/MariaDB component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-24): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — read the server greeting handshake on connect (protocol version 0x0a followed by a NUL-terminated version string) and extract the version.
+      On success the asset Service is recorded as mysql; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 1 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: MySQL / MariaDB
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: mysql
+  Network: tcp
+  TLSMode: auto
+  Ports: "3306"
+  Steps: []
+  Identify: \x0a[0-9]+\.[0-9]+\.[0-9]+\x00
+  IdentifyStep: 0
+  VersionExtract: \x0a([0-9][0-9A-Za-z.\-]*)\x00
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2012-2122
+    MinVer: 5.0.0
+    MaxVer: 5.5.25
+    Level: critical
+    Title: MariaDB/MySQL 认证绕过（CVE-2012-2122）
+    FixedHint: 升级到 5.5.25+/5.1.63+ 及以上版本
+    Match: ""

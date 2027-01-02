@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1902
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /login?next=http://r2.oob.example/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 把外部域名塞进 next 参数，检查服务端是否原样用于跳转
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: ""
+    Condition: contains_any
+    Content: |-
+      301
+      302
+      303
+      307
+      308
+    Logic: ""
+    SpecialRules: []
+  - MatchType: regex
+    ResponseIndex: -1
+    Target: header
+    Condition: match
+    Content: (?i)location:[^\n]*r2\.oob\.example
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-601
+CvssScore: "6.1"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - open-redirect
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 开放重定向 - next 参数
+    Description: |-
+      next 参数跳转外部
+      两个条件同时满足才判定：① 状态码是 3xx 跳转；② Location 响应头里出现攻击者可控的域名 `r2.oob.example`——说明服务端把外部域名直接当跳转目标。
+      【为什么必须看 Location】只看 302 会把所有正常跳转都算成漏洞；头名用大小写不敏感正则匹配（HTTP 客户端会把头名规范成 Location 形式）。
+      参数名按示例写死（next），需按实际调整；目标对跳转做了白名单/二次确认时不命中。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 重定向白名单
+    AffectedProducts: 跳转参数未做白名单校验的应用（示例参数 next）
+  en:
+    Name: Open Redirect - next Parameter
+    Description: |-
+      The next parameter redirects to an external site
+      Verdict requires both conditions: (1) the status code is a 3xx redirect; (2) the attacker-controlled domain `r2.oob.example` appears in the Location response header, meaning the server directly uses the external domain as the redirect target.
+      [Why the Location header matters] Judging by 302 alone would count all normal redirects as vulnerabilities; the header name is matched with a case-insensitive regex (HTTP clients canonicalize header names to the Location form).
+      The parameter name is hardcoded as an example (next) and must be adjusted to the actual target; no match when the target applies a whitelist or secondary confirmation to redirects.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the YAML engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Redirect whitelist
+    AffectedProducts: Applications whose redirect parameters are not validated against a whitelist (example parameter next)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

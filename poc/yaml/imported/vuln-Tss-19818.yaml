@@ -1,0 +1,106 @@
+Id:
+VulnIde: 'vuln-Tss-19818'
+Name: '致远OA rest接口重置密码漏洞分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/book/ctp/restjie-kou/gai-shu.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】致远OA rest接口重置密码漏洞分析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E致远OA rest接口重置密码漏洞分析%3C/h1%3E
+  %3Cp%3E船山信安 2024-02-27 00:00%3C/p%3E
+  %3Ch3%3E复现环境%3C/h3%3E
+  %3Cp%3E致远 V7.1SP1%3C/p%3E
+  %3Ch3%3E补丁分析%3C/h3%3E
+  %3Cp%3E致远官方在2023年8月发布了rest接口重置密码漏洞补丁，补丁链接https://service.seeyon.com/patchtools/tp.html#/patchList?type=%E5%AE%89%E5%85%A8%E8%A1%A5%E4%B8%81&id=175%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844069333975.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844070229031.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E致远是通过jersey框架实现REST接口，通过配置init-param参数来添加过滤器类，添加后，在进入到资源类之前，会先进入到过滤器类，一些校验的逻辑就可以写在过滤器中。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844071457615.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Erest接口重置密码漏洞补丁的工作原理是通过将用户角色权限与资源访问权限的逻辑写在ResourceCheckRoleAccessFilter类中，在ResourceCheckRoleAccessFilter的filter方法中，会以访问资源类的类名及方法名和当前用户作为参数调用RestCheckRoleAccessManagerImpl的checkRole方法，验证当前用户是否具有访问资源类的权限，如果不具备访问权限，则抛出异常。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844071431750.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E在补丁包中checkRoleAccessInfo.properties配置文件中，定义了com.seeyon.ctp.rest.resources.MemberResource类中方法已经对应的用户访问权限。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/2025
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51801）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151801
+  https://github.com/gelusus/wxvl
+  https://xz.aliyun.com/
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844069333975.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844070229031.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 致远OA rest接口重置密码漏洞分析
+    Description: |
+      【语料描述】致远OA rest接口重置密码漏洞分析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E致远OA rest接口重置密码漏洞分析%3C/h1%3E
+      %3Cp%3E船山信安 2024-02-27 00:00%3C/p%3E
+      %3Ch3%3E复现环境%3C/h3%3E
+      %3Cp%3E致远 V7.1SP1%3C/p%3E
+      %3Ch3%3E补丁分析%3C/h3%3E
+      %3Cp%3E致远官方在2023年8月发布了rest接口重置密码漏洞补丁，补丁链接https://service.seeyon.com/patchtools/tp.html#/patchList?type=%E5%AE%89%E5%85%A8%E8%A1%A5%E4%B8%81&id=175%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844069333975.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844070229031.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E致远是通过jersey框架实现REST接口，通过配置init-param参数来添加过滤器类，添加后，在进入到资源类之前，会先进入到过滤器类，一些校验的逻辑就可以写在过滤器中。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844071457615.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Erest接口重置密码漏洞补丁的工作原理是通过将用户角色权限与资源访问权限的逻辑写在ResourceCheckRoleAccessFilter类中，在ResourceCheckRoleAccessFilter的filter方法中，会以访问资源类的类名及方法名和当前用户作为参数调用RestCheckRoleAccessManagerImpl的checkRole方法，验证当前用户是否具有访问资源类的权限，如果不具备访问权限，则抛出异常。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844071431750.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E在补丁包中checkRoleAccessInfo.properties配置文件中，定义了com.seeyon.ctp.rest.resources.MemberResource类中方法已经对应的用户访问权限。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/2025
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51801）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51801)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51801). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,106 @@
+Id:
+VulnIde: 'vuln-Tss-19717'
+Name: '不靠谱的补丁！补丁再次被绕过-声音文件触发的Microsoft Outlook零点击漏洞链'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/security-research/chaining-vulnerabilities-to-achieve-rce-part-one'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/vulnerabilities-threats/researchers-release-details-on-two-patched-outlook-zero-click-flaws'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/outlook-plays-attacker-tunes-vulnerability-chain-leading-to-zero-click-rce/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】不靠谱的补丁！补丁再次被绕过-声音文件触发的Microsoft Outlook零点击漏洞链
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E不靠谱的补丁！补丁再次被绕过-声音文件触发的Microsoft Outlook零点击漏洞链%3C/h1%3E
+  %3Cp%3E网络安全应急技术国家工程中心 2023-12-20 15:15%3C/p%3E
+  %3Cp%3EAkamai的安全研究人员正在分享Microsoft今年早些时候针对Outlook零点击远程代码执行漏洞发布的补丁的多个绕过细节。最初的问题被追踪为CVE-2023-23397，在俄罗斯国家支持的黑客组织在野外利用该问题大约一年后，微软于2023年3月修复了该漏洞。未经身份验证的攻击者可以通过发送包含指定为路径的声音通知的电子邮件提醒来发起攻击，强制Outlook客户端连接到攻击者的服务器，从而导致Net-NTLMv2哈希发送到服务器。2023年12月，微软与波兰网络司令部(DKWOC)一起发布消息称，他们发现同一威胁参与者最近试图利用该漏洞。%3C/p%3E
+  %3Cp%3E利用该漏洞不需要用户交互，因为当服务器收到并处理电子邮件时，该漏洞会立即触发。微软通过调用API函数解决了这个问题，该函数将检查路径以确保它没有引用互联网URL。然而，通过在电子邮件中包含精心设计的URL，被调用的函数可能会被欺骗，将远程路径视为本地路径。该绕过漏洞由Akamai发现并跟踪为CVE-2023-29324，2023年5月被Microsoft修复。%3Cstrong%3E然而，CVE-2023-29324缺陷只是Akamai在研究Outlook零点击漏洞时发现的绕过方法之一。Akamai最新的报告中披露了又一个补丁绕过漏洞（CVE-2023-35384）和一个音频压缩管理器的漏洞（CVE-2023-36710）。%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745841787227139.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E补丁再被绕过%3C/strong%3E%3C/p%3E
+  %3Cp%3EAkamai在本周的一篇由两部分组成的博客文章中表示：“互联网上的攻击者可以将这些漏洞链接在一起，针对Outlook客户端创建完整的、零点击远程代码执行(RCE)攻击。”%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745841787970221.png" alt="image"%3E%3C/p%3E
+  %3Cp%3EAkamai研究人员发现的第二个补丁绕过漏洞编号为CVE-2023-35384，该漏洞是Microsoft在3月份首次修补的Outlook中的一个关键权限升级漏洞（%3Cstrong%3E第一个补丁绕过
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51358）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151358
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745841787227139.jpg
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745841787970221.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745841788520308.png
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 不靠谱的补丁！补丁再次被绕过-声音文件触发的Microsoft Outlook零点击漏洞链
+    Description: |
+      【语料描述】不靠谱的补丁！补丁再次被绕过-声音文件触发的Microsoft Outlook零点击漏洞链
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E不靠谱的补丁！补丁再次被绕过-声音文件触发的Microsoft Outlook零点击漏洞链%3C/h1%3E
+      %3Cp%3E网络安全应急技术国家工程中心 2023-12-20 15:15%3C/p%3E
+      %3Cp%3EAkamai的安全研究人员正在分享Microsoft今年早些时候针对Outlook零点击远程代码执行漏洞发布的补丁的多个绕过细节。最初的问题被追踪为CVE-2023-23397，在俄罗斯国家支持的黑客组织在野外利用该问题大约一年后，微软于2023年3月修复了该漏洞。未经身份验证的攻击者可以通过发送包含指定为路径的声音通知的电子邮件提醒来发起攻击，强制Outlook客户端连接到攻击者的服务器，从而导致Net-NTLMv2哈希发送到服务器。2023年12月，微软与波兰网络司令部(DKWOC)一起发布消息称，他们发现同一威胁参与者最近试图利用该漏洞。%3C/p%3E
+      %3Cp%3E利用该漏洞不需要用户交互，因为当服务器收到并处理电子邮件时，该漏洞会立即触发。微软通过调用API函数解决了这个问题，该函数将检查路径以确保它没有引用互联网URL。然而，通过在电子邮件中包含精心设计的URL，被调用的函数可能会被欺骗，将远程路径视为本地路径。该绕过漏洞由Akamai发现并跟踪为CVE-2023-29324，2023年5月被Microsoft修复。%3Cstrong%3E然而，CVE-2023-29324缺陷只是Akamai在研究Outlook零点击漏洞时发现的绕过方法之一。Akamai最新的报告中披露了又一个补丁绕过漏洞（CVE-2023-35384）和一个音频压缩管理器的漏洞（CVE-2023-36710）。%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745841787227139.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E补丁再被绕过%3C/strong%3E%3C/p%3E
+      %3Cp%3EAkamai在本周的一篇由两部分组成的博客文章中表示：“互联网上的攻击者可以将这些漏洞链接在一起，针对Outlook客户端创建完整的、零点击远程代码执行(RCE)攻击。”%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745841787970221.png" alt="image"%3E%3C/p%3E
+      %3Cp%3EAkamai研究人员发现的第二个补丁绕过漏洞编号为CVE-2023-35384，该漏洞是Microsoft在3月份首次修补的Outlook中的一个关键权限升级漏洞（%3Cstrong%3E第一个补丁绕过
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51358）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51358)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51358). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

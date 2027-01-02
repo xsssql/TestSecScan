@@ -1,0 +1,97 @@
+Id:
+VulnIde: 'vuln-Tss-6193'
+Name: 'Apache Spark RPC 协议中的反序列化漏洞分析 - 斗象能力中心'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/apache-spark-rpc%e5%8d%8f%e8%ae%ae%e4%b8%ad%e7%9a%84%e5%8f%8d%e5%ba%8f%e5%88%97%e5%8c%96%e6%bc%8f%e6%b4%9e%e5%88%86%e6%9e%90/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      java.io
+      rmi://
+      ldap://
+      ClassicTransformer
+      Bindings
+      RMI
+      JNDI
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-502'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache Spark RPC 协议中的反序列化漏洞分析 - 斗象能力中心
+  
+  【复现要点（语料节选）】
+  %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [blog.riskivy.com](%3Ca href="https://blog.riskivy.com/apache-spark-rpc%e5%8d%8f%e8%ae%ae%e4%b8%ad%e7%9a%84%e5%8f%8d%e5%ba%8f%e5%88%97%e5%8c%96%e6%bc%8f%e6%b4%9e%e5%88%86%e6%9e%90/"%3Ehttps://blog.riskivy.com/apache-spark-rpc%e5%8d%8f%e8%ae%ae%e4%b8%ad%e7%9a%84%e5%8f%8d%e5%ba%8f%e5%88%97%e5%8c%96%e6%bc%8f%e6%b4%9e%e5%88%86%e6%9e%90/%3C/a%3E)%3C/p%3E
+  %3Ch2%3EApache Spark RPC 协议中的反序列化漏洞分析%3C/h2%3E
+  %3Ch2%3E1. 前言%3C/h2%3E
+  %3Cp%3E在前一阵，Spark官方发布了标题为《CVE-2018-17190: Unsecured Apache Spark standalone executes user code》的安全公告。%3Cbr%3E
+  公告中指明漏洞影响版本为全版本，且没有标明已修复的版本，只有相关缓解措施。%3Cbr%3E
+  官方缓解措施如下：在任何未受到不必要访问保护的Spark单机群集上启用身份验证，例如通过网络层面限制。使用spark.authenticate和相关的安全属性。%3Cbr%3E
+  查询了相关文档，spark.authenticate是 RPC 协议中的一个配置属性，此参数控制Spark RPC是否使用共享密钥进行认证。%3C/p%3E
+  %3Ch2%3E2.Spark RPC%3C/h2%3E
+  %3Cp%3ESpark RPC 是一个自定义的协议。底层是基于netty4开发的，相关的实现封装在spark-network-common.jar和spark-core.jar中，其中前者使用的JAVA开发的后者使用的是scala语言。%3Cbr%3E
+  协议内部结构由两部分构成header和body，header中的内容包括: 整个 frame 的长度（8 个字节），message 的类型（1 个字节），以及 requestID（8 个字节）还有 body 的长度（4 个字节）%3Cbr%3E
+  body 根据协议定义的数据类型不同略有差异.%3Cbr%3E
+  %3Cimg src="/ueditor/php/uplo
+  
+  【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+  【语料来源】xsssql（xsssql/aid-11969）
+Solution: |-
+  禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111969
+  https://spark.apache.org/security.html
+  https://spark.apache.org/security.html%3C/a%3E%3Cbr%3E
+  https://zhuanlan.zhihu.com/p/28893155
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Spark RPC 协议中的反序列化漏洞分析 - 斗象能力中心
+    Description: |
+      【语料描述】Apache Spark RPC 协议中的反序列化漏洞分析 - 斗象能力中心
+      
+      【复现要点（语料节选）】
+      %3Cp%3E> 本文由 [简悦 SimpRead](%3Ca href="http://ksria.com/simpread/"%3Ehttp://ksria.com/simpread/%3C/a%3E) 转码， 原文地址 [blog.riskivy.com](%3Ca href="https://blog.riskivy.com/apache-spark-rpc%e5%8d%8f%e8%ae%ae%e4%b8%ad%e7%9a%84%e5%8f%8d%e5%ba%8f%e5%88%97%e5%8c%96%e6%bc%8f%e6%b4%9e%e5%88%86%e6%9e%90/"%3Ehttps://blog.riskivy.com/apache-spark-rpc%e5%8d%8f%e8%ae%ae%e4%b8%ad%e7%9a%84%e5%8f%8d%e5%ba%8f%e5%88%97%e5%8c%96%e6%bc%8f%e6%b4%9e%e5%88%86%e6%9e%90/%3C/a%3E)%3C/p%3E
+      %3Ch2%3EApache Spark RPC 协议中的反序列化漏洞分析%3C/h2%3E
+      %3Ch2%3E1. 前言%3C/h2%3E
+      %3Cp%3E在前一阵，Spark官方发布了标题为《CVE-2018-17190: Unsecured Apache Spark standalone executes user code》的安全公告。%3Cbr%3E
+      公告中指明漏洞影响版本为全版本，且没有标明已修复的版本，只有相关缓解措施。%3Cbr%3E
+      官方缓解措施如下：在任何未受到不必要访问保护的Spark单机群集上启用身份验证，例如通过网络层面限制。使用spark.authenticate和相关的安全属性。%3Cbr%3E
+      查询了相关文档，spark.authenticate是 RPC 协议中的一个配置属性，此参数控制Spark RPC是否使用共享密钥进行认证。%3C/p%3E
+      %3Ch2%3E2.Spark RPC%3C/h2%3E
+      %3Cp%3ESpark RPC 是一个自定义的协议。底层是基于netty4开发的，相关的实现封装在spark-network-common.jar和spark-core.jar中，其中前者使用的JAVA开发的后者使用的是scala语言。%3Cbr%3E
+      协议内部结构由两部分构成header和body，header中的内容包括: 整个 frame 的长度（8 个字节），message 的类型（1 个字节），以及 requestID（8 个字节）还有 body 的长度（4 个字节）%3Cbr%3E
+      body 根据协议定义的数据类型不同略有差异.%3Cbr%3E
+      %3Cimg src="/ueditor/php/uplo
+      
+      【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+      【语料来源】xsssql（xsssql/aid-11969）
+    Solution: |
+      禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Insecure Deserialization (xsssql aid-11969)
+    Description: |
+      [Corpus] Insecure Deserialization in the component described by the article (aid-11969). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never deserialize untrusted data; upgrade affected libraries; apply class allowlisting and runtime protection.
+    AffectedProducts: ""

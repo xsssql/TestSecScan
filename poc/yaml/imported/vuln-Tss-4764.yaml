@@ -1,0 +1,122 @@
+Id:
+VulnIde: 'vuln-Tss-4764'
+Name: '通达OA代码执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/general/reportshop/utils/get_rep_para.php?tab=crs_tabledata5&con=id=1'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】通达OA代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E通达OA代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u901a\u8fbeOA\u4ee3\u7801\u6267\u884c\u6f0f\u6d1e.docx" title="通达OA代码执行漏洞.docx"%3E通达OA代码执行漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  代码分析
+  漏洞一：任意文件下载
+  存在漏洞的代码如下。参数id的值直接通过GET请求传入，没有经过任何过滤，因此可以使用 ../ 来进行目录穿越。
+                  $FILE_PATH = MYOA_ATTACH_PATH2 . "/syn/send/data/" . $_GET["id"] . ".zip";  
+                  $ATTACHMENT_NAME_SHOWS = $_GET["id"] . ".zip";  
+                  $COTENT_TYPE = "1";  
+                  $COTENT_TYPE_DESC = "application/octet-stream";  
+                  td_download($FILE_PATH, $ATTACHMENT_NAME_SHOWS, $COTENT_TYPE, $COTENT_TYPE_DESC);  
+                  
+  漏洞二：数据库备份文件下载
+  默认情况下，通达数据库每隔三天在12：50情况下进行备份，备份路径为：
+  bak\TD_OA\xxxxxxxxxx.zip
+  其中文件名可猜解，为年月日时分秒，由此可爆破下载数据库备份文件。漏洞利用前提为默认配置，一般情况下不会进行修改。
+  数据库备份文件中user_online表如果存在当前有效的session，如果有效session具有高权限，直接进入漏洞四，如果有效session不具有高权限，通过漏洞三进行注入，注出高权限session。
+  数据库备份文件中user_online表如果不存在当前有效session，可以利用ext_user表中数据绕过认证，配合漏洞三进行注入，注出高权限session。
+  漏洞三：SQL注入漏洞
+  webroot/ge
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-5644）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105644
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 通达OA代码执行漏洞
+    Description: |
+      【语料描述】通达OA代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E通达OA代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u901a\u8fbeOA\u4ee3\u7801\u6267\u884c\u6f0f\u6d1e.docx" title="通达OA代码执行漏洞.docx"%3E通达OA代码执行漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      代码分析
+      漏洞一：任意文件下载
+      存在漏洞的代码如下。参数id的值直接通过GET请求传入，没有经过任何过滤，因此可以使用 ../ 来进行目录穿越。
+                      $FILE_PATH = MYOA_ATTACH_PATH2 . "/syn/send/data/" . $_GET["id"] . ".zip";  
+                      $ATTACHMENT_NAME_SHOWS = $_GET["id"] . ".zip";  
+                      $COTENT_TYPE = "1";  
+                      $COTENT_TYPE_DESC = "application/octet-stream";  
+                      td_download($FILE_PATH, $ATTACHMENT_NAME_SHOWS, $COTENT_TYPE, $COTENT_TYPE_DESC);  
+                      
+      漏洞二：数据库备份文件下载
+      默认情况下，通达数据库每隔三天在12：50情况下进行备份，备份路径为：
+      bak\TD_OA\xxxxxxxxxx.zip
+      其中文件名可猜解，为年月日时分秒，由此可爆破下载数据库备份文件。漏洞利用前提为默认配置，一般情况下不会进行修改。
+      数据库备份文件中user_online表如果存在当前有效的session，如果有效session具有高权限，直接进入漏洞四，如果有效session不具有高权限，通过漏洞三进行注入，注出高权限session。
+      数据库备份文件中user_online表如果不存在当前有效session，可以利用ext_user表中数据绕过认证，配合漏洞三进行注入，注出高权限session。
+      漏洞三：SQL注入漏洞
+      webroot/ge
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-5644）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-5644)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-5644). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

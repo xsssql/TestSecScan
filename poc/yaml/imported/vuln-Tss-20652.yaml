@@ -1,0 +1,116 @@
+Id:
+VulnIde: 'vuln-Tss-20652'
+Name: 'JBoss 5.x6.x 反序列化漏洞 CVE-2017-12149'
+CVEId: 'CVE-2017-12149'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/invoker/readonly'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: 'OCR 语料请求（图片识别，可能有误差）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      if （（user ==null）&&（this.readonlyContext!=null））
+TestDepth: single-domain
+Verification: unverified
+Confidence: 40
+Author: TestSecScan
+CweId: 'CWE-502'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】JBoss 5.x6.x 反序列化漏洞 CVE-2017-12149
+  【文章关键词】JBoss 5.x6.x 反序列化漏洞 CVE-2017-12149
+  
+  【复现要点（OCR 语料节选，联合文章上下文判读）】
+  --- img 1743605448696967.png ---
+  throwsIoException,ServletException
+  HttpServletRequesthttpRequest=(HttpServletRequest)request;
+  Principaluser=httpRequest.getUserPrincipal();
+  if （（user ==null）&&（this.readonlyContext!=null））
+  {
+  ServletInputStreamsis=request.getInputStream();
+  ObjectInputStream ois=new ObjectInputStream(sis);
+  MarshalledInvocation mi=null;
+  try
+  {
+  mi=(MarshalledInvocation)ois.readobject();
+  }
+  catch (ClassNotFoundException e)
+  thrownew ServletException("Failed toread MarshalledInvocation"，e);
+  }
+  request.setAttribute("MarshalledInvocation",mi);
+  mi.setMethodMap(this.namingMethodMap);
+  Method m=mi.getMethod();
+  if（m!=null）{
+  validateAccess(m,mi);
+  chain.doFilter(request，response);
+  --- img 1743605449858194.png ---
+  Input type:
+  Bash
+  
+  【判定依据】响应出现语料截图中的特征（OCR 识别，可能有误差）即判定。
+  【语料来源】xsssql 图片 OCR（xsssql/aid-42059）
+Solution: |-
+  禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+AddTime: 2026-11-15T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=142059
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: JBoss 5.x6.x 反序列化漏洞 CVE-2017-12149
+    Description: |
+      【语料描述】JBoss 5.x6.x 反序列化漏洞 CVE-2017-12149
+      【文章关键词】JBoss 5.x6.x 反序列化漏洞 CVE-2017-12149
+      
+      【复现要点（OCR 语料节选，联合文章上下文判读）】
+      --- img 1743605448696967.png ---
+      throwsIoException,ServletException
+      HttpServletRequesthttpRequest=(HttpServletRequest)request;
+      Principaluser=httpRequest.getUserPrincipal();
+      if （（user ==null）&&（this.readonlyContext!=null））
+      {
+      ServletInputStreamsis=request.getInputStream();
+      ObjectInputStream ois=new ObjectInputStream(sis);
+      MarshalledInvocation mi=null;
+      try
+      {
+      mi=(MarshalledInvocation)ois.readobject();
+      }
+      catch (ClassNotFoundException e)
+      thrownew ServletException("Failed toread MarshalledInvocation"，e);
+      }
+      request.setAttribute("MarshalledInvocation",mi);
+      mi.setMethodMap(this.namingMethodMap);
+      Method m=mi.getMethod();
+      if（m!=null）{
+      validateAccess(m,mi);
+      chain.doFilter(request，response);
+      --- img 1743605449858194.png ---
+      Input type:
+      Bash
+      
+      【判定依据】响应出现语料截图中的特征（OCR 识别，可能有误差）即判定。
+      【语料来源】xsssql 图片 OCR（xsssql/aid-42059）
+    Solution: |
+      禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Insecure Deserialization (xsssql aid-42059, OCR)
+    Description: |
+      [Corpus-OCR] Insecure Deserialization (xsssql aid-42059). Probe request and match features are recovered via OCR from corpus screenshots; OCR errors are possible, treat results as low-confidence.
+    Solution: |
+      Never deserialize untrusted data; upgrade affected libraries; apply class allowlisting and runtime protection.
+    AffectedProducts: ""

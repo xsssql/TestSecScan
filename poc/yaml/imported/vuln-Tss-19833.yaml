@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-19833'
+Name: 'CVE-2024-2398：HTTP∕2 推送标头内存泄漏'
+CVEId: 'CVE-2024-2398'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/reports/2402845'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-2398：HTTP∕2 推送标头内存泄漏
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE-2024-2398：HTTP/2 推送标头内存泄漏%3C/h1%3E
+  %3Cp%3EOts安全 2024-03-28 12:09%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844325357211.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E概括：%3C/p%3E
+  %3Cp%3E对于每个传入PUSH_PROMISE标头，都会分配一个新name:value字符串，并将指向该字符串的指针存储在stream->push_headers数组中。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eh = aprintf("%s:%s", name, value);
+      if(h)
+        stream->push_headers[stream->push_headers_used++] = h;
+  %3C/pre%3E
+  %3Cp%3ELibcurl 将拒绝PUSH_PROMISE带有太多标头的帧。当标头数量超过某个阈值时，on_header返回错误。然而，libcurl 忘记在释放之前释放stream->push_headers数组元素。stream->push_headers恶意服务器可能会连续发送PUSH_PROMISE具有超过 1000 个标头的帧，这最终会耗尽所有可用内存。%3C/p%3E
+  %3Cp%3E失败时也存在同样的问题Curl_saferealloc。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eif(stream->push_headers_alloc > 1000) {
+          /* this is beyond crazy many headers, bail out */
+          failf(data_s, "Too many PUSH_PROMISE headers");
+          Curl_safefree(stream->push_headers);
+          return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+        }
+        stream->push_headers_alloc *= 2;
+        headp = Curl_saferealloc(stream->push_headers,
+                                 stream->push_headers_alloc * sizeof(char *));
+        if(!headp) {
+          stream
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-51858）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151858
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844325357211.gif
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844325122904.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745844325685510.gif
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-2398：HTTP∕2 推送标头内存泄漏
+    Description: |
+      【语料描述】CVE-2024-2398：HTTP∕2 推送标头内存泄漏
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE-2024-2398：HTTP/2 推送标头内存泄漏%3C/h1%3E
+      %3Cp%3EOts安全 2024-03-28 12:09%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844325357211.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E概括：%3C/p%3E
+      %3Cp%3E对于每个传入PUSH_PROMISE标头，都会分配一个新name:value字符串，并将指向该字符串的指针存储在stream->push_headers数组中。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eh = aprintf("%s:%s", name, value);
+          if(h)
+            stream->push_headers[stream->push_headers_used++] = h;
+      %3C/pre%3E
+      %3Cp%3ELibcurl 将拒绝PUSH_PROMISE带有太多标头的帧。当标头数量超过某个阈值时，on_header返回错误。然而，libcurl 忘记在释放之前释放stream->push_headers数组元素。stream->push_headers恶意服务器可能会连续发送PUSH_PROMISE具有超过 1000 个标头的帧，这最终会耗尽所有可用内存。%3C/p%3E
+      %3Cp%3E失败时也存在同样的问题Curl_saferealloc。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eif(stream->push_headers_alloc > 1000) {
+              /* this is beyond crazy many headers, bail out */
+              failf(data_s, "Too many PUSH_PROMISE headers");
+              Curl_safefree(stream->push_headers);
+              return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+            }
+            stream->push_headers_alloc *= 2;
+            headp = Curl_saferealloc(stream->push_headers,
+                                     stream->push_headers_alloc * sizeof(char *));
+            if(!headp) {
+              stream
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-51858）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-51858)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-51858). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

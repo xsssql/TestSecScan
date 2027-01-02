@@ -1,0 +1,107 @@
+Id:
+VulnIde: 'vuln-Tss-5620'
+Name: 'Textpattern 远程代码执行漏洞(CVE-2023-26852)'
+CVEId: 'CVE-2023-26852'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/textpattern/plugins/plugin/plugin.php?cmd=YOURCOMMANDPLS'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Textpattern 远程代码执行漏洞(CVE-2023-26852)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-26852-文本模式-v4.8.8-和下面的版本%3Cbr%3E
+  文本模式v4.8.8及以下版本容易受到无限制文件上传的攻击-危险文件内容导致远程代码执行%3C/p%3E
+  %3Cp%3E这是我的第一次回购。如果我解释不好，你就别打我.%3C/p%3E
+  %3Cp%3E文本模式是一个适用于PHP和SQL的免费开源内容管理系统。虽然它通常被列为网络日志工具，但它的目标是成为一个通用内容管理系统。%3C/p%3E
+  %3Cp%3E我们发现该Web应用程序允许管理员等特权用户通过上传和安装插件上传.php文件。（尽管开发人员声称这是预期功能之一，并且网络管理员将其自定义插件上传到网络应用程序中没有问题）。嗯……听起来很有道理，但在现实世界中，网络管理员并不总是服务器管理员或IT管理员，我确信如果您不是在运营一个一人公司，网络管理员就没有运行操作系统命令的特权。以下是复制的步骤，如果我解释得不好，请不要打败我。:-)%3C/p%3E
+  %3Cp%3E第1步：以管理员身份登录%3C/p%3E
+  %3Cp%3E第2步：导航至“管理员”选项卡>单击“插件”。请参阅Step1.png%3C/p%3E
+  %3Cp%3E第3步：单击“浏览”并选择您的php文件（在我的情况下，我选择plugin.php）并点击“上传”。请参阅Step2.png%3C/p%3E
+  %3Cp%3E第4步：导航至http://127.0.0.1/textpattern/plugins/plugin/plugin.php?cmd=YOURCOMMANDPLS%3C/p%3E
+  %3Cp%3E第5步：享受你的一天！%3C/p%3E
+  %3Cp%3Eplugin.php =“1 liner webshell或任何php shell”%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2023-26852-Textpattern-v4.8.8-and version below
+  Textpattern v4.8.8 and Below are vulnerable to Unrestricted File Upload – Dangerous File Content Leading to Remote Code Execution
+  This is my first repo. Don't beat me if i didn't explain well...
+  Textpattern is a free and open-source content management system for PHP and MySQL. While it is typically listed among weblogging tools, its aim is to be a
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9780）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109780
+  https://github.com/leekenghwa/CVE-2023-26852-Textpattern-v4.8.8-and-
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Textpattern 远程代码执行漏洞(CVE-2023-26852)
+    Description: |
+      【语料描述】Textpattern 远程代码执行漏洞(CVE-2023-26852)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-26852-文本模式-v4.8.8-和下面的版本%3Cbr%3E
+      文本模式v4.8.8及以下版本容易受到无限制文件上传的攻击-危险文件内容导致远程代码执行%3C/p%3E
+      %3Cp%3E这是我的第一次回购。如果我解释不好，你就别打我.%3C/p%3E
+      %3Cp%3E文本模式是一个适用于PHP和SQL的免费开源内容管理系统。虽然它通常被列为网络日志工具，但它的目标是成为一个通用内容管理系统。%3C/p%3E
+      %3Cp%3E我们发现该Web应用程序允许管理员等特权用户通过上传和安装插件上传.php文件。（尽管开发人员声称这是预期功能之一，并且网络管理员将其自定义插件上传到网络应用程序中没有问题）。嗯……听起来很有道理，但在现实世界中，网络管理员并不总是服务器管理员或IT管理员，我确信如果您不是在运营一个一人公司，网络管理员就没有运行操作系统命令的特权。以下是复制的步骤，如果我解释得不好，请不要打败我。:-)%3C/p%3E
+      %3Cp%3E第1步：以管理员身份登录%3C/p%3E
+      %3Cp%3E第2步：导航至“管理员”选项卡>单击“插件”。请参阅Step1.png%3C/p%3E
+      %3Cp%3E第3步：单击“浏览”并选择您的php文件（在我的情况下，我选择plugin.php）并点击“上传”。请参阅Step2.png%3C/p%3E
+      %3Cp%3E第4步：导航至http://127.0.0.1/textpattern/plugins/plugin/plugin.php?cmd=YOURCOMMANDPLS%3C/p%3E
+      %3Cp%3E第5步：享受你的一天！%3C/p%3E
+      %3Cp%3Eplugin.php =“1 liner webshell或任何php shell”%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2023-26852-Textpattern-v4.8.8-and version below
+      Textpattern v4.8.8 and Below are vulnerable to Unrestricted File Upload – Dangerous File Content Leading to Remote Code Execution
+      This is my first repo. Don't beat me if i didn't explain well...
+      Textpattern is a free and open-source content management system for PHP and MySQL. While it is typically listed among weblogging tools, its aim is to be a
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9780）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9780)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9780). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

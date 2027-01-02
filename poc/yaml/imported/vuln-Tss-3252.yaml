@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-3252'
+Name: 'MyBB 后台代码执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/mybb/admin/index.php?module=config-settings&action=change'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MyBB 后台代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="2f755318" data-lake-id="29ba488311aace4303eb7d90e8f30e1a"%3EMyBB 后台代码执行漏洞%3C/h1%3E%3Cp data-lake-id="9c4533982b90ba6f2af85e4e73332c18"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="f4c53cf6fb2c043d19650a12be6c4251"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="c11babb7837492f710bf783a62e991a3"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="f0de1e280c85e1c984174da0873a6242"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="f8f84db9e4fc3a4f016820ad0101cdcd"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90" data-lake-id="614c610b94f8aed86556c291477d6474"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="4e137c4c65790ae6e9aa5edd82097a57"%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="4df3325d" data-lake-id="4ba4f8032bf324d989c52f20eb932450"%3E漏洞分析%3C/h3%3E%3Cp data-lake-id="f6b84256bd96e49020e287c852c5b178"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="ee8cb7ed87793b535f471654733497ea"%3E首先全局搜索inclued函数，在%3Ccode%3E\mybb\admin\modules\config\languages.php%3C/code%3E页面的432行发现include函数：%3Ca href="/include "%3E@include %3C/a%3E%3C/p%3E%3Cp data-lake-id="85358692835209aa29622402324e0be
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-319）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100319
+  http://wiki.0-sec.org/download/Mybb_pic.7z
+  http://wiki.0-sec.org/download/Mybb_pic.7z%3C/a%3E%3C/p%3E%3C/blockquote%3E%3Cp
+  https://xz.aliyun.com/t/7213#toc-2
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MyBB 后台代码执行漏洞
+    Description: |
+      【语料描述】MyBB 后台代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="2f755318" data-lake-id="29ba488311aace4303eb7d90e8f30e1a"%3EMyBB 后台代码执行漏洞%3C/h1%3E%3Cp data-lake-id="9c4533982b90ba6f2af85e4e73332c18"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="f4c53cf6fb2c043d19650a12be6c4251"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="c11babb7837492f710bf783a62e991a3"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="f0de1e280c85e1c984174da0873a6242"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="f8f84db9e4fc3a4f016820ad0101cdcd"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90" data-lake-id="614c610b94f8aed86556c291477d6474"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="4e137c4c65790ae6e9aa5edd82097a57"%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="4df3325d" data-lake-id="4ba4f8032bf324d989c52f20eb932450"%3E漏洞分析%3C/h3%3E%3Cp data-lake-id="f6b84256bd96e49020e287c852c5b178"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="ee8cb7ed87793b535f471654733497ea"%3E首先全局搜索inclued函数，在%3Ccode%3E\mybb\admin\modules\config\languages.php%3C/code%3E页面的432行发现include函数：%3Ca href="/include "%3E@include %3C/a%3E%3C/p%3E%3Cp data-lake-id="85358692835209aa29622402324e0be
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-319）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-319)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-319). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

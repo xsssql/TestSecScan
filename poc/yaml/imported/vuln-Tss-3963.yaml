@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-3963'
+Name: '代码审计 锐捷EG易网关-WEB管理系统的代码审计'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/hello/Ruijie-EG-Gateway/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】代码审计 锐捷EG易网关-WEB管理系统的代码审计
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E代码审计 锐捷EG易网关-WEB管理系统的代码审计，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240503/663501f278888.pdf" title="渗透安全HackTwo-代码审计 锐捷EG易网关-WEB管理系统的代码审计.pdf"%3E渗透安全HackTwo-代码审计 锐捷EG易网关-WEB管理系统的代码审计.pdf%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  2024/3/24 10:16 代码审计  锐捷 EG 易网关 -WEB 管理系统的代码审计  - 小安博客
+  https://xiaoan233.com/hello/Ruijie-EG-Gateway/ 1/8
+  代码审计  锐捷 EG 易网关 -WEB 管理系统的代码审计
+  代码审计  一次有趣的锐捷 EG 易网关代码审计
+  前言
+  之前提交过一次锐捷 RG-EG 系列出口网关的逻辑漏洞，最近几天有时间再次审计一下，这次主要针对 WEB 管理端的登录功能进行
+  审计。锐捷 RG-EG 系列的出口网关是网络设备，类似这种网络设备一般都会内置 web 管理端，网络设备最主要的是设备功能，从而
+  导致开发者在 web 端的逻辑设计方面存在疏忽，造成漏洞的产生。这次审计最终成功找到了前台无条件命令执行漏洞，也算是给之
+  前的逻辑漏洞成因画上了一个完美的句号，接下来我将回到当初审计的视角，带大家一起复盘这次有趣的审计过程。
+  审计过程
+  接口发现
+  1. 这次我手中的是 WEB 管理端的源码，这种设备说实话是不太好审的，因为这是网关设备，我们本地无法搭建完整的环境，  小
+  伙伴们如果想测试可以去 fofa 上搜一下相关的在线资产，我这里也是拿一个朋友公司的网站，叫他帮我搭了一个，供我们进行
+  测试。
+  2. 同时我们使用浏览器的 SwitchyOmega 插件，把本地代理端口切到 8080 ，打开 Burp ，抓一下登录功能的接口及参数，从返回
+  包可以看到登录功能为 login.php ，登录逻辑非常的朴实无华， POST 发送用户名密码，返回 json 带着状态和数据。
+  (/hello/Ruijie-EG-Gateway/image-20240221092423857.png)
+  2024/3/24 10:16 代码审计  锐捷 EG
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2405）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102405
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 代码审计 锐捷EG易网关-WEB管理系统的代码审计
+    Description: |
+      【语料描述】代码审计 锐捷EG易网关-WEB管理系统的代码审计
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E代码审计 锐捷EG易网关-WEB管理系统的代码审计，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240503/663501f278888.pdf" title="渗透安全HackTwo-代码审计 锐捷EG易网关-WEB管理系统的代码审计.pdf"%3E渗透安全HackTwo-代码审计 锐捷EG易网关-WEB管理系统的代码审计.pdf%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      2024/3/24 10:16 代码审计  锐捷 EG 易网关 -WEB 管理系统的代码审计  - 小安博客
+      https://xiaoan233.com/hello/Ruijie-EG-Gateway/ 1/8
+      代码审计  锐捷 EG 易网关 -WEB 管理系统的代码审计
+      代码审计  一次有趣的锐捷 EG 易网关代码审计
+      前言
+      之前提交过一次锐捷 RG-EG 系列出口网关的逻辑漏洞，最近几天有时间再次审计一下，这次主要针对 WEB 管理端的登录功能进行
+      审计。锐捷 RG-EG 系列的出口网关是网络设备，类似这种网络设备一般都会内置 web 管理端，网络设备最主要的是设备功能，从而
+      导致开发者在 web 端的逻辑设计方面存在疏忽，造成漏洞的产生。这次审计最终成功找到了前台无条件命令执行漏洞，也算是给之
+      前的逻辑漏洞成因画上了一个完美的句号，接下来我将回到当初审计的视角，带大家一起复盘这次有趣的审计过程。
+      审计过程
+      接口发现
+      1. 这次我手中的是 WEB 管理端的源码，这种设备说实话是不太好审的，因为这是网关设备，我们本地无法搭建完整的环境，  小
+      伙伴们如果想测试可以去 fofa 上搜一下相关的在线资产，我这里也是拿一个朋友公司的网站，叫他帮我搭了一个，供我们进行
+      测试。
+      2. 同时我们使用浏览器的 SwitchyOmega 插件，把本地代理端口切到 8080 ，打开 Burp ，抓一下登录功能的接口及参数，从返回
+      包可以看到登录功能为 login.php ，登录逻辑非常的朴实无华， POST 发送用户名密码，返回 json 带着状态和数据。
+      (/hello/Ruijie-EG-Gateway/image-20240221092423857.png)
+      2024/3/24 10:16 代码审计  锐捷 EG
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2405）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2405)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2405). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

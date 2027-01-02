@@ -1,0 +1,116 @@
+Id:
+VulnIde: 'vuln-Tss-19037'
+Name: 'Drupal XSS漏洞 CVE-2019-6341'
+CVEId: 'CVE-2019-6341'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/advisories/ZDI-19-291/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Drupal XSS漏洞 CVE-2019-6341
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EDrupal XSS漏洞 CVE-2019-6341%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3E影响软件：Drupal%3C/p%3E
+  %3Cp%3E方式：通过文件模块或者子系统上传恶意文件触发XSS漏洞%3C/p%3E
+  %3Cp%3E参考链接：%3Ca href="https://paper.seebug.org/897/"%3EDrupal 1-click to RCE 分析%3C/a%3E%3C/p%3E
+  %3Cp%3E效果：JS代码执行（Cookies 资料窃取、会话劫持、钓鱼欺骗、网页挂马等）%3C/p%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub执行如下命令启动drupal 8.5.0的环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E环境启动后，访问 http://your-ip:8080/ 将会看到drupal的安装页面，一路默认配置下一步安装。因为没有mysql环境，所以安装的时候可以选择sqlite数据库。%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E该漏洞需要利用drupal文件模块上传文件的漏洞，伪造一个图片文件，上传，文件的内容实际是一段HTML代码，内嵌JS，这样其他用户在访问这个链接时，就可能触发XSS漏洞。%3C/p%3E
+  %3Cp%3EDrupal 的图片默认存储位置为 /sites/default/files/pictures/<YYYY-MM>/，默认存储名称为其原来的名称，所以之后在利用漏洞时，可以知道上传后的图片的具体位置。%3C/p%3E
+  %3Cp%3E使用PoC上传构造好的伪造GIF文件，PoC参考%3Ca href="https://github.com/thezdi/PoC/tree/master/Drupal"%3Ethezdi/PoC%3C/a%3E的PoC。%3C/p%3E
+  %3Cp%3E如图，输入如下命令，即可使用vulhub/drupal/CVE-2019-6341目录下的poc构造样本并完成上传功能，第一个参数为目标IP 第二个参数为目标端口。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ephp cve-2019-6341-exp.php 192.168.11.1 8080
+  %3C/pre%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602107532719.png" alt="image"%3E%3C/p%3E
+  %3Cp
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-48982）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=148982
+  https://paper.seebug.org/897/
+  https://github.com/thezdi/PoC/tree/master/Drupal
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Drupal XSS漏洞 CVE-2019-6341
+    Description: |
+      【语料描述】Drupal XSS漏洞 CVE-2019-6341
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EDrupal XSS漏洞 CVE-2019-6341%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3E影响软件：Drupal%3C/p%3E
+      %3Cp%3E方式：通过文件模块或者子系统上传恶意文件触发XSS漏洞%3C/p%3E
+      %3Cp%3E参考链接：%3Ca href="https://paper.seebug.org/897/"%3EDrupal 1-click to RCE 分析%3C/a%3E%3C/p%3E
+      %3Cp%3E效果：JS代码执行（Cookies 资料窃取、会话劫持、钓鱼欺骗、网页挂马等）%3C/p%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub执行如下命令启动drupal 8.5.0的环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E环境启动后，访问 http://your-ip:8080/ 将会看到drupal的安装页面，一路默认配置下一步安装。因为没有mysql环境，所以安装的时候可以选择sqlite数据库。%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E该漏洞需要利用drupal文件模块上传文件的漏洞，伪造一个图片文件，上传，文件的内容实际是一段HTML代码，内嵌JS，这样其他用户在访问这个链接时，就可能触发XSS漏洞。%3C/p%3E
+      %3Cp%3EDrupal 的图片默认存储位置为 /sites/default/files/pictures/<YYYY-MM>/，默认存储名称为其原来的名称，所以之后在利用漏洞时，可以知道上传后的图片的具体位置。%3C/p%3E
+      %3Cp%3E使用PoC上传构造好的伪造GIF文件，PoC参考%3Ca href="https://github.com/thezdi/PoC/tree/master/Drupal"%3Ethezdi/PoC%3C/a%3E的PoC。%3C/p%3E
+      %3Cp%3E如图，输入如下命令，即可使用vulhub/drupal/CVE-2019-6341目录下的poc构造样本并完成上传功能，第一个参数为目标IP 第二个参数为目标端口。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ephp cve-2019-6341-exp.php 192.168.11.1 8080
+      %3C/pre%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602107532719.png" alt="image"%3E%3C/p%3E
+      %3Cp
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-48982）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-48982)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-48982). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

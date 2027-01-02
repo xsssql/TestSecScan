@@ -1,0 +1,114 @@
+Id:
+VulnIde: 'vuln-Tss-4633'
+Name: '（CVE-2018-11024）Amazon Kindle Fire HD (3rd) Fire OS kernel组件安全漏洞'
+CVEId: 'CVE-2018-11024'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/server-client-example-c-sockets-linux/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      Traceback (most recent call last)
+      Django Version
+      stack trace
+      Whoops
+      Ignition
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-209'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2018-11024）Amazon Kindle Fire HD (3rd) Fire OS kernel组件安全漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EAmazon Kindle Fire HD（3rd）Fire OS 4.5.5.3的内核组件中的内核模块/omap/drivers/misc/gcx/gcioctl/gcif.c允许攻击者通过设备/ dev上ioctl的参数注入特制参数/ gcioctl使用命令1077435789并导致内核崩溃。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EFire OS 4.5.5.3%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="poc"%3Epoc%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E#include<stdio.h>
+  #include<string.h> //strlen
+  #include<sys/socket.h>
+  #include<arpa/inet.h> //inet_addr
+  #include<unistd.h> //write
+  #include <stdlib.h>
+  #include <sys/stat.h>
+  #include <sys/mman.h>
+  #include <fcntl.h>
+  #include <stdbool.h>
+  // Socket boilerplate code taken from here: http://www.binarytides.com/server-client-example-c-sockets-linux/
+  /*
+   seed, ioctl_id, num_mappings, num_blobs, dev_name_len, dev_name, map_entry_t_arr, blobs
+  */
+  int debug = 1;
+  typedef struct {
+   int src_id;
+   int dst_id;
+   int offset;
+  } map_entry_t;
+  short tiny_vals[18] = {128, 127, 64, 63, 32, 31, 16, 15, 8, 7, 4, 3, 2, 1, 0, 256, 255, -1};
+  int *small_vals;
+  int num_small_vals;
+  
+  【判定依据】响应出现调试堆栈特征即判定。
+  【语料来源】xsssql（xsssql/aid-5031）
+Solution: |-
+  生产环境关闭调试模式与调试端点，错误统一兜底页返回。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105031
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2018-11024）Amazon Kindle Fire HD (3rd) Fire OS kernel组件安全漏洞
+    Description: |
+      【语料描述】（CVE-2018-11024）Amazon Kindle Fire HD (3rd) Fire OS kernel组件安全漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EAmazon Kindle Fire HD（3rd）Fire OS 4.5.5.3的内核组件中的内核模块/omap/drivers/misc/gcx/gcioctl/gcif.c允许攻击者通过设备/ dev上ioctl的参数注入特制参数/ gcioctl使用命令1077435789并导致内核崩溃。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EFire OS 4.5.5.3%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="poc"%3Epoc%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E#include<stdio.h>
+      #include<string.h> //strlen
+      #include<sys/socket.h>
+      #include<arpa/inet.h> //inet_addr
+      #include<unistd.h> //write
+      #include <stdlib.h>
+      #include <sys/stat.h>
+      #include <sys/mman.h>
+      #include <fcntl.h>
+      #include <stdbool.h>
+      // Socket boilerplate code taken from here: http://www.binarytides.com/server-client-example-c-sockets-linux/
+      /*
+       seed, ioctl_id, num_mappings, num_blobs, dev_name_len, dev_name, map_entry_t_arr, blobs
+      */
+      int debug = 1;
+      typedef struct {
+       int src_id;
+       int dst_id;
+       int offset;
+      } map_entry_t;
+      short tiny_vals[18] = {128, 127, 64, 63, 32, 31, 16, 15, 8, 7, 4, 3, 2, 1, 0, 256, 255, -1};
+      int *small_vals;
+      int num_small_vals;
+      
+      【判定依据】响应出现调试堆栈特征即判定。
+      【语料来源】xsssql（xsssql/aid-5031）
+    Solution: |
+      生产环境关闭调试模式与调试端点，错误统一兜底页返回。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Debug Interface Exposure (xsssql aid-5031)
+    Description: |
+      [Corpus] Debug Interface Exposure in the component described by the article (aid-5031). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug mode and debug endpoints in production; return generic error pages.
+    AffectedProducts: ""

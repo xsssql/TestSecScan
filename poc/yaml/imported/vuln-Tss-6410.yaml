@@ -1,0 +1,132 @@
+Id:
+VulnIde: 'vuln-Tss-6410'
+Name: 'CVE-2022-44900-py7zr 路径遍历漏洞'
+CVEId: 'CVE-2022-44900'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/cve/cve-2022-44900/%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cve/cve-2022-44900/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-44900-py7zr 路径遍历漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2022-44900演示实验室%3C/h1%3E
+  %3Cp%3E演示网络应用程序容易受到[UTE-2022-44900]（https://nvd.nist.gov/vuln/detail/CVE-2022-44900）的攻击。%3C/p%3E
+  %3Cp%3EUTE-2022-44900是Python库py 7zr 0.20.0及更早版本的SevenZipFile.extractall（）函数中的目录穿越漏洞，允许攻击者通过恶意7z文件提取在本地机器上读写任意文件。%3C/p%3E
+  %3Cp%3E要利用UTE-2022-44900漏洞，攻击者需要创建恶意7 z档案，其中包含符号链接以实现任意文件读取，以及以路径穿越有效负载作为名称的文件以实现任意文件写入。%3C/p%3E
+  %3Cp%3E更多详情请访问https://lessonsec.com/cve/cve-2022-44900/%3Cbr%3E
+  使用“slip”生成恶意存档：https://github.com/0xless/slip%3C/p%3E
+  %3Ch3%3E开始%3C/h3%3E
+  %3Cp%3E要运行有漏洞的Web应用程序，您可以创建docker容器，也可以仅运行服务器。%3Cbr%3E
+  如果您决定仅运行服务器，则需要运行：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epip3 install py7zr==0.20.0
+  %3C/pre%3E
+  %3Cp%3E要安装py7zr的易受攻击版本。%3C/p%3E
+  %3Cp%3E然后只需使用以下步骤运行应用程序：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 slipper.py
+  %3C/pre%3E
+  %3Cp%3E该网络应用程序将在“本地主机：9999”上提供。%3C/p%3E
+  %3Cp%3E要创建容器，请使用dockerfile创建“slipper”图像。%3Cbr%3E
+  那么，创建一个host网络并将端口9999暴露出来。就像其他安装方式一样，这将允许你在localhost:9999访问webapp。%3C/p%3E
+  %3Cp%3E该网站看起来像这样：%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240702/1719850522818899.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E现在您可以提取文件并尝试利用此实验室。%3C/p%3E
+  %3Ch3%3E注释%3C/h3%3E
+  %3Cp%3E该网络应用程序并不打算向公众开放，它可能容易受到一些其他漏洞的攻击，并且它无法正确处理每个错误（就像您所期望的正常网站一样）。%3
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-13368）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113368
+  https://github.com/0xless/CVE-2022-44900-demo-lab
+  https://nvd.nist.gov/vuln/detail/CVE-2022-44900）的攻击。%3C/p%3E
+  https://github.com/0xless/slip%3C/p%3E
+  https://github.com/0xless/CVE-2022-44900-demo-lab/blob/main/LICENSE）获得许可。%3C/p%3E
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-44900-py7zr 路径遍历漏洞
+    Description: |
+      【语料描述】CVE-2022-44900-py7zr 路径遍历漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2022-44900演示实验室%3C/h1%3E
+      %3Cp%3E演示网络应用程序容易受到[UTE-2022-44900]（https://nvd.nist.gov/vuln/detail/CVE-2022-44900）的攻击。%3C/p%3E
+      %3Cp%3EUTE-2022-44900是Python库py 7zr 0.20.0及更早版本的SevenZipFile.extractall（）函数中的目录穿越漏洞，允许攻击者通过恶意7z文件提取在本地机器上读写任意文件。%3C/p%3E
+      %3Cp%3E要利用UTE-2022-44900漏洞，攻击者需要创建恶意7 z档案，其中包含符号链接以实现任意文件读取，以及以路径穿越有效负载作为名称的文件以实现任意文件写入。%3C/p%3E
+      %3Cp%3E更多详情请访问https://lessonsec.com/cve/cve-2022-44900/%3Cbr%3E
+      使用“slip”生成恶意存档：https://github.com/0xless/slip%3C/p%3E
+      %3Ch3%3E开始%3C/h3%3E
+      %3Cp%3E要运行有漏洞的Web应用程序，您可以创建docker容器，也可以仅运行服务器。%3Cbr%3E
+      如果您决定仅运行服务器，则需要运行：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epip3 install py7zr==0.20.0
+      %3C/pre%3E
+      %3Cp%3E要安装py7zr的易受攻击版本。%3C/p%3E
+      %3Cp%3E然后只需使用以下步骤运行应用程序：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 slipper.py
+      %3C/pre%3E
+      %3Cp%3E该网络应用程序将在“本地主机：9999”上提供。%3C/p%3E
+      %3Cp%3E要创建容器，请使用dockerfile创建“slipper”图像。%3Cbr%3E
+      那么，创建一个host网络并将端口9999暴露出来。就像其他安装方式一样，这将允许你在localhost:9999访问webapp。%3C/p%3E
+      %3Cp%3E该网站看起来像这样：%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240702/1719850522818899.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E现在您可以提取文件并尝试利用此实验室。%3C/p%3E
+      %3Ch3%3E注释%3C/h3%3E
+      %3Cp%3E该网络应用程序并不打算向公众开放，它可能容易受到一些其他漏洞的攻击，并且它无法正确处理每个错误（就像您所期望的正常网站一样）。%3
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-13368）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-13368)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-13368). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

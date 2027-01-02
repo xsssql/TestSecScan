@@ -58,6 +58,8 @@ func fieldValue(c conf.AiHardeningConfig, field string) string {
 		return c.LlmJudge
 	case "trafficGuard":
 		return c.TrafficGuard
+	case "trafficAudit":
+		return c.TrafficAudit
 	}
 	return ""
 }

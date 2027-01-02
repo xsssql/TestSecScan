@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-6210'
+Name: 'Flask-Jinja2 模板注入中的一些绕过姿势_N0puple 的博客 - CSDN 博客'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/csdn_Pade/article/details/88566032'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Flask-Jinja2 模板注入中的一些绕过姿势_N0puple 的博客 - CSDN 博客
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://blog.csdn.net/csdn_Pade/article/details/88566032"%3Eblog.csdn.net%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E转自 %3Ca href="https://p0sec.net/index.php/archives/120/"%3Ehttps://p0sec.net/index.php/archives/120/%3C/a%3E%3Cbr%3E
+  好长时间没更新过了，ssti 也不是新东西，打国赛半决赛，简直是 demo 全家桶，ssti 必然是遇到不少。很多东西只是保存在收藏栏里，用的时候再查很浪费时间，记录一下，遇到时也能顺手一点。%3C/p%3E
+  %3Ch2%3E0x00 获取基本类%3C/h2%3E
+  %3Cp%3E首先通过 str、dict、tuple 或 list 获取 python 的基本类 (当然也可以利用一些其他在 jinja2 中存在的对象，比如 request)：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E''.__class__.__mro__[2]
+   {}.__class__.__bases__[0]
+   ().__class__.__bases__[0]
+   [].__class__.__bases__[0]
+   request.__class__.__mro__[8]
+  %3C/pre%3E
+  %3Cp%3E可以借助__getitem__绕过中括号限制：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E''.__class__.__mro__.__getitem__(2)
+   {}.__class__.__bases__.__getitem__(0)
+   ().__class__.__bases__.__getitem__(0)
+   request.__class__.__mro__.__getitem__(8)
+  %3C/pre%3E
+  %3Cp%3E下面基本类就用 object 代替，测试时将 object 换成上面任意一个%3C/p%3E
+  %3Ch2%3E0x01 文件操作%3C/h2%3E
+  %3Cp%3Eobject.%3Cstrong%3Esubclasses%3C/strong%3E()[40] 为 file 类，所以可以对文件进行操作%3C/p%3E
+  %3Cp%3E读文件：%3C/p%3E
+  %3Cpre
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-12000）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112000
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Flask-Jinja2 模板注入中的一些绕过姿势_N0puple 的博客 - CSDN 博客
+    Description: |
+      【语料描述】Flask-Jinja2 模板注入中的一些绕过姿势_N0puple 的博客 - CSDN 博客
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://blog.csdn.net/csdn_Pade/article/details/88566032"%3Eblog.csdn.net%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E转自 %3Ca href="https://p0sec.net/index.php/archives/120/"%3Ehttps://p0sec.net/index.php/archives/120/%3C/a%3E%3Cbr%3E
+      好长时间没更新过了，ssti 也不是新东西，打国赛半决赛，简直是 demo 全家桶，ssti 必然是遇到不少。很多东西只是保存在收藏栏里，用的时候再查很浪费时间，记录一下，遇到时也能顺手一点。%3C/p%3E
+      %3Ch2%3E0x00 获取基本类%3C/h2%3E
+      %3Cp%3E首先通过 str、dict、tuple 或 list 获取 python 的基本类 (当然也可以利用一些其他在 jinja2 中存在的对象，比如 request)：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E''.__class__.__mro__[2]
+       {}.__class__.__bases__[0]
+       ().__class__.__bases__[0]
+       [].__class__.__bases__[0]
+       request.__class__.__mro__[8]
+      %3C/pre%3E
+      %3Cp%3E可以借助__getitem__绕过中括号限制：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E''.__class__.__mro__.__getitem__(2)
+       {}.__class__.__bases__.__getitem__(0)
+       ().__class__.__bases__.__getitem__(0)
+       request.__class__.__mro__.__getitem__(8)
+      %3C/pre%3E
+      %3Cp%3E下面基本类就用 object 代替，测试时将 object 换成上面任意一个%3C/p%3E
+      %3Ch2%3E0x01 文件操作%3C/h2%3E
+      %3Cp%3Eobject.%3Cstrong%3Esubclasses%3C/strong%3E()[40] 为 file 类，所以可以对文件进行操作%3C/p%3E
+      %3Cp%3E读文件：%3C/p%3E
+      %3Cpre
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-12000）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-12000)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-12000). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

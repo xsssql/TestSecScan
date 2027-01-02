@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-4743'
+Name: 'CVE-2023-29359F5 BIG-IP 远程代码执行漏洞'
+CVEId: 'CVE-2023-29359'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/tmui/login.jsp'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-29359F5 BIG-IP 远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E-2023-29359F5 BIG-IP 远程代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/6646090441f09.docx" title="XVE-2023-29359F5 BIG-IP 远程代码执行漏洞.docx"%3EXVE-2023-29359F5 BIG-IP 远程代码执行漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  代码分析
+  在apache的配置文件 proxy_ajp.conf中，可以看到tmui的具体实现是由后端的Tomcat实现的，apache和tomcat之间的通信使用ajp协议
+  由于apache在转发ajp协议时存在一定的问题，导致请求走私，可以将任意请求走私到tomcat绕过apache认证插件的鉴定
+  在后端tmui实现的dbquery.jsp脚本文件存在H2 Database SQL注入
+  big-ip f5在拼接SQL语句时没有经过任何过滤
+  收起
+  漏洞利用与分析
+  环境搭建，可以直接在官网下载虚拟机导入就行。
+  使用 exp 进行复现。
+  python3 exp.py https://172.23.80.134/tmui/login.jsp "ls /tmp"
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-5581）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105581
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-29359F5 BIG-IP 远程代码执行漏洞
+    Description: |
+      【语料描述】CVE-2023-29359F5 BIG-IP 远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E-2023-29359F5 BIG-IP 远程代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/6646090441f09.docx" title="XVE-2023-29359F5 BIG-IP 远程代码执行漏洞.docx"%3EXVE-2023-29359F5 BIG-IP 远程代码执行漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      代码分析
+      在apache的配置文件 proxy_ajp.conf中，可以看到tmui的具体实现是由后端的Tomcat实现的，apache和tomcat之间的通信使用ajp协议
+      由于apache在转发ajp协议时存在一定的问题，导致请求走私，可以将任意请求走私到tomcat绕过apache认证插件的鉴定
+      在后端tmui实现的dbquery.jsp脚本文件存在H2 Database SQL注入
+      big-ip f5在拼接SQL语句时没有经过任何过滤
+      收起
+      漏洞利用与分析
+      环境搭建，可以直接在官网下载虚拟机导入就行。
+      使用 exp 进行复现。
+      python3 exp.py https://172.23.80.134/tmui/login.jsp "ls /tmp"
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-5581）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-5581)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-5581). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

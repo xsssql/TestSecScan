@@ -1,0 +1,151 @@
+Id:
+VulnIde: 'vuln-Tss-6170'
+Name: 'CVE-2020-13957：Apche Solr 未授权上传漏洞复现'
+CVEId: 'CVE-2020-13957'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/solr/file2/select?q=1&&wt=velocity&v.templ'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-13957：Apche Solr 未授权上传漏洞复现
+  
+  【复现要点（语料节选）】
+  %3Cbr%3ECVE-2020-13957：Apche Solr 未授权上传漏洞复现，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240629/CVE202013957ApcheSolr未授权上传漏洞复现.pdf|" title="CVE202013957Apche Solr 未授权上传漏洞复现.pdf"%3ECVE202013957Apche Solr 未授权上传漏洞复现.pdf%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  CVE-2020-13957：Apche Solr 未授权上传漏洞复现
+  原创  hatjwe&ebounce Timeline Sec 
+  2020-10-22原文
+  收录于话题
+  #漏洞复现文章合集
+  70个
+  上方蓝色字体关注我们，一起学安全！
+  作 者 ：
+  hatjwe&ebounce@Timeline Sec
+  本文字数：1778
+  阅读时长：5~6min
+  声明：请勿用作违法用途，否则后果自负
+  0x01 简介
+  Solr 是 一 个 独 立 的 企 业 级 搜 索 应 用 服 务 器 ， 它 对 外 提 供 类 似 于 Web-
+  service 的 API 接 口 。 用 户 可 以 通 过 http 请 求 ， 向 搜 索 引 擎 服 务 器 提
+  交 一 定 格 式 的 XML 文 件 ， 生 成 索 引 ； 也 可 以 通 过 Http 
+  Get操作提出查找请求，并得到XML格式的返回结果。
+  0x02 漏洞概述
+  漏洞编号CVE-2020-13957
+  在 特 定 的 Solr 版 本 中 ConfigSet 
+  API存在未授权上传漏洞，攻击者利用漏洞可实现远程代码执行。
+  整个利用链流程：
+  上 传 configset——
+  基 于 configset 再 次 上 传 configset （ 跳 过 身 份 检 测 ） ——
+  利 用 新 configset 创 造 collection——
+  利用solrVelocity模板进行RCE
+  0x03 影响版本
+  Apache Solr 6.6.0 -6.6.5
+  Apache Solr 7.0.0 -7.7.3
+  Apache Solr 8.0.0 -8.6.2
+  0x04 环境搭建
+  为
+  1、solr-7.0.1
+  http://archive.ap
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11937）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111937
+  http://archive.apache.org/dist/lucene/solr/7.0.1/
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-13957：Apche Solr 未授权上传漏洞复现
+    Description: |
+      【语料描述】CVE-2020-13957：Apche Solr 未授权上传漏洞复现
+      
+      【复现要点（语料节选）】
+      %3Cbr%3ECVE-2020-13957：Apche Solr 未授权上传漏洞复现，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240629/CVE202013957ApcheSolr未授权上传漏洞复现.pdf|" title="CVE202013957Apche Solr 未授权上传漏洞复现.pdf"%3ECVE202013957Apche Solr 未授权上传漏洞复现.pdf%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      CVE-2020-13957：Apche Solr 未授权上传漏洞复现
+      原创  hatjwe&ebounce Timeline Sec 
+      2020-10-22原文
+      收录于话题
+      #漏洞复现文章合集
+      70个
+      上方蓝色字体关注我们，一起学安全！
+      作 者 ：
+      hatjwe&ebounce@Timeline Sec
+      本文字数：1778
+      阅读时长：5~6min
+      声明：请勿用作违法用途，否则后果自负
+      0x01 简介
+      Solr 是 一 个 独 立 的 企 业 级 搜 索 应 用 服 务 器 ， 它 对 外 提 供 类 似 于 Web-
+      service 的 API 接 口 。 用 户 可 以 通 过 http 请 求 ， 向 搜 索 引 擎 服 务 器 提
+      交 一 定 格 式 的 XML 文 件 ， 生 成 索 引 ； 也 可 以 通 过 Http 
+      Get操作提出查找请求，并得到XML格式的返回结果。
+      0x02 漏洞概述
+      漏洞编号CVE-2020-13957
+      在 特 定 的 Solr 版 本 中 ConfigSet 
+      API存在未授权上传漏洞，攻击者利用漏洞可实现远程代码执行。
+      整个利用链流程：
+      上 传 configset——
+      基 于 configset 再 次 上 传 configset （ 跳 过 身 份 检 测 ） ——
+      利 用 新 configset 创 造 collection——
+      利用solrVelocity模板进行RCE
+      0x03 影响版本
+      Apache Solr 6.6.0 -6.6.5
+      Apache Solr 7.0.0 -7.7.3
+      Apache Solr 8.0.0 -8.6.2
+      0x04 环境搭建
+      为
+      1、solr-7.0.1
+      http://archive.ap
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11937）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11937)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11937). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

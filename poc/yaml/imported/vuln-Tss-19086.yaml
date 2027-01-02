@@ -1,0 +1,138 @@
+Id:
+VulnIde: 'vuln-Tss-19086'
+Name: 'Kali套件之nikto扫描网站漏洞应用小计'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/Nikto_2/report/2'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Kali套件之nikto扫描网站漏洞应用小计
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E帮助文档比较复杂，这里就使用最简单的几种方法:%3Cbr%3E
+  root@kali:~# nikto -H%3C/p%3E
+  %3Cp%3EOptions:%3Cbr%3E
+  -ask+ Whether to ask about submitting updates%3Cbr%3E
+  yes Ask about each (default)%3Cbr%3E
+  no Don't ask, don't send%3Cbr%3E
+  auto Don't ask, just send%3Cbr%3E
+  -Cgidirs+ Scan these CGI dirs: "none", "all", or values like "/cgi/ /cgi-a/"%3Cbr%3E
+  -config+ Use this config file%3Cbr%3E
+  -Display+ Turn on/off display outputs:%3Cbr%3E
+  1 Show redirects%3Cbr%3E
+  2 Show cookies received%3Cbr%3E
+  3 Show all 200/OK responses%3Cbr%3E
+  4 Show URLs which require authentication%3Cbr%3E
+  D Debug output%3Cbr%3E
+  E Display all HTTP errors%3Cbr%3E
+  P Print progress to STDOUT%3Cbr%3E
+  S Scrub output of IPs and hostnames%3Cbr%3E
+  V Verbose output%3Cbr%3E
+  -dbcheck Check database and other key files for syntax errors%3Cbr%3E
+  -evasion+ Encoding technique:%3Cbr%3E
+  1 Random URI encoding (non-UTF8)%3Cbr%3E
+  2 Directory self-reference (/./)%3Cbr%3E
+  3 Premature URL ending%3Cbr%3E
+  4 Prepend long random string%3Cbr%3E
+  5 Fake parameter%3Cbr%3E
+  6 TAB as request spacer%3Cbr%3E
+  7 Change the case of the URL%3Cbr%3E
+  8 Use Windows directory separator ()%3Cbr%3E
+  A Use a carriage return (0x0d) as a request space
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49139）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149139
+  https://mrxn.net/content/uploadfile/201504/4a471430396022.png
+  https://mrxn.net/content/uploadfile/201504/fb5c1430396023.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Kali套件之nikto扫描网站漏洞应用小计
+    Description: |
+      【语料描述】Kali套件之nikto扫描网站漏洞应用小计
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E帮助文档比较复杂，这里就使用最简单的几种方法:%3Cbr%3E
+      root@kali:~# nikto -H%3C/p%3E
+      %3Cp%3EOptions:%3Cbr%3E
+      -ask+ Whether to ask about submitting updates%3Cbr%3E
+      yes Ask about each (default)%3Cbr%3E
+      no Don't ask, don't send%3Cbr%3E
+      auto Don't ask, just send%3Cbr%3E
+      -Cgidirs+ Scan these CGI dirs: "none", "all", or values like "/cgi/ /cgi-a/"%3Cbr%3E
+      -config+ Use this config file%3Cbr%3E
+      -Display+ Turn on/off display outputs:%3Cbr%3E
+      1 Show redirects%3Cbr%3E
+      2 Show cookies received%3Cbr%3E
+      3 Show all 200/OK responses%3Cbr%3E
+      4 Show URLs which require authentication%3Cbr%3E
+      D Debug output%3Cbr%3E
+      E Display all HTTP errors%3Cbr%3E
+      P Print progress to STDOUT%3Cbr%3E
+      S Scrub output of IPs and hostnames%3Cbr%3E
+      V Verbose output%3Cbr%3E
+      -dbcheck Check database and other key files for syntax errors%3Cbr%3E
+      -evasion+ Encoding technique:%3Cbr%3E
+      1 Random URI encoding (non-UTF8)%3Cbr%3E
+      2 Directory self-reference (/./)%3Cbr%3E
+      3 Premature URL ending%3Cbr%3E
+      4 Prepend long random string%3Cbr%3E
+      5 Fake parameter%3Cbr%3E
+      6 TAB as request spacer%3Cbr%3E
+      7 Change the case of the URL%3Cbr%3E
+      8 Use Windows directory separator ()%3Cbr%3E
+      A Use a carriage return (0x0d) as a request space
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49139）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49139)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49139). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,77 @@
+Id:
+VulnIde: 'vuln-Tss-18894'
+Name: 'Docker daemon api 未授权访问漏洞 RCE'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/drops/#!/drops/1203.'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Docker daemon api 未授权访问漏洞 RCE
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="MmETy" id="MmETy"%3E%3Cspan data-lake-id="ua8922357" id="ua8922357"%3EDocker daemon api 未授权访问漏洞 RCE%3C/span%3E%3C/h1%3E%3Ch2 data-lake-id="Yye6o" id="Yye6o"%3E%3Cspan data-lake-id="ub722b933" id="ub722b933"%3E漏洞描述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="ue0f088d8" id="ue0f088d8"%3E%3Cspan data-lake-id="uec7584ff" id="uec7584ff"%3EDocker 是一个开源的应用容器引擎，让开发者可以打包应用及依赖包到一个轻量级、可移植的容器中，然后发布到 Linux 机器上，也可以实现虚拟化。Docker swarm 是 Docker 的集群管理工具，提供了标准的 Docker API。%3C/span%3E%3C/p%3E%3Cp data-lake-id="ud9ccbbe3" id="ud9ccbbe3"%3E%3Cspan data-lake-id="u66f37c5e" id="u66f37c5e"%3E在使用 Docker swarm 的时候，管理的 Docker节点上会开放一个 TCP 端口 2375，绑定在 0.0.0.0 上，直接 HTTP 访问会返回 “404 Not Found”。可以通过该 API 执行 Docker 命令，例如创建/删除 container、拉取 image、执行反弹 shell。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u3ff9ebee" id="u3ff9ebee"%3E%3Cspan data-lake-id="u7d1912d0" id="u7d1912d0"%3E参考链接：%3C/span%3E%3C/p%3E%3Cul list="u56447bd9"%3E%3Cli data-lake-id="u6b95b34c" id="u6b95b34c"%3E%3Cspan data-lake-id="ud6bebb1b" id=
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-42080）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=142080
+  http://{}:{}/{}
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Docker daemon api 未授权访问漏洞 RCE
+    Description: |
+      【语料描述】Docker daemon api 未授权访问漏洞 RCE
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="MmETy" id="MmETy"%3E%3Cspan data-lake-id="ua8922357" id="ua8922357"%3EDocker daemon api 未授权访问漏洞 RCE%3C/span%3E%3C/h1%3E%3Ch2 data-lake-id="Yye6o" id="Yye6o"%3E%3Cspan data-lake-id="ub722b933" id="ub722b933"%3E漏洞描述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="ue0f088d8" id="ue0f088d8"%3E%3Cspan data-lake-id="uec7584ff" id="uec7584ff"%3EDocker 是一个开源的应用容器引擎，让开发者可以打包应用及依赖包到一个轻量级、可移植的容器中，然后发布到 Linux 机器上，也可以实现虚拟化。Docker swarm 是 Docker 的集群管理工具，提供了标准的 Docker API。%3C/span%3E%3C/p%3E%3Cp data-lake-id="ud9ccbbe3" id="ud9ccbbe3"%3E%3Cspan data-lake-id="u66f37c5e" id="u66f37c5e"%3E在使用 Docker swarm 的时候，管理的 Docker节点上会开放一个 TCP 端口 2375，绑定在 0.0.0.0 上，直接 HTTP 访问会返回 “404 Not Found”。可以通过该 API 执行 Docker 命令，例如创建/删除 container、拉取 image、执行反弹 shell。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u3ff9ebee" id="u3ff9ebee"%3E%3Cspan data-lake-id="u7d1912d0" id="u7d1912d0"%3E参考链接：%3C/span%3E%3C/p%3E%3Cul list="u56447bd9"%3E%3Cli data-lake-id="u6b95b34c" id="u6b95b34c"%3E%3Cspan data-lake-id="ud6bebb1b" id=
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-42080）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-42080)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-42080). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

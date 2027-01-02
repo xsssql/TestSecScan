@@ -1,0 +1,123 @@
+Id:
+VulnIde: 'vuln-Tss-6418'
+Name: 'Progress MOVEit Transfer SQL注入漏洞(CVE-2023-34362)'
+CVEId: 'CVE-2023-34362'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/s/article/How-does-MOVEit-Transfer-DMZ-use-cookies-1307565969601'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/s/article/MOVEit-Transfer-Critical-Vulnerability-31May2023'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Progress MOVEit Transfer SQL注入漏洞(CVE-2023-34362)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMOVEit—CVE — 2023 — 34362%3C/h1%3E
+  %3Cp%3E包含我所拥有的一切跟踪MOVEit影响的存储库UTE-2023-34362%3C/p%3E
+  %3Cp%3E包括利用SRTP标头和cookie发现方法可能受影响的组织和域。%3C/p%3E
+  %3Cp%3E我还构建了一个新闻快讯，可以跟踪有关MOVEit的新故事，可在https://firehose.kenbuckler.com/moveit上获取%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  Shodan discovery method 1: MOVEit SFTP discovery
+  Servers with header "MOVEit+Transfer+SFTP"
+  NOTE: SFTP protocol is not vulnerable, but can be used to identify servers
+  Servers as of 6/15/2023: 534
+  Shodan discovery method 2: Cookie discovery
+  Servers with header "DMZCookieTest=ifyoucanreadthisyourbrowsersupportscookies"
+  Based on official documentation https://community.progress.com/s/article/How-does-MOVEit-Transfer-DMZ-use-cookies-1307565969601
+  Servers as of 6/15/2023: 13,450
+  Google Dork method 1: /human.aspx
+  Google results from inurl:"/human.aspx?"
+  NOTE: This has not been completely verified, and may have additional software which uses the same .aspx file name. However, it absolutely returns a significant number of MOVEit pages.
+  Google results as of 6/16/2023: ~6,690 (this is likely inflated number, as non-MOVEit results are included in the search results)
+  From https://nvd.nist.gov/vuln/detail/CVE-2023-34362
+  In Progress MOVEit Tra
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-13433）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113433
+  https://github.com/kenbuckler/MOVEit-CVE-2023-34362
+  https://nvd.nist.gov/vuln/detail/CVE-2023-34362
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Progress MOVEit Transfer SQL注入漏洞(CVE-2023-34362)
+    Description: |
+      【语料描述】Progress MOVEit Transfer SQL注入漏洞(CVE-2023-34362)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMOVEit—CVE — 2023 — 34362%3C/h1%3E
+      %3Cp%3E包含我所拥有的一切跟踪MOVEit影响的存储库UTE-2023-34362%3C/p%3E
+      %3Cp%3E包括利用SRTP标头和cookie发现方法可能受影响的组织和域。%3C/p%3E
+      %3Cp%3E我还构建了一个新闻快讯，可以跟踪有关MOVEit的新故事，可在https://firehose.kenbuckler.com/moveit上获取%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      Shodan discovery method 1: MOVEit SFTP discovery
+      Servers with header "MOVEit+Transfer+SFTP"
+      NOTE: SFTP protocol is not vulnerable, but can be used to identify servers
+      Servers as of 6/15/2023: 534
+      Shodan discovery method 2: Cookie discovery
+      Servers with header "DMZCookieTest=ifyoucanreadthisyourbrowsersupportscookies"
+      Based on official documentation https://community.progress.com/s/article/How-does-MOVEit-Transfer-DMZ-use-cookies-1307565969601
+      Servers as of 6/15/2023: 13,450
+      Google Dork method 1: /human.aspx
+      Google results from inurl:"/human.aspx?"
+      NOTE: This has not been completely verified, and may have additional software which uses the same .aspx file name. However, it absolutely returns a significant number of MOVEit pages.
+      Google results as of 6/16/2023: ~6,690 (this is likely inflated number, as non-MOVEit results are included in the search results)
+      From https://nvd.nist.gov/vuln/detail/CVE-2023-34362
+      In Progress MOVEit Tra
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-13433）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-13433)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-13433). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

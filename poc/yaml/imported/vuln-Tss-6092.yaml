@@ -1,0 +1,126 @@
+Id:
+VulnIde: 'vuln-Tss-6092'
+Name: 'XZ-Utils 5.6.0/5.6.1版本后门风险（CVE-2024-3094）'
+CVEId: 'CVE-2024-3094'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/~ubuntu-archive/bugpatterns/bugpatterns.xml'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】XZ-Utils 5.6.0/5.6.1版本后门风险（CVE-2024-3094）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2024-3094 SSH后门容器环境%3C/h1%3E
+  %3Cp%3E这是一个运行BEP-2024-3094 sshd后门实例的环境，使用此漏洞：https://github.com/amlweems/xzbot.%3C/p%3E
+  %3Ch3%3E实验%3C/h3%3E
+  %3Ch3%3EDocker中的测试%3C/h3%3E
+  %3Cp%3E它不是Docker容器。我曾尝试用docker创建此漏洞dev，但失败了：%3C/p%3E
+  %3Col%3E
+  %3Cli%3E%3Ca href="https://github.com/lockness-Ko/xz-vulnerable-honeypot"%3Ehttps://github.com/lockness-Ko/xz-vulnerable-honeypot%3C/a%3E: xzbot无法在其中工作。%3Cbr%3E
+  2.手动从头构建docker镜像的文件系统，其依赖关系与在Ubuntu虚拟机主机上使用xzbot成功利用的依赖关系完全相同：xzbot利用仍然失败。%3C/li%3E
+  %3C/ol%3E
+  %3Cp%3E我怀疑它是否与Systemd有关，因为我在docker内部尝试的所有方法都表明，产生SSHD都是从Expressline运行的，而不是Systemd。%3C/p%3E
+  %3Ch3%3E在主机中测试%3C/h3%3E
+  %3Cp%3E接下来，我用实验进行了测试：在xzbot成功利用sshd（system d）的虚拟机上，我直接启动了“/sbin/sshd-D-e-p 2024”，替换了liblzma.so和xzbot%3Cbr%3E
+  利用失败，这表明它可能与Systemd高度相关。%3C/p%3E
+  %3Ch3%3E使用Systemd在主机中测试%3C/h3%3E
+  %3Cp%3E我放弃了docker，因为在docker内部从Systemd运行sshd并不复杂。%3C/p%3E
+  %3Cp%3E最后，我从我的虚拟机中提取了最小化的文件系统，并将其置于一个基于chroot的迷你容器中，该容器可以轻松地运行在带有Systemd的主机命名空间上。%3C/p%3E
+  %3Cp%3E它既适用于我的虚拟机环境，也适用于另一个环境，这使得xzbot利用成功。%3C/p%3E
+  %3Cp%3E我还没有弄清楚原理，但无论如何我组织了这个项目的环境进行研究。%3C/p%3E
+  %3Ch3%3E用途%3C/h3%3E
+  %3Ch3%3E环境作曲%3C/h3%3E
+  %3Cp%3E`./ compose.sh '位于该项目的根目录。%3C/p%3E
+  %3Ch3%3E环境删除%3C/h3%3E
+  %3Cp%3E`./ remove.sh '位于该项目的根目录。%3C/p%3E
+  %3Ch3%3E利用%3C/h3%3E
+  %3C
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-11314）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111314
+  https://github.com/MagpieRYL/CVE-2024-3094-backdoor-env-container
+  https://github.com/amlweems/xzbot.%3C/p%3E
+  https://github.com/lockness-Ko/xz-vulnerable-honeypot
+  https://github.com/lockness-Ko/xz-vulnerable-honeypot%3C/a%3E:
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: XZ-Utils 5.6.0/5.6.1版本后门风险（CVE-2024-3094）
+    Description: |
+      【语料描述】XZ-Utils 5.6.0/5.6.1版本后门风险（CVE-2024-3094）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2024-3094 SSH后门容器环境%3C/h1%3E
+      %3Cp%3E这是一个运行BEP-2024-3094 sshd后门实例的环境，使用此漏洞：https://github.com/amlweems/xzbot.%3C/p%3E
+      %3Ch3%3E实验%3C/h3%3E
+      %3Ch3%3EDocker中的测试%3C/h3%3E
+      %3Cp%3E它不是Docker容器。我曾尝试用docker创建此漏洞dev，但失败了：%3C/p%3E
+      %3Col%3E
+      %3Cli%3E%3Ca href="https://github.com/lockness-Ko/xz-vulnerable-honeypot"%3Ehttps://github.com/lockness-Ko/xz-vulnerable-honeypot%3C/a%3E: xzbot无法在其中工作。%3Cbr%3E
+      2.手动从头构建docker镜像的文件系统，其依赖关系与在Ubuntu虚拟机主机上使用xzbot成功利用的依赖关系完全相同：xzbot利用仍然失败。%3C/li%3E
+      %3C/ol%3E
+      %3Cp%3E我怀疑它是否与Systemd有关，因为我在docker内部尝试的所有方法都表明，产生SSHD都是从Expressline运行的，而不是Systemd。%3C/p%3E
+      %3Ch3%3E在主机中测试%3C/h3%3E
+      %3Cp%3E接下来，我用实验进行了测试：在xzbot成功利用sshd（system d）的虚拟机上，我直接启动了“/sbin/sshd-D-e-p 2024”，替换了liblzma.so和xzbot%3Cbr%3E
+      利用失败，这表明它可能与Systemd高度相关。%3C/p%3E
+      %3Ch3%3E使用Systemd在主机中测试%3C/h3%3E
+      %3Cp%3E我放弃了docker，因为在docker内部从Systemd运行sshd并不复杂。%3C/p%3E
+      %3Cp%3E最后，我从我的虚拟机中提取了最小化的文件系统，并将其置于一个基于chroot的迷你容器中，该容器可以轻松地运行在带有Systemd的主机命名空间上。%3C/p%3E
+      %3Cp%3E它既适用于我的虚拟机环境，也适用于另一个环境，这使得xzbot利用成功。%3C/p%3E
+      %3Cp%3E我还没有弄清楚原理，但无论如何我组织了这个项目的环境进行研究。%3C/p%3E
+      %3Ch3%3E用途%3C/h3%3E
+      %3Ch3%3E环境作曲%3C/h3%3E
+      %3Cp%3E`./ compose.sh '位于该项目的根目录。%3C/p%3E
+      %3Ch3%3E环境删除%3C/h3%3E
+      %3Cp%3E`./ remove.sh '位于该项目的根目录。%3C/p%3E
+      %3Ch3%3E利用%3C/h3%3E
+      %3C
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-11314）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-11314)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-11314). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

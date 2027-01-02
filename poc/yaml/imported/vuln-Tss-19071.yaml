@@ -1,0 +1,126 @@
+Id:
+VulnIde: 'vuln-Tss-19071'
+Name: 'CVE-2022-40127  Apache Airflow   2.4.0 DAG example_bash_operator RCE'
+CVEId: 'CVE-2022-40127'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/redoc#tag/DAGRun/operation/post_dag_run'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/api/v1/ui/#/DAGRun/post_dag_run'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-40127  Apache Airflow   2.4.0 DAG example_bash_operator RCE
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  <h1>CVE-2022-40127: Apache Airflow < 2.4.0 DAG example_bash_operator RCE</h1><div class="line-numbers my-3 article-content markdown">
+                      <h2>影响组件</h2>
+  <p>Apache Airflow &lt; 2.4.0</p>
+  <h2>漏洞描述</h2>
+  <p>Apache Airflow 是一个可编程，调度和监控的工作流平台，基于有向无环图(DAG)，Airflow 可以定义一组有依赖的任务，按照依赖依次执行。<br>
+  CVE-2022-40127 中，若攻击者可访问到Apache Airflow的后台UI，并且环境中存在默认dag的话，可构造恶意请求借助run_id <a href="mrxn.net/tag/%E6%BC%8F%E6%B4%9E" title="执行任意命令">执行任意命令</a>。</p>
+  <h2>环境搭建</h2>
+  <p>这采用docker-compose的方式来搭建，下载官方仓库低于2.4.0版本的dock-compose文件启动。</p>
+  <pre><code>mkdir CVE-2022-40127 &amp;&amp; cd CVE-2022-40127 
+  curl -LfO 'https://airflow.apache.org/docs/apache-airflow/2.3.4/docker-compose.yaml'
+  ### or wget https://github.com/Mr-xn/CVE-2022-40127/raw/main/docker-compose.yaml
+  mkdir -p ./dags ./logs ./plugins
+  echo -e "AIRFLOW_UID=$(id -u)" &gt; .env
+  docker-compose up airflow-init
+  docker-compose up -d
+  ### waiting some times
+  open localhost:8080</code></pre>
+  <blockquote>
+  <p>备注：如果是mac，记得先打开docker APP ，不然会出现类似错误： Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? </p>
+  </blockquote>
+  <p>环境搭建需要注意，当执行 <code>docker-compose up -d</code> 后，我们需要等待十来秒
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49103）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149103
+  https://airflow.apache.org/docs/apache-airflow/2.3.4/docker-compose.yaml
+  https://github.com/Mr-xn/CVE-2022-40127/raw/main/docker-compose.yaml
+  https://user-images.githubusercontent.com/18260135/202846433-4a4a40fa-675e-477b-a9c4-be2f6c894583.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-40127  Apache Airflow   2.4.0 DAG example_bash_operator RCE
+    Description: |
+      【语料描述】CVE-2022-40127  Apache Airflow   2.4.0 DAG example_bash_operator RCE
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      <h1>CVE-2022-40127: Apache Airflow < 2.4.0 DAG example_bash_operator RCE</h1><div class="line-numbers my-3 article-content markdown">
+                          <h2>影响组件</h2>
+      <p>Apache Airflow &lt; 2.4.0</p>
+      <h2>漏洞描述</h2>
+      <p>Apache Airflow 是一个可编程，调度和监控的工作流平台，基于有向无环图(DAG)，Airflow 可以定义一组有依赖的任务，按照依赖依次执行。<br>
+      CVE-2022-40127 中，若攻击者可访问到Apache Airflow的后台UI，并且环境中存在默认dag的话，可构造恶意请求借助run_id <a href="mrxn.net/tag/%E6%BC%8F%E6%B4%9E" title="执行任意命令">执行任意命令</a>。</p>
+      <h2>环境搭建</h2>
+      <p>这采用docker-compose的方式来搭建，下载官方仓库低于2.4.0版本的dock-compose文件启动。</p>
+      <pre><code>mkdir CVE-2022-40127 &amp;&amp; cd CVE-2022-40127 
+      curl -LfO 'https://airflow.apache.org/docs/apache-airflow/2.3.4/docker-compose.yaml'
+      ### or wget https://github.com/Mr-xn/CVE-2022-40127/raw/main/docker-compose.yaml
+      mkdir -p ./dags ./logs ./plugins
+      echo -e "AIRFLOW_UID=$(id -u)" &gt; .env
+      docker-compose up airflow-init
+      docker-compose up -d
+      ### waiting some times
+      open localhost:8080</code></pre>
+      <blockquote>
+      <p>备注：如果是mac，记得先打开docker APP ，不然会出现类似错误： Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? </p>
+      </blockquote>
+      <p>环境搭建需要注意，当执行 <code>docker-compose up -d</code> 后，我们需要等待十来秒
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49103）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49103)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49103). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

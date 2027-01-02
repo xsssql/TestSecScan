@@ -1,0 +1,81 @@
+Id:
+VulnIde: 'vuln-Tss-4627'
+Name: '（CVE-2019-7298）D-Link DIR-823G 命令注入漏洞'
+CVEId: 'CVE-2019-7298'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/HNAP1/Login'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2019-7298）D-Link DIR-823G 命令注入漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3ED-Link DIR 823G 1.02B03及之前的版本中存在命令注入漏洞，攻击者可通过发送带有shell元字符的特制/HNAP1请求利用该漏洞执行任意的操作系统命令。在HNAP API函数处理请求之前，system函数执行了不可信的命令，触发该漏洞。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3ED-Link DIR 823G 1.02B03及之前的版本%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="4df3325d"%3E漏洞分析%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E在每次内核启动之后将启动init进程，init进程的启动时根据/etc/inittab这个文件赖在不同运行级别启动相应的进程或执行相应的操作。其中sysinit代表系统的初始化，只有系统开机或重新启动的时候，后面对应的process才会执行一次。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E::sysinit:/etc/init.d/rcS%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E在rcS中，先执行一些列mkdir和设置，执行了%3Ccode%3Egoahead%3C/code%3E。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cblockquote%3E%3Cp%3E%3Ccode%3Egoahead%3C/code%3E 是一个开源的 %3Ccode%3Eweb%3C/code%3E 服务器，用户的定制性非常强。可以通过一些 %3Ccode%3Egoahead%3C/code%3E 的 %3Ccode%3Eapi%3C/code%3E定义 %3Ccode%3Eurl%3C/code%3E处理函数和可供 %3Ccode%3Easp%3C/code%3E 文件中调用的函数，具体可以看看官方的代码示例和网上的一些教程。%3C/p%3E%3C/blockquote%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3Egoahead的websUrlHandlerDefine函数允许
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-5022）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105022
+  https://xz.aliyun.com/t/2834#toc-4
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2019-7298）D-Link DIR-823G 命令注入漏洞
+    Description: |
+      【语料描述】（CVE-2019-7298）D-Link DIR-823G 命令注入漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3ED-Link DIR 823G 1.02B03及之前的版本中存在命令注入漏洞，攻击者可通过发送带有shell元字符的特制/HNAP1请求利用该漏洞执行任意的操作系统命令。在HNAP API函数处理请求之前，system函数执行了不可信的命令，触发该漏洞。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3ED-Link DIR 823G 1.02B03及之前的版本%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="4df3325d"%3E漏洞分析%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E在每次内核启动之后将启动init进程，init进程的启动时根据/etc/inittab这个文件赖在不同运行级别启动相应的进程或执行相应的操作。其中sysinit代表系统的初始化，只有系统开机或重新启动的时候，后面对应的process才会执行一次。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E::sysinit:/etc/init.d/rcS%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E在rcS中，先执行一些列mkdir和设置，执行了%3Ccode%3Egoahead%3C/code%3E。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cblockquote%3E%3Cp%3E%3Ccode%3Egoahead%3C/code%3E 是一个开源的 %3Ccode%3Eweb%3C/code%3E 服务器，用户的定制性非常强。可以通过一些 %3Ccode%3Egoahead%3C/code%3E 的 %3Ccode%3Eapi%3C/code%3E定义 %3Ccode%3Eurl%3C/code%3E处理函数和可供 %3Ccode%3Easp%3C/code%3E 文件中调用的函数，具体可以看看官方的代码示例和网上的一些教程。%3C/p%3E%3C/blockquote%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3Egoahead的websUrlHandlerDefine函数允许
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-5022）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-5022)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-5022). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

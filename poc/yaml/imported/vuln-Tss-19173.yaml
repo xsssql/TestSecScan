@@ -1,0 +1,143 @@
+Id:
+VulnIde: 'vuln-Tss-19173'
+Name: '禅道≤12.4.2后台getshell漏洞复现分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/user-login-Lw==.htm?l'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/en/latest/tutorial.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】禅道≤12.4.2后台getshell漏洞复现分析
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E}%3Cbr%3E
+  %3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E $local = fopen($this->app->wwwRoot . $dir . $file, 'w');
+   $remote = fopen($link, 'rb');
+   if($remote === false) return false;
+   while(!feof($remote))
+   {
+   $buffer = fread($remote, 4096);
+   fwrite($local, $buffer);
+   }
+   fclose($local);
+   fclose($remote);
+   return commonModel::getSysURL() . $this->config->webRoot . $dir . $file;
+  }
+  %3C/pre%3E
+  %3Cp%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  <h1>禅道≤12.4.2后台getshell漏洞复现分析</h1><div class="line-numbers my-3 article-content markdown">
+                      <p style="text-indent:2em;">
+      简单的介绍下禅道：
+  </p>
+  <p style="text-indent:2em;">
+      禅道 项目管理软件 是国产的开源项目管理软件，专注研发项目管理，内置需求管理、任务管理、bug管理、缺陷管理、用例管理、计划发布等功能，实现了软件的完整生命周期管理。
+  </p>
+  <p style="text-indent:2em;">
+      首先搭建环境，安装禅道12.4.2，开源版下载：https://www.zentao.net/dynamic/zentaopms12.4.2-80263.html 。
+  </p>
+  <p style="text-indent:2em;">
+      我在Mac上使用的<a href="https://mrxn.net/tag/php" target="_blank">PHP</a>环境集成软件是国人开发的名为 <span style="white-space:no
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-49438）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149438
+  https://mrxn.net/tag/php
+  https://mrxn.net/content/uploadfile/202010/a4191603637284.png
+  https://mrxn.net/content/uploadfile/202010/thum-a4191603637284.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 禅道≤12.4.2后台getshell漏洞复现分析
+    Description: |
+      【语料描述】禅道≤12.4.2后台getshell漏洞复现分析
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E}%3Cbr%3E
+      %3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E $local = fopen($this->app->wwwRoot . $dir . $file, 'w');
+       $remote = fopen($link, 'rb');
+       if($remote === false) return false;
+       while(!feof($remote))
+       {
+       $buffer = fread($remote, 4096);
+       fwrite($local, $buffer);
+       }
+       fclose($local);
+       fclose($remote);
+       return commonModel::getSysURL() . $this->config->webRoot . $dir . $file;
+      }
+      %3C/pre%3E
+      %3Cp%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      <h1>禅道≤12.4.2后台getshell漏洞复现分析</h1><div class="line-numbers my-3 article-content markdown">
+                          <p style="text-indent:2em;">
+          简单的介绍下禅道：
+      </p>
+      <p style="text-indent:2em;">
+          禅道 项目管理软件 是国产的开源项目管理软件，专注研发项目管理，内置需求管理、任务管理、bug管理、缺陷管理、用例管理、计划发布等功能，实现了软件的完整生命周期管理。
+      </p>
+      <p style="text-indent:2em;">
+          首先搭建环境，安装禅道12.4.2，开源版下载：https://www.zentao.net/dynamic/zentaopms12.4.2-80263.html 。
+      </p>
+      <p style="text-indent:2em;">
+          我在Mac上使用的<a href="https://mrxn.net/tag/php" target="_blank">PHP</a>环境集成软件是国人开发的名为 <span style="white-space:no
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-49438）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-49438)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-49438). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

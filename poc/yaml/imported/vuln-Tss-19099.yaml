@@ -1,0 +1,119 @@
+Id:
+VulnIde: 'vuln-Tss-19099'
+Name: 'MySQL中的一个有趣的逻辑漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/PENETRATION/findpwd-funny-logic-vul.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      success
+      成功
+      reset
+      修改成功
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-640'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MySQL中的一个有趣的逻辑漏洞
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3C!-- raw HTML omitted --%3E
+  %3C!-- raw HTML omitted --%3E
+  <h1>MySQL中的一个有趣的逻辑漏洞</h1><div class="line-numbers my-3 article-content markdown">
+                      <p>
+   遇到MySQL中的一个有趣的逻辑漏洞,给大家分享一下.
+  </p>
+  <p>
+   某系统数据库是mysql。user表有个code字段，类型是int(11)，这个字段是保存一个随机数，用来找回密码的时候做验证，默认值是0。
+  </p>
+  <p>
+   找回密码时候的步骤是，首先填写自己邮箱，接收重置密码的邮件，点击链接，访问如下代码：
+  </p>
+  <p>
+   </p>
+  <pre style="overflow:auto" lang-php linenums>if (!empty($_GET['email']) &amp;&amp; !empty($_GET['code'])) 
+  { 
+      if (!$db-&gt;count('user',"email='{$_GET['email']}' AND code='{$_GET['code']}'")) 
+          die('error'); 
+      $_SESSION['email'] = $_GET['email']; 
+      ... 
+  }</pre>
+  <p>
+   <span style="font-family:Verdana, 'Microsoft YaHei', Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;white-space:normal;background-color:#FFFFFF;">在数据库中查找email=$_GET['email']并且code=$_GET['code']的行数，如果行数为0则die出去，否则设置$_SESSION['email'] = $_GET['email']; </span><br style="margin:0px;padding:0px;font-family:Verdana, 'Microsoft YaHei', Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;white-space:normal;background-color:#FFFFFF;">
+  <span style="font-family:Verdana, 'Microsoft YaHei', Helvetica, Arial, sans-serif;font-s
+  
+  【判定依据】业务操作返回成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-49168）
+Solution: |-
+  关键业务操作增加服务端二次校验与风控，验证码/限流防自动化利用。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149168
+  https://dn-leavesongs.qbox.me/content/uploadfile/201410/38691413545563.jpg
+  https://mrxn.net/content/uploadfile/201506/1a71289d8429fac8b98673127fbdd45a20150627175002.jpg
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MySQL中的一个有趣的逻辑漏洞
+    Description: |
+      【语料描述】MySQL中的一个有趣的逻辑漏洞
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3C!-- raw HTML omitted --%3E
+      %3C!-- raw HTML omitted --%3E
+      <h1>MySQL中的一个有趣的逻辑漏洞</h1><div class="line-numbers my-3 article-content markdown">
+                          <p>
+       遇到MySQL中的一个有趣的逻辑漏洞,给大家分享一下.
+      </p>
+      <p>
+       某系统数据库是mysql。user表有个code字段，类型是int(11)，这个字段是保存一个随机数，用来找回密码的时候做验证，默认值是0。
+      </p>
+      <p>
+       找回密码时候的步骤是，首先填写自己邮箱，接收重置密码的邮件，点击链接，访问如下代码：
+      </p>
+      <p>
+       </p>
+      <pre style="overflow:auto" lang-php linenums>if (!empty($_GET['email']) &amp;&amp; !empty($_GET['code'])) 
+      { 
+          if (!$db-&gt;count('user',"email='{$_GET['email']}' AND code='{$_GET['code']}'")) 
+              die('error'); 
+          $_SESSION['email'] = $_GET['email']; 
+          ... 
+      }</pre>
+      <p>
+       <span style="font-family:Verdana, 'Microsoft YaHei', Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;white-space:normal;background-color:#FFFFFF;">在数据库中查找email=$_GET['email']并且code=$_GET['code']的行数，如果行数为0则die出去，否则设置$_SESSION['email'] = $_GET['email']; </span><br style="margin:0px;padding:0px;font-family:Verdana, 'Microsoft YaHei', Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;white-space:normal;background-color:#FFFFFF;">
+      <span style="font-family:Verdana, 'Microsoft YaHei', Helvetica, Arial, sans-serif;font-s
+      
+      【判定依据】业务操作返回成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-49168）
+    Solution: |
+      关键业务操作增加服务端二次校验与风控，验证码/限流防自动化利用。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Business Logic Vulnerability (xsssql aid-49168)
+    Description: |
+      [Corpus] Business Logic Vulnerability in the component described by the article (aid-49168). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Add server-side revalidation and risk control to critical operations; use CAPTCHA/rate limiting against automation.
+    AffectedProducts: ""

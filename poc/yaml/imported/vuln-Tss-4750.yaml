@@ -1,0 +1,142 @@
+Id:
+VulnIde: 'vuln-Tss-4750'
+Name: 'CVE-2023-29359_poc_1'
+CVEId: 'CVE-2023-29359'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/refresh-compromising-f5-big-ip-with-request-smuggling-cve-2023-46747/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/advisory-f5-big-ip-rce/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-29359_poc_1
+  
+  【复现要点（语料节选）】
+  %3Cbr%3ECVE-2023-29359_poc_1%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3E##
+  # This module requires Metasploit: https://metasploit.com/download
+  # Current source: https://github.com/rapid7/metasploit-framework
+  ##
+  require 'rex/proto/apache_j_p'
+  class MetasploitModule %3C Msf::Exploit::Remote
+   Rank = ExcellentRanking
+   include Msf::Exploit::Remote::HttpClient
+   include Msf::Exploit::Retry
+   ApacheJP = Rex::Proto::ApacheJP
+   def initialize(info = {})
+   super(
+   update_info(
+   info,
+   'Name' =%3E 'F5 BIG-IP TMUI AJP Smuggling RCE',
+   'Description' =%3E %q{
+   This module exploits a flaw in F5's BIG-IP Traffic Management User Interface (TMUI) that enables an external,
+   unauthenticated attacker to create an administrative user. Once the user is created, the module uses the new
+   account to execute a command payload. Both the exploit and check methods automatically delete any temporary
+   accounts that are created.
+   },
+   'Author' =%3E [
+   'Michael Weber', # vulnerability analysis
+   'Thomas Hendrickson', # vulnerability analysis
+   'Sandeep Singh', # nuclei template
+   'Spencer McIntyre' # metasploit module
+   ],
+   'References' =%3E [
+   ['CVE', '2023-46747'],
+   ['URL', 'https://www.praetorian.com/blog/re
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-5605）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105605
+  https://github.com/rapid7/metasploit-framework
+  https://github.com/projectdiscovery/nuclei-templates/pull/8496
+  https://techdocs.f5.com/kb/en-us/products/big-ip_ltm/manuals/product/bigip-user-account-administration-11-6-0/3.html
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-29359_poc_1
+    Description: |
+      【语料描述】CVE-2023-29359_poc_1
+      
+      【复现要点（语料节选）】
+      %3Cbr%3ECVE-2023-29359_poc_1%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3E##
+      # This module requires Metasploit: https://metasploit.com/download
+      # Current source: https://github.com/rapid7/metasploit-framework
+      ##
+      require 'rex/proto/apache_j_p'
+      class MetasploitModule %3C Msf::Exploit::Remote
+       Rank = ExcellentRanking
+       include Msf::Exploit::Remote::HttpClient
+       include Msf::Exploit::Retry
+       ApacheJP = Rex::Proto::ApacheJP
+       def initialize(info = {})
+       super(
+       update_info(
+       info,
+       'Name' =%3E 'F5 BIG-IP TMUI AJP Smuggling RCE',
+       'Description' =%3E %q{
+       This module exploits a flaw in F5's BIG-IP Traffic Management User Interface (TMUI) that enables an external,
+       unauthenticated attacker to create an administrative user. Once the user is created, the module uses the new
+       account to execute a command payload. Both the exploit and check methods automatically delete any temporary
+       accounts that are created.
+       },
+       'Author' =%3E [
+       'Michael Weber', # vulnerability analysis
+       'Thomas Hendrickson', # vulnerability analysis
+       'Sandeep Singh', # nuclei template
+       'Spencer McIntyre' # metasploit module
+       ],
+       'References' =%3E [
+       ['CVE', '2023-46747'],
+       ['URL', 'https://www.praetorian.com/blog/re
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-5605）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-5605)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-5605). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

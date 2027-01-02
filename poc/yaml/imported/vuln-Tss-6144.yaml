@@ -1,0 +1,119 @@
+Id:
+VulnIde: 'vuln-Tss-6144'
+Name: 'Microsoft Word 远程代码执行漏洞 CVE-2023-21716'
+CVEId: 'CVE-2023-21716'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/publications/cve-2023-21716-rtf-fonttbl.md'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Microsoft Word 远程代码执行漏洞 CVE-2023-21716
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMicrosoft Word 远程代码执行漏洞 CVE-2023-21716%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EMicrosoft Office Word是微软公司的一个文字处理器应用程序。Word给用户提供了用于创建专业而优雅的文档工具。%3C/p%3E
+  %3Cp%3E该漏洞存在于Microsoft Word的RTF解析器（wwlib）中，是一个远程代码执行漏洞，攻击者可以制作包含过多字体表项的RTF文件，并诱导用户打开来利用此漏洞。攻击者可利用多种方式诱导用户下载并打开特制文档，如电子邮件、即时消息等等。用户使用预览窗格也会触发此漏洞。成功利用此漏洞可能在目标系统上以该用户权限执行代码。%3C/p%3E
+  %3Cp%3E近日漏洞发现者 Joshua J. Drake 公布了漏洞的 POC。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://qoop.org/publications/cve-2023-21716-rtf-fonttbl.md"%3Ehttps://qoop.org/publications/cve-2023-21716-rtf-fonttbl.md%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E分析环境%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EWindows 10 x64 1607
+  Office 2016，Windbg，IDA Pro 7.5
+  wwlib(16.0.4266.1003)
+  %3C/pre%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3EPOC.rtf 使用 Joshua J. Drake 提供的 python 脚本生成。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eimport sys
+  open("t3zt.rtf","wb").write(("{\\rtf1{\n{\\fonttbl" + "".join([ ("{\\f%dA;}\n" % i) for i in range(0,32761) ]) + "}\n{\\rtlch no crash??}\n}}\n").encode('utf-8'))
+  %3C/pre%3E
+  %3Cp%3EPOC.rtf 的内容较为简单，仅包括 \rtfN、\fonttbl、\fN 和 \rtlch 控制字，此次漏洞发生在 rtf 解释器 wwlib 模块处理 \fonttbl 和 \fN 控制字时，POC.rtf 内容如下。%3C/p%3E
+  %3Cpre class="brush:bash;tool
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11757）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111757
+  https://poc.xsssql.com/ueditor/php/upload/image/20240629/1719664916599246.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20240629/1719664917195797.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20240629/1719664917457242.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Microsoft Word 远程代码执行漏洞 CVE-2023-21716
+    Description: |
+      【语料描述】Microsoft Word 远程代码执行漏洞 CVE-2023-21716
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMicrosoft Word 远程代码执行漏洞 CVE-2023-21716%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EMicrosoft Office Word是微软公司的一个文字处理器应用程序。Word给用户提供了用于创建专业而优雅的文档工具。%3C/p%3E
+      %3Cp%3E该漏洞存在于Microsoft Word的RTF解析器（wwlib）中，是一个远程代码执行漏洞，攻击者可以制作包含过多字体表项的RTF文件，并诱导用户打开来利用此漏洞。攻击者可利用多种方式诱导用户下载并打开特制文档，如电子邮件、即时消息等等。用户使用预览窗格也会触发此漏洞。成功利用此漏洞可能在目标系统上以该用户权限执行代码。%3C/p%3E
+      %3Cp%3E近日漏洞发现者 Joshua J. Drake 公布了漏洞的 POC。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://qoop.org/publications/cve-2023-21716-rtf-fonttbl.md"%3Ehttps://qoop.org/publications/cve-2023-21716-rtf-fonttbl.md%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E分析环境%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EWindows 10 x64 1607
+      Office 2016，Windbg，IDA Pro 7.5
+      wwlib(16.0.4266.1003)
+      %3C/pre%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3EPOC.rtf 使用 Joshua J. Drake 提供的 python 脚本生成。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eimport sys
+      open("t3zt.rtf","wb").write(("{\\rtf1{\n{\\fonttbl" + "".join([ ("{\\f%dA;}\n" % i) for i in range(0,32761) ]) + "}\n{\\rtlch no crash??}\n}}\n").encode('utf-8'))
+      %3C/pre%3E
+      %3Cp%3EPOC.rtf 的内容较为简单，仅包括 \rtfN、\fonttbl、\fN 和 \rtlch 控制字，此次漏洞发生在 rtf 解释器 wwlib 模块处理 \fonttbl 和 \fN 控制字时，POC.rtf 内容如下。%3C/p%3E
+      %3Cpre class="brush:bash;tool
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11757）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11757)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11757). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

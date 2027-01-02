@@ -1,0 +1,93 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-003
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求站点根路径，匹配 rsync 服务在 Web 侧的暴露特征
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      @RSYNCD
+      rsyncd
+      rsync 备份
+      Rsync Web
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 70
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - rce
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Rsync 未授权访问
+    Description: |-
+      检测 rsync 服务（873 端口）的未授权访问。rsync 未授权指 rsyncd 未配置
+      auth users/secrets file，任意客户端可直接列出模块（rsync rsync://目标/）并读写同步整个目录，
+      历史上多次被用来直取网站源码与定时计划（/etc/cron.d）实现 RCE。
+      判定依据（**Web 侧特征判定**）：响应命中 rsync 服务/Web 界面特征即判定存在 rsync 暴露面。
+      已知边界：rsync 是独立 TCP 协议（握手即回 @RSYNCD 版本串），yaml 引擎只发 HTTP 请求，**无法在
+      873 端口完成真实模块列举**——本模版是 Web 侧特征近似检测；未授权是否成立需人工执行
+      rsync rsync://目标/ 列模块、rsync 目标::模块/ 列文件确认。
+    Solution: 为每个模块配置 auth users + secrets file 强制认证；hosts allow 限定来源网段；use chroot 与只读（read only = yes）按需收紧；873 端口不对公网开放。
+    AffectedProducts: rsync / rsyncd（873 端口守护进程）
+  en:
+    Name: Rsync Unauthorized Access
+    Description: |-
+      Detects unauthorized access to the rsync service (port 873). Unauthorized rsync means
+      rsyncd has no auth users/secrets file configured, so any client can list modules (rsync rsync://target/)
+      and read/write whole directories — historically used to grab website source code and cron entries
+      (/etc/cron.d) for RCE.
+      Judgment basis (**web-side signature judgment**): a hit requires the response to match rsync service/web
+      signatures, indicating an rsync exposure surface.
+      Known limitations: rsync is its own TCP protocol (the handshake returns an @RSYNCD version string) and the
+      yaml engine only sends HTTP requests, so **a real module listing on port 873 is impossible** — this
+      template is a web-side signature approximation; confirm manually with rsync rsync://target/ to list
+      modules and rsync target::module/ to list files.
+    Solution: Configure auth users + secrets file for every module; restrict hosts allow to trusted segments; tighten use chroot and read only = yes as needed; keep port 873 off the public internet.
+    AffectedProducts: rsync / rsyncd (port 873 daemon)
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

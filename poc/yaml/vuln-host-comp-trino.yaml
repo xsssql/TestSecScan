@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-trino
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Trino/Presto SQL 引擎组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /v1/status（Trino 集群公开的状态端点，返回 uptime/nodeVersion/environment 等运行信息），响应含 "nodeVersion" 确认组件并从 version 字段提取版本号。
+      识别成功后资产 Service 记为 trino，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——Trino/Presto 未配置鉴权时任何可达者可执行任意 SQL 读取连接的数据源（配置面问题而非版本区间）；信息暴露端点 /v1/status 会泄露节点列表与内部地址。
+    Solution: 组件识别本身无风险；生产 Trino 必须启用 authentication-type 与内部通信加密，协调器/工作节点端口不要暴露公网。
+    AffectedProducts: Trino (Presto SQL) Coordinator / Worker
+  en:
+    Name: Trino/Presto SQL engine component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /v1/status (Trino's public cluster status endpoint, returning uptime/nodeVersion/environment), whose "nodeVersion" confirms the component; the version is extracted from the version field.
+      On success the asset Service is recorded as trino; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — an unauthenticated Trino/Presto lets any reachable peer run arbitrary SQL against connected data sources (a configuration issue, not a version range); /v1/status leaks the node list and internal addresses.
+    Solution: Identification itself is risk-free; production Trino must enable authentication-type and internal-communication encryption, and coordinator/worker ports must stay off the public internet.
+    AffectedProducts: Trino (Presto SQL) Coordinator / Worker
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: trino
+  Network: tcp
+  TLSMode: auto
+  Ports: 8080,8081
+  Steps:
+    - SendHex: 474554202f76312f73746174757320485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"nodeVersion"'
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)"'
+  VersionStep: 0

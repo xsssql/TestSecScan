@@ -1,0 +1,146 @@
+Id:
+VulnIde: 'vuln-Tss-19274'
+Name: '使用AFL++复现历史CVE'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cve/CVE-2019-13288/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cve/CVE-2017-13028/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      phpinfo()
+      uid=
+      root:x:0:0
+      eval(
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-94'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】使用AFL++复现历史CVE
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E使用AFL++复现历史CVE%3C/h1%3E
+  %3Cp%3EAzyka 看雪学苑 2022-08-12 19:07%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745834419537845.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E本文为看雪论坛优秀文章%3C/p%3E
+  %3Cp%3E看雪论坛作者ID：Azyka%3C/p%3E
+  %3Ch1%3E%3C/h1%3E
+  %3Cp%3E这是我做Fuzzing101的一些笔记，通过复现CVE的方式熟悉AFL++的基本使用方式，过程对我这样的萌新十分友好，同时中间涉及到的代码审计等方面还是值得后续学习的。%3C/p%3E
+  %3Ch1%3EExercise 1 - Xpdf%3C/h1%3E
+  %3Cp%3ECVE-2019-13288（%3Cbr%3E
+  %3Ca href="https://www.cvedetails.com/cve/CVE-2019-13288/"%3Ehttps://www.cvedetails.com/cve/CVE-2019-13288/%3C/a%3E%3Cbr%3E
+  ） in XPDF 3.02 （infinite recursion）%3C/p%3E
+  %3Ch2%3E%3C/h2%3E
+  %3Ch2%3E安装调试目标%3C/h2%3E
+  %3Cp%3E从github等途径下载并解压。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ewget https://dl.xpdfreader.com/old/xpdf-3.02.tar.gz
+  tar -xvzf xpdf-3.02.tar.gz
+  %3C/pre%3E
+  %3Cp%3E安装依赖和目标。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Esudo apt update && sudo apt install -y build-essential gcc
+  ./configure --prefix="$HOME/fuzz_target/fuzzing_xpdf/install/"
+  make
+  make install
+  %3C/pre%3E
+  %3Cp%3E配置configure时有各种环境变量需要设置，比较常用的有：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cp%3EAS：汇编程序名称%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3ECC：C编译器名称%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3ECXX：C++编译器名称%3C/p%3E
+  %3C/li%3E
+  %3C
+  
+  【判定依据】代码执行回显特征即判定。
+  【语料来源】xsssql（xsssql/aid-49790）
+Solution: |-
+  避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149790
+  https://github.com/gelusus/wxvl
+  https://dl.xpdfreader.com/old/xpdf-3.02.tar.gz
+  https://github.com/mozilla/pdf.js-sample-files/raw/master/helloworld.pdf
+  http://www.africau.edu/images/default/sample.pdf
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 使用AFL++复现历史CVE
+    Description: |
+      【语料描述】使用AFL++复现历史CVE
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E使用AFL++复现历史CVE%3C/h1%3E
+      %3Cp%3EAzyka 看雪学苑 2022-08-12 19:07%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745834419537845.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E本文为看雪论坛优秀文章%3C/p%3E
+      %3Cp%3E看雪论坛作者ID：Azyka%3C/p%3E
+      %3Ch1%3E%3C/h1%3E
+      %3Cp%3E这是我做Fuzzing101的一些笔记，通过复现CVE的方式熟悉AFL++的基本使用方式，过程对我这样的萌新十分友好，同时中间涉及到的代码审计等方面还是值得后续学习的。%3C/p%3E
+      %3Ch1%3EExercise 1 - Xpdf%3C/h1%3E
+      %3Cp%3ECVE-2019-13288（%3Cbr%3E
+      %3Ca href="https://www.cvedetails.com/cve/CVE-2019-13288/"%3Ehttps://www.cvedetails.com/cve/CVE-2019-13288/%3C/a%3E%3Cbr%3E
+      ） in XPDF 3.02 （infinite recursion）%3C/p%3E
+      %3Ch2%3E%3C/h2%3E
+      %3Ch2%3E安装调试目标%3C/h2%3E
+      %3Cp%3E从github等途径下载并解压。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ewget https://dl.xpdfreader.com/old/xpdf-3.02.tar.gz
+      tar -xvzf xpdf-3.02.tar.gz
+      %3C/pre%3E
+      %3Cp%3E安装依赖和目标。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Esudo apt update && sudo apt install -y build-essential gcc
+      ./configure --prefix="$HOME/fuzz_target/fuzzing_xpdf/install/"
+      make
+      make install
+      %3C/pre%3E
+      %3Cp%3E配置configure时有各种环境变量需要设置，比较常用的有：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cp%3EAS：汇编程序名称%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3ECC：C编译器名称%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3ECXX：C++编译器名称%3C/p%3E
+      %3C/li%3E
+      %3C
+      
+      【判定依据】代码执行回显特征即判定。
+      【语料来源】xsssql（xsssql/aid-49790）
+    Solution: |
+      避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Code Injection (xsssql aid-49790)
+    Description: |
+      [Corpus] Code Injection in the component described by the article (aid-49790). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Avoid feeding untrusted input into eval/include/template engines; use allowlisted routing and upgrade affected frameworks.
+    AffectedProducts: ""

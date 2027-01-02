@@ -1,0 +1,135 @@
+Id:
+VulnIde: 'vuln-Tss-19104'
+Name: 'OpenWrt passwall 定时自动切换节点'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/zh/docs/guide-user/base-system/uci'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/zh/docs/techref/uci'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】OpenWrt passwall 定时自动切换节点
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3ECommands:%3Cbr%3E
+  batch%3Cbr%3E
+  export [<config>]%3Cbr%3E
+  import [<config>]%3Cbr%3E
+  changes [<config>]%3Cbr%3E
+  commit [<config>]%3Cbr%3E
+  add <config> <section-type>%3Cbr%3E
+  add_list <config>.<section>.<option>=<string>%3Cbr%3E
+  del_list <config>.<section>.<option>=<string>%3Cbr%3E
+  show [<config>[.<section>[.<option>]]]%3Cbr%3E
+  get <config>.<section>[.<option>]%3Cbr%3E
+  set <config>.<section>[.<option>]=<value>%3Cbr%3E
+  delete <config>[.<section>[[.<option>][=<id>]]]%3Cbr%3E
+  rename <config>.<section>[.<option>]=<name>%3Cbr%3E
+  revert <config>[.<section>[.<option>]]%3Cbr%3E
+  reorder <config>.<section>=<position>%3C/p%3E
+  %3Cp%3EOptions:%3Cbr%3E
+  -c <path> set the search path for config files (default: /etc/config)%3Cbr%3E
+  -d <str> set the delimiter for list values in uci show%3Cbr%3E
+  -f <file> use <file> as input instead of stdin%3Cbr%3E
+  -m when importing, merge data into an existing package%3Cbr%3E
+  -n name unnamed sections on export (default)%3Cbr%3E
+  -N don't name unnamed sections%3Cbr%3E
+  -p <path> add a search path for config change files%3Cbr%3E
+  -P <path> add a search path for config change files and use as default%3Cbr%3E
+  -t <path> set save path for
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49190）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149190
+  https://mrxn.net/tag/shell
+  https://mrxn.net/tag/Linux
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: OpenWrt passwall 定时自动切换节点
+    Description: |
+      【语料描述】OpenWrt passwall 定时自动切换节点
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3ECommands:%3Cbr%3E
+      batch%3Cbr%3E
+      export [<config>]%3Cbr%3E
+      import [<config>]%3Cbr%3E
+      changes [<config>]%3Cbr%3E
+      commit [<config>]%3Cbr%3E
+      add <config> <section-type>%3Cbr%3E
+      add_list <config>.<section>.<option>=<string>%3Cbr%3E
+      del_list <config>.<section>.<option>=<string>%3Cbr%3E
+      show [<config>[.<section>[.<option>]]]%3Cbr%3E
+      get <config>.<section>[.<option>]%3Cbr%3E
+      set <config>.<section>[.<option>]=<value>%3Cbr%3E
+      delete <config>[.<section>[[.<option>][=<id>]]]%3Cbr%3E
+      rename <config>.<section>[.<option>]=<name>%3Cbr%3E
+      revert <config>[.<section>[.<option>]]%3Cbr%3E
+      reorder <config>.<section>=<position>%3C/p%3E
+      %3Cp%3EOptions:%3Cbr%3E
+      -c <path> set the search path for config files (default: /etc/config)%3Cbr%3E
+      -d <str> set the delimiter for list values in uci show%3Cbr%3E
+      -f <file> use <file> as input instead of stdin%3Cbr%3E
+      -m when importing, merge data into an existing package%3Cbr%3E
+      -n name unnamed sections on export (default)%3Cbr%3E
+      -N don't name unnamed sections%3Cbr%3E
+      -p <path> add a search path for config change files%3Cbr%3E
+      -P <path> add a search path for config change files and use as default%3Cbr%3E
+      -t <path> set save path for
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49190）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49190)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49190). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

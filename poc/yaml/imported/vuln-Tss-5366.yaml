@@ -1,0 +1,149 @@
+Id:
+VulnIde: 'vuln-Tss-5366'
+Name: 'CVE-2021-0511-google android 输入验证不恰当'
+CVEId: 'CVE-2021-0511'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/javase/7/docs/technotes/guides/jpda/jdwpTransport.html）。%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/groups/android-community/blog/2014/11/26/the-art-of-fuzz-testing'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-0511-google android 输入验证不恰当
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E控制线%3C/h1%3E
+  %3Ch2%3E介绍%3C/h2%3E
+  %3Cp%3E此目录包含执行常见命令行工具初始化和解析的类。的%3Cbr%3E
+  长期目标是最终让所有“Art”命令行工具都使用这些助手。%3C/p%3E
+  %3Chr%3E
+  %3Ch2%3ECmdline 解析器%3C/h2%3E
+  %3Chr%3E
+  %3Cp%3E' CmdlineParser '类使用域特定语言提供流畅的界面，以快速%3Cbr%3E
+  生成一个类型安全值解析器，用于处理用户提供的字符串列表（& argv &）。目前，%3Cbr%3E
+  它可以将字符串解析为“VariantMap”，尽管将来可能需要解析%3Cbr%3E
+  转化为任何领域的任何结构。%3C/p%3E
+  %3Cp%3E要使用，请创建“CmdlineParser：：Builder”，然后将“Define”方法链接在一起%3Cbr%3E
+  “WithType”和“IntoXX”方法。%3C/p%3E
+  %3Ch1%3E快速入门%3C/h1%3E
+  %3Cp%3E例如，要将值保存到用户定义的变体映射中：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Estruct FruitVariantMap : VariantMap {
+   static const Key<int> Apple;
+   static const Key<double> Orange;
+   static const Key<bool> Help;
+  };
+  // Note that some template boilerplate has been avoided for clarity.
+  // See variant_map_test.cc for how to completely define a custom map.
+  using FruitParser = CmdlineParser<FruitVariantMap, FruitVariantMap::Key>;
+  FruitParser MakeParser() {
+   auto&& builder = FruitParser::Builder();
+   builder.
+   .Define("--help")
+   .IntoKey(FruitVariantMap::Help)
+   Define("--apple:_")
+   .WithType<int>()
+   .IntoKey(FruitVariantMap::Apple)
+   .Define("--orange:_")
+   .WithType<double>()
+   .WithRange(0.0, 1.0)
+   .IntoKey(FruitVariantMap::Orange);
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-9025）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109025
+  https://github.com/Trinadh465/platform_art_AOSP10_r33_CVE-2021-0511
+  http://www.apache.org/licenses/LICENSE-2.0
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-0511-google android 输入验证不恰当
+    Description: |
+      【语料描述】CVE-2021-0511-google android 输入验证不恰当
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E控制线%3C/h1%3E
+      %3Ch2%3E介绍%3C/h2%3E
+      %3Cp%3E此目录包含执行常见命令行工具初始化和解析的类。的%3Cbr%3E
+      长期目标是最终让所有“Art”命令行工具都使用这些助手。%3C/p%3E
+      %3Chr%3E
+      %3Ch2%3ECmdline 解析器%3C/h2%3E
+      %3Chr%3E
+      %3Cp%3E' CmdlineParser '类使用域特定语言提供流畅的界面，以快速%3Cbr%3E
+      生成一个类型安全值解析器，用于处理用户提供的字符串列表（& argv &）。目前，%3Cbr%3E
+      它可以将字符串解析为“VariantMap”，尽管将来可能需要解析%3Cbr%3E
+      转化为任何领域的任何结构。%3C/p%3E
+      %3Cp%3E要使用，请创建“CmdlineParser：：Builder”，然后将“Define”方法链接在一起%3Cbr%3E
+      “WithType”和“IntoXX”方法。%3C/p%3E
+      %3Ch1%3E快速入门%3C/h1%3E
+      %3Cp%3E例如，要将值保存到用户定义的变体映射中：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Estruct FruitVariantMap : VariantMap {
+       static const Key<int> Apple;
+       static const Key<double> Orange;
+       static const Key<bool> Help;
+      };
+      // Note that some template boilerplate has been avoided for clarity.
+      // See variant_map_test.cc for how to completely define a custom map.
+      using FruitParser = CmdlineParser<FruitVariantMap, FruitVariantMap::Key>;
+      FruitParser MakeParser() {
+       auto&& builder = FruitParser::Builder();
+       builder.
+       .Define("--help")
+       .IntoKey(FruitVariantMap::Help)
+       Define("--apple:_")
+       .WithType<int>()
+       .IntoKey(FruitVariantMap::Apple)
+       .Define("--orange:_")
+       .WithType<double>()
+       .WithRange(0.0, 1.0)
+       .IntoKey(FruitVariantMap::Orange);
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-9025）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-9025)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-9025). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

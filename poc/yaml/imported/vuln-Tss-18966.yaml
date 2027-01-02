@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-18966'
+Name: 'CVE-2024-8190'
+CVEId: 'CVE-2024-8190'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/attack-research/cisa-kev-cve-2024-8190-ivanti-csa-command-injection/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-8190
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="CdFxA" id="CdFxA"%3E%3Cspan data-lake-id="u0c528927" id="u0c528927"%3EIvanti Cloud Service Appliance存在命令注入漏洞(CVE-2024-8190)%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u99cfcc80" id="u99cfcc80"%3E%3Cspan data-lake-id="u40a08ec6" id="u40a08ec6"%3EIvanti Cloud Service Appliance 4.6 Patch 519之前版本中存在命令注入漏洞，由于解析HTTP请求时对TIMEZONE请求参数缺乏适当的输入验证和清理，导致恶意输入可以被exec()函数执行，从而导致命令注入，经过身份验证且拥有管理员权限的威胁者可利用该漏洞远程执行任意命令。%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="a4Oaa" id="a4Oaa"%3E%3Cspan data-lake-id="u33165da5" id="u33165da5"%3Epoc%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3E#!/usr/bin/python3
+  import argparse
+  import re
+  import requests
+  import sys
+  import urllib3
+  from requests.auth import HTTPBasicAuth
+  urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+  def exploit(url, username, password, command):
+   u = username
+   p = password
+   s = requests.Session()
+   r = s.get(f"{url}/gsb/datetime.php", auth=HTTPBasicAuth(u,p), verify=False)
+   m = re.search(r"name=['\"]LDCS
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-42632）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=142632
+  https://github.com/lal0ne/vulnerability/tree/main/Ivanti/CVE-2024-8190
+  https://github.com/lal0ne/vulnerability/tree/main/Ivanti/CVE-2024-8190%3C/span%3E%3C/a%3E%3C/li%3E%3C/ul%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-8190
+    Description: |
+      【语料描述】CVE-2024-8190
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="CdFxA" id="CdFxA"%3E%3Cspan data-lake-id="u0c528927" id="u0c528927"%3EIvanti Cloud Service Appliance存在命令注入漏洞(CVE-2024-8190)%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u99cfcc80" id="u99cfcc80"%3E%3Cspan data-lake-id="u40a08ec6" id="u40a08ec6"%3EIvanti Cloud Service Appliance 4.6 Patch 519之前版本中存在命令注入漏洞，由于解析HTTP请求时对TIMEZONE请求参数缺乏适当的输入验证和清理，导致恶意输入可以被exec()函数执行，从而导致命令注入，经过身份验证且拥有管理员权限的威胁者可利用该漏洞远程执行任意命令。%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="a4Oaa" id="a4Oaa"%3E%3Cspan data-lake-id="u33165da5" id="u33165da5"%3Epoc%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3E#!/usr/bin/python3
+      import argparse
+      import re
+      import requests
+      import sys
+      import urllib3
+      from requests.auth import HTTPBasicAuth
+      urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+      def exploit(url, username, password, command):
+       u = username
+       p = password
+       s = requests.Session()
+       r = s.get(f"{url}/gsb/datetime.php", auth=HTTPBasicAuth(u,p), verify=False)
+       m = re.search(r"name=['\"]LDCS
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-42632）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-42632)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-42632). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

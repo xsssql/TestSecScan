@@ -1,0 +1,109 @@
+Id:
+VulnIde: 'vuln-Tss-6277'
+Name: 'Packer-Fuzzer 漏扫工具 RCE 0day（当前已被官方修复）'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/2021/01/packer-fuzzerrce-0day.html?m=1'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Packer-Fuzzer 漏扫工具 RCE 0day（当前已被官方修复）
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/asgZGJLlSO_TLxGiyTPGGQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch3%3EPacker-Fuzzer 一款针对 Webpack 等前端打包工具所构造的网站进行快速、高效安全检测的扫描工具%3C/h3%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683881160835.png" alt="image"%3E%3C/p%3E
+  %3Ch3%3E%3Cstrong%3E0x01 定位 js 执行点%3C/strong%3E%3C/h3%3E
+  %3Cp%3E        简单搜索 execjs 就可以找到执行点，位置在 Recoversplit.py 的 57 行%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683882437180.png" alt="image"%3E%3C/p%3E
+  %3Ch3%3E%3Cstrong%3E0x02 防护绕过%3C/strong%3E%3C/h3%3E
+  %3Cp%3E        作者在写这个代码的时候也意识到了被反打的可能性（“防止黑吃黑被命令执行”），所以当 js 出现了 exec 和 spawn 的时候就不会执行，但是这样的简单的防护几乎是没有用的。%3C/p%3E
+  %3Cp%3E且不说 nodejs 沙箱逃逸已经被师傅们玩出花来了，单是这里 eval 没有过滤掉就可以通过字符串拼接或者 url 编码的方式绕过这个限制%3C/p%3E
+  %3Cp%3E比如说这里就用了 url 编码了能弹出计算器的 payload，解码并 eval 之后就能弹出计算器%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683886172275.png" alt="image"%3E%3C/p%3E
+  %3Ch3%3E%3Cstrong%3E0x03 调用分析%3C/strong%3E%3C/h3%3E
+  %3Cp%3E        那么这个执行点是怎么被调用到的呢%3C/p%3E
+  %3Cp%3E看了下代码，发现执行点在 RecoverSplit 类的 jsCodeCompile 里，这个函数被同一个类的 checkCodeSpiltin
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12376）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112376
+  https://mp.weixin.qq.com/s/asgZGJLlSO_TLxGiyTPGGQ
+  https://github.com/TomAPU/poc_and_exp/tree/master/Packer-Fuzzer-RCE
+  https://github.com/TomAPU/poc_and_exp/tree/master/Packer-Fuzzer-RCE%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Packer-Fuzzer 漏扫工具 RCE 0day（当前已被官方修复）
+    Description: |
+      【语料描述】Packer-Fuzzer 漏扫工具 RCE 0day（当前已被官方修复）
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/asgZGJLlSO_TLxGiyTPGGQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch3%3EPacker-Fuzzer 一款针对 Webpack 等前端打包工具所构造的网站进行快速、高效安全检测的扫描工具%3C/h3%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683881160835.png" alt="image"%3E%3C/p%3E
+      %3Ch3%3E%3Cstrong%3E0x01 定位 js 执行点%3C/strong%3E%3C/h3%3E
+      %3Cp%3E        简单搜索 execjs 就可以找到执行点，位置在 Recoversplit.py 的 57 行%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683882437180.png" alt="image"%3E%3C/p%3E
+      %3Ch3%3E%3Cstrong%3E0x02 防护绕过%3C/strong%3E%3C/h3%3E
+      %3Cp%3E        作者在写这个代码的时候也意识到了被反打的可能性（“防止黑吃黑被命令执行”），所以当 js 出现了 exec 和 spawn 的时候就不会执行，但是这样的简单的防护几乎是没有用的。%3C/p%3E
+      %3Cp%3E且不说 nodejs 沙箱逃逸已经被师傅们玩出花来了，单是这里 eval 没有过滤掉就可以通过字符串拼接或者 url 编码的方式绕过这个限制%3C/p%3E
+      %3Cp%3E比如说这里就用了 url 编码了能弹出计算器的 payload，解码并 eval 之后就能弹出计算器%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683886172275.png" alt="image"%3E%3C/p%3E
+      %3Ch3%3E%3Cstrong%3E0x03 调用分析%3C/strong%3E%3C/h3%3E
+      %3Cp%3E        那么这个执行点是怎么被调用到的呢%3C/p%3E
+      %3Cp%3E看了下代码，发现执行点在 RecoverSplit 类的 jsCodeCompile 里，这个函数被同一个类的 checkCodeSpiltin
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12376）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12376)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12376). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

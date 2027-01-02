@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-mongodb
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MongoDB 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-25）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——两步 OP_QUERY 握手：① 发 {isMaster:1}（握手命令，所有版本支持）→ ② 发 {buildInfo:1}（未认证可用，响应 BSON 文档含 version 字段）。MongoDB 5.1+ 已移除 OP_QUERY（仅 hello 豁免），第②步返回 errmsg 明文——此时仅确认组件，版本提取不到（不判带区间的 CVE，不误报）。（各步骤无条件顺序发送。）
+      识别成功后资产 Service 记为 mongodb，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      种子未内置任何 CVE 规则——请按官方通告整理后在此模板的「CVE 规则」中添加（格式见 md/主机漏洞模板编写指南.md），避免使用未经核实的区间造成误报。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: MongoDB
+  en:
+    Name: MongoDB component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-25): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — two-step OP_QUERY handshake: 1) {isMaster:1} (handshake, supported by all versions) -> 2) {buildInfo:1} (usable pre-auth; the BSON reply carries the version field). MongoDB 5.1+ removed OP_QUERY (hello only), so step 2 returns an errmsg text — the component is still identified but no version is extracted (no range-CVE hit, no false positives). (steps are sent unconditionally in order.)
+      On success the asset Service is recorded as mongodb; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      No CVE rules are bundled in this seed — add them per official advisories (format in md/主机漏洞模板编写指南.md) to avoid false positives from unverified ranges.
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: MongoDB
+PocType: yaml
+AddTime: 2026-10-25T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: mongodb
+  Network: tcp
+  TLSMode: plain
+  Ports: "27017"
+  Steps:
+    - SendHex: 3a0000000100000000000000d40700000000000061646d696e2e24636d640000000000ffffffff130000001069734d6173746572000100000000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+    - SendHex: 3b0000000200000000000000d40700000000000061646d696e2e24636d640000000000ffffffff14000000106275696c64496e666f000100000000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ismaster|isWritablePrimary|maxWireVersion
+  IdentifyStep: 0
+  VersionExtract: (?s)\x02version\x00.{4}([0-9][0-9A-Za-z.\-]+)
+  VersionStep: 0

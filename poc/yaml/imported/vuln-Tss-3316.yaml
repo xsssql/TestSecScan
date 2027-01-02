@@ -1,0 +1,81 @@
+Id:
+VulnIde: 'vuln-Tss-3316'
+Name: 'Fastjson 1.2.68 最新版本有限制 autotype bypass'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/archives/348.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/caiqiiqi/article/details/106050079'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Fastjson 1.2.68 最新版本有限制 autotype bypass
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="dec9e29d" data-lake-id="5fc0c9b6bfa6c0fa6e715d64328b7295"%3EFastjson 1.2.68 最新版本有限制 autotype bypass%3C/h1%3E%3Cp data-lake-id="d181a7d31d05f8b88b1e2d52a46ca0dc"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="375c142151af8d7a192aba2b515d4bc5"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="9c919002c0c05573b78beeef7f5b74f0"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="0c017451ccf126df47c5303e3914f1b3"%3E该漏洞和以往的 autotype bypass 不同，要求 gadget 必须继承自 Throwable%3C/p%3E%3Cp data-lake-id="84934ae8a29f5d92d70b6452d09655a9"%3E异常类，所以常见的 JNDI gadget 就无法在此处使用。%3C/p%3E%3Cp data-lake-id="d8be05b06fddd662c9a480fa406b2ddb"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="3d7cd428255816cf187ea8154154bd23"%3E所以只能找在异常类中的构造方法、set方法、get方法、toString等方法内的敏感操作才会触发漏洞。%3C/p%3E%3Cp data-lake-id="4ee6c2a38c5fa182349af75716042bec"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="fe498ad860818fd4ba9dfed0fbf42faf"%3E由于异常类中很少使用高危函数，所以我目前还没有找到可以 RCE 的%3C/p%3E%3Cp data-lake-id="659764ce8020f7c61d183b309605732f"%3Egadget，只找到了几个非 RCE 的 gadget。%3C/p%3E%3Cp data-lake-id="6e357c4b59dd045512547
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-471）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100471
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Fastjson 1.2.68 最新版本有限制 autotype bypass
+    Description: |
+      【语料描述】Fastjson 1.2.68 最新版本有限制 autotype bypass
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="dec9e29d" data-lake-id="5fc0c9b6bfa6c0fa6e715d64328b7295"%3EFastjson 1.2.68 最新版本有限制 autotype bypass%3C/h1%3E%3Cp data-lake-id="d181a7d31d05f8b88b1e2d52a46ca0dc"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="375c142151af8d7a192aba2b515d4bc5"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="9c919002c0c05573b78beeef7f5b74f0"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="0c017451ccf126df47c5303e3914f1b3"%3E该漏洞和以往的 autotype bypass 不同，要求 gadget 必须继承自 Throwable%3C/p%3E%3Cp data-lake-id="84934ae8a29f5d92d70b6452d09655a9"%3E异常类，所以常见的 JNDI gadget 就无法在此处使用。%3C/p%3E%3Cp data-lake-id="d8be05b06fddd662c9a480fa406b2ddb"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="3d7cd428255816cf187ea8154154bd23"%3E所以只能找在异常类中的构造方法、set方法、get方法、toString等方法内的敏感操作才会触发漏洞。%3C/p%3E%3Cp data-lake-id="4ee6c2a38c5fa182349af75716042bec"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="fe498ad860818fd4ba9dfed0fbf42faf"%3E由于异常类中很少使用高危函数，所以我目前还没有找到可以 RCE 的%3C/p%3E%3Cp data-lake-id="659764ce8020f7c61d183b309605732f"%3Egadget，只找到了几个非 RCE 的 gadget。%3C/p%3E%3Cp data-lake-id="6e357c4b59dd045512547
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-471）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-471)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-471). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

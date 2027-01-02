@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1210
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: /service/extdirect/login
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第一步：提交登录表单，服务端下发的会话 Cookie 由引擎在本趟次内自动携带
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /service/rest/v1/status
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第二步：携带上一步建立的会话访问受保护接口（模版无需显式写 Cookie）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains
+    Content: online
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-521
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - java
+Tech:
+  - nexus
+Tags:
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Nexus 弱口令
+    Description: |-
+      Nexus 仓库弱口令
+      用示例凭据登录后，**带上服务端下发的会话**请求受保护页面 `/service/rest/v1/status`，响应出现 `online` 说明会话已生效、且该页面未做二次鉴权。
+      【会话怎么来的】yaml 引擎在本趟次内自动记录响应里的 Set-Cookie 并在后续步骤携带（2026-09-20 新增能力）；模版里不必手写 Cookie。
+      示例凭据是公开默认值，目标改过口令即不命中；登录入口/字段名随产品不同，需按实际调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 强密码 + 权限收敛
+    AffectedProducts: 存在后台登录入口的应用（示例入口 /service/extdirect/login）
+  en:
+    Name: Nexus Weak Password
+    Description: |-
+      Nexus repository weak password
+      After logging in with the sample credentials, request the protected page `/service/rest/v1/status` **carrying the session issued by the server**; the appearance of `online` in the response indicates the session is in effect and the page has no secondary authentication.
+      [Where the session comes from] The yaml engine automatically records Set-Cookie from responses within the run and carries it in subsequent steps (capability added on 2026-09-20); there is no need to hand-write cookies in the template.
+      The sample credentials are publicly known default values; the check will not hit if the target has changed the password. Login entry points and field names vary by product and need to be adjusted to the actual target.
+      This template was migrated from a Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, so loading and execution no longer go through the yaegi interpreter.
+    Solution: Strong password + tightened permissions
+    AffectedProducts: Applications with a backend login entry (sample entry /service/extdirect/login)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

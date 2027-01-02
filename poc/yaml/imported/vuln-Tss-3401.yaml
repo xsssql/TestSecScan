@@ -1,0 +1,69 @@
+Id:
+VulnIde: 'vuln-Tss-3401'
+Name: 'Phpmyadmin \&lt; 4.8.3 XSS'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/phpMyAdmin-4.8.2/server_privileges.php?change_copy=aa&old_username=test&old_hostname=127.0.0.1&mode=5'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Phpmyadmin \&lt; 4.8.3 XSS
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="47f219213528a7888b01600f5c260585" id="yPIbj"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="e644f9aa2e694acf6573cb41ce1700f0"%3E最近在审计phpmyadmin的时候发现了一个XSS漏洞，后来发现在版本大于4.8.3以后该漏洞被修复了。看了下之前公布的CVE，有个CVE和此漏洞很相似但没有漏洞细节，于是乎便有了这篇文章。%3C/p%3E%3Ch2 data-lake-id="ef3f0a6f4ac9355bc9df2debaa99ae75" id="g86IB"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="049a82aa5d5c7c837a89cef95000f7ba"%3EPhpmyadmin \< 4.8.3%3C/p%3E%3Ch2 data-lake-id="889a6e72f93c8ac4ad9b5e8949cf7e2f" id="uA85z"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="653b36c120910ba94fcefa207d845da6"%3E在审计phpmyadmin时，我比较关注\$GLOBALS全局变量，该变量存储了本次请求的信息、phpmyadmin基本设置信息和phpmyadmin配置文件信息等。先看看/libraries/classes/Server/Privileges.php::3977的以下代码。%3C/p%3E%3Col data-lake-id="1aebd6a98985609c5faa0454928b4ddc"%3E%3Cli data-lake-id="2a56cf5520a865fcc7d8d40b30400be7"%3E%3Ccode%3E%3Cspan%3Eforeach%3C/span%3E %3Cspan%3E(%3C/span%3E%3Cspan%3E$row %3C/span%3E%3Cspan%3Eas%3C/span%3E%3Cspan%3E $key %3C/span%3E%3Cspan%3E=>%3C/span%3E%3Cspan%3E $value%3C/span%3E%3Cspan%3E)%3C/span%3E %3Cspan%3E{%3C/span%3E%3C/code%3E%3
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-682）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100682
+  https://wiki.0-sec.org/img
+  https://wiki.0-sec.org/img%3C/a%3E
+  https://wiki.0-sec.org/img/69c5e770161c4eaeb6d839977209edf2.png\
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Phpmyadmin \&lt; 4.8.3 XSS
+    Description: |
+      【语料描述】Phpmyadmin \&lt; 4.8.3 XSS
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="47f219213528a7888b01600f5c260585" id="yPIbj"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="e644f9aa2e694acf6573cb41ce1700f0"%3E最近在审计phpmyadmin的时候发现了一个XSS漏洞，后来发现在版本大于4.8.3以后该漏洞被修复了。看了下之前公布的CVE，有个CVE和此漏洞很相似但没有漏洞细节，于是乎便有了这篇文章。%3C/p%3E%3Ch2 data-lake-id="ef3f0a6f4ac9355bc9df2debaa99ae75" id="g86IB"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="049a82aa5d5c7c837a89cef95000f7ba"%3EPhpmyadmin \< 4.8.3%3C/p%3E%3Ch2 data-lake-id="889a6e72f93c8ac4ad9b5e8949cf7e2f" id="uA85z"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="653b36c120910ba94fcefa207d845da6"%3E在审计phpmyadmin时，我比较关注\$GLOBALS全局变量，该变量存储了本次请求的信息、phpmyadmin基本设置信息和phpmyadmin配置文件信息等。先看看/libraries/classes/Server/Privileges.php::3977的以下代码。%3C/p%3E%3Col data-lake-id="1aebd6a98985609c5faa0454928b4ddc"%3E%3Cli data-lake-id="2a56cf5520a865fcc7d8d40b30400be7"%3E%3Ccode%3E%3Cspan%3Eforeach%3C/span%3E %3Cspan%3E(%3C/span%3E%3Cspan%3E$row %3C/span%3E%3Cspan%3Eas%3C/span%3E%3Cspan%3E $key %3C/span%3E%3Cspan%3E=>%3C/span%3E%3Cspan%3E $value%3C/span%3E%3Cspan%3E)%3C/span%3E %3Cspan%3E{%3C/span%3E%3C/code%3E%3
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-682）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-682)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-682). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

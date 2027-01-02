@@ -1,0 +1,82 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-0521
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /admin/weichatcfg/getsysteminfo
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求微信管理后台系统信息接口，验证是否未鉴权返回配置与账号信息
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: regex
+    ResponseIndex: -1
+    Target: body
+    Condition: match
+    Content: (?i)(password|passwd|pwd)\s*["']?\s*[:=]
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 金盘微信管理平台 getsysteminfo 未授权访问
+    Description: |-
+      金盘图书馆/微信管理后台的 /admin/weichatcfg/getsysteminfo 接口未鉴权即可访问，
+      返回系统配置与管理账号信息（账号/口令字段），攻击者可据此登录后台。
+      （**账号字段判定**）：未认证 GET 返回 200 且响应命中口令字段键名
+      （password/passwd/pwd 后跟冒号或等号）即判定。
+      已知边界：响应为空配置时不判命中；对任意路径返回 200 的 SPA 需键名正则兜底（本模版已含）。
+    Solution: 升级金盘系统到官方修复版本；/admin/weichatcfg/ 接口增加鉴权；命中后立即修改后台口令并审计登录记录。
+    AffectedProducts: 金盘图书馆微信管理后台 / 金盘微信管理平台
+  en:
+    Name: Jinpan WeChat management getsysteminfo Unauthorized Access
+    Description: |-
+      The /admin/weichatcfg/getsysteminfo endpoint of the Jinpan library/WeChat management backend
+      is reachable without authentication, returning system configuration and administrative account info
+      (account/password fields) usable to log into the backend.
+      Judgment basis (**account field judgment**): an unauthenticated GET returning 200 with a password-key
+      signature (password/passwd/pwd followed by : or =) confirms it.
+      Known limitations: an empty configuration does not match; SPA soft-404s are excluded by the key regex.
+    Solution: Upgrade the Jinpan system to the official fixed version; add authentication to /admin/weichatcfg/; rotate backend passwords and audit logins after a hit.
+    AffectedProducts: Jinpan library WeChat management backend / Jinpan WeChat management platform
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

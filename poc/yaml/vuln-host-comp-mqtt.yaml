@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-mqtt
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MQTT 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 MQTT 3.1.1 CONNECT 报文（clean session、无凭据、client-id "p"），响应 CONNACK(0x20) 确认组件；return-code=0（3.1.1: 20 02 00 00 / 5.0: 20 03 01 00 00）表示匿名连接被接受，同时命中「未授权」规则（Match 正则精确限定）。
+      识别成功后资产 Service 记为 mqtt；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-MQTT：仅 CONNACK 接受时命中，需认证的 0x04/0x05 返回码不误报）。MQTT 协议本身不回显 broker 产品版本。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-MQTT，建议启用认证、禁止匿名监听并限制暴露面。
+    AffectedProducts: Mosquitto / EMQX / HiveMQ / VerneMQ 等
+  en:
+    Name: MQTT component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends an MQTT 3.1.1 CONNECT (clean session, no credentials, client-id "p"). A CONNACK (0x20) confirms the component; return-code 0 (3.1.1: 20 02 00 00 / 5.0: 20 03 01 00 00) means an anonymous connection was accepted and also triggers the unauth rule (precisely gated by a Match regex).
+      On success the asset Service is recorded as mqtt; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      Bundled 1 rule (UNAUTH-MQTT: hits only on an accepting CONNACK; credential-required codes 0x04/0x05 are not findings). The MQTT protocol itself does not echo the broker product version.
+    Solution: Identification itself is risk-free; if UNAUTH-MQTT hits, enable authentication, disallow anonymous listeners and restrict exposure.
+    AffectedProducts: Mosquitto / EMQX / HiveMQ / VerneMQ etc.
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: mqtt
+  Network: tcp
+  TLSMode: plain
+  Ports: "1883"
+  Steps:
+    - SendHex: 100d00044d51545404c0003c000170
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: \x20\x02|\x20\x03
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-MQTT
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: MQTT 服务匿名连接（CONNACK 接受）
+    FixedHint: 启用用户名/密码认证，禁止 anonymous 监听；broker 暴露公网时叠加防火墙白名单
+    Match: \x20\x02\x00\x00|\x20\x03\x01\x00\x00

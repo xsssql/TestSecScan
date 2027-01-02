@@ -1,0 +1,139 @@
+Id:
+VulnIde: 'vuln-Tss-5330'
+Name: 'Drupal Drupalgeddon2 远程代码执行（CVE-2018-7600）'
+CVEId: 'CVE-2018-7600'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/node?destination=node'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:96.0) Gecko/20100101 Firefox/96.0
+      Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
+      Content-Type: application/x-www-form-urlencoded
+      Referer: http://10.129.170.251/
+      Cookie: has_js=1
+    PostData: |-
+      name=tester&pass=tester&form_build_id=form-0AxqNRlYdm206tq5uWde_4aoDyHHT82rH34KNOw-h_A&form_id=user_login_block&op=Log+in
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Drupal Drupalgeddon2 远程代码执行（CVE-2018-7600）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EExploitDev Journey #2| UTE-2018-7600| Drupal 7.x模块服务-远程命令代码执行%3C/h1%3E
+  %3Cp%3E原始利用：https://www.exploit-db.com/exploits/41564%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cp%3E** 漏洞名称：** Drupal 7.x模块服务-远程代码执行%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cul%3E
+  %3Cli%3ECVE * *： 2018 - 7600%3C!-- raw HTML omitted --%3E%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cul%3E
+  %3Cli%3E实验室 * *： Bastard—HackTheBox%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E#描述%3Cbr%3E
+  Drupal 7.x中存在一个漏洞，允许我们创建包含系统命令的格式错误的请求并将其发送到目标网站。稍后，当我们得到响应时，我们还会得到一种形式的id，我们稍后可以使用它来执行系统命令。%3C/p%3E
+  %3Cp%3E#它是如何工作的%3Cbr%3E
+  最后，这将是我第一次展示如何使用BurpSuite手动利用漏洞，以便您可以了解事情的真正运作方式。%3C/p%3E
+  %3Cp%3E这是Drupal的登录面板：%3C!-- raw HTML omitted --%3E%3Cbr%3E
+  %3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cp%3E要开始，只需插入错误的用户名和密码并发送请求，使用BurpSuite捕获请求，您应该会看到这样的内容：%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EPOST /node?destination=node HTTP/1.1
+  Host: 10.129.170.251
+  User-Agent: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:96.0) Gecko/20100101 Firefox/96.0
+  Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
+  Accept-Language: en-US,en;q=0.5
+  Accept-Encoding: gzip, deflate
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8913）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108913
+  https://github.com/persian64/CVE-2018-7600
+  https://www.exploit-db.com/exploits/41564%3C!--
+  https://i.ibb.co/3WTWfjV/bastard1.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Drupal Drupalgeddon2 远程代码执行（CVE-2018-7600）
+    Description: |
+      【语料描述】Drupal Drupalgeddon2 远程代码执行（CVE-2018-7600）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EExploitDev Journey #2| UTE-2018-7600| Drupal 7.x模块服务-远程命令代码执行%3C/h1%3E
+      %3Cp%3E原始利用：https://www.exploit-db.com/exploits/41564%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cp%3E** 漏洞名称：** Drupal 7.x模块服务-远程代码执行%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cul%3E
+      %3Cli%3ECVE * *： 2018 - 7600%3C!-- raw HTML omitted --%3E%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cul%3E
+      %3Cli%3E实验室 * *： Bastard—HackTheBox%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E#描述%3Cbr%3E
+      Drupal 7.x中存在一个漏洞，允许我们创建包含系统命令的格式错误的请求并将其发送到目标网站。稍后，当我们得到响应时，我们还会得到一种形式的id，我们稍后可以使用它来执行系统命令。%3C/p%3E
+      %3Cp%3E#它是如何工作的%3Cbr%3E
+      最后，这将是我第一次展示如何使用BurpSuite手动利用漏洞，以便您可以了解事情的真正运作方式。%3C/p%3E
+      %3Cp%3E这是Drupal的登录面板：%3C!-- raw HTML omitted --%3E%3Cbr%3E
+      %3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cp%3E要开始，只需插入错误的用户名和密码并发送请求，使用BurpSuite捕获请求，您应该会看到这样的内容：%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EPOST /node?destination=node HTTP/1.1
+      Host: 10.129.170.251
+      User-Agent: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:96.0) Gecko/20100101 Firefox/96.0
+      Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
+      Accept-Language: en-US,en;q=0.5
+      Accept-Encoding: gzip, deflate
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8913）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8913)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8913). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,77 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000009
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules: []
+TestDepth: pack
+Verification: unverified
+Confidence: 90
+Author: ""
+CweId: "89"
+CvssScore: "8.6"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - sqli
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SQL注入-报错注入
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：对每个流量包的 URL 参数、表单、
+      JSON 嵌套字段、表单内嵌 JSON 注入引号/闭合类 payload，使 SQL 语句语法出错；若响应体回显数据库报错
+      特征（MySQL/Oracle/PostgreSQL/SQLite/MSSQL/DB2/ODBC/JDBC 等 50+ 错误签名），说明注入内容进入了
+      SQL 语法层且应用未屏蔽数据库错误。同一参数点至少 2 个不同 payload 触发报错特征才确认，
+      命中后漏洞详情响应包中金黄高亮实际命中的报错关键字。
+      报错关键字会先与原始请求（不带 payload）的响应比对：原始包响应里已存在的关键字属于页面固有内容，
+      不计入命中（避免页面本身含 db2 等词导致误报）；单独出现的 db2/jdbc/sql server 等宽泛单词需同时
+      存在数据库错误上下文才判定，DB2 改用 db2 sql error、com.ibm.db2、[db2、sqlcode 等报错报文特征。
+      可在"请求包"中自定义检测 payload：Url / PostData / Headers 支持模板函数（如 {{randInt:1:100}}、
+      {{randStr}}），渲染后与内置 payload 自动去重合并。
+    Solution: |
+      使用参数化查询/预编译语句处理所有用户输入，禁止 SQL 字符串拼接；
+      关闭数据库详细错误回显，生产环境返回统一错误页，避免注入点信息泄露；
+      对输入做类型与白名单校验；数据库账户最小权限并与应用账户分离。
+    AffectedProducts: ""
+  en:
+    Name: SQL Injection - Error-based
+    Description: |
+      Built-in privileged detection on the scan node (no probing rules required; automatically routed by vulnerability template ID): quote/closure-type payloads are injected into the URL parameters, forms,
+      JSON nested fields, and form-embedded JSON of each traffic packet to make the SQL statement syntactically invalid; if the response body echoes database error
+      characteristics (50+ error signatures including MySQL/Oracle/PostgreSQL/SQLite/MSSQL/DB2/ODBC/JDBC, etc.), it means the injected content reached the
+      SQL syntax layer and the application does not mask database errors. Confirmed only when at least 2 different payloads trigger error characteristics at the same parameter point.
+      On a hit, the actually matched error keywords are highlighted in gold in the vulnerability detail response packet.
+      Matched error keywords are first compared with the original (payload-free) request response: keywords already present in the
+      original response are page boilerplate and are not counted as hits (this avoids false positives when the page itself contains words such as db2);
+      a bare broad word such as db2/jdbc/sql server only counts when database error context is also present, and DB2 relies on error-message
+      signatures such as db2 sql error, com.ibm.db2, [db2 and sqlcode instead of the bare word.
+      Custom detection payloads can be defined in the "request packet": Url / PostData / Headers support template functions (e.g. {{randInt:1:100}},
+      {{randStr}}); after rendering, they are automatically deduplicated and merged with the built-in payloads.
+    Solution: |
+      Handle all user input with parameterized queries/prepared statements and disallow SQL string concatenation;
+      disable detailed database error output and return a unified error page in production to avoid information disclosure at injection points;
+      validate input with type and whitelist checks; grant database accounts least privilege and keep them separate from application accounts.
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-09T00:00:00+08:00
+References: https://owasp.org/www-community/attacks/SQL_Injection
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

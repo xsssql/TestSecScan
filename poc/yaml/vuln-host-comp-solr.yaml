@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-solr
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Solr 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /solr/admin/info/system?wt=json（Solr 公开的系统信息端点），响应 JSON 的 "solr-impl-version" 字段确认组件并提取版本号。
+      识别成功后资产 Service 记为 solr，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——Solr 历史高危（CVE-2019-17558 Velocity 模板注入、CVE-2020-13942 ParamsResourceLoader RCE、CVE-2021-27905 文件读取、CVE-2023-50164 路径穿越 RCE 等）由 Web 扫描的对应 CVE 模板做请求级验证；版本已入资产供区间人工核对。
+    Solution: 组件识别本身无风险；Solr 管理界面不要暴露公网，对照资产版本核对上述 CVE 通告。
+    AffectedProducts: Apache Solr
+  en:
+    Name: Apache Solr component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /solr/admin/info/system?wt=json (Solr's public system-info endpoint); the "solr-impl-version" field in the JSON reply confirms the component and carries the version.
+      On success the asset Service is recorded as solr; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — Solr's high-impact advisories (CVE-2019-17558 Velocity template injection, CVE-2020-13942 ParamsResourceLoader RCE, CVE-2021-27905 file read, CVE-2023-50164 path-traversal RCE etc.) are verified at request level by their web CVE templates; the version is stored on the asset for manual range checks.
+    Solution: Identification itself is risk-free; keep the Solr admin UI off the public internet and check the advisories above against the asset version.
+    AffectedProducts: Apache Solr
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: solr
+  Network: tcp
+  TLSMode: plain
+  Ports: "8983"
+  Steps:
+    - SendHex: 474554202f736f6c722f61646d696e2f696e666f2f73797374656d3f77743d6a736f6e20485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"solr-impl-version"'
+  IdentifyStep: 0
+  VersionExtract: '"solr-impl-version":"([0-9][0-9.]*)'
+  VersionStep: 0

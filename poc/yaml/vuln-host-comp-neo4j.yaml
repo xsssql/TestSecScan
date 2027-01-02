@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-neo4j
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Neo4j Bolt 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 Bolt 协议握手（magic 0x6060B017 + 4 个候选协议版本建议），Neo4j 的 Bolt 连接器回 4 字节协商结果（如 00 00 00 07 = Bolt v5.7），确认组件（握手响应无其它内容，产品版本不回显）。
+      识别成功后资产 Service 记为 neo4j；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——未启用认证的 Neo4j（默认 dbms.security.auth_enabled=false 的历史默认）任何可达者可经 Bolt 直接读写图数据库；产品版本经 HTTP 端口（7474）由通用 HTTP 模板兜底识别。
+    Solution: 组件识别本身无风险；Neo4j 7687 端口不暴露公网，确认 dbms.security.auth_enabled=true 并使用强凭据。
+    AffectedProducts: Neo4j (Bolt Connector 7687)
+  en:
+    Name: Neo4j Bolt component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends a Bolt protocol handshake (magic 0x6060B017 + 4 candidate protocol versions); Neo4j's Bolt connector answers 4 bytes of negotiated result (e.g. 00 00 00 07 = Bolt v5.7), confirming the component (the handshake reply carries nothing else; the product version is not echoed).
+      On success the asset Service is recorded as neo4j; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — an unauthenticated Neo4j (the historical default dbms.security.auth_enabled=false) lets any reachable peer read/write the graph database via Bolt; the product version is covered by the generic HTTP template over port 7474.
+    Solution: Identification itself is risk-free; keep 7687 off the public internet and confirm dbms.security.auth_enabled=true with strong credentials.
+    AffectedProducts: Neo4j (Bolt Connector 7687)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: neo4j
+  Network: tcp
+  TLSMode: plain
+  Ports: "7687"
+  Steps:
+    - SendHex: 6060b01700000007000000060000000200000001
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^\x00\x00\x00[\x00-\x0f]
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

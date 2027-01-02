@@ -13,6 +13,7 @@ package aiAgent
 // ============================================================================
 
 import (
+	"errors"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -163,9 +164,13 @@ func oobSendRequestTimeout(command string, payload any, timeout time.Duration) (
 	case data := <-p.ch:
 		return data, nil
 	case <-time.After(timeout):
-		return nil, fmt.Errorf("%s 等待控制器应答超时（%d 秒）", command, int(timeout.Seconds()))
+		return nil, fmt.Errorf("%s 等待控制器应答超时（%d 秒）: %w", command, int(timeout.Seconds()), errOobReplyTimeout)
 	}
 }
+
+// errOobReplyTimeout 控制器在等待时长内没有回执（2027-01-02）。调用方用 errors.Is 区分"没人裁决"与
+// "通道不可用"——流量拦截审批对前者按超时拒绝并撤回登记，对后者退回确认弹窗。
+var errOobReplyTimeout = errors.New("oob reply timeout")
 
 // ResolveOobResponse 控制器应答入口（aiFun.TCPData 分发调用；reqID=Command3Str 回传值）
 func ResolveOobResponse(reqID string, data []byte) {

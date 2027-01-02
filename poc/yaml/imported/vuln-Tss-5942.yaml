@@ -1,0 +1,127 @@
+Id:
+VulnIde: 'vuln-Tss-5942'
+Name: 'CVE-2017-7529-nginx 至 1.13.2 Range Filter Request 整数溢出漏洞'
+CVEId: 'CVE-2017-7529'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/download/nginx-1.13.2.zip'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2017-7529-nginx 至 1.13.2 Range Filter Request 整数溢出漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E-Exploit-CVE - 2017 - 7529%3C/h1%3E
+  %3Cp%3EUTE-2017-7529：Nginx 0.5.6至1.13.2（含）以来的版本容易受到nginx范围过滤器模块中的integer溢出漏洞，导致精心设计的请求触发的潜在敏感信息泄露。%3C/p%3E
+  %3Ch3%3E用途%3C/h3%3E
+  %3Cp%3Epython3 cve-2017-7529.py%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # -Exploit-CVE-2017-7529
+  CVE-2017-7529: Nginx versions since 0.5.6 up to and including 1.13.2 are vulnerable to integer overflow vulnerability in nginx range filter module resulting into leak of potentially sensitive information triggered by specially crafted request. 
+  # Usage
+  python3 cve-2017-7529.py <URL>
+  # Exploit Title: Nginx Remote Integer OverFlow
+  # Date: 07/13/2017
+  # Exploit Author: Liam G
+  # Vendor Homepage: https://www.nginx.com/
+  # Software Link: https://nginx.org/download/nginx-1.13.2.zip
+  # Version: 1.13.2
+  # Tested on: Debian linux 9
+  # CVE : CVE-2017-7529
+  import requests
+  import logging
+  import sys
+  logging.basicConfig(level=logging.INFO)
+  log = logging.getLogger(__name__)
+  def send_http_request(url, headers={}, timeout=8.0):
+      try:
+          httpResponse   = requests.get(url, headers=headers, timeout=timeout)
+          httpHeaders    = httpResponse.headers
+          log.info("status: %s: Server: %s", httpResponse.status_
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-10798）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110798
+  https://github.com/coolman6942o/-Exploit-CVE-2017-7529
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2017-7529-nginx 至 1.13.2 Range Filter Request 整数溢出漏洞
+    Description: |
+      【语料描述】CVE-2017-7529-nginx 至 1.13.2 Range Filter Request 整数溢出漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E-Exploit-CVE - 2017 - 7529%3C/h1%3E
+      %3Cp%3EUTE-2017-7529：Nginx 0.5.6至1.13.2（含）以来的版本容易受到nginx范围过滤器模块中的integer溢出漏洞，导致精心设计的请求触发的潜在敏感信息泄露。%3C/p%3E
+      %3Ch3%3E用途%3C/h3%3E
+      %3Cp%3Epython3 cve-2017-7529.py%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # -Exploit-CVE-2017-7529
+      CVE-2017-7529: Nginx versions since 0.5.6 up to and including 1.13.2 are vulnerable to integer overflow vulnerability in nginx range filter module resulting into leak of potentially sensitive information triggered by specially crafted request. 
+      # Usage
+      python3 cve-2017-7529.py <URL>
+      # Exploit Title: Nginx Remote Integer OverFlow
+      # Date: 07/13/2017
+      # Exploit Author: Liam G
+      # Vendor Homepage: https://www.nginx.com/
+      # Software Link: https://nginx.org/download/nginx-1.13.2.zip
+      # Version: 1.13.2
+      # Tested on: Debian linux 9
+      # CVE : CVE-2017-7529
+      import requests
+      import logging
+      import sys
+      logging.basicConfig(level=logging.INFO)
+      log = logging.getLogger(__name__)
+      def send_http_request(url, headers={}, timeout=8.0):
+          try:
+              httpResponse   = requests.get(url, headers=headers, timeout=timeout)
+              httpHeaders    = httpResponse.headers
+              log.info("status: %s: Server: %s", httpResponse.status_
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-10798）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Sensitive Information Disclosure (xsssql aid-10798)
+    Description: |
+      [Corpus] Sensitive Information Disclosure in the component described by the article (aid-10798). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

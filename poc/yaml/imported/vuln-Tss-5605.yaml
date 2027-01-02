@@ -1,0 +1,109 @@
+Id:
+VulnIde: 'vuln-Tss-5605'
+Name: 'CVE-2021-26700-Visual Studio Code npm-script 扩展程序远程执行代码漏洞'
+CVEId: 'CVE-2021-26700'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/_apis/public/gallery/publisher/eg2/extension/vscode-npm-脚本/0.3.13/assetbyname/Microsoft.'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/_apis/public/gallery/publisher/eg2/extension/vscode-npm-'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-26700-Visual Studio Code npm-script 扩展程序远程执行代码漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E** CVE-2021 -26700**%3C/h1%3E
+  %3Cp%3E(Note：本手册仅对DS NS实验室成员有效。）%3C/p%3E
+  %3Ch2%3E** 入侵 **%3C/h2%3E
+  %3Cp%3E这是一个远程代码执行（RCE）漏洞，存在于名为nPM的Visual Studio Code（VS Code）扩展中，该扩展由Microsoft开发，旨在支持运行“pack.json”文件中定义的nPM脚本。%3C/p%3E
+  %3Cp%3E为了利用此漏洞，攻击者可能会将隐藏在文件中的一些恶意脚本上传到他的公共GitHub存储库中，并对nPM扩展使用的配置进行一些小的调整。如果有人下载此存储库并在安装了指定扩展程序的VS Code环境中打开它，则只要他（她）查看“pack.json”文件，恶意脚本就会被执行。在我的场景中，恶意脚本是一个名为“calc. mat”的批处理文件，它将执行一个“deployagent.ps1”程序，然后该程序将建立到DMNS实验室Caldera服务器的DNS隧道，位于http://192.168.1.29:8888.%3C/p%3E
+  %3Ch2%3E** Prerequisite **%3C/h2%3E
+  %3Cp%3E由于此UTE是在2021年发现的，并且Microsoft团队已在后续版本中修复了它，因此我们需要找到一种方法来下载nPM扩展的旧版本（[v0.3.13]（https://eg2.gallery.vsassets.io/_apis/public/gallery/publisher/eg2/extension/vscode-npm-脚本/0.3.13/assetbyname/Microsoft. Visual Studio.Services. VSIXPack））。相反，为了方便起见，我将其包含在GitHub上。还包括在Windows上安装VS Code的脚本。%3C/p%3E
+  %3Ch2%3E* * 快速启动 * *%3C/h2%3E
+  %3Cp%3E1.在Windows系统上（例如DS NS实验室中的APT 3），运行命令以获取此存储库%3Cbr%3E
+   git clone https://github.com/jason-ntu/CVE-2021-26700.git %3Cbr%3E
+  (You还可以通过图形界面下载和提取存储库）。假设以下步骤在存储库（即克隆的UTE-2021-26700目录）内执行。%3C/p%3E
+  %3Cp%3E2.要在Windows上安装VS Code，请运行'.\ install-vscode. mat '%3C/p%3E
+  %3Cp%3E3.通过将以下配置添加到VS Code的“sets.json”中，将命令“code”设置为打开VS Code的快捷方式。%3C/p%3E
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9724）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109724
+  https://github.com/jason-ntu/CVE-2021-26700
+  http://192.168.1.29:8888.%3C/p%3E
+  https://github.com/jason-ntu/CVE-2021-26700.git
+  http://192.168.1.29:8888）到受害者的DNS连接应该已经建立。RCE完成了！%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-26700-Visual Studio Code npm-script 扩展程序远程执行代码漏洞
+    Description: |
+      【语料描述】CVE-2021-26700-Visual Studio Code npm-script 扩展程序远程执行代码漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E** CVE-2021 -26700**%3C/h1%3E
+      %3Cp%3E(Note：本手册仅对DS NS实验室成员有效。）%3C/p%3E
+      %3Ch2%3E** 入侵 **%3C/h2%3E
+      %3Cp%3E这是一个远程代码执行（RCE）漏洞，存在于名为nPM的Visual Studio Code（VS Code）扩展中，该扩展由Microsoft开发，旨在支持运行“pack.json”文件中定义的nPM脚本。%3C/p%3E
+      %3Cp%3E为了利用此漏洞，攻击者可能会将隐藏在文件中的一些恶意脚本上传到他的公共GitHub存储库中，并对nPM扩展使用的配置进行一些小的调整。如果有人下载此存储库并在安装了指定扩展程序的VS Code环境中打开它，则只要他（她）查看“pack.json”文件，恶意脚本就会被执行。在我的场景中，恶意脚本是一个名为“calc. mat”的批处理文件，它将执行一个“deployagent.ps1”程序，然后该程序将建立到DMNS实验室Caldera服务器的DNS隧道，位于http://192.168.1.29:8888.%3C/p%3E
+      %3Ch2%3E** Prerequisite **%3C/h2%3E
+      %3Cp%3E由于此UTE是在2021年发现的，并且Microsoft团队已在后续版本中修复了它，因此我们需要找到一种方法来下载nPM扩展的旧版本（[v0.3.13]（https://eg2.gallery.vsassets.io/_apis/public/gallery/publisher/eg2/extension/vscode-npm-脚本/0.3.13/assetbyname/Microsoft. Visual Studio.Services. VSIXPack））。相反，为了方便起见，我将其包含在GitHub上。还包括在Windows上安装VS Code的脚本。%3C/p%3E
+      %3Ch2%3E* * 快速启动 * *%3C/h2%3E
+      %3Cp%3E1.在Windows系统上（例如DS NS实验室中的APT 3），运行命令以获取此存储库%3Cbr%3E
+       git clone https://github.com/jason-ntu/CVE-2021-26700.git %3Cbr%3E
+      (You还可以通过图形界面下载和提取存储库）。假设以下步骤在存储库（即克隆的UTE-2021-26700目录）内执行。%3C/p%3E
+      %3Cp%3E2.要在Windows上安装VS Code，请运行'.\ install-vscode. mat '%3C/p%3E
+      %3Cp%3E3.通过将以下配置添加到VS Code的“sets.json”中，将命令“code”设置为打开VS Code的快捷方式。%3C/p%3E
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9724）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9724)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9724). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

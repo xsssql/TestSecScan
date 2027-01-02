@@ -1,0 +1,78 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-3214
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /login_ok.htm
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第1步：知识补全探测请求
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /home.htm
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第2步：知识补全探测请求
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_all
+    Content: |-
+      NBG2105 狀態
+      韌體版本
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 60
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - unauth
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Zyxel NBG2105身份验证绕过
+    Description: |-
+      在Zyxel NBG2105 V1.00（AAGU.2）C0设备上，将登录cookie设置为1可提供管理员访问权限。
+      按预期响应特征判定：响应包含全部特征串（NBG2105 狀態；韌體版本）即判定。 依据：截图取证：1696166524962-...-230409.png 中可见绕过登录后 /home.htm 返回 NBG2105 狀態 页（韌體版本 V1.00(AAGU.1)c0、Router Mode 等固定字样）；原文记载直接访问 /login_ok.htm 即可绕过身份验证，第2步访问 home.htm 以状态页字样判定成功
+      响应特征随版本/部署变化时漏报；命中后建议人工复核确认。
+    Solution: 为相关接口增加鉴权与访问控制；升级官方修复版本。
+    AffectedProducts: app="ZyXEL-NBG2105" - 特征
+  en:
+    Name: Zyxel Unauthorized Access
+    Description: |-
+      Judged by expected response signature: product-specific Chinese UI literals echoed by the vulnerable endpoint (see CN description for the exact strings).
+      Misses when the response signature changes by version; review after a hit.
+    Solution: Add authentication and access control to the affected endpoints; upgrade to the official fixed version.
+    AffectedProducts: Zyxel
+PocType: yaml
+AddTime: 2026-11-01T00:00:00+08:00
+References: https://www.yuque.com/xiaokp7/ocvun2/ofagy15qnxr8eg9f
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

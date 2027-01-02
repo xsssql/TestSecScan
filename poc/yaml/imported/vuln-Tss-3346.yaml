@@ -1,0 +1,85 @@
+Id:
+VulnIde: 'vuln-Tss-3346'
+Name: 'PbootCMS v2.0.9 远程代码执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/freesn/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】PbootCMS v2.0.9 远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="7634eabff3fcb8f0e3614032734ab1f7" id="mHpx7"%3E一、漏洞简介%3C/h2%3E%3Ch2 data-lake-id="190cc9466b1b16c5ba14364c02d04088" id="7OlqU"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="fc989ef6d9910f63c81933887ac8347c"%3EPbootCMS v2.0.9%3C/p%3E%3Ch2 data-lake-id="2aa3dfe63895099f0cf18ce1068831e7" id="mnuCx"%3E三、复现过程%3C/h2%3E%3Ch3 data-lake-id="a7ba1a410708f368bbd9956acf9602ca" id="LTHpR"%3E漏洞分析%3C/h3%3E%3Cp data-lake-id="990b1ab181c7b27cf6e9bb093af5472b"%3E漏洞可以利用的原因在于apps\home\controller\ParserController.php中parserIfLabel函数对if标签解析时安全检验做的不够全面，函数主要存在两处安全校验，如图
+  %3Cimg src="/ueditor/php/upload/image/20231213/1702480340695748.png" title="PbootCMS v2.0.9 远程代码执行漏洞" alt="1625821840813-eec3a5c5-a381-4d2f-9884-ec305fc3d706.png"%3E%3C/img%3E
+  %3C/p%3E%3Cp data-lake-id="b26d098c7ee0289fe5a5ced374375dc7"%3E对于第一处if判断，我们可以在函数名和括号之间插入控制字符，如\x01，这样即可绕过该处正则校验，并且可以正常执行php代码，该trick来源于KCon2019的一个议题%3C/p%3E%3Cp data-lake-id="4a9e67a336467f2bd90d29434805ca21"%3E
+  %3Cimg src="/ueditor/php/upload/image/20231213/1702480341387903.png" title="PbootCMS v2.0.9 远
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-535）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100535
+  https://github.com/hnaoyun/PbootCMS
+  https://github.com/hnaoyun/PbootCMS%3C/a%3E%3C/p%3E%3Cp
+  https://xz.aliyun.com/t/7918
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PbootCMS v2.0.9 远程代码执行漏洞
+    Description: |
+      【语料描述】PbootCMS v2.0.9 远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="7634eabff3fcb8f0e3614032734ab1f7" id="mHpx7"%3E一、漏洞简介%3C/h2%3E%3Ch2 data-lake-id="190cc9466b1b16c5ba14364c02d04088" id="7OlqU"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="fc989ef6d9910f63c81933887ac8347c"%3EPbootCMS v2.0.9%3C/p%3E%3Ch2 data-lake-id="2aa3dfe63895099f0cf18ce1068831e7" id="mnuCx"%3E三、复现过程%3C/h2%3E%3Ch3 data-lake-id="a7ba1a410708f368bbd9956acf9602ca" id="LTHpR"%3E漏洞分析%3C/h3%3E%3Cp data-lake-id="990b1ab181c7b27cf6e9bb093af5472b"%3E漏洞可以利用的原因在于apps\home\controller\ParserController.php中parserIfLabel函数对if标签解析时安全检验做的不够全面，函数主要存在两处安全校验，如图
+      %3Cimg src="/ueditor/php/upload/image/20231213/1702480340695748.png" title="PbootCMS v2.0.9 远程代码执行漏洞" alt="1625821840813-eec3a5c5-a381-4d2f-9884-ec305fc3d706.png"%3E%3C/img%3E
+      %3C/p%3E%3Cp data-lake-id="b26d098c7ee0289fe5a5ced374375dc7"%3E对于第一处if判断，我们可以在函数名和括号之间插入控制字符，如\x01，这样即可绕过该处正则校验，并且可以正常执行php代码，该trick来源于KCon2019的一个议题%3C/p%3E%3Cp data-lake-id="4a9e67a336467f2bd90d29434805ca21"%3E
+      %3Cimg src="/ueditor/php/upload/image/20231213/1702480341387903.png" title="PbootCMS v2.0.9 远
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-535）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-535)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-535). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

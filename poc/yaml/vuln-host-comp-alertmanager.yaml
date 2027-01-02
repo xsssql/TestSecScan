@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-alertmanager
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Prometheus Alertmanager 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /api/v2/status（Alertmanager 公开状态端点），响应含 versionInfo 对象确认组件并从 version 字段提取版本号。
+      识别成功后资产 Service 记为 alertmanager，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——Alertmanager 的 API 默认无认证（任意可达者可读告警、修改静默规则——攻击者可静默真实告警）；9093 不应暴露公网。
+    Solution: 组件识别本身无风险；Alertmanager 前置反向代理认证或网络隔离，9093 不暴露公网。
+    AffectedProducts: Prometheus Alertmanager
+  en:
+    Name: Prometheus Alertmanager component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /api/v2/status (Alertmanager's public status endpoint); the reply's versionInfo object confirms the component and the version is extracted from version.
+      On success the asset Service is recorded as alertmanager; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — the Alertmanager API is unauthenticated by default (any reachable peer can read alerts and create silences — an attacker could silence real alerts); 9093 must not be exposed publicly.
+    Solution: Identification itself is risk-free; put authentication at a reverse proxy or isolate the network; never expose 9093 publicly.
+    AffectedProducts: Prometheus Alertmanager
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: alertmanager
+  Network: tcp
+  TLSMode: auto
+  Ports: "9093"
+  Steps:
+    - SendHex: 474554202f6170692f76322f73746174757320485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"versionInfo"'
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)"'
+  VersionStep: 0

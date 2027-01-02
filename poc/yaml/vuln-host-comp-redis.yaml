@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-redis
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Redis 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-24）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——发送 INFO server 命令，响应含 redis_version 字段，从中提取版本号。
+      识别成功后资产 Service 记为 redis，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 1 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: Redis
+  en:
+    Name: Redis component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-24): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — send the INFO server command; the response contains the redis_version field from which the version is extracted.
+      On success the asset Service is recorded as redis; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 1 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: Redis
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: redis
+  Network: tcp
+  TLSMode: auto
+  Ports: "6379"
+  Steps:
+    - SendHex: 2a320d0a24340d0a494e464f207365727665720d0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: redis_version
+  IdentifyStep: 0
+  VersionExtract: redis_version:([0-9.]+)
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-REDIS
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: Redis 未授权访问（INFO server 无认证可读）
+    FixedHint: 启用 requirepass 认证/ACL，绑定内网地址并开启 protected-mode，严禁 0.0.0.0 裸露
+    Match: ""

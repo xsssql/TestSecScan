@@ -1,0 +1,96 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-ssh
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SSH 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-24）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——连接后读取 SSH 协议横幅（如 "SSH-2.0-OpenSSH_9.6"），提取服务端实现与版本。注意：含字母后缀的版本（9.6p1 的 p1）当前区间匹配保守跳过。
+      识别成功后资产 Service 记为 ssh，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 4 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: OpenSSH / Dropbear / libssh
+  en:
+    Name: SSH component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-24): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — read the SSH protocol banner on connect (e.g. "SSH-2.0-OpenSSH_9.6") and extract the implementation and version. Note: versions with letter suffixes (the p1 in 9.6p1) are conservatively skipped by range matching.
+      On success the asset Service is recorded as ssh; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 4 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: OpenSSH / Dropbear / libssh
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: ssh
+  Network: tcp
+  TLSMode: auto
+  Ports: "22"
+  Steps: []
+  Identify: ^SSH-
+  IdentifyStep: 0
+  VersionExtract: SSH-[0-9.]+-([0-9A-Za-z][0-9A-Za-z.\-_]*)
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2023-38408
+    MinVer: 7.0.0
+    MaxVer: 9.4.0
+    Level: critical
+    Title: OpenSSH ssh-agent 转发远程代码执行（CVE-2023-38408）
+    FixedHint: 升级到 9.4 及以上；7.x/8.x 发行版安装厂商补丁（修复于 9.3p2）
+    Match: (?i)OpenSSH
+  - CVEId: CVE-2024-6387
+    MinVer: 8.5.0
+    MaxVer: 9.8.0
+    Level: critical
+    Title: OpenSSH regreSSHion 信号处理竞态远程代码执行（CVE-2024-6387）
+    FixedHint: 升级到 9.8p1 及以上；发行版安装厂商补丁
+    Match: (?i)OpenSSH
+  - CVEId: CVE-2023-48795
+    MinVer: 8.5.0
+    MaxVer: 9.6.0
+    Level: medium
+    Title: OpenSSH Terrapin SSH 协议前缀截断攻击（CVE-2023-48795）
+    FixedHint: 升级到 9.6p1 及以上并移除不安全的加密算法
+    Match: (?i)OpenSSH
+  - CVEId: CVE-2016-0777
+    MinVer: 5.4.0
+    MaxVer: 7.2.0
+    Level: high
+    Title: OpenSSH roaming 客户端信息泄露/任意代码执行（CVE-2016-0777）
+    FixedHint: 升级到 7.1p2 及以上（或 7.2）
+    Match: (?i)OpenSSH

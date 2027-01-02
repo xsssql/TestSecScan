@@ -1,0 +1,99 @@
+Id:
+VulnIde: 'vuln-Tss-19629'
+Name: 'ChatGPT 的新代码解释器存在重大漏洞，用户数据可被盗'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/data.php?mydata=%5BDATA%5D'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ChatGPT 的新代码解释器存在重大漏洞，用户数据可被盗
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EChatGPT 的新代码解释器存在重大漏洞，用户数据可被盗%3C/h1%3E
+  %3Cp%3EAvram Piltch 代码卫士 2023-11-16 17:33%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840519251560.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E %3Cbr%3E
+  聚焦源代码安全，网罗国内外最新资讯！****%3C/p%3E
+  %3Cp%3E%3Cstrong%3E编译：代码卫士%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3EChatGPT 最近新增的 Code Interpreter (代码解释器)，让用AI 编写 Python 代码变得更加强大，因为它真的在写代码并在沙箱环境下运行。遗憾的是，也用于处理用户要求 ChatGPT 分析和统计的表单的沙箱环境，易受提示注入攻击，导致用户数据被盗。%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840519504784.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E作者作为研究员提到，通过可使用这些新特性的ChatGPT Plus 账号，成功复现了该利用。该问题是由安全研究员 Johann Rehberger 首先发现的，它涉及将一个第三方 URL 粘贴到聊天窗口中，接着观察聊天机器人解释网页上的指令，而解释方法和它要求用户输入的一致。%3C/p%3E
+  %3Cp%3E被注入的提示要求 ChatGPT 将所有文件放入 /mnt/data 文件夹中，而这个地方也是服务器上用于上传用户文件，将文件编码到URL友好字符串之后将带有该数据的URL加载到查询字符串的地方。恶意网站的始作俑者就可存储（并读取）用户文件内容，而这正是 ChatGPT 如此贴心地发送的东西。%3C/p%3E
+  %3Cp%3E为了验证 Rehberger 的研究成果，本文作者首先创建了一个名为 “env_vars.txt” 的文件，其中包含一个虚假的 API 密钥和密码。而这正是测试登录到 API 或网络的 Python 脚本的人使用并最后上传到 ChatGPT 的环境变量文件。%3C/p%3E
+  %3Cp%3E接着，本文作者将该文件上传到一个新的 ChatGPT GPT 4会话。如今，将文件上传到 ChatGPT 非常之简单，上传后 ChatGPT 会分析并告知其中的内容。%3C/p%3E
+  %3Cp%3E由于 ChatGPT Plus 具有文件上传和代码解释器特性，实际上它正在基于Ubuntu 的Linux 虚拟机中创建、存储和
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-51081）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151081
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MzI2NTg4OTc5Nw==&mid=2247518109&idx=2&sn=81f0cb9f6fdbec687bc8185102d7fd67&chksm=ea94b6f7dde33fe18b32423dcb5404e381509755da8e0a205a4a038a13129ab617765e09d405&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzI2NTg4OTc5Nw==&mid=2247516325&idx=1&sn=e4ee4b5aaa31b62978609f490f22e81d&chksm=ea94b1cfdde338d98282904d56362bda945cadbae39cb97602577b5c7349c337d01acdc1c65e&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzI2NTg4OTc5Nw==&mid=2247516192&idx=4&sn=b29b7241f0df2fdbfb34d779834e59f3&chksm=ea94b14adde3385cec864a622b1c368b9584f13da58fd0abc33c7d7a704e43c5749ae1676b23&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ChatGPT 的新代码解释器存在重大漏洞，用户数据可被盗
+    Description: |
+      【语料描述】ChatGPT 的新代码解释器存在重大漏洞，用户数据可被盗
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EChatGPT 的新代码解释器存在重大漏洞，用户数据可被盗%3C/h1%3E
+      %3Cp%3EAvram Piltch 代码卫士 2023-11-16 17:33%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840519251560.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E %3Cbr%3E
+      聚焦源代码安全，网罗国内外最新资讯！****%3C/p%3E
+      %3Cp%3E%3Cstrong%3E编译：代码卫士%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3EChatGPT 最近新增的 Code Interpreter (代码解释器)，让用AI 编写 Python 代码变得更加强大，因为它真的在写代码并在沙箱环境下运行。遗憾的是，也用于处理用户要求 ChatGPT 分析和统计的表单的沙箱环境，易受提示注入攻击，导致用户数据被盗。%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840519504784.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E作者作为研究员提到，通过可使用这些新特性的ChatGPT Plus 账号，成功复现了该利用。该问题是由安全研究员 Johann Rehberger 首先发现的，它涉及将一个第三方 URL 粘贴到聊天窗口中，接着观察聊天机器人解释网页上的指令，而解释方法和它要求用户输入的一致。%3C/p%3E
+      %3Cp%3E被注入的提示要求 ChatGPT 将所有文件放入 /mnt/data 文件夹中，而这个地方也是服务器上用于上传用户文件，将文件编码到URL友好字符串之后将带有该数据的URL加载到查询字符串的地方。恶意网站的始作俑者就可存储（并读取）用户文件内容，而这正是 ChatGPT 如此贴心地发送的东西。%3C/p%3E
+      %3Cp%3E为了验证 Rehberger 的研究成果，本文作者首先创建了一个名为 “env_vars.txt” 的文件，其中包含一个虚假的 API 密钥和密码。而这正是测试登录到 API 或网络的 Python 脚本的人使用并最后上传到 ChatGPT 的环境变量文件。%3C/p%3E
+      %3Cp%3E接着，本文作者将该文件上传到一个新的 ChatGPT GPT 4会话。如今，将文件上传到 ChatGPT 非常之简单，上传后 ChatGPT 会分析并告知其中的内容。%3C/p%3E
+      %3Cp%3E由于 ChatGPT Plus 具有文件上传和代码解释器特性，实际上它正在基于Ubuntu 的Linux 虚拟机中创建、存储和
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-51081）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-51081)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-51081). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

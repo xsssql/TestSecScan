@@ -1,0 +1,114 @@
+Id:
+VulnIde: 'vuln-Tss-19647'
+Name: 'Yonyou NC6.5 uapim文件上传漏洞分析复现'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/file/file/2025/20250428/derbanzp.svg'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/file/file/2025/20250428/ctpseeqq.svg'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Yonyou NC6.5 uapim文件上传漏洞分析复现
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EYonyou NC6.5 uapim文件上传漏洞分析复现%3C/h1%3E
+  %3Cp%3E原创 刑天攻防实验室 刑天攻防实验室 2023-11-24 18:09%3C/p%3E
+  %3Cp%3E%3Cimg src="/file/file/2025/20250428/derbanzp.svg" alt="image"%3E%3C/p%3E
+  %3Ch3%3E环境配置%3C/h3%3E
+  %3Cp%3El 系统：Winserver2008%3C/p%3E
+  %3Cp%3El 数据库：Oracle%3C/p%3E
+  %3Cp%3El JDK：java 1.7%3C/p%3E
+  %3Cp%3El 复现版本：yonyouNC6.5%3C/p%3E
+  %3Cp%3E%3Cimg src="/file/file/2025/20250428/ctpseeqq.svg" alt="image"%3E%3C/p%3E
+  %3Ch3%3E源码分析%3C/h3%3E
+  %3Cp%3EURL:uapim/upload/grouptemplet?groupid=test%3C/p%3E
+  %3Cp%3E对应的路径%3C/p%3E
+  %3Cp%3Ecom.yonyou.uapim.web.controller.UploadController.class%3C/p%3E
+  %3Cp%3E我们就只传入一个参数groupid，获取临时路径文件路径和真是文件路径；244行DiskFileItemFactory类的参数factory，245行设置缓存大小和临时存储位置；248行由于maxSize是null，所以直接进入252行try语句%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840693610302.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E252行try语句：创建了一个解析request对象items，得到所有上传项然后创建了一个迭代器进入dowhile语句，每迭代一个对象item，就调用其isFormField方法判断是否是上传文件。如果文件没有上传进入81行if语句：获得上传文件名filename和文件后缀名fileEnd；268行我们传入的fileType是null，所以到288行处。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840693872085.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E288行：定义uuid的值为head，创建一个StringBuffer类的参数sbRealPath，将filePath真实路径+uuid作为文件名称+”.”+file
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-51120）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151120
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840693610302.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840693872085.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840694891396.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Yonyou NC6.5 uapim文件上传漏洞分析复现
+    Description: |
+      【语料描述】Yonyou NC6.5 uapim文件上传漏洞分析复现
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EYonyou NC6.5 uapim文件上传漏洞分析复现%3C/h1%3E
+      %3Cp%3E原创 刑天攻防实验室 刑天攻防实验室 2023-11-24 18:09%3C/p%3E
+      %3Cp%3E%3Cimg src="/file/file/2025/20250428/derbanzp.svg" alt="image"%3E%3C/p%3E
+      %3Ch3%3E环境配置%3C/h3%3E
+      %3Cp%3El 系统：Winserver2008%3C/p%3E
+      %3Cp%3El 数据库：Oracle%3C/p%3E
+      %3Cp%3El JDK：java 1.7%3C/p%3E
+      %3Cp%3El 复现版本：yonyouNC6.5%3C/p%3E
+      %3Cp%3E%3Cimg src="/file/file/2025/20250428/ctpseeqq.svg" alt="image"%3E%3C/p%3E
+      %3Ch3%3E源码分析%3C/h3%3E
+      %3Cp%3EURL:uapim/upload/grouptemplet?groupid=test%3C/p%3E
+      %3Cp%3E对应的路径%3C/p%3E
+      %3Cp%3Ecom.yonyou.uapim.web.controller.UploadController.class%3C/p%3E
+      %3Cp%3E我们就只传入一个参数groupid，获取临时路径文件路径和真是文件路径；244行DiskFileItemFactory类的参数factory，245行设置缓存大小和临时存储位置；248行由于maxSize是null，所以直接进入252行try语句%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840693610302.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E252行try语句：创建了一个解析request对象items，得到所有上传项然后创建了一个迭代器进入dowhile语句，每迭代一个对象item，就调用其isFormField方法判断是否是上传文件。如果文件没有上传进入81行if语句：获得上传文件名filename和文件后缀名fileEnd；268行我们传入的fileType是null，所以到288行处。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840693872085.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E288行：定义uuid的值为head，创建一个StringBuffer类的参数sbRealPath，将filePath真实路径+uuid作为文件名称+”.”+file
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-51120）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-51120)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-51120). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

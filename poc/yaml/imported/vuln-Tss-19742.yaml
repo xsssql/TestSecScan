@@ -1,0 +1,97 @@
+Id:
+VulnIde: 'vuln-Tss-19742'
+Name: '【已复现】Jenkins 任意文件读取漏洞（CVE-2024-23897）'
+CVEId: 'CVE-2024-23897'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/landing/sentinel'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】【已复现】Jenkins 任意文件读取漏洞（CVE-2024-23897）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E【已复现】Jenkins 任意文件读取漏洞（CVE-2024-23897）%3C/h1%3E
+  %3Cp%3E长亭应急响应 黑伞安全 2024-01-26 17:29%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745842561803825.png" alt="image"%3E%3C/p%3E
+  %3Cp%3EJenkins是一个开源CI/CD工具，用于自动化开发流程，包括构建、测试和部署软件。%3Cbr%3E
+  2024年1月，互联网公开了一个Jenkins的任意文件读取漏洞。鉴于该漏洞易于利用，存在危害扩大的风险，且该系统数据较为敏感且影响范围广泛，建议所有使用Jenkins的企业尽快进行修复，以确保系统安全。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E漏洞描述%3C/strong%3E%3C/p%3E
+  %3Cp%3E %3Cbr%3E
+  Description %3C/p%3E
+  %3Cp%3E%3Cstrong%3E0****1%3C/strong%3E%3C/p%3E
+  %3Cp%3E漏洞成因命令行接口文件读取： Jenkins内置的命令行接口（CLI）存在一个特性，允许在命令参数中用@字符后跟文件路径来替换为文件内容。这导致攻击者能够读取Jenkins控制器文件系统上的任意文件。权限绕过： 拥有Overall/Read权限的攻击者可以读取完整文件，而没有该权限的攻击者也可以读取部分文件内容。漏洞影响任意文件读取：拥有Overall/Read权限的攻击者可以读取整个文件。（默认情况下）没有Overall/Read权限的攻击者可以读取文件的前几行。可读取的行数取决于可用的CLI命令。远程代码执行及其它影响：攻击依赖攻击者能通过漏洞读取到二进制形式密钥以及其它前提条件，虽然攻击者可以读取包含二进制数据的文件，但是由于功能限制，某些字节无法成功读取并被占位符值替换，导致攻击者在读取部分密钥后仍然需要推算一定数量的字节（字节数根据Jenkins » System Information中file.encoding值的不同而存在差异）。虽然条件较多，但是仍存在一定利用可能性。利用特征使用POST请求/cli接口，且包体中含有help、who-am-i命令以及@文件名。长亭安全研究员发现，除了官方给出的help、who-am-i两个命令外，还可以调用下面一批命令（默认匿名环境下）来进行任意文件读取：keep-buildrestartshutdownsafe-shutdowndisable-jobenable-job上述命令是通过另一种方式加载的，相关的 main 方法位于 CLIRegisterer 类中。这个CLIRegisterer#main 方法与 CL
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51500）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151500
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745842561803825.png
+  http://xpoc.org工具获取方式https://github.com/chaitin/xpochttps://stack.chaitin.com/tool/detail/1036
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 【已复现】Jenkins 任意文件读取漏洞（CVE-2024-23897）
+    Description: |
+      【语料描述】【已复现】Jenkins 任意文件读取漏洞（CVE-2024-23897）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E【已复现】Jenkins 任意文件读取漏洞（CVE-2024-23897）%3C/h1%3E
+      %3Cp%3E长亭应急响应 黑伞安全 2024-01-26 17:29%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745842561803825.png" alt="image"%3E%3C/p%3E
+      %3Cp%3EJenkins是一个开源CI/CD工具，用于自动化开发流程，包括构建、测试和部署软件。%3Cbr%3E
+      2024年1月，互联网公开了一个Jenkins的任意文件读取漏洞。鉴于该漏洞易于利用，存在危害扩大的风险，且该系统数据较为敏感且影响范围广泛，建议所有使用Jenkins的企业尽快进行修复，以确保系统安全。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E漏洞描述%3C/strong%3E%3C/p%3E
+      %3Cp%3E %3Cbr%3E
+      Description %3C/p%3E
+      %3Cp%3E%3Cstrong%3E0****1%3C/strong%3E%3C/p%3E
+      %3Cp%3E漏洞成因命令行接口文件读取： Jenkins内置的命令行接口（CLI）存在一个特性，允许在命令参数中用@字符后跟文件路径来替换为文件内容。这导致攻击者能够读取Jenkins控制器文件系统上的任意文件。权限绕过： 拥有Overall/Read权限的攻击者可以读取完整文件，而没有该权限的攻击者也可以读取部分文件内容。漏洞影响任意文件读取：拥有Overall/Read权限的攻击者可以读取整个文件。（默认情况下）没有Overall/Read权限的攻击者可以读取文件的前几行。可读取的行数取决于可用的CLI命令。远程代码执行及其它影响：攻击依赖攻击者能通过漏洞读取到二进制形式密钥以及其它前提条件，虽然攻击者可以读取包含二进制数据的文件，但是由于功能限制，某些字节无法成功读取并被占位符值替换，导致攻击者在读取部分密钥后仍然需要推算一定数量的字节（字节数根据Jenkins » System Information中file.encoding值的不同而存在差异）。虽然条件较多，但是仍存在一定利用可能性。利用特征使用POST请求/cli接口，且包体中含有help、who-am-i命令以及@文件名。长亭安全研究员发现，除了官方给出的help、who-am-i两个命令外，还可以调用下面一批命令（默认匿名环境下）来进行任意文件读取：keep-buildrestartshutdownsafe-shutdowndisable-jobenable-job上述命令是通过另一种方式加载的，相关的 main 方法位于 CLIRegisterer 类中。这个CLIRegisterer#main 方法与 CL
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51500）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51500)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51500). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

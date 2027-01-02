@@ -1,0 +1,86 @@
+Id:
+VulnIde: 'vuln-Tss-19852'
+Name: 'xz xz-utils供应链攻击CVE-2024-3094初步分析'
+CVEId: 'CVE-2024-3094'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/news-events/alerts/2024/03/29/reported-supply-chain-compromise-affecting-xz-utils-data-compression-library-cve-2024-3094●https://www.openwall.com/lists/oss-security/2024/03/29/4●https://nvd.nist.gov/vuln/detail/CVE-2024-3094'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login success
+      登录成功
+      admin admin
+      HTTP/1.1 200
+      token
+      session
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-287'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】xz xz-utils供应链攻击CVE-2024-3094初步分析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3Exz xz-utils供应链攻击CVE-2024-3094初步分析%3C/h1%3E
+  %3Cp%3E原创 高渐离 落水轩 2024-03-30 15:28%3C/p%3E
+  %3Cp%3E%3Cstrong%3E声明%3C/strong%3E%3C/p%3E
+  %3Cp%3E我只是知识的搬运工，本文核心内容均来自于https://www.openwall.com/lists/oss-security/2024/03/29/4。我只是帮忙总结翻译下。%3C/p%3E
+  %3Chr%3E
+  %3Cp%3E内部并无原创内容%3Cbr%3E
+  ，不过应该比那些只知道吓人的公众号好点。%3C/p%3E
+  %3Cp%3E影响范围●影响包名：xz, xz-utils●版本：v5.6.0 v.5.6.1●恶意代码被植入在压缩包文件中。目前看来，Redhat Debian的发行稳定版，均不受影响。只有测试版受影响。对这些版本而言，只有单独下载了受影响的压缩包，手动编译安装，才会被植入后门。Red Hat Enterprise Linux (RHEL) 不受影响Debian stable versions 不受影响Suse Stable 不受影响Freebsd 不受影响AWS Linux不受影响Kali Linux 3月26日（包括）之后的版本受影响Fedora 41 and Fedora Rawhide受影响Debian unstable (Sid)受影响Debian testing, unstable experimental发行版, 版本从5.5.1alpha-0.1(uploaded on 2024-02-01), 到5.6.1-1（包含），均受影响                                                      排查方式查Debian RPM包系列的Linux。 - 先看软件版本是否符合。如何不符合，安全。 - 然后看在不在官方的受影响操作系统版本里面。如果符合（说明直接预置了受影响的版本），挂了 - 如果不符合，跑下面那段检测小脚本，继续看下。#! /bin/bashset -eu# find path to liblzma used by sshdpath="$(ldd $(which sshd) | grep liblzma | grep -o '/[^ ]*')"# does it even exist?if [ "$path" == "" ]thenecho probably not vulnerableexitfi# check for function signatureif hexdump -ve '1/1 "%.2x"' "$path" | grep -q f30f1efa554889f54c89ce53
+  
+  【判定依据】响应出现登录/授权成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-51923）
+Solution: |-
+  删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151923
+  https://github.com/gelusus/wxvl
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: xz xz-utils供应链攻击CVE-2024-3094初步分析
+    Description: |
+      【语料描述】xz xz-utils供应链攻击CVE-2024-3094初步分析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3Exz xz-utils供应链攻击CVE-2024-3094初步分析%3C/h1%3E
+      %3Cp%3E原创 高渐离 落水轩 2024-03-30 15:28%3C/p%3E
+      %3Cp%3E%3Cstrong%3E声明%3C/strong%3E%3C/p%3E
+      %3Cp%3E我只是知识的搬运工，本文核心内容均来自于https://www.openwall.com/lists/oss-security/2024/03/29/4。我只是帮忙总结翻译下。%3C/p%3E
+      %3Chr%3E
+      %3Cp%3E内部并无原创内容%3Cbr%3E
+      ，不过应该比那些只知道吓人的公众号好点。%3C/p%3E
+      %3Cp%3E影响范围●影响包名：xz, xz-utils●版本：v5.6.0 v.5.6.1●恶意代码被植入在压缩包文件中。目前看来，Redhat Debian的发行稳定版，均不受影响。只有测试版受影响。对这些版本而言，只有单独下载了受影响的压缩包，手动编译安装，才会被植入后门。Red Hat Enterprise Linux (RHEL) 不受影响Debian stable versions 不受影响Suse Stable 不受影响Freebsd 不受影响AWS Linux不受影响Kali Linux 3月26日（包括）之后的版本受影响Fedora 41 and Fedora Rawhide受影响Debian unstable (Sid)受影响Debian testing, unstable experimental发行版, 版本从5.5.1alpha-0.1(uploaded on 2024-02-01), 到5.6.1-1（包含），均受影响                                                      排查方式查Debian RPM包系列的Linux。 - 先看软件版本是否符合。如何不符合，安全。 - 然后看在不在官方的受影响操作系统版本里面。如果符合（说明直接预置了受影响的版本），挂了 - 如果不符合，跑下面那段检测小脚本，继续看下。#! /bin/bashset -eu# find path to liblzma used by sshdpath="$(ldd $(which sshd) | grep liblzma | grep -o '/[^ ]*')"# does it even exist?if [ "$path" == "" ]thenecho probably not vulnerableexitfi# check for function signatureif hexdump -ve '1/1 "%.2x"' "$path" | grep -q f30f1efa554889f54c89ce53
+      
+      【判定依据】响应出现登录/授权成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-51923）
+    Solution: |
+      删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Authentication Bypass / Unauthorized Access (xsssql aid-51923)
+    Description: |
+      [Corpus] Authentication Bypass / Unauthorized Access in the component described by the article (aid-51923). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove or disable default and weak credentials, enforce strong password policy; require session validation and least privilege on unauthenticated endpoints.
+    AffectedProducts: ""

@@ -1,0 +1,100 @@
+Id:
+VulnIde: 'vuln-Tss-6247'
+Name: 'CVE-2020-17049 Kerberos Bronze Bit 攻击复现'
+CVEId: 'CVE-2020-17049'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/wp-content/uploads/2020/10/bit_flip_animation_cropped.gif'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/article/windows-10-update-problem-were-fixing-kerberos-authentication-bug-says-microsoft/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-17049 Kerberos Bronze Bit 攻击复现
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/By1Vjm-t4CxjUaTEV_ykVg"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cstrong%3E写在前面，文章为复现文章，不涉及原理，有兴趣者可自行研究。%3C/strong%3E%3C/p%3E
+  %3Cp%3E首先简单说明一下这个漏洞的作用，直接扳原文：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EAn attacker can impersonate users which are not allowed to be delegated. This includes members of the Protected Users group and any other users explicitly configured as “sensitive and cannot be delegated.”
+  An attacker can launch the attack from a service which is not allowed to perform the authentication protocol transition. This means that if the service is configured without the “TrustedToAuthForDelegation” property (shown as “Trust this user for delegation to specified services only – Use Kerberos only” in the AD GUI), the attacker can use the exploit to obtain tickets as if the “TrustedToAuthForDelegation” property were set (shown as “Trust this user for delegation to specified services only – Use any authentication protocol” in the AD GUI).
+  %3C/pre%3E
+  %3Cp%3E大体意思就是这个漏洞可以让攻击者去攻击 “受保护组“、或设置了“敏感用户，禁止委派” 的用户。或者去攻击设置了 “仅信任该计算
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12244）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112244
+  https://mp.weixin.qq.com/s/By1Vjm-t4CxjUaTEV_ykVg
+  https://github.com/SecureAuthCorp/impacket/pull/1013
+  https://github.com/SecureAuthCorp/impacket/pull/1013%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-17049 Kerberos Bronze Bit 攻击复现
+    Description: |
+      【语料描述】CVE-2020-17049 Kerberos Bronze Bit 攻击复现
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/By1Vjm-t4CxjUaTEV_ykVg"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cstrong%3E写在前面，文章为复现文章，不涉及原理，有兴趣者可自行研究。%3C/strong%3E%3C/p%3E
+      %3Cp%3E首先简单说明一下这个漏洞的作用，直接扳原文：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EAn attacker can impersonate users which are not allowed to be delegated. This includes members of the Protected Users group and any other users explicitly configured as “sensitive and cannot be delegated.”
+      An attacker can launch the attack from a service which is not allowed to perform the authentication protocol transition. This means that if the service is configured without the “TrustedToAuthForDelegation” property (shown as “Trust this user for delegation to specified services only – Use Kerberos only” in the AD GUI), the attacker can use the exploit to obtain tickets as if the “TrustedToAuthForDelegation” property were set (shown as “Trust this user for delegation to specified services only – Use any authentication protocol” in the AD GUI).
+      %3C/pre%3E
+      %3Cp%3E大体意思就是这个漏洞可以让攻击者去攻击 “受保护组“、或设置了“敏感用户，禁止委派” 的用户。或者去攻击设置了 “仅信任该计算
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12244）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12244)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12244). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

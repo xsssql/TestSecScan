@@ -1,0 +1,77 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2936
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /aDKManageUser/selectCll_2?roleId=2&page=1&limit=10
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 弱判定探测：访问敏感端点，按状态 200 且响应非 HTML 页面判定（软 404 防护）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: not_contains
+    Content: <html
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 费浦门禁出入口安防平台aDKManageUser存在未授权访问
+    Description: |-
+      ADKFP门禁出入口综合安防管理平台，企业出入口系统采用两级运营管理方式，即“集中控制，分散管理”的方式实现企业管理中心和各企业合作运营的管理模式。 企业出入口系统的所有功能，都是以功能模块的形式提供。模块化的好处是能适应用户的需求，系统可任意搭配，互相配合，能够组合式适应用户需要，与用户的管理模式紧密结合。系统覆盖基础平台、身份信息平台、设备管理、门禁管理、考勤管理、访客管理、车辆门禁、电子门锁管理、移动端管理，智能办公模块包含智能迎宾、会议签到、布控抓拍、报警信息推送等多个应用子系统，所有子系统可实现信息共享，统一服务于整个企业出入口平台。 ADKFP门禁出入口综合安防管理平台存在接口未授权访问，可通过访问接口获取系统账号及密码，进而登录系统后台进行下一步渗透。
+      未授权访问/敏感信息探测：端点返回状态 200 且响应体不是 HTML 页面（排除 SPA 兜底与统一错误页）即判定。弱判定规则，命中后必须人工复核。
+      误报率高于其他类型：端点存在但需鉴权时可能仍返回 200 JSON；防护按 UA/来源差异化时漏报。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: body="/adkfp/getCode" - 特征
+  en:
+    Name: aDKManageUser Unauthorized Access (Soft-404 Guarded)
+    Description: |-
+      Loose unauthorized-access probe: status 200 with a non-HTML body (soft-404 guarded) suggests the endpoint is exposed. Weak rule — manual review required after a hit.
+      Higher false-positive risk than other rules; misses when the endpoint differentiates by UA/source or returns HTML error pages.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: aDKManageUser
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://www.yuque.com/xiaokp7/ocvun2/ox6ro65l6vgz2hl5
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

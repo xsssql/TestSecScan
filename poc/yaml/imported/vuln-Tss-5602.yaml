@@ -1,0 +1,112 @@
+Id:
+VulnIde: 'vuln-Tss-5602'
+Name: 'CVE-2022-30136-Windows 网络文件系统远程代码执行漏洞'
+CVEId: 'CVE-2022-30136'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/core-labs/articles/analysis-cve-2022-30136-windows-network-file-system-vulnerability）。'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-30136-Windows 网络文件系统远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-30136 Windows网络文件系统远程利用漏洞%3C/p%3E
+  %3Cp%3E作者：[Ricardo Narvaja]（https://twitter.com/ricnar456）%3C/p%3E
+  %3Cp%3E仅用于演示目的。完全利用漏洞可用于易受攻击的Windows服务器系统。%3C/p%3E
+  %3Cp%3E检查书面记录[UTE-2022-30136“Windows网络文件系统漏洞”分析]（https://www.coresecurity.com/core-labs/articles/analysis-cve-2022-30136-windows-network-file-system-vulnerability）。%3C/p%3E
+  %3Cp%3E#用途%3C/p%3E
+  %3Cp%3E##UTE-2022-22029“Windows网络文件系统漏洞”分析%3C/p%3E
+  %3Cp%3E我想写这篇文章是为了演示我在开发滥用[UTE-2022-30136]（https://nvd.nist.gov/vuln/detail/CVE-2022-30136）漏洞的核心影响漏洞时所做的分析。%3C/p%3E
+  %3Ch1%3E1）漏洞%3C/h1%3E
+  %3Cp%3EWindows网络文件系统远程代码执行漏洞是一个大小计算错误，在使用4.1版本的NFL组合请求中创建服务器响应时发生。%3C/p%3E
+  %3Cp%3E服务器计算的大小小于分配池所需的大小，然后在复制数据以生成响应时，缓冲区溢出。%3C/p%3E
+  %3Cp%3E每次操作都会调用 %3Cstrong%3Enfssvr.sys%3C/strong%3E 中的函数 ** Nfs4SvrXdrpGetEncodeOperationResultByteCount**，并返回小于所需的大小（每次操作少4个字节）。%3C/p%3E
+  %3Cp%3E#2） 补丁%3C/p%3E
+  %3Cp%3E已为 ** Nfs 4SvrXdrpGetEncodeOperationResultByteCount ** 制作了补丁。%3C/p%3E
+  %3Cp%3E该函数在COMPOSE RECEST的每次操作期间被调用，以便它根据OPCODE返回每个函数所需的字节。然后将其添加到响应的标题和其他部分。接下来，它计算要分配的整个响应的最终大小，然后复制该响应以回复。%3C/p%3E
+  %3Cp%3E在每种情况下，我们都可以看到，漏洞版本中每个操作返回的大小值比补丁版本小四个字节。%3C/p%3E
+  %3Cp%3E#3） 差异%3C/p%3E
+  %3Cp%3E我为Windows服务器2019构建了Pod。%3C/p%3E
+  %3Cp%3E以下是用于此Pod的nfssvr.sys的易受攻击版本，随后是Windows se
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9720）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109720
+  https://github.com/fortra/CVE-2022-30136
+  https://nvd.nist.gov/vuln/detail/CVE-2022-30136）漏洞的核心影响漏洞时所做的分析。%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-30136-Windows 网络文件系统远程代码执行漏洞
+    Description: |
+      【语料描述】CVE-2022-30136-Windows 网络文件系统远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-30136 Windows网络文件系统远程利用漏洞%3C/p%3E
+      %3Cp%3E作者：[Ricardo Narvaja]（https://twitter.com/ricnar456）%3C/p%3E
+      %3Cp%3E仅用于演示目的。完全利用漏洞可用于易受攻击的Windows服务器系统。%3C/p%3E
+      %3Cp%3E检查书面记录[UTE-2022-30136“Windows网络文件系统漏洞”分析]（https://www.coresecurity.com/core-labs/articles/analysis-cve-2022-30136-windows-network-file-system-vulnerability）。%3C/p%3E
+      %3Cp%3E#用途%3C/p%3E
+      %3Cp%3E##UTE-2022-22029“Windows网络文件系统漏洞”分析%3C/p%3E
+      %3Cp%3E我想写这篇文章是为了演示我在开发滥用[UTE-2022-30136]（https://nvd.nist.gov/vuln/detail/CVE-2022-30136）漏洞的核心影响漏洞时所做的分析。%3C/p%3E
+      %3Ch1%3E1）漏洞%3C/h1%3E
+      %3Cp%3EWindows网络文件系统远程代码执行漏洞是一个大小计算错误，在使用4.1版本的NFL组合请求中创建服务器响应时发生。%3C/p%3E
+      %3Cp%3E服务器计算的大小小于分配池所需的大小，然后在复制数据以生成响应时，缓冲区溢出。%3C/p%3E
+      %3Cp%3E每次操作都会调用 %3Cstrong%3Enfssvr.sys%3C/strong%3E 中的函数 ** Nfs4SvrXdrpGetEncodeOperationResultByteCount**，并返回小于所需的大小（每次操作少4个字节）。%3C/p%3E
+      %3Cp%3E#2） 补丁%3C/p%3E
+      %3Cp%3E已为 ** Nfs 4SvrXdrpGetEncodeOperationResultByteCount ** 制作了补丁。%3C/p%3E
+      %3Cp%3E该函数在COMPOSE RECEST的每次操作期间被调用，以便它根据OPCODE返回每个函数所需的字节。然后将其添加到响应的标题和其他部分。接下来，它计算要分配的整个响应的最终大小，然后复制该响应以回复。%3C/p%3E
+      %3Cp%3E在每种情况下，我们都可以看到，漏洞版本中每个操作返回的大小值比补丁版本小四个字节。%3C/p%3E
+      %3Cp%3E#3） 差异%3C/p%3E
+      %3Cp%3E我为Windows服务器2019构建了Pod。%3C/p%3E
+      %3Cp%3E以下是用于此Pod的nfssvr.sys的易受攻击版本，随后是Windows se
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9720）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9720)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9720). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

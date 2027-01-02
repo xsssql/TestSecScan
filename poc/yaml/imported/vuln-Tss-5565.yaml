@@ -1,0 +1,97 @@
+Id:
+VulnIde: 'vuln-Tss-5565'
+Name: 'CVE-2022-2602-debian_12 linux 释放后使用'
+CVEId: 'CVE-2022-2602'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/index.php/2022/12/21/cve-2022-2602-dirtycred-file-exploitation-applied-on-an-io_uring-uaf/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-2602-debian_12 linux 释放后使用
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#CVE-2022 - 2602 - Kernel-Exploit%3C/p%3E
+  %3Ch2%3E详细信息%3C/h2%3E
+  %3Cp%3E%3Ca href="https://blog.hacktivesecurity.com/index.php/2022/12/21/cve-2022-2602-dirtycred-file-exploitation-applied-on-an-io_uring-uaf/"%3Ehttps://blog.hacktivesecurity.com/index.php/2022/12/21/cve-2022-2602-dirtycred-file-exploitation-applied-on-an-io_uring-uaf/%3C/a%3E%3C/p%3E
+  %3Ch2%3ETL;DR%3C/h2%3E
+  %3Cp%3E该漏洞是一个“释放后删除”，会影响io_uring子系统中已注册的文件描述符功能。可以在io_uring上下文中注册一个文件，将其从Unix垃圾收集器中释放，并通过请求的io_uring操作（例如，“writev”操作）重新使用它。为了利用该错误，需要用只读文件（例如/等等/passWD）替换释放的文件结构，以便写入其中，并通过小的竞赛窗口实现良好的时机。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2022-2602-Kernel-Exploit
+  ## Details
+  https://blog.hacktivesecurity.com/index.php/2022/12/21/cve-2022-2602-dirtycred-file-exploitation-applied-on-an-io_uring-uaf/
+  ## TL;DR
+  The vulnerability is an Use-After-Free that impacts the registered file descriptor functionality in the io_uring subsystem. It's possible to register a file in the io_uring context, free it from the Unix Garbage Collector and re-use it with the requested io_uring operation (for example, a `writev` operation). To exploit the bug, it was a matter of replace the freed file structure with a read-only file (e.g. /etc/passwd)
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9632）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109632
+  https://github.com/kiks7/CVE-2022-2602-Kernel-Exploit
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-2602-debian_12 linux 释放后使用
+    Description: |
+      【语料描述】CVE-2022-2602-debian_12 linux 释放后使用
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#CVE-2022 - 2602 - Kernel-Exploit%3C/p%3E
+      %3Ch2%3E详细信息%3C/h2%3E
+      %3Cp%3E%3Ca href="https://blog.hacktivesecurity.com/index.php/2022/12/21/cve-2022-2602-dirtycred-file-exploitation-applied-on-an-io_uring-uaf/"%3Ehttps://blog.hacktivesecurity.com/index.php/2022/12/21/cve-2022-2602-dirtycred-file-exploitation-applied-on-an-io_uring-uaf/%3C/a%3E%3C/p%3E
+      %3Ch2%3ETL;DR%3C/h2%3E
+      %3Cp%3E该漏洞是一个“释放后删除”，会影响io_uring子系统中已注册的文件描述符功能。可以在io_uring上下文中注册一个文件，将其从Unix垃圾收集器中释放，并通过请求的io_uring操作（例如，“writev”操作）重新使用它。为了利用该错误，需要用只读文件（例如/等等/passWD）替换释放的文件结构，以便写入其中，并通过小的竞赛窗口实现良好的时机。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2022-2602-Kernel-Exploit
+      ## Details
+      https://blog.hacktivesecurity.com/index.php/2022/12/21/cve-2022-2602-dirtycred-file-exploitation-applied-on-an-io_uring-uaf/
+      ## TL;DR
+      The vulnerability is an Use-After-Free that impacts the registered file descriptor functionality in the io_uring subsystem. It's possible to register a file in the io_uring context, free it from the Unix Garbage Collector and re-use it with the requested io_uring operation (for example, a `writev` operation). To exploit the bug, it was a matter of replace the freed file structure with a read-only file (e.g. /etc/passwd)
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9632）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9632)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9632). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

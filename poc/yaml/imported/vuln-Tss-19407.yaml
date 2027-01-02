@@ -1,0 +1,134 @@
+Id:
+VulnIde: 'vuln-Tss-19407'
+Name: 'BrokenSesame 阿里云PostgreSQL 漏洞思考 --详情见原文'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/brokensesame-accidental-write-permissions-to-private-registry-allowed-potential-r#tldr'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/reports/347296'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/zh-cn/docs/tasks/configure-pod-container/share-process-namespace/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】BrokenSesame 阿里云PostgreSQL 漏洞思考 --详情见原文
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EBrokenSesame 阿里云PostgreSQL 漏洞思考 --详情见原文%3C/h1%3E
+  %3Cp%3EWiz Research 黑伞安全 2023-05-04 08:24%3C/p%3E
+  %3Cp%3E原文链接 ：https://www.wiz.io/blog/brokensesame-accidental-write-permissions-to-private-registry-allowed-potential-r#tldr%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Ch2%3ETL;DR%3C/h2%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3EWiz Research 在阿里云的两个热门服务 ApsaraDB RDS for PostgreSQL 和 AnalyticDB for PostgreSQL 中发现了一系列严重漏洞。这些被称为#BrokenSesame 的漏洞可能允许未经授权访问阿里云客户的 PostgreSQL 数据库，并能够对阿里巴巴的两个数据库服务执行供应链攻击，从而导致对阿里巴巴数据库服务的 RCE%3C/p%3E
+  %3Cp%3E这项研究证明了每个安全团队都应该意识到的两个关键风险： %3C/p%3E
+  %3Col%3E
+  %3Cli%3E多租户应用程序中隔离不充分的风险——利用容器级别的一些不安全行为，我们能够逃逸到 K8s 节点并在 K8s 集群中获得高权限。这反过来又允许我们访问其他租户的数据库，从而可能危及服务的所有用户。 %3C/li%3E
+  %3C/ol%3E
+  %3Cp%3E解释一下：pod隔离不当 ，容器逃逸后打k8s，类似日常渗透思路。%3C/p%3E
+  %3Col%3E
+  %3Cli%3E容器%3Cbr%3E
+  registries写入权限范围不当的风险——一旦我们破坏了 K8s 节点，我们检查了用于从阿里云私有容器%3Cbr%3E
+  registry中pull images的已配置凭据的权限。由于严重的错误配置，凭据还具有对%3Cbr%3E
+  registry的写入权限。这意味着我们有能力覆盖阿里云使用的中央镜像仓库中的容器镜像，并有可能对阿里云数据库服务进行大规模的供应链攻击。%3C/li%3E
+  %3C/ol%3E
+  %3Cp%3E解释一下：拿了k8s权限后找registry，registry未授权或者拿授权凭据pull images ，打镜像污染，搞供应链攻击。参考https://hackerone.com/reports/347296%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836835468357.png" alt="image"%3E%3C/p%3E
+  %3Cp%3EWiz R
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-50306）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150306
+  https://github.com/gelusus/wxvl
+  https://github.com/cdk-team/CDK
+  https://github.com/cdk-team/CDK%3C/a%3E%3C/p%3E
+  https://mp.weixin.qq.com/s/DNDvkNhBeq39L7y1eDs-qQ%3C/p%3E
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: BrokenSesame 阿里云PostgreSQL 漏洞思考 --详情见原文
+    Description: |
+      【语料描述】BrokenSesame 阿里云PostgreSQL 漏洞思考 --详情见原文
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EBrokenSesame 阿里云PostgreSQL 漏洞思考 --详情见原文%3C/h1%3E
+      %3Cp%3EWiz Research 黑伞安全 2023-05-04 08:24%3C/p%3E
+      %3Cp%3E原文链接 ：https://www.wiz.io/blog/brokensesame-accidental-write-permissions-to-private-registry-allowed-potential-r#tldr%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Ch2%3ETL;DR%3C/h2%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3EWiz Research 在阿里云的两个热门服务 ApsaraDB RDS for PostgreSQL 和 AnalyticDB for PostgreSQL 中发现了一系列严重漏洞。这些被称为#BrokenSesame 的漏洞可能允许未经授权访问阿里云客户的 PostgreSQL 数据库，并能够对阿里巴巴的两个数据库服务执行供应链攻击，从而导致对阿里巴巴数据库服务的 RCE%3C/p%3E
+      %3Cp%3E这项研究证明了每个安全团队都应该意识到的两个关键风险： %3C/p%3E
+      %3Col%3E
+      %3Cli%3E多租户应用程序中隔离不充分的风险——利用容器级别的一些不安全行为，我们能够逃逸到 K8s 节点并在 K8s 集群中获得高权限。这反过来又允许我们访问其他租户的数据库，从而可能危及服务的所有用户。 %3C/li%3E
+      %3C/ol%3E
+      %3Cp%3E解释一下：pod隔离不当 ，容器逃逸后打k8s，类似日常渗透思路。%3C/p%3E
+      %3Col%3E
+      %3Cli%3E容器%3Cbr%3E
+      registries写入权限范围不当的风险——一旦我们破坏了 K8s 节点，我们检查了用于从阿里云私有容器%3Cbr%3E
+      registry中pull images的已配置凭据的权限。由于严重的错误配置，凭据还具有对%3Cbr%3E
+      registry的写入权限。这意味着我们有能力覆盖阿里云使用的中央镜像仓库中的容器镜像，并有可能对阿里云数据库服务进行大规模的供应链攻击。%3C/li%3E
+      %3C/ol%3E
+      %3Cp%3E解释一下：拿了k8s权限后找registry，registry未授权或者拿授权凭据pull images ，打镜像污染，搞供应链攻击。参考https://hackerone.com/reports/347296%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836835468357.png" alt="image"%3E%3C/p%3E
+      %3Cp%3EWiz R
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-50306）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-50306)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-50306). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,81 @@
+Id:
+VulnIde: 'vuln-Tss-4976'
+Name: 'EarCMS?put_upload.php接口处存在任意文件上传漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/data/attachment/{{filename}}.php'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/119.0
+      matchers: 
+    PostData: |-
+      - type: dsl
+      dsl:
+      - status_code==200 && contains_all(body,"fae0b27c451c728867a567e8c1bb4e53")%3C/pre%3E%3Ch2 data-lake-id="PisUo" id="PisUo"%3E%3Cspan data-lake-id="ue706f2b2" id="ue706f2b2"%3E0x06 修复建议%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"fLMe6"}"%3E%3C/card%3E%3Cp data-lake-id="u69fb9dcb" id="u69fb9dcb"%3E%3Cspan data-lake-id="ufc2c6b2f" id="ufc2c6b2f"%3E1、限制访问来源地址，如非必要，不要将系统开放在互联网上；%3C/span%3E%3C/p%3E%3Cp data-lake-id="udf7dfbf5" id="udf7dfbf5"%3E%3Cspan data-lake-id="u39cf25fc" id="u39cf25fc"%3E2、文件类型白名单：仅允许上传预先批准的文件类型，并拒绝所有其他文件；%3C/span%3E%3C/p%3E%3Cp data-lake-id="u5305f836" id="u5305f836"%3E%3Cspan data-lake-id="u5796d606" id="u5796d606"%3E3、定期安全更新：及时应用安全更新和补丁，以修复任何已发现的漏洞%3C/span%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"r0KaX"}"%3E%3C/card%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】EarCMS?put_upload.php接口处存在任意文件上传漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"globB"}"%3E%3C/card%3E%3Ch2 data-lake-id="z26qF" id="z26qF"%3E%3Cspan data-lake-id="ub52874f1" id="ub52874f1"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"iRGC4"}"%3E%3C/card%3E%3Cp data-lake-id="uebd2e264" id="uebd2e264"%3E%3Cstrong%3E%3Cspan data-lake-id="u2c5951a9" id="u2c5951a9" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"SEQIZ"}"%3E%3C/card%3E%3Ch2 data-lake-id="oGetq" id="oGetq"%3E%3Cspan data-lake-id="u0f17e39e" id="u0f17e39e"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"VaEZv"}"%3E%3C/card%3E%3Cp data-lake-id="u41597026" id="u41597026"%3E%3Cspan data-lake-id="uff795fb6" id="uff795fb6"%3EEarCMS 是一款免费、开源的内容管理系统（CMS），使用 PHP 和 MySQL 构建。它以其易用性、灵活性和针对中国市场的本地化功能而闻名。 %3C/span%3E%3C/p%3E%3Ccard type="block" name="hr"
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6402）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106402
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: EarCMS?put_upload.php接口处存在任意文件上传漏洞
+    Description: |
+      【语料描述】EarCMS?put_upload.php接口处存在任意文件上传漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"globB"}"%3E%3C/card%3E%3Ch2 data-lake-id="z26qF" id="z26qF"%3E%3Cspan data-lake-id="ub52874f1" id="ub52874f1"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"iRGC4"}"%3E%3C/card%3E%3Cp data-lake-id="uebd2e264" id="uebd2e264"%3E%3Cstrong%3E%3Cspan data-lake-id="u2c5951a9" id="u2c5951a9" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"SEQIZ"}"%3E%3C/card%3E%3Ch2 data-lake-id="oGetq" id="oGetq"%3E%3Cspan data-lake-id="u0f17e39e" id="u0f17e39e"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"VaEZv"}"%3E%3C/card%3E%3Cp data-lake-id="u41597026" id="u41597026"%3E%3Cspan data-lake-id="uff795fb6" id="uff795fb6"%3EEarCMS 是一款免费、开源的内容管理系统（CMS），使用 PHP 和 MySQL 构建。它以其易用性、灵活性和针对中国市场的本地化功能而闻名。 %3C/span%3E%3C/p%3E%3Ccard type="block" name="hr"
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6402）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6402)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6402). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

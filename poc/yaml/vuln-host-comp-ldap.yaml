@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-ldap
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: LDAP 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口执行下方「协议解析」探针——先发匿名 Simple Bind（version=3、空凭据），再对空 DN 发 rootDSE 查询（base=""、scope=base、objectClass 过滤），响应 bindResponse(0x61) 确认组件；匿名可读到 searchResEntry(0x64) 条目则同时命中「未授权」规则。
+      识别成功后资产 Service 记为 ldap；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-LDAP-ROOTDSE 以 Match 正则限定：仅响应含匿名条目时命中，bind 被拒/查询无条目不误报）。OpenLDAP/389DS/Active Directory 均不在响应中回显产品版本，版本区间规则不适用。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-LDAP-ROOTDSE，建议禁止匿名 bind 或按最小化原则收紧目录 ACL。
+    AffectedProducts: OpenLDAP / 389 Directory Server / Microsoft Active Directory
+  en:
+    Name: LDAP component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan runs the probe below — an anonymous simple bind (version=3, empty credentials) followed by a rootDSE query against the empty DN (base="", scope=base, objectClass filter). A bindResponse (0x61) confirms the component; an anonymously readable searchResEntry (0x64) additionally triggers the unauth rule.
+      On success the asset Service is recorded as ldap; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable), reported at the rule's severity.
+      Bundled 1 rule (UNAUTH-LDAP-ROOTDSE gated by a Match regex — hits only when an anonymous entry is returned; a denied bind / empty result is not a finding). OpenLDAP/389DS/Active Directory do not echo product versions in rootDSE, so range rules do not apply.
+    Solution: Identification itself is risk-free; if UNAUTH-LDAP-ROOTDSE hits, disable anonymous bind or tighten directory ACLs.
+    AffectedProducts: OpenLDAP / 389 Directory Server / Microsoft Active Directory
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: ldap
+  Network: tcp
+  TLSMode: plain
+  Ports: 389,3268
+  Steps:
+    - SendHex: 300c020101600702010304008000
+      Wait: \x61
+      ReadTimeout: 2
+      DelayMs: 0
+    - SendHex: 3022020102632004000a01000a0100020100020100010100870b6f626a656374436c6173733000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: \x02\x01[\x00-\xff]\x61
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-LDAP-ROOTDSE
+    MinVer: ""
+    MaxVer: ""
+    Level: medium
+    Title: LDAP 匿名 rootDSE 信息泄露
+    FixedHint: 禁止匿名 bind 或按最小化原则收紧 rootDSE 查询 ACL
+    Match: \x02\x01[\x00-\xff]\x64

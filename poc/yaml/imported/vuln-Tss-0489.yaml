@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-0489
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: /SMS/SmsDataList/
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: Keywords=&StartSendDate=2020-06-17&EndSendDate=2020-09-17&SenderTypeId=0000000000'
+    AdditionalParams: ""
+    Remark: 对 SenderTypeId 参数提交单引号，验证是否抛出数据库错误（未鉴权接口）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: regex
+    ResponseIndex: -1
+    Target: body
+    Condition: match
+    Content: (?i)(sql(server|syntax|exception)|ole db|odbc|unclosed quotation)
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-89
+CvssScore: "8.6"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - sqli
+  - info-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 任我行 CRM SmsDataList SQL注入
+    Description: |-
+      任我行 CRM 的 /SMS/SmsDataList/ 短信数据接口未鉴权且 SenderTypeId 参数直接拼接进 SQL，
+      提交非法引号即触发数据库报错并回显，攻击者可进一步拖取数据库敏感信息。
+      （**报错判定**）：未认证 POST，SenderTypeId 值以单引号闭合，响应命中数据库错误特征
+      （SQLServer/Ole DB/ODBC/Unclosed quotation 等）即判定注入成立。
+      已知边界：自定义 404/错误页会吞掉报错特征导致漏报；本模版只触发报错不取数，拖库需人工用
+      sqlmap 等工具在授权下进行。
+    Solution: 升级任我行 CRM 到官方修复版本；对 SenderTypeId 等参数做类型/格式强校验；关闭详细错误回显（customErrors），接口增加鉴权。
+    AffectedProducts: 任我行 CRM（管家婆分销ERP/CRM 系列）
+  en:
+    Name: Renwoxing CRM SmsDataList SQL Injection
+    Description: |-
+      The /SMS/SmsDataList/ SMS-data endpoint of Renwoxing CRM is unauthenticated and concatenates
+      the SenderTypeId parameter into SQL; an illegal quote triggers a database error with echo, letting
+      attackers extract sensitive data.
+      Judgment basis (**error-based judgment**): unauthenticated POST with a single quote closing
+      SenderTypeId — database error signatures (SQLServer/Ole DB/ODBC/Unclosed quotation) in the response
+      confirm the injection.
+      Known limitations: custom 404/error pages swallow the signatures (miss); this template only triggers the
+      error and extracts nothing — data extraction requires authorized tooling like sqlmap.
+    Solution: Upgrade Renwoxing CRM to the official fixed version; strongly validate SenderTypeId; disable detailed error echo (customErrors) and add authentication.
+    AffectedProducts: Renwoxing CRM (Guanjiaopo distribution ERP/CRM family)
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

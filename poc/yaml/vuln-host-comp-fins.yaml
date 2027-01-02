@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-fins
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+  - ics
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: FINS 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 FINS/TCP 连接握手（"FINS" 魔数 + 长度 0x0c + 节点地址分配请求），OMRON（欧姆龙）PLC（CS/CJ/CP/NJ 系列）、FINS 网关回 "FINS" 前导 + 节点分配响应，确认组件。
+      识别成功后资产 Service 记为 fins；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——FINS 协议设计上无认证（内存区读写在协议层无任何鉴权），识别成功说明 PLC 可被枚举与读写；响应里的节点地址不构成产品版本。
+    Solution: 组件识别本身无风险；9600/TCP 收敛到 OT 专网（IEC 62443 分区），严禁欧姆龙 PLC 暴露公网。
+    AffectedProducts: OMRON CS/CJ/CP/NJ 系列 PLC、FINS 网关
+  en:
+    Name: FINS component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends a FINS/TCP handshake ("FINS" magic + length 0x0c + node-address allocation request); OMRON PLCs (CS/CJ/CP/NJ series) and FINS gateways answer with the "FINS" preamble + node-allocation reply, confirming the component.
+      On success the asset Service is recorded as fins; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — FINS has no authentication by design (memory read/write is unauthenticated at the protocol level), so a hit means the PLC is enumerable and read/writable; the node address in the reply is not a product version.
+    Solution: Identification itself is risk-free; firewall 9600/TCP to the OT network (IEC 62443 zones) and never expose OMRON PLCs publicly.
+    AffectedProducts: OMRON CS/CJ/CP/NJ PLCs, FINS gateways
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: fins
+  Network: tcp
+  TLSMode: plain
+  Ports: "9600"
+  Steps:
+    - SendHex: 46494e530000000c000000000000000000000000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^FINS
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

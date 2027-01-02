@@ -1,0 +1,121 @@
+Id:
+VulnIde: 'vuln-Tss-4744'
+Name: 'CVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞'
+CVEId: 'CVE-2023-4426'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '//easportal/buffalo/%2e%2e/ip.jsp'
+    Headers: |-
+      Accept: \*/\*
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.5112.102 Safari/537.36
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/6646090fa3e54.docx" title="XVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞.docx"%3EXVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  代码分析
+  权限绕过：首先找到相关filter
+  之后跟入
+  继续跟入，可见此处会检查url中是否包含..
+  来的AttackFilter中，会对header中 的Referer进行验证
+  文件上传：
+  文件上传漏洞在cp_web.war包中。cp_web.war/WEB-INF/web.xml包含如下配置：
+                  <servlet-mapping>
+                  <servlet-name>action</servlet-name>
+                  <url-pattern>\*.do</url-pattern>
+                  </servlet-mapping>
+                  <servlet>
+                  <servlet-name>action</servlet-name>
+  cp_web.war/WEB-INF/struts-config.xml包含如下配置：
+                  <action path="/cm/myUploadFile" name="uploadForm" scope="request"type="com.kingdee.eas.cp.eip.cm.web.UPloadAction">
+                  <forward name="success" path="/cm/columnView.jsp"/>
+                  </action>
+  当请求/cm/myUploadFile.do时进入com.kingdee.eas.cp.eip.cm.web.UPloadAction类处理。com.ki
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-5582）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105582
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞
+    Description: |
+      【语料描述】CVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/6646090fa3e54.docx" title="XVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞.docx"%3EXVE-2023-4426金蝶EAS及EAS Cloud未授权远程代码执行漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      代码分析
+      权限绕过：首先找到相关filter
+      之后跟入
+      继续跟入，可见此处会检查url中是否包含..
+      来的AttackFilter中，会对header中 的Referer进行验证
+      文件上传：
+      文件上传漏洞在cp_web.war包中。cp_web.war/WEB-INF/web.xml包含如下配置：
+                      <servlet-mapping>
+                      <servlet-name>action</servlet-name>
+                      <url-pattern>\*.do</url-pattern>
+                      </servlet-mapping>
+                      <servlet>
+                      <servlet-name>action</servlet-name>
+      cp_web.war/WEB-INF/struts-config.xml包含如下配置：
+                      <action path="/cm/myUploadFile" name="uploadForm" scope="request"type="com.kingdee.eas.cp.eip.cm.web.UPloadAction">
+                      <forward name="success" path="/cm/columnView.jsp"/>
+                      </action>
+      当请求/cm/myUploadFile.do时进入com.kingdee.eas.cp.eip.cm.web.UPloadAction类处理。com.ki
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-5582）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-5582)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-5582). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

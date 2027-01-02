@@ -1,0 +1,112 @@
+Id:
+VulnIde: 'vuln-Tss-19062'
+Name: 'Apache APISIX Dashboard API权限绕过导致RCE CVE-2021-45232'
+CVEId: 'CVE-2021-45232'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/LQsRF0'
+    Headers: |-
+      Accept: */*
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.5195.102 Safari/537.36
+      CMD: id
+    PostData: |-
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache APISIX Dashboard API权限绕过导致RCE CVE-2021-45232
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EApache APISIX Dashboard API权限绕过导致RCE CVE-2021-45232%3C/h1%3E
+  %3Cp%3EApache APISIX是一个动态、实时、高性能API网关，而Apache APISIX Dashboard是一个配套的前端面板。%3C/p%3E
+  %3Cp%3EApache APISIX Dashboard 2.10.1版本前存在两个API/apisix/admin/migrate/export和/apisix/admin/migrate/import，他们没有经过droplet框架的权限验证，导致未授权的攻击者可以导出、导入当前网关的所有配置项，包括路由、服务、脚本等。攻击者通过导入恶意路由，可以用来让Apache APISIX访问任意网站，甚至执行LUA脚本。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://apisix.apache.org/zh/blog/2021/12/28/dashboard-cve-2021-45232/"%3Ehttps://apisix.apache.org/zh/blog/2021/12/28/dashboard-cve-2021-45232/%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://github.com/wuppp/cve-2021-45232-exp"%3Ehttps://github.com/wuppp/cve-2021-45232-exp%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E漏洞环境%3C/h2%3E
+  %3Cp%3EVulhub执行如下命令启动一个有漏洞的Apache APISIX Dashboard 2.9：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E然后访问http://your-ip:9000/即可看到Apache APISIX Dashboard的登录页面。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602517487421.png" alt="image"%3E%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E利用/apisix/admin/migrate/export和/apisix/admin/migrate/import两个Apache APISIX Dashboard提供的未授权API，我们可以简单地导入一个恶意配置文件，其中包含我们构
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49074）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149074
+  https://apisix.apache.org/zh/blog/2021/12/28/dashboard-cve-2021-45232/
+  https://apisix.apache.org/zh/blog/2021/12/28/dashboard-cve-2021-45232/%3C/a%3E%3C/li%3E
+  https://github.com/wuppp/cve-2021-45232-exp
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache APISIX Dashboard API权限绕过导致RCE CVE-2021-45232
+    Description: |
+      【语料描述】Apache APISIX Dashboard API权限绕过导致RCE CVE-2021-45232
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EApache APISIX Dashboard API权限绕过导致RCE CVE-2021-45232%3C/h1%3E
+      %3Cp%3EApache APISIX是一个动态、实时、高性能API网关，而Apache APISIX Dashboard是一个配套的前端面板。%3C/p%3E
+      %3Cp%3EApache APISIX Dashboard 2.10.1版本前存在两个API/apisix/admin/migrate/export和/apisix/admin/migrate/import，他们没有经过droplet框架的权限验证，导致未授权的攻击者可以导出、导入当前网关的所有配置项，包括路由、服务、脚本等。攻击者通过导入恶意路由，可以用来让Apache APISIX访问任意网站，甚至执行LUA脚本。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://apisix.apache.org/zh/blog/2021/12/28/dashboard-cve-2021-45232/"%3Ehttps://apisix.apache.org/zh/blog/2021/12/28/dashboard-cve-2021-45232/%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://github.com/wuppp/cve-2021-45232-exp"%3Ehttps://github.com/wuppp/cve-2021-45232-exp%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E漏洞环境%3C/h2%3E
+      %3Cp%3EVulhub执行如下命令启动一个有漏洞的Apache APISIX Dashboard 2.9：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E然后访问http://your-ip:9000/即可看到Apache APISIX Dashboard的登录页面。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602517487421.png" alt="image"%3E%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E利用/apisix/admin/migrate/export和/apisix/admin/migrate/import两个Apache APISIX Dashboard提供的未授权API，我们可以简单地导入一个恶意配置文件，其中包含我们构
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49074）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49074)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49074). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

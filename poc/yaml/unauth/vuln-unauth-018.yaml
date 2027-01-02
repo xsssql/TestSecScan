@@ -1,0 +1,91 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-018
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求站点根路径，匹配 Windows/SMB 相关 Web 侧特征
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      ipc$
+      IPC$
+      Server Message Block
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 60
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Windows IPC 共享未授权访问
+    Description: |-
+      检测 Windows IPC$ 共享的未授权（空会话）访问。Windows 的 IPC$ 管道允许建立空会话
+      （net use \\目标\ipc$ "" /user:""）：攻击者借此枚举共享列表、用户名（历史版本）、系统信息，
+      并可配合弱口令/哈希传递进一步接管主机。
+      判定依据（**Web 侧特征判定**）：响应命中 ipc$/SMB 相关特征即判定存在 Windows/SMB 暴露面线索。
+      已知边界：IPC$ 空会话是 SMB 协议行为（445/139 端口），yaml 引擎只发 HTTP 请求，**无法完成真实的
+      net use 验证**——本模版是 Web 侧特征哨兵（正常页面极少包含这些字样，误报率低但命中率也低）；
+      空会话是否成立需人工执行 net use \\目标\ipc$ "" /user:"" 后 net share / net user 确认。
+    Solution: 关闭默认共享（net share ipc$ /del 或注册表 AutoShareServer/Admin）；禁用空会话枚举（RestrictAnonymous=1/2）；445/139 端口不对公网开放（防火墙/关闭 SMBv1）；排查 4625/4624 匿名登录日志确认是否被利用。
+    AffectedProducts: Windows NT / 2000 / XP / 2003 及开启默认共享的较新版本
+  en:
+    Name: Windows IPC Share Unauthorized Access
+    Description: |-
+      Detects unauthorized (null-session) access to Windows IPC$ shares. The Windows IPC$
+      pipe allows null sessions (net use \\target\ipc$ "" /user:""): attackers enumerate share lists,
+      usernames (legacy versions), and system info, then pivot with weak passwords or pass-the-hash.
+      Judgment basis (**web-side signature judgment**): a hit requires the response to match ipc$/SMB
+      signatures, indicating a Windows/SMB exposure lead.
+      Known limitations: the IPC$ null session is SMB protocol behavior (ports 445/139) and the yaml engine only
+      sends HTTP requests, so **a real net use test is impossible** — this template is a web-side sentinel
+      (normal pages rarely contain these strings, so false positives are rare but so are hits); confirm manually
+      with net use \\target\ipc$ "" /user:"" followed by net share / net user.
+    Solution: Remove default shares (net share ipc$ /del or the AutoShareServer/Admin registry keys); disable null-session enumeration (RestrictAnonymous=1/2); keep ports 445/139 off the public internet (firewall/disable SMBv1); audit 4625/4624 anonymous login logs for exploitation.
+    AffectedProducts: Windows NT / 2000 / XP / 2003 and newer versions with default shares enabled
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

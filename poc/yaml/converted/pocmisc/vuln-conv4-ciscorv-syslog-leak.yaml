@@ -1,0 +1,55 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv4-ciscorv-syslog-leak
+CVEId: "CVE-2019-1899"
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: "/_syslog.txt"
+    Headers: "Content-Type: application/x-www-form-urlencoded"
+    PostData: ''
+    AdditionalParams: ''
+    Remark: "未授权读取设备配置（含 AAA/口令等敏感配置段）"
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      new AAA
+      Ethernet LAN
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 84
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: '7.5'
+Fingerprint: ''
+Lang: []
+Tags: [infoleak, router]
+TagStatus: auto
+TagSource: auto
+CvssVector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: "Cisco RV110W/RV130W/RV215W _syslog.txt 配置信息泄露"
+    Description: |
+      Cisco RV110W/RV130W/RV215W 系列路由器 /_syslog.txt 可未授权读取设备配置文本（CVE-2019-1899），其中包含 AAA 认证、接口等配置段落。
+      判定依据：响应为设备运行配置文本，含 new AAA / Ethernet LAN 等固定配置关键字；普通 Web 响应不会返回路由器配置片段，误报率低。
+    Solution: |
+      升级路由器固件；限制管理口访问来源；禁用远程调试端点。
+  en:
+    Name: "Cisco RV110W/RV130W/RV215W _syslog.txt Config Disclosure"
+    Description: |
+      /_syslog.txt on Cisco RV110W/RV130W/RV215W routers exposes the device configuration without auth (CVE-2019-1899), including AAA and interface sections.
+      Detection: the response is configuration text containing fixed keywords such as new AAA / Ethernet LAN; normal web responses never return router config fragments.
+    Solution: |
+      Upgrade router firmware; restrict management access; disable debug endpoints.

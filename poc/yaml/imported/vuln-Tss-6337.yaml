@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-6337'
+Name: '某 CMS 代码执行漏洞分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/product/index/download%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】某 CMS 代码执行漏洞分析
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/5_HxHEFrCxOCagGOQPOCDw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cstrong%3E本文首发于****奇安信攻防社区%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E社区有奖征稿%3C/strong%3E%3C/p%3E
+  %3Cp%3E· 基础稿费、额外激励、推荐作者、连载均有奖励，年度投稿 top3 还有神秘大奖！%3C/p%3E
+  %3Cp%3E· 将稿件提交至奇安信攻防社区（点击底部 阅读原文 ，加入社区）%3C/p%3E
+  %3Cp%3E%3Ca href="https://mp.weixin.qq.com/s?__biz=MzI2NzY5MDI3NQ==&mid=2247489051&idx=1&sn=0f4d1ba03debd5bbe4d7da69bc78f4f8&scene=21#wechat_redirect"%3E点击链接了解征稿详情%3C/a%3E%3C/p%3E
+  %3Ch1%3E%3Cstrong%3E0x1 前言%3C/strong%3E%3C/h1%3E
+  %3Cp%3E对 opensns 的一次代码审计，涉及到一些 tp 框架的方法利用, 以及对 tp 框架进行审计时经常忽略的点。%3C/p%3E
+  %3Ch1%3E%3Cstrong%3E0x2 漏洞分析%3C/strong%3E%3C/h1%3E
+  %3Cp%3E官网下载源码：http://os.opensns.cn/product/index/download%3Cbr%3E
+  解压 打开%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719690970234215.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E很典型的一个使用 tp 框架的 cms，控制器都在 application 目录下%3Cbr%3E
+  然后粗略的看了一下所有能直接访问的控制器，没发现有明显漏洞的地方，但是发现了个比较可疑的方法。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719690970437685.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E在 Weibo/ShareController 控制器
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12561）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112561
+  https://mp.weixin.qq.com/s/5_HxHEFrCxOCagGOQPOCDw
+  https://mp.weixin.qq.com/s?__biz=MzI2NzY5MDI3NQ==&mid=2247489051&idx=1&sn=0f4d1ba03debd5bbe4d7da69bc78f4f8&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzI2NzY5MDI3NQ==&mid=2247490316&idx=1&sn=654d98486e86620a496f2a1f4eed1c62&chksm=eafa5340dd8dda566a38633df43fe2393a628965350555a96253d6788975338b604006a694a7&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 某 CMS 代码执行漏洞分析
+    Description: |
+      【语料描述】某 CMS 代码执行漏洞分析
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/5_HxHEFrCxOCagGOQPOCDw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cstrong%3E本文首发于****奇安信攻防社区%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E社区有奖征稿%3C/strong%3E%3C/p%3E
+      %3Cp%3E· 基础稿费、额外激励、推荐作者、连载均有奖励，年度投稿 top3 还有神秘大奖！%3C/p%3E
+      %3Cp%3E· 将稿件提交至奇安信攻防社区（点击底部 阅读原文 ，加入社区）%3C/p%3E
+      %3Cp%3E%3Ca href="https://mp.weixin.qq.com/s?__biz=MzI2NzY5MDI3NQ==&mid=2247489051&idx=1&sn=0f4d1ba03debd5bbe4d7da69bc78f4f8&scene=21#wechat_redirect"%3E点击链接了解征稿详情%3C/a%3E%3C/p%3E
+      %3Ch1%3E%3Cstrong%3E0x1 前言%3C/strong%3E%3C/h1%3E
+      %3Cp%3E对 opensns 的一次代码审计，涉及到一些 tp 框架的方法利用, 以及对 tp 框架进行审计时经常忽略的点。%3C/p%3E
+      %3Ch1%3E%3Cstrong%3E0x2 漏洞分析%3C/strong%3E%3C/h1%3E
+      %3Cp%3E官网下载源码：http://os.opensns.cn/product/index/download%3Cbr%3E
+      解压 打开%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719690970234215.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E很典型的一个使用 tp 框架的 cms，控制器都在 application 目录下%3Cbr%3E
+      然后粗略的看了一下所有能直接访问的控制器，没发现有明显漏洞的地方，但是发现了个比较可疑的方法。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719690970437685.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E在 Weibo/ShareController 控制器
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12561）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12561)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12561). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

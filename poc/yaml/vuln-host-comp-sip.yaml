@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-sip
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SIP 组件探测（UDP）
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26；UDP 直发 5060）：主机扫描发送 SIP OPTIONS 探测报文，响应状态行 "SIP/2.0 200" 确认组件；Server/User-Agent 头（如 "Asterisk PBX 18.10.0"）作为版本信息提取入资产。
+      识别成功后资产 Service 记为 sip；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——SIP 服务器版本线多、区间不连续（Asterisk 多分支同时维护），避免区间误报；版本串已入资产供人工核对。
+    Solution: 组件识别本身无风险；公网 SIP 建议开启 TLS/SRTP、限制 INVITE 来源并关闭匿名调用能力。
+    AffectedProducts: Asterisk / FreeSWITCH / Kamailio / OpenSIPS / 各类话机网关
+  en:
+    Name: SIP component probe (UDP)
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26; UDP direct to 5060): the host scan sends a SIP OPTIONS request; the status line "SIP/2.0 200" confirms the component, and the Server/User-Agent header (e.g. "Asterisk PBX 18.10.0") is stored on the asset as version info.
+      On success the asset Service is recorded as sip; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — SIP servers maintain many parallel version lines with disjoint ranges (Asterisk alone maintains several branches); the version string is stored on the asset for manual checks.
+    Solution: Identification itself is risk-free; for public SIP enable TLS/SRTP, restrict INVITE sources and disable anonymous calling.
+    AffectedProducts: Asterisk / FreeSWITCH / Kamailio / OpenSIPS / misc phone gateways
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: sip
+  Network: udp
+  TLSMode: plain
+  Ports: "5060"
+  Steps:
+    - SendHex: 4f5054494f4e53207369703a6e6d406e6d32205349502f322e300d0a5669613a205349502f322e302f554450206e6d3b6272616e63683d7a39684734624b310d0a46726f6d3a203c7369703a6e6d406e6d3e3b7461673d726f6f740d0a546f3a203c7369703a6e6d32406e6d323e0d0a43616c6c2d49443a20310d0a435365713a2031204f5054494f4e530d0a4d61782d466f7277617264733a2037300d0a436f6e74656e742d4c656e6774683a20300d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: ^SIP/2\.0 [0-9]{3}
+  IdentifyStep: 0
+  VersionExtract: (?i)server:\s*([^\r\n]{1,64})
+  VersionStep: 0

@@ -1,0 +1,137 @@
+Id:
+VulnIde: 'vuln-Tss-19174'
+Name: '福建科立讯通信指挥调度管理平台 api get_sos items.php SQL注入漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/api/client/get_sos.php?usernumber=126&amp;timestamp=100&amp;sign=987f1883a97c5bc239ff4b353c2793db'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】福建科立讯通信指挥调度管理平台 api get_sos items.php SQL注入漏洞
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3Erequire_once "../../includes/require.php";%3Cbr%3E
+  require_once "init_inc.php";%3C/p%3E
+  %3Cp%3E// sostype 1:断电报警 2：关机报警，3:拆除报警 5:通话报警%3Cbr%3E
+  foreach ($result as $key => &$value) {%3Cbr%3E
+  $value['sostype']=get_type($value['sostype']);%3Cbr%3E
+  }%3C/p%3E
+  %3Cp%3E$data['item']=$result;%3Cbr%3E
+  $data['page']['total']=$num_rows;%3Cbr%3E
+  $data['page']['page']=$page;%3Cbr%3E
+  $data['page']['limit']=$limit;%3C/p%3E
+  %3Cp%3E$header['code'] = "1";%3Cbr%3E
+  $header['msg'] = "处理成功";%3Cbr%3E
+  $r['header'] = $header;%3Cbr%3E
+  $r['data'] = $data;%3Cbr%3E
+  echo json_encode($r);die;%3C/p%3E
+  %3Cp%3E?>%3Cbr%3E
+  %3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E$enterprise_uuid = check_str($_REQUEST["enterprise_uuid"]);%3C/p%3E
+  %3Cp%3E//安全验证%3Cbr%3E
+  $_sql = "select usr_password, usr_type from local_users where usr_operation<>'delete' and usr_number = '".$usernumber."' limit 1";%3Cbr%3E
+  $_usr_password = "";%3Cbr%3E
+  $statement = $db->prepare(check_sql($_sql));%3Cbr%3E
+  $statement->execute();%3Cbr%3E
+  $result = $statement->fetchAll(PDO::FETCH_ASSOC);%3Cbr%3E
+  if ($result != null) {%3Cbr%3E
+  $_usr_password = $result[0]['usr_pa
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-49441）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149441
+  https://mrxn.net/tag/sql%E6%B3%A8%E5%85%A5
+  https://mrxn.net/tag/%E6%BC%8F%E6%B4%9E
+  https://img.mrxn.net/414bc50049d740828e9ebdfa26d49464.webp
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 福建科立讯通信指挥调度管理平台 api get_sos items.php SQL注入漏洞
+    Description: |
+      【语料描述】福建科立讯通信指挥调度管理平台 api get_sos items.php SQL注入漏洞
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3Erequire_once "../../includes/require.php";%3Cbr%3E
+      require_once "init_inc.php";%3C/p%3E
+      %3Cp%3E// sostype 1:断电报警 2：关机报警，3:拆除报警 5:通话报警%3Cbr%3E
+      foreach ($result as $key => &$value) {%3Cbr%3E
+      $value['sostype']=get_type($value['sostype']);%3Cbr%3E
+      }%3C/p%3E
+      %3Cp%3E$data['item']=$result;%3Cbr%3E
+      $data['page']['total']=$num_rows;%3Cbr%3E
+      $data['page']['page']=$page;%3Cbr%3E
+      $data['page']['limit']=$limit;%3C/p%3E
+      %3Cp%3E$header['code'] = "1";%3Cbr%3E
+      $header['msg'] = "处理成功";%3Cbr%3E
+      $r['header'] = $header;%3Cbr%3E
+      $r['data'] = $data;%3Cbr%3E
+      echo json_encode($r);die;%3C/p%3E
+      %3Cp%3E?>%3Cbr%3E
+      %3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E$enterprise_uuid = check_str($_REQUEST["enterprise_uuid"]);%3C/p%3E
+      %3Cp%3E//安全验证%3Cbr%3E
+      $_sql = "select usr_password, usr_type from local_users where usr_operation<>'delete' and usr_number = '".$usernumber."' limit 1";%3Cbr%3E
+      $_usr_password = "";%3Cbr%3E
+      $statement = $db->prepare(check_sql($_sql));%3Cbr%3E
+      $statement->execute();%3Cbr%3E
+      $result = $statement->fetchAll(PDO::FETCH_ASSOC);%3Cbr%3E
+      if ($result != null) {%3Cbr%3E
+      $_usr_password = $result[0]['usr_pa
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-49441）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-49441)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-49441). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

@@ -1,0 +1,116 @@
+Id:
+VulnIde: 'vuln-Tss-4759'
+Name: '泛微 e-cology9 文件上传漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/OfficeServer'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.5060.53 Safari/537.36
+      Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9
+      Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryuw1v1zTVoTcqXEeW
+    PostData: |-
+      ------WebKitFormBoundaryuw1v1zTVoTcqXEeW
+      Content-Disposition: form-data; name="OPTION"
+      {"OPTION":"\u0049NSERTIMAGE","imagefileid4pic":"822"}
+      ------WebKitFormBoundaryuw1v1zTVoTcqXEeW
+      Content-Disposition: form-data; name="OPTION"
+      {"is\u0049nsertImageNew":"1"}
+      ------WebKitFormBoundaryuw1v1zTVoTcqXEeW--
+      收起
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】泛微 e-cology9 文件上传漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E泛微 e-cology9 文件上传漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/6646100b0bb6a.docx" title="泛微 e-cology9 文件上传漏洞.docx"%3E泛微 e-cology9 文件上传漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  代码分析
+  漏洞触发点位于workrelate/plan/util/uploaderOperate.jsp
+  跟进后发现不符合条件的文件也可以上传：
+  同时会将文件的docid返回：
+  如果请求body中包含insertimage则进行校验。
+  在weaver\security\webcontainer\XssRequestWeblogic.class#getInputStream方法里首先传入的str是body的所有输入内容，通过正则（实际上是{.*}匹配，并且是循环匹配即遍历当前字符串所有能够匹配中的，和如下代码有所差异，本地下载问题导致）然后将匹配中的字符串通过JSONObject.fromObject转成json，再获取OPTION的值。最后是传入checkFileName再进行校验。
+  在weaver\security\rules\ruleImp\SercurityRuleForOdoc.class#check方法里会对白名单进行校验，并且在weaver\security\rules\ruleImp\SercurityRuleForOdoc.class#checkFileName方法里的validateFileExt方法中会对文件名后缀进行白名单校验（只能图片格式），如果返回false表示都不满足那么回到XssRequestWeblogic类中则抛出异常。
+  回到最初的功能点，满足上面校验等解析之后得到这里的var4，然后遍历它，再处理，上面整个流程过完后，绕过只要满足后面功能点正常执行，又可以跳过校验步骤即可。
+  收起
+  漏洞利用与分析
+  Step1 上传文件
+                  POST /workrelate/plan/util/uploaderOperate.jsp HTTP/1.1  
+                  Host: 192.168.3.156:8787
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-5631）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105631
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 泛微 e-cology9 文件上传漏洞
+    Description: |
+      【语料描述】泛微 e-cology9 文件上传漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E泛微 e-cology9 文件上传漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/6646100b0bb6a.docx" title="泛微 e-cology9 文件上传漏洞.docx"%3E泛微 e-cology9 文件上传漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      代码分析
+      漏洞触发点位于workrelate/plan/util/uploaderOperate.jsp
+      跟进后发现不符合条件的文件也可以上传：
+      同时会将文件的docid返回：
+      如果请求body中包含insertimage则进行校验。
+      在weaver\security\webcontainer\XssRequestWeblogic.class#getInputStream方法里首先传入的str是body的所有输入内容，通过正则（实际上是{.*}匹配，并且是循环匹配即遍历当前字符串所有能够匹配中的，和如下代码有所差异，本地下载问题导致）然后将匹配中的字符串通过JSONObject.fromObject转成json，再获取OPTION的值。最后是传入checkFileName再进行校验。
+      在weaver\security\rules\ruleImp\SercurityRuleForOdoc.class#check方法里会对白名单进行校验，并且在weaver\security\rules\ruleImp\SercurityRuleForOdoc.class#checkFileName方法里的validateFileExt方法中会对文件名后缀进行白名单校验（只能图片格式），如果返回false表示都不满足那么回到XssRequestWeblogic类中则抛出异常。
+      回到最初的功能点，满足上面校验等解析之后得到这里的var4，然后遍历它，再处理，上面整个流程过完后，绕过只要满足后面功能点正常执行，又可以跳过校验步骤即可。
+      收起
+      漏洞利用与分析
+      Step1 上传文件
+                      POST /workrelate/plan/util/uploaderOperate.jsp HTTP/1.1  
+                      Host: 192.168.3.156:8787
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-5631）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-5631)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-5631). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

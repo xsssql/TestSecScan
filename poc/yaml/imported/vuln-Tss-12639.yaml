@@ -1,0 +1,167 @@
+Id:
+VulnIde: 'vuln-Tss-12639'
+Name: '获取S3桶-列举get-s3-buckets_Get S3 Buckets - Enumeration'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/https://{{service}}.amazonaws.com'
+    Headers: |-
+      User-Agent: aws-cli/2.11.4 Python/3.11.2 Darwin/21.6.0 source/arm64 prompt/off command/s3.ls
+      matchers-condition: and
+      matchers: 
+    PostData: |-
+      - type: word
+      words:
+      - "%3CBuckets%3E"
+      - "%3CName%3E"
+      condition: and
+      - type: status
+      status:
+      - 200
+      extractors:
+      - type: xpath
+      xpath:
+      - '/ListAllMyBucketsResult/Buckets/Bucket/Name/text()'
+      %3C/pre%3E%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+      %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20241121/get-s3-buckets.yaml|" title="get-s3-buckets.yaml"%3Eget-s3-buckets.yaml%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】获取S3桶-列举get-s3-buckets_Get S3 Buckets - Enumeration
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E获取S3桶-列举get-s3-buckets_Get S3 Buckets - Enumeration%3Cbr%3E%3Cbr%3E请输入需要翻译的文字。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: get-s3-buckets
+  info:
+   name: Get S3 Buckets - Enumeration
+   author: pussycat0x
+   severity: info
+   description: |
+   Amazon S3 or Amazon Simple Storage Service is a service offered by Amazon Web Services that provides object storage through a web service interface. Amazon S3 uses the same scalable storage infrastructure that Amazon.com uses to run its e-commerce network.
+   reference:
+   - https://docs.aws.amazon.com/s3/index.html
+   tags: aws,amazon,cloud,s3,enum
+  self-contained: true
+  signature: aws
+  variables:
+   service: s3
+   region: us-east-1
+  http:
+   - raw:
+   - |
+   GET https://{{service}}.amazonaws.com HTTP/1.1
+   Host: {{service}}.{{region}}.amazonaws.com
+   Accept-Encoding: gzip, deflate
+   User-Agent: aws-cli/2.11.4 Python/3.11.2 Darwin/21.6.0 source/arm64 prompt/off command/s3.ls
+   matchers-condition: and
+   matchers:
+   - type: word
+   words:
+   - "%3CBuckets%3E"
+   - "%3CName%3E"
+   condition: and
+   - type: status
+   status:
+   - 200
+   extractors:
+   - type: xpath
+   xpath:
+   - '/ListAllMyBucketsResult/Buckets/Bucket/Name/text()'
+  %3C/pre%3E%3Cbr%3E%3Cbr%3E%3Cp style="line-heig
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-25288）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=125288
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 获取S3桶-列举get-s3-buckets_Get S3 Buckets - Enumeration
+    Description: |
+      【语料描述】获取S3桶-列举get-s3-buckets_Get S3 Buckets - Enumeration
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E获取S3桶-列举get-s3-buckets_Get S3 Buckets - Enumeration%3Cbr%3E%3Cbr%3E请输入需要翻译的文字。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: get-s3-buckets
+      info:
+       name: Get S3 Buckets - Enumeration
+       author: pussycat0x
+       severity: info
+       description: |
+       Amazon S3 or Amazon Simple Storage Service is a service offered by Amazon Web Services that provides object storage through a web service interface. Amazon S3 uses the same scalable storage infrastructure that Amazon.com uses to run its e-commerce network.
+       reference:
+       - https://docs.aws.amazon.com/s3/index.html
+       tags: aws,amazon,cloud,s3,enum
+      self-contained: true
+      signature: aws
+      variables:
+       service: s3
+       region: us-east-1
+      http:
+       - raw:
+       - |
+       GET https://{{service}}.amazonaws.com HTTP/1.1
+       Host: {{service}}.{{region}}.amazonaws.com
+       Accept-Encoding: gzip, deflate
+       User-Agent: aws-cli/2.11.4 Python/3.11.2 Darwin/21.6.0 source/arm64 prompt/off command/s3.ls
+       matchers-condition: and
+       matchers:
+       - type: word
+       words:
+       - "%3CBuckets%3E"
+       - "%3CName%3E"
+       condition: and
+       - type: status
+       status:
+       - 200
+       extractors:
+       - type: xpath
+       xpath:
+       - '/ListAllMyBucketsResult/Buckets/Bucket/Name/text()'
+      %3C/pre%3E%3Cbr%3E%3Cbr%3E%3Cp style="line-heig
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-25288）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-25288)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-25288). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

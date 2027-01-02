@@ -1,0 +1,119 @@
+Id:
+VulnIde: 'vuln-Tss-5560'
+Name: 'CVE-2022-31626-PHP mysqlnd/pdo password 缓冲区溢出代码执行漏洞'
+CVEId: 'CVE-2022-31626'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/research/mysql_admin.php'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-31626-PHP mysqlnd/pdo password 缓冲区溢出代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-31626%3C/p%3E
+  %3Cp%3E在7.4.30以下的7.4.x版本、8.0.20以下的8.0.x版本和8.1.7以下的8.1.x版本中，当pdo_mysql扩展带有mysql驱动程序时，如果允许第三方提供要连接的主机和连接的密码，密码长度过长可能会触发PHP中的缓冲区溢出，从而导致远程代码执行漏洞。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2022-31626
+  In PHP versions 7.4.x below 7.4.30, 8.0.x below 8.0.20, and 8.1.x below 8.1.7, when pdo_mysql extension with mysqlnd driver, if the third party is allowed to supply host to connect to and the password for the connection, password of excessive length can trigger a buffer overflow in PHP, which can lead to a remote code execution vulnerability.
+  import struct
+  import requests
+  '''
+  Authors: Amit Kumar (https://twitter.com/amitlt2)
+  '''
+  '''
+  Set sapi_ub_write var with address of sapi_module.ub_write symbol in exploit_poc.py
+  Set system var in rogue_sql_server.py with address of system symbol
+  Set need_memleak var with 1 in both exploit_poc.py and rogue_sql_server.py to get memory leak.
+  Set to 0 for code execution
+  PHP process heap can have differences depending on environment / configuration.
+  To prepare heap, play with POST parsing: add or remove some variables in "payload" array.
+  '''
+  def extract_heap_addr(data):
+      arr = []
+      p = b'\x7f\x00\x00'
+      i = data.find(p)
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9616）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109616
+  https://github.com/amitlttwo/CVE-2022-31626
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-31626-PHP mysqlnd/pdo password 缓冲区溢出代码执行漏洞
+    Description: |
+      【语料描述】CVE-2022-31626-PHP mysqlnd/pdo password 缓冲区溢出代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-31626%3C/p%3E
+      %3Cp%3E在7.4.30以下的7.4.x版本、8.0.20以下的8.0.x版本和8.1.7以下的8.1.x版本中，当pdo_mysql扩展带有mysql驱动程序时，如果允许第三方提供要连接的主机和连接的密码，密码长度过长可能会触发PHP中的缓冲区溢出，从而导致远程代码执行漏洞。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2022-31626
+      In PHP versions 7.4.x below 7.4.30, 8.0.x below 8.0.20, and 8.1.x below 8.1.7, when pdo_mysql extension with mysqlnd driver, if the third party is allowed to supply host to connect to and the password for the connection, password of excessive length can trigger a buffer overflow in PHP, which can lead to a remote code execution vulnerability.
+      import struct
+      import requests
+      '''
+      Authors: Amit Kumar (https://twitter.com/amitlt2)
+      '''
+      '''
+      Set sapi_ub_write var with address of sapi_module.ub_write symbol in exploit_poc.py
+      Set system var in rogue_sql_server.py with address of system symbol
+      Set need_memleak var with 1 in both exploit_poc.py and rogue_sql_server.py to get memory leak.
+      Set to 0 for code execution
+      PHP process heap can have differences depending on environment / configuration.
+      To prepare heap, play with POST parsing: add or remove some variables in "payload" array.
+      '''
+      def extract_heap_addr(data):
+          arr = []
+          p = b'\x7f\x00\x00'
+          i = data.find(p)
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9616）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9616)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9616). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

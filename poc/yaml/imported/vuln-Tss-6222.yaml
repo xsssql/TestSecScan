@@ -1,0 +1,123 @@
+Id:
+VulnIde: 'vuln-Tss-6222'
+Name: 'Apache Solr -- 8-8-1 任意文件读取漏洞 POC 复现（从 1day 熬成了 Nday）'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/solr/your_core_name/config'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/solr/your_core_name/debug/dump?param=ContentStreams'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache Solr -- 8-8-1 任意文件读取漏洞 POC 复现（从 1day 熬成了 Nday）
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/aZX_EYv5f0l_jM-XQpbHTw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3EApache Solr 在前两天爆出来了个任意文件读取漏洞，而且官方拒绝修复。所以这里就快速复现一下吧，顺便将复现时候遇到的坑也记录一下。%3C/p%3E
+  %3Cp%3E01%3C/p%3E
+  %3Cp%3E—%3C/p%3E
+  %3Cp%3E环境搭建%3C/p%3E
+  %3Cp%3E第一步总是要搭环境的，所以这里为了方便选取了使用 docker。%3C/p%3E
+  %3Cp%3E这里以目前最新的 Apache Solr 8.8.1 为例，%3C/p%3E
+  %3Cp%3E首先拉取镜像，这里自动就会拉取最新的版本：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker pull solr
+  %3C/pre%3E
+  %3Cp%3E启动容器：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker run --name solr-8.8.1 -p 8983:8983 -itd solr
+  %3C/pre%3E
+  %3Cp%3E之后访问本地 8983 端口可以看到相关管理页面%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680095286488.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E但此时如果直接使用 poc 去尝试是会出现 404 的错误%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680096980952.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E这是由于 core 没安装导致，这里可以尝试安装一个 core。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680097318894.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E但当直接添加 core 时会看到报错，这里是由于 new_core 目录下缺少配置文件，不过 solr 自带了一些默认配置文件的 sample，就是我们在首页看到的那
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-12182）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112182
+  https://mp.weixin.qq.com/s/aZX_EYv5f0l_jM-XQpbHTw
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719680095286488.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Solr -- 8-8-1 任意文件读取漏洞 POC 复现（从 1day 熬成了 Nday）
+    Description: |
+      【语料描述】Apache Solr -- 8-8-1 任意文件读取漏洞 POC 复现（从 1day 熬成了 Nday）
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/aZX_EYv5f0l_jM-XQpbHTw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3EApache Solr 在前两天爆出来了个任意文件读取漏洞，而且官方拒绝修复。所以这里就快速复现一下吧，顺便将复现时候遇到的坑也记录一下。%3C/p%3E
+      %3Cp%3E01%3C/p%3E
+      %3Cp%3E—%3C/p%3E
+      %3Cp%3E环境搭建%3C/p%3E
+      %3Cp%3E第一步总是要搭环境的，所以这里为了方便选取了使用 docker。%3C/p%3E
+      %3Cp%3E这里以目前最新的 Apache Solr 8.8.1 为例，%3C/p%3E
+      %3Cp%3E首先拉取镜像，这里自动就会拉取最新的版本：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker pull solr
+      %3C/pre%3E
+      %3Cp%3E启动容器：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker run --name solr-8.8.1 -p 8983:8983 -itd solr
+      %3C/pre%3E
+      %3Cp%3E之后访问本地 8983 端口可以看到相关管理页面%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680095286488.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E但此时如果直接使用 poc 去尝试是会出现 404 的错误%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680096980952.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E这是由于 core 没安装导致，这里可以尝试安装一个 core。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680097318894.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E但当直接添加 core 时会看到报错，这里是由于 new_core 目录下缺少配置文件，不过 solr 自带了一些默认配置文件的 sample，就是我们在首页看到的那
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-12182）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-12182)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-12182). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

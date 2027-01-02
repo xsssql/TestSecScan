@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000011
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs: []
+MatchRules: []
+TestDepth: pack
+Verification: unverified
+Confidence: 90
+Author: ""
+CweId: "89"
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - sqli
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SQL注入-联合注入
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：对每个流量包的 URL 参数、表单、
+      JSON 嵌套字段、表单内嵌 JSON 注入 UNION SELECT 联合查询 payload，每列注入数据库计算标记
+      （REPLACE 把 sqli-<随机数字> 中的分隔符去掉，期望值为 sqli<随机数字>），从 1 列到 5 列逐级探测
+      自动适配查询列数；若响应中出现拼接后的标记，说明注入的 UNION 查询被数据库执行且结果进入响应，
+      攻击者可直接拖取任意表数据（危害最高）。接口原样回显提交内容时响应里只有带分隔符的参数形态，
+      不会误判；随机标记若已存在于原始请求（不带 payload）的响应中会自动更换。
+      命中后漏洞详情请求/响应包中金黄高亮标记（请求注入形态与响应回显位置）。
+    Solution: |
+      使用参数化查询/预编译语句处理所有用户输入，禁止 SQL 字符串拼接；
+      对输入做类型与白名单校验；数据库账户最小权限并与应用账户分离；
+      限制查询返回列的输出位置，避免用户可控输入拼入 SELECT 字段列表。
+    AffectedProducts: ""
+  en:
+    Name: SQL Injection - UNION-based
+    Description: |
+      Built-in privileged detection on the scan node (no probing rules required; automatically routed by vulnerability template ID): UNION SELECT payloads are injected into the URL parameters, forms,
+      JSON nested fields, and form-embedded JSON of each traffic packet, with a database-computed marker placed in each column
+      (REPLACE strips the separator from sqli-<random digits>, so the expected value is sqli<random digits>), probing progressively
+      from 1 to 5 columns to automatically adapt to the query column count; if the joined marker appears in the response, it means the injected
+      UNION query was executed by the database and its results entered the response, allowing an attacker to directly dump data from arbitrary tables
+      (highest impact). When an endpoint echoes the submitted value verbatim, only the dashed parameter form is reflected, so it does not cause a
+      false positive; a random marker already present in the original (payload-free) response is replaced automatically.
+      On a hit, the vulnerability detail request/response packets highlight in gold the marker (request injection form and response echo location).
+    Solution: |
+      Handle all user input with parameterized queries/prepared statements and disallow SQL string concatenation;
+      validate input with type and whitelist checks; grant database accounts least privilege and keep them separate from application accounts;
+      restrict where queried columns are output to prevent user-controlled input from being concatenated into the SELECT field list.
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-09T00:00:00+08:00
+References: https://owasp.org/www-community/attacks/SQL_Injection
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

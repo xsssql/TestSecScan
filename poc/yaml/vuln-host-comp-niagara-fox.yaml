@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-niagara-fox
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+  - ics
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Niagara Fox 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 Fox 协议握手行（"fox a 5 - 5 fox hello"），Tridium Niagara Framework（ Niagara AX/N4 楼控与工控平台，也用于 JACE 控制器）回 "fox a <ver> - <ver> fox ..." 握手确认，确认组件。
+      识别成功后资产 Service 记为 niagara-fox；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——Fox 协议（1911）无认证即可获取设备信息（厂商/主机名/ Niagara 版本，历史上 CVE-2019-12068 等认证弱点族均以此口为入口）；Fox 端口暴露 = 设备信息可枚举，实际控制面走 Niagara Web（HTTP）与 Fox 认证后的通道。
+    Solution: 组件识别本身无风险；1911/TCP 收敛到楼控专网（IEC 62443 分区），升级 Niagara 到厂商维护分支并启用 Fox 加密/认证。
+    AffectedProducts: Tridium Niagara AX / N4、JACE 控制器
+  en:
+    Name: Niagara Fox component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends a Fox protocol handshake line ("fox a 5 - 5 fox hello"); Tridium Niagara Framework (Niagara AX/N4 building-control and ICS platform, also JACE controllers) answers "fox a <ver> - <ver> fox ...", confirming the component.
+      On success the asset Service is recorded as niagara-fox; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — the Fox protocol (1911) discloses device information (vendor/hostname/Niagara version) without authentication (historically the entry point of the CVE-2019-12068 authentication-weakness family); an exposed Fox port means the device is enumerable, while the control plane rides Niagara Web (HTTP) and authenticated Fox channels.
+    Solution: Identification itself is risk-free; firewall 1911/TCP to the building-automation network (IEC 62443 zones), upgrade Niagara to a maintained branch and enable Fox encryption/authentication.
+    AffectedProducts: Tridium Niagara AX / N4, JACE controllers
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: niagara-fox
+  Network: tcp
+  TLSMode: plain
+  Ports: "1911"
+  Steps:
+    - SendHex: 666f7820612035202d203520666f782068656c6c6f0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '^fox '
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

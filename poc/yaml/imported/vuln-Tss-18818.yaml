@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-18818'
+Name: '蓝凌OA thirdimsyncforkkwebservice 存在任意文件读取漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/soap/envelope/%22'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/2004/08/xop/include%22'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】蓝凌OA thirdimsyncforkkwebservice 存在任意文件读取漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="paragraphSpacing" content="relax"/%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="e6d8eae0de05bac00beff400ed33e2d8" id="ybm9u"%3EFofa语法%3C/h2%3E%3Cp data-lake-id="5b76ef777cada15450c70136201239c6"%3Eapp="PC-PHPCMS"||app="PHPCMS演示站"%3C/p%3E%3Ch2 data-lake-id="3565d5a6bf6260fa34d36c208716dd9a" id="EQlFp"%3E漏洞POC%3C/h2%3E%3Ccard type="block" name="table" value=""%3E%3Ccolgroup%3E%3Ccol%3E%3C/colgroup%3E%3Ctbody%3E%3Ctr style="height: 33px;"%3E%3Ctd%3E%3Cp data-lake-id="9eaeb9c25b786ad033855133cfefe090"%3EPOST /sys/webservice/thirdImSyncForKKWebService HTTP/1.1%3C/p%3E%3Cp data-lake-id="e9b5690408b546a04af76ced6b9cc53c"%3EHost: %3C/p%3E%3Cp data-lake-id="dc04b7eb24e71486f11c14356cc413a3"%3EUser-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/34.0.1847.137 Safari/4E423F%3C/p%3E%3Cp data-lake-id="c6fa3f22c0c9102a59754379ae99a362"%3EConnection: close%3C/p%3E%3Cp data-lake-id="0aff2296e181ccf9ca0dcd0ea924b224"%3EContent-Length: 633%3C/p%3E%3Cp data-lake-id="3a3e0cfabe85f45f1ae4468196fa1116"%3EContent-Type: multip
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-40690）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=140690
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 蓝凌OA thirdimsyncforkkwebservice 存在任意文件读取漏洞
+    Description: |
+      【语料描述】蓝凌OA thirdimsyncforkkwebservice 存在任意文件读取漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="paragraphSpacing" content="relax"/%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="e6d8eae0de05bac00beff400ed33e2d8" id="ybm9u"%3EFofa语法%3C/h2%3E%3Cp data-lake-id="5b76ef777cada15450c70136201239c6"%3Eapp="PC-PHPCMS"||app="PHPCMS演示站"%3C/p%3E%3Ch2 data-lake-id="3565d5a6bf6260fa34d36c208716dd9a" id="EQlFp"%3E漏洞POC%3C/h2%3E%3Ccard type="block" name="table" value=""%3E%3Ccolgroup%3E%3Ccol%3E%3C/colgroup%3E%3Ctbody%3E%3Ctr style="height: 33px;"%3E%3Ctd%3E%3Cp data-lake-id="9eaeb9c25b786ad033855133cfefe090"%3EPOST /sys/webservice/thirdImSyncForKKWebService HTTP/1.1%3C/p%3E%3Cp data-lake-id="e9b5690408b546a04af76ced6b9cc53c"%3EHost: %3C/p%3E%3Cp data-lake-id="dc04b7eb24e71486f11c14356cc413a3"%3EUser-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/34.0.1847.137 Safari/4E423F%3C/p%3E%3Cp data-lake-id="c6fa3f22c0c9102a59754379ae99a362"%3EConnection: close%3C/p%3E%3Cp data-lake-id="0aff2296e181ccf9ca0dcd0ea924b224"%3EContent-Length: 633%3C/p%3E%3Cp data-lake-id="3a3e0cfabe85f45f1ae4468196fa1116"%3EContent-Type: multip
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-40690）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-40690)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-40690). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

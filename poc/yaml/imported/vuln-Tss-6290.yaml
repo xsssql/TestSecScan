@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-6290'
+Name: 'Thinkphp5-0-0-5-0-18 RCE 分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/article/details/115893304'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Thinkphp5-0-0-5-0-18 RCE 分析
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/qI10_Wtc1wrcNvAP_MBURQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch1%3EThinkphp5.0.0-5.0.18 RCE 分析%3C/h1%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E1.本文一共1732个字 26张图 预计阅读时间15分钟2.本文作者Panacea 属于Gcow安全团队复眼小组 未经过许可禁止转载3.本篇文章主要分析了Thinkphp5.0.0-5.0.18RCE情况4.本篇文章十分适合漏洞安全研究人员进行交流学习5.若文章中存在说得不清楚或者错误的地方 欢迎师傅到公众号后台留言中指出 感激不尽
+  %3C/pre%3E
+  %3Ch2%3E0x00. 前言%3C/h2%3E
+  %3Cp%3E本篇文章基于thinkphp5.*框架，分析两种 payload 的构成以及执行流程%3C/p%3E
+  %3Ch3%3E准备%3C/h3%3E
+  %3Cp%3EWindows+phpstudy%3C/p%3E
+  %3Cp%3Etp 版本：thinkphp_5.0.5_full%3C/p%3E
+  %3Cp%3Ephp 版本：5.4.45%3C/p%3E
+  %3Cp%3Ephpstorm+xdebug%3C/p%3E
+  %3Ch2%3E0x01.Payload1%3C/h2%3E
+  %3Ch3%3E开始分析%3C/h3%3E
+  %3Cp%3E漏洞代码位于：thinkphp/library/think/Request.php%3C/p%3E
+  %3Cp%3E首先放上 payload：%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3Es=whoami&_method=__construct&method=post&filter[]=system%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685264369205.png" alt="image"%3E 图 1%3C/p%3E
+  %3Cp%3Emethod方法主要用来判断请求方式，首先分析一下这段代码的逻辑：通过$_SERVER和server方法获取请求类型，如果不存在method变量值，那么就用表单请求类型伪装变量覆盖method的值，那么就可以利用这点调用其他函数，预定义里面method为f
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12414）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112414
+  https://mp.weixin.qq.com/s/qI10_Wtc1wrcNvAP_MBURQ
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719685264369205.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Thinkphp5-0-0-5-0-18 RCE 分析
+    Description: |
+      【语料描述】Thinkphp5-0-0-5-0-18 RCE 分析
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/qI10_Wtc1wrcNvAP_MBURQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch1%3EThinkphp5.0.0-5.0.18 RCE 分析%3C/h1%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E1.本文一共1732个字 26张图 预计阅读时间15分钟2.本文作者Panacea 属于Gcow安全团队复眼小组 未经过许可禁止转载3.本篇文章主要分析了Thinkphp5.0.0-5.0.18RCE情况4.本篇文章十分适合漏洞安全研究人员进行交流学习5.若文章中存在说得不清楚或者错误的地方 欢迎师傅到公众号后台留言中指出 感激不尽
+      %3C/pre%3E
+      %3Ch2%3E0x00. 前言%3C/h2%3E
+      %3Cp%3E本篇文章基于thinkphp5.*框架，分析两种 payload 的构成以及执行流程%3C/p%3E
+      %3Ch3%3E准备%3C/h3%3E
+      %3Cp%3EWindows+phpstudy%3C/p%3E
+      %3Cp%3Etp 版本：thinkphp_5.0.5_full%3C/p%3E
+      %3Cp%3Ephp 版本：5.4.45%3C/p%3E
+      %3Cp%3Ephpstorm+xdebug%3C/p%3E
+      %3Ch2%3E0x01.Payload1%3C/h2%3E
+      %3Ch3%3E开始分析%3C/h3%3E
+      %3Cp%3E漏洞代码位于：thinkphp/library/think/Request.php%3C/p%3E
+      %3Cp%3E首先放上 payload：%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3Es=whoami&_method=__construct&method=post&filter[]=system%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685264369205.png" alt="image"%3E 图 1%3C/p%3E
+      %3Cp%3Emethod方法主要用来判断请求方式，首先分析一下这段代码的逻辑：通过$_SERVER和server方法获取请求类型，如果不存在method变量值，那么就用表单请求类型伪装变量覆盖method的值，那么就可以利用这点调用其他函数，预定义里面method为f
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12414）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12414)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12414). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

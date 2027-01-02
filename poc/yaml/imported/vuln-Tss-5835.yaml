@@ -1,0 +1,124 @@
+Id:
+VulnIde: 'vuln-Tss-5835'
+Name: 'WordPress Nexter 主题 &lt;= 2.0.3 容易受到 SQL 注入 (CVE-2023-45657)'
+CVEId: 'CVE-2023-45657'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/plugin/nexter'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/threat-intel/vulnerabilities/id/a0164123-11b0-4b3b-bc76-c6aee8ca9d34?source=api-prod'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】WordPress Nexter 主题 &lt;= 2.0.3 容易受到 SQL 注入 (CVE-2023-45657)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-45657%3Cbr%3E
+  Nextter = 2.0.3 -通过“to”和“from”进行身份验证（订阅者+）SQL注入%3C/p%3E
+  %3Cp%3E描述：%3C/p%3E
+  %3Cp%3E由于用户提供的参数的逸出不充分以及现有SQL查询的有效准备，WordPress的Nextter主题在2.0.3（含）之前的版本中容易受到通过“to”和“from”参数进行SQL注入的攻击。 这使得具有订阅级及以上访问权限的经过验证的攻击者可以将额外的SQL查询添加到现有的查询中，这些查询可用于从数据库中提取敏感信息。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3ESeverity: high
+  CVE ID: CVE-2023-45657
+  CVSS Score: 8.8
+  CVSS Metrics: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H
+  Plugin Slug: nexter
+  WPScan URL: https://www.wpscan.com/plugin/nexter
+  Reference URL: https://www.wordfence.com/threat-intel/vulnerabilities/id/a0164123-11b0-4b3b-bc76-c6aee8ca9d34?source=api-prod
+  %3C/pre%3E
+  %3Ch2%3E如何运行%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 CVE-2023-45657.py --url http://wordpress.lan -u user -p useruser1
+  %3C/pre%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2023-45657
+  Nexter &lt;= 2.0.3 - Authenticated (Subscriber+) SQL Injection via 'to' and 'from'
+  Description:
+  The Nexter theme for WordPress is vulnerable to  SQL Injection via the 'to' and 'from' parameters in versions up to, and including, 2.0.3 due to insufficient escaping on the user supplied parameter and lack of valid preparation on the existing SQL query.  This ma
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-10469）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110469
+  https://github.com/RandomRobbieBF/CVE-2023-45657
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WordPress Nexter 主题 &lt;= 2.0.3 容易受到 SQL 注入 (CVE-2023-45657)
+    Description: |
+      【语料描述】WordPress Nexter 主题 &lt;= 2.0.3 容易受到 SQL 注入 (CVE-2023-45657)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-45657%3Cbr%3E
+      Nextter = 2.0.3 -通过“to”和“from”进行身份验证（订阅者+）SQL注入%3C/p%3E
+      %3Cp%3E描述：%3C/p%3E
+      %3Cp%3E由于用户提供的参数的逸出不充分以及现有SQL查询的有效准备，WordPress的Nextter主题在2.0.3（含）之前的版本中容易受到通过“to”和“from”参数进行SQL注入的攻击。 这使得具有订阅级及以上访问权限的经过验证的攻击者可以将额外的SQL查询添加到现有的查询中，这些查询可用于从数据库中提取敏感信息。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3ESeverity: high
+      CVE ID: CVE-2023-45657
+      CVSS Score: 8.8
+      CVSS Metrics: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H
+      Plugin Slug: nexter
+      WPScan URL: https://www.wpscan.com/plugin/nexter
+      Reference URL: https://www.wordfence.com/threat-intel/vulnerabilities/id/a0164123-11b0-4b3b-bc76-c6aee8ca9d34?source=api-prod
+      %3C/pre%3E
+      %3Ch2%3E如何运行%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 CVE-2023-45657.py --url http://wordpress.lan -u user -p useruser1
+      %3C/pre%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2023-45657
+      Nexter &lt;= 2.0.3 - Authenticated (Subscriber+) SQL Injection via 'to' and 'from'
+      Description:
+      The Nexter theme for WordPress is vulnerable to  SQL Injection via the 'to' and 'from' parameters in versions up to, and including, 2.0.3 due to insufficient escaping on the user supplied parameter and lack of valid preparation on the existing SQL query.  This ma
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-10469）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-10469)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-10469). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

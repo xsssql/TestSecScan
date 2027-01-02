@@ -1,0 +1,103 @@
+Id:
+VulnIde: 'vuln-Tss-4953'
+Name: '万户OA-任意文件上传-upload'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/defaultroot/upload/dir/{{date}}/{{filename}}'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.114 Safari/537.36
+      Cookie: OASESSIONID=416B4CE965CD27DEED8197A8528A33E6
+      extractors: 
+    PostData: |-
+      - type: regex
+      name: filename
+      part: body
+      internal: true
+      regex:
+      - '(\d+\.jsp)'
+      group: 1
+      - type: regex
+      name: date
+      part: body
+      internal: true
+      regex:
+      - '(\d{6})\d+\.jsp'
+      group: 1
+      matchers:
+      - type: dsl
+      dsl:
+      - "status_code_1 == 200 && contains((body_1), '.jsp')"
+      - "status_code_2 == 200 && contains((body_2), '{{a2}}')"
+      condition: and%3C/pre%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】万户OA-任意文件上传-upload
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"eZUNF"}"%3E%3C/card%3E%3Ch2 data-lake-id="IKat7" id="IKat7"%3E%3Cspan data-lake-id="uf36cce56" id="uf36cce56"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u064c28e2" id="u064c28e2"%3E%3Cspan data-lake-id="u4b54a37e" id="u4b54a37e"%3E万户OA ezoffice是万户网络协同办公产品多年来一直将主要精力致力于中高端市场的一款OA协同办公软件产品，统一的基础管理平台，实现用户数据统一管理、权限统一分配、身份统一认证。统一规划门户网站群和协同办公平台，将外网信息维护、客户服务、互动交流和日常工作紧密结合起来，有效提高工作效率。%3C/span%3E%3C/p%3E%3Cp data-lake-id="ufa82e7b0" id="ufa82e7b0"%3E
+  %3Cimg src="/ueditor/php/upload/image/20240516/1715872746497742.png" title="万户OA-任意文件上传-upload" alt="1711089419014-f1ade634-6363-4520-b936-ce3f50bc0694.png"%3E%3C/img%3E
+  %3Cspan data-lake-id="u57601d8d" id="u57601d8d"%3E %3C/span%3E%3C/p%3E%3Ch2 data-lake-id="tSxcw" id="tSxcw"%3E%3Cspan data-lake-id="ufbd6d7d2" id="ufbd6d7d2"%3E0x02 漏洞概述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u4033ae61" id="u4033ae61"%3E%3Cspan data-lake-id="ub0a1050a" id="ub0a1050a"%3E万户OA upload 接口存在文件上传漏洞。未经身份认证的攻击者通过
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6330）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106330
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 万户OA-任意文件上传-upload
+    Description: |
+      【语料描述】万户OA-任意文件上传-upload
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"eZUNF"}"%3E%3C/card%3E%3Ch2 data-lake-id="IKat7" id="IKat7"%3E%3Cspan data-lake-id="uf36cce56" id="uf36cce56"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u064c28e2" id="u064c28e2"%3E%3Cspan data-lake-id="u4b54a37e" id="u4b54a37e"%3E万户OA ezoffice是万户网络协同办公产品多年来一直将主要精力致力于中高端市场的一款OA协同办公软件产品，统一的基础管理平台，实现用户数据统一管理、权限统一分配、身份统一认证。统一规划门户网站群和协同办公平台，将外网信息维护、客户服务、互动交流和日常工作紧密结合起来，有效提高工作效率。%3C/span%3E%3C/p%3E%3Cp data-lake-id="ufa82e7b0" id="ufa82e7b0"%3E
+      %3Cimg src="/ueditor/php/upload/image/20240516/1715872746497742.png" title="万户OA-任意文件上传-upload" alt="1711089419014-f1ade634-6363-4520-b936-ce3f50bc0694.png"%3E%3C/img%3E
+      %3Cspan data-lake-id="u57601d8d" id="u57601d8d"%3E %3C/span%3E%3C/p%3E%3Ch2 data-lake-id="tSxcw" id="tSxcw"%3E%3Cspan data-lake-id="ufbd6d7d2" id="ufbd6d7d2"%3E0x02 漏洞概述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u4033ae61" id="u4033ae61"%3E%3Cspan data-lake-id="ub0a1050a" id="ub0a1050a"%3E万户OA upload 接口存在文件上传漏洞。未经身份认证的攻击者通过
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6330）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6330)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6330). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

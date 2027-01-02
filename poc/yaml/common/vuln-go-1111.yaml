@@ -1,0 +1,90 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1111
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /cluster/list.query
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测请求：RocketMQ 控制台（rocketmq-console / dashboard）集群接口（未开启登录鉴权时可直接读取 broker 列表）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: header
+    Condition: contains
+    Content: application/json
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains_all
+    Content: |-
+      "clusterInfo"
+      "brokerName":
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "8.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - auth-bypass
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: RocketMQ 控制台未授权
+    Description: |-
+      RocketMQ 控制台弱口令/未授权
+      从响应里按 JSON 路径 `brokerName` 取值，值中包含 `` 即判定为未授权/信息泄露。
+      响应不是合法 JSON 时 jsonGet 取不到值 → 不命中（不会误报）；字段名随应用不同，示例路径 `brokerName` 需按实际接口调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 开启登录鉴权
+    AffectedProducts: 暴露 JSON 接口的应用（示例字段 brokerName）
+  en:
+    Name: RocketMQ Console Unauthorized Access
+    Description: |-
+      RocketMQ console weak password/unauthorized access
+      Reads the value at JSON path `brokerName` from the response; if the value contains ``, it is judged as unauthorized access/information disclosure.
+      If the response is not valid JSON, jsonGet gets no value → no match (no false positives); field names vary between applications, and the sample path `brokerName` needs to be adjusted to the actual API.
+      Migrated from Go hot-load POC (2026-09-20): the same detection logic has been reimplemented with the yaml engine; loading and execution no longer go through the yaegi interpreter.
+    Solution: Enable login authentication
+    AffectedProducts: 'Applications exposing JSON APIs (sample field: brokerName)'
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

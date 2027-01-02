@@ -1,0 +1,81 @@
+Id:
+VulnIde: 'vuln-Tss-3402'
+Name: '（CVE-2018-19968）Phpmyadmin 文件包含漏洞'
+CVEId: 'CVE-2018-19968'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/chk_rel.php?fixall_pmadb=1&db=foo'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/tbl_replace.php?db=foo&table=bar&where_clause=1=1&fields_name[multi_edit][][]=baz&clause_is_unique=1'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2018-19968）Phpmyadmin 文件包含漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="336723d92d11a569f22b98c93e258e6e" id="Kk1S4"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="b9a2107d46ce67406974d9e8db1ff386"%3ETransformation是phpMyAdmin中的一个高级功能，通过Transformation可以对每个字段的内容使用不同的转换，每个字段中的内容将被预定义的规则所转换。比如我们有一个存有文件名的字段 'Filename'，正常情况下 phpMyAdmin 只会将路径显示出来。但是通过Transformation我们可以将该字段转换成超链接，我们就能直接在 phpMyAdmin 中点击并在浏览器的新窗口中看到这个文件。%3C/p%3E%3Cp data-lake-id="e2e0f3882b28465b370a62033e0eb45c"%3E通常情况下Transformation的规则存储在每个数据库的pma__column_info表中，而在phpMyAdmin 4.8.0\~4.8.3版本中，由于对转换参数处理不当，导致了任意文件包含漏洞的出现。%3C/p%3E%3Ch2 data-lake-id="e6d08286a964e8838b06da4516a32c48" id="MelOp"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="dc63198093dff4f5fb55b768e9a46be0"%3EPhpmyadmin 4.8.0\~4.8.3%3C/p%3E%3Ch2 data-lake-id="0314bcc5c4447b81d6826eafc650c740" id="3yA16"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="87128444423524875f399e70c1f5f570"%3E1、首先登陆进后台，这里默认是root, toor%3C/p%3E%3Cp data-lake-id="aa2d1df46fbb96eadb87743dc25f5b49"%3E
+  %3Cimg src="/ueditor/php/upload/image/20231213/1702482483452031.png" title="（CVE-2018-19968）Phpmyadmin 文件包含漏洞" alt="1625809
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-685）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100685
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2018-19968）Phpmyadmin 文件包含漏洞
+    Description: |
+      【语料描述】（CVE-2018-19968）Phpmyadmin 文件包含漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="336723d92d11a569f22b98c93e258e6e" id="Kk1S4"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="b9a2107d46ce67406974d9e8db1ff386"%3ETransformation是phpMyAdmin中的一个高级功能，通过Transformation可以对每个字段的内容使用不同的转换，每个字段中的内容将被预定义的规则所转换。比如我们有一个存有文件名的字段 'Filename'，正常情况下 phpMyAdmin 只会将路径显示出来。但是通过Transformation我们可以将该字段转换成超链接，我们就能直接在 phpMyAdmin 中点击并在浏览器的新窗口中看到这个文件。%3C/p%3E%3Cp data-lake-id="e2e0f3882b28465b370a62033e0eb45c"%3E通常情况下Transformation的规则存储在每个数据库的pma__column_info表中，而在phpMyAdmin 4.8.0\~4.8.3版本中，由于对转换参数处理不当，导致了任意文件包含漏洞的出现。%3C/p%3E%3Ch2 data-lake-id="e6d08286a964e8838b06da4516a32c48" id="MelOp"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="dc63198093dff4f5fb55b768e9a46be0"%3EPhpmyadmin 4.8.0\~4.8.3%3C/p%3E%3Ch2 data-lake-id="0314bcc5c4447b81d6826eafc650c740" id="3yA16"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="87128444423524875f399e70c1f5f570"%3E1、首先登陆进后台，这里默认是root, toor%3C/p%3E%3Cp data-lake-id="aa2d1df46fbb96eadb87743dc25f5b49"%3E
+      %3Cimg src="/ueditor/php/upload/image/20231213/1702482483452031.png" title="（CVE-2018-19968）Phpmyadmin 文件包含漏洞" alt="1625809
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-685）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-685)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-685). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

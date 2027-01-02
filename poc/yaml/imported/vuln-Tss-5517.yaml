@@ -1,0 +1,145 @@
+Id:
+VulnIde: 'vuln-Tss-5517'
+Name: 'CVE-2020-28948|CVE-2020-28949-'
+CVEId: 'CVE-2020-28948'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/uploads/secret.md。'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/shell.php？?cmd=哇'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-28948|CVE-2020-28949-
+  
+  【复现要点（语料节选）】
+  %3Cp%3E##COG-2020-28948 & UTE-2020-28949的Pod%3C/p%3E
+  %3Cp%3E此处的文件包含用于实现远程利用的UTE-2020-28948和UTE-2020-28949的收件箱%3C/p%3E
+  %3Cp%3E#服务器%3C/p%3E
+  %3Cp%3E服务器文件夹包含一个简单的上传服务器，该服务器使用位于“server/Archive”中的易受攻击的Archive_Tar库。服务器从用户那里接受焦油档案，提取并存储在“server/uploads/'文件夹中。%3C/p%3E
+  %3Cp%3E要启动具有易受攻击库的服务器：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecd server
+  make build
+  make start
+  %3C/pre%3E
+  %3Cp%3E要使用已修补的库启动服务器：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecd server
+  make build-patched
+  make start-patched
+  %3C/pre%3E
+  %3Cp%3Ehttp://localhost:8080访问远程服务器%3C/p%3E
+  %3Cp%3E#UTE-2020-28948（PHAR初始化攻击）%3C/p%3E
+  %3Cp%3E1.导航至相应的收件箱文件夹。%3Cbr%3E
+  2.通过修改“Create_phar.php”中的“$select_Target”来指定任意文件删除的目标%3Cbr%3E
+  - 要查看机密' secret. md '文件，请删除'.htAccess '文件%3Cbr%3E
+  - 要执行拒绝服务，请删除“index.html”%3Cbr%3E
+  3.创建“exploit. mar”%3Cbr%3E
+   make create_exploit %3Cbr%3E
+  4.将“exploit. mar”上传到远程服务器%3Cbr%3E
+  5.观察服务器上的文件删除情况。%3Cbr%3E
+  - 如果“.htAccess”被删除，则可以访问http://localhost:8080/uploads/secret.md。%3C/p%3E
+  %3Cp%3E#UTE-2020-28949（PHAR包含攻击）%3C/p%3E
+  %3Cp%3E1.导航至相应的收件箱文件夹。%3Cbr%3E
+  2.创建“exploit. mar”%3Cbr%3E
+   make create_exploit %3Cbr%3E
+  3.将“exploit. mar”上传到远程服务器%3Cbr%3E
+  4、观察shell.php上传%3Cbr%3E
+  - 可以访问http://localhost:8080/shell.php%3Cbr%3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9505）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109505
+  https://github.com/JinHao-L/PoC-for-CVE-2020-28948-CVE-2020-28949
+  http://localhost:8080访问远程服务器%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-28948|CVE-2020-28949-
+    Description: |
+      【语料描述】CVE-2020-28948|CVE-2020-28949-
+      
+      【复现要点（语料节选）】
+      %3Cp%3E##COG-2020-28948 & UTE-2020-28949的Pod%3C/p%3E
+      %3Cp%3E此处的文件包含用于实现远程利用的UTE-2020-28948和UTE-2020-28949的收件箱%3C/p%3E
+      %3Cp%3E#服务器%3C/p%3E
+      %3Cp%3E服务器文件夹包含一个简单的上传服务器，该服务器使用位于“server/Archive”中的易受攻击的Archive_Tar库。服务器从用户那里接受焦油档案，提取并存储在“server/uploads/'文件夹中。%3C/p%3E
+      %3Cp%3E要启动具有易受攻击库的服务器：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecd server
+      make build
+      make start
+      %3C/pre%3E
+      %3Cp%3E要使用已修补的库启动服务器：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecd server
+      make build-patched
+      make start-patched
+      %3C/pre%3E
+      %3Cp%3Ehttp://localhost:8080访问远程服务器%3C/p%3E
+      %3Cp%3E#UTE-2020-28948（PHAR初始化攻击）%3C/p%3E
+      %3Cp%3E1.导航至相应的收件箱文件夹。%3Cbr%3E
+      2.通过修改“Create_phar.php”中的“$select_Target”来指定任意文件删除的目标%3Cbr%3E
+      - 要查看机密' secret. md '文件，请删除'.htAccess '文件%3Cbr%3E
+      - 要执行拒绝服务，请删除“index.html”%3Cbr%3E
+      3.创建“exploit. mar”%3Cbr%3E
+       make create_exploit %3Cbr%3E
+      4.将“exploit. mar”上传到远程服务器%3Cbr%3E
+      5.观察服务器上的文件删除情况。%3Cbr%3E
+      - 如果“.htAccess”被删除，则可以访问http://localhost:8080/uploads/secret.md。%3C/p%3E
+      %3Cp%3E#UTE-2020-28949（PHAR包含攻击）%3C/p%3E
+      %3Cp%3E1.导航至相应的收件箱文件夹。%3Cbr%3E
+      2.创建“exploit. mar”%3Cbr%3E
+       make create_exploit %3Cbr%3E
+      3.将“exploit. mar”上传到远程服务器%3Cbr%3E
+      4、观察shell.php上传%3Cbr%3E
+      - 可以访问http://localhost:8080/shell.php%3Cbr%3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9505）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9505)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9505). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,131 @@
+Id:
+VulnIde: 'vuln-Tss-5485'
+Name: 'CVE-2022-31101-prestashop blockwishlist sql命令中使用的特殊元素转义处理不恰当（sql注入）'
+CVEId: 'CVE-2022-31101'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/module/blockwishlist/view?id_wishlist=1%60'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-31101-prestashop blockwishlist sql命令中使用的特殊元素转义处理不恰当（sql注入）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-31101%3Cbr%3E
+  PrestaShop bockwishlist模块2.1.0 SQLi的漏洞利用（UTE-2022-31101）%3C/p%3E
+  %3Cp%3E##用途%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E' python3 cve-2022-31101.py '%3C/li%3E
+  %3Cli%3E出现提示时，提供愿望列表的网址。网址示例：' %3Ca href="http://example.com/module/blockwishlist/view?id_wishlist=1%60"%3Ehttp://example.com/module/blockwishlist/view?id_wishlist=1`%3C/a%3E%3C/li%3E
+  %3Cli%3E当提示时，提供您帐户的cookie。%3C/li%3E
+  %3Cli%3E现在它将开始攻击该网站。%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E##行动中%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240624/1719159481688218.png" alt="image"%3E%3C/p%3E
+  %3Ch1%3E注释%3C/h1%3E
+  %3Cp%3E此漏洞利用假设数据库中表名的前置为“ps_”。这是PrestaShop给出的默认前置码。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2022-31101
+  Exploit for PrestaShop bockwishlist module 2.1.0 SQLi (CVE-2022-31101)
+  ## Usage
+  - `python3 cve-2022-31101.py`
+  - Give the url to the wishlist when prompted. Example of a url: `http://example.com/module/blockwishlist/view?id_wishlist=1`
+  - Give the cookies for your account when prompted.
+  - Now it will start attacking the website.
+  ## In action
+  ![cve-2022-31101](https://user-images.githubusercontent.com/59091280/183629068-cbd9ffad-c3cf-4a5e-9571-5d8d5becbe3d.png)
+  ### Note
+  This exploit assumes the prefix for the table names in the da
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-9399）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109399
+  https://github.com/karthikuj/CVE-2022-31101
+  https://user-images.githubusercontent.com/59091280/183629068-cbd9ffad-c3cf-4a5e-9571-5d8d5becbe3d.png
+  https://github.com/PrestaShop/blockwishlist/releases/tag/v2.1.0
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-31101-prestashop blockwishlist sql命令中使用的特殊元素转义处理不恰当（sql注入）
+    Description: |
+      【语料描述】CVE-2022-31101-prestashop blockwishlist sql命令中使用的特殊元素转义处理不恰当（sql注入）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-31101%3Cbr%3E
+      PrestaShop bockwishlist模块2.1.0 SQLi的漏洞利用（UTE-2022-31101）%3C/p%3E
+      %3Cp%3E##用途%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E' python3 cve-2022-31101.py '%3C/li%3E
+      %3Cli%3E出现提示时，提供愿望列表的网址。网址示例：' %3Ca href="http://example.com/module/blockwishlist/view?id_wishlist=1%60"%3Ehttp://example.com/module/blockwishlist/view?id_wishlist=1`%3C/a%3E%3C/li%3E
+      %3Cli%3E当提示时，提供您帐户的cookie。%3C/li%3E
+      %3Cli%3E现在它将开始攻击该网站。%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E##行动中%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240624/1719159481688218.png" alt="image"%3E%3C/p%3E
+      %3Ch1%3E注释%3C/h1%3E
+      %3Cp%3E此漏洞利用假设数据库中表名的前置为“ps_”。这是PrestaShop给出的默认前置码。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2022-31101
+      Exploit for PrestaShop bockwishlist module 2.1.0 SQLi (CVE-2022-31101)
+      ## Usage
+      - `python3 cve-2022-31101.py`
+      - Give the url to the wishlist when prompted. Example of a url: `http://example.com/module/blockwishlist/view?id_wishlist=1`
+      - Give the cookies for your account when prompted.
+      - Now it will start attacking the website.
+      ## In action
+      ![cve-2022-31101](https://user-images.githubusercontent.com/59091280/183629068-cbd9ffad-c3cf-4a5e-9571-5d8d5becbe3d.png)
+      ### Note
+      This exploit assumes the prefix for the table names in the da
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-9399）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-9399)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-9399). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

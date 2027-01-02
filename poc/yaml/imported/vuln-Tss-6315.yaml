@@ -1,0 +1,126 @@
+Id:
+VulnIde: 'vuln-Tss-6315'
+Name: '【代码审计】 beescms 变量覆盖漏洞导致后台登陆绕过分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/admin/admin.php'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】【代码审计】 beescms 变量覆盖漏洞导致后台登陆绕过分析
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/lJbWBltD-61TkJ8mbkwKYg"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E一、漏洞描述：%3C/p%3E
+  %3Cp%3Einit.php 中存在变量覆盖漏洞，而后台判断登陆的代码仅仅用 $_SESSION 一些键值进行了判断，导致覆盖 $_SESSION 的关键值后，可以绕过登陆的判断，从而登陆后台。%3C/p%3E
+  %3Cp%3E二、漏洞分析过程：%3C/p%3E
+  %3Cp%3E定位到漏洞代码：/includes/init.php%3C/p%3E
+  %3Cp%3E首先对参数进行全局过滤，最后用 extract 进行变量的初始化，这里没有值对 flags 进行限制，所以可以导致任意变量覆盖%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719688293347132.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E并且覆盖之前已经 session_start() 了，所以不会重新初始化，也就是说 $_SESSION 可以被任意覆盖%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719688294231608.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E漏洞部分代码：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eif (!get_magic_quotes_gpc())
+  {
+   if (isset($_REQUEST))
+   {
+   $_REQUEST = addsl($_REQUEST);
+   }
+   $_COOKIE = addsl($_COOKIE);
+   $_POST = addsl($_POST);
+   $_GET = addsl($_GET);
+  }
+  if (isset($_REQUEST)){$_REQUEST = fl_value($_REQUEST);}
+   $_COOKIE = fl_value($_COOKIE);
+   $_GET = fl_value($_GET);
+  @extract($_POST);
+  @extract($_GET);
+  @extract($_COOKIE);
+  %3C/pre%3E
+  %3Cp%3Eindex.php 包含了 in
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-12486）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112486
+  https://mp.weixin.qq.com/s/lJbWBltD-61TkJ8mbkwKYg
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719688293347132.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 【代码审计】 beescms 变量覆盖漏洞导致后台登陆绕过分析
+    Description: |
+      【语料描述】【代码审计】 beescms 变量覆盖漏洞导致后台登陆绕过分析
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/lJbWBltD-61TkJ8mbkwKYg"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E一、漏洞描述：%3C/p%3E
+      %3Cp%3Einit.php 中存在变量覆盖漏洞，而后台判断登陆的代码仅仅用 $_SESSION 一些键值进行了判断，导致覆盖 $_SESSION 的关键值后，可以绕过登陆的判断，从而登陆后台。%3C/p%3E
+      %3Cp%3E二、漏洞分析过程：%3C/p%3E
+      %3Cp%3E定位到漏洞代码：/includes/init.php%3C/p%3E
+      %3Cp%3E首先对参数进行全局过滤，最后用 extract 进行变量的初始化，这里没有值对 flags 进行限制，所以可以导致任意变量覆盖%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719688293347132.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E并且覆盖之前已经 session_start() 了，所以不会重新初始化，也就是说 $_SESSION 可以被任意覆盖%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719688294231608.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E漏洞部分代码：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eif (!get_magic_quotes_gpc())
+      {
+       if (isset($_REQUEST))
+       {
+       $_REQUEST = addsl($_REQUEST);
+       }
+       $_COOKIE = addsl($_COOKIE);
+       $_POST = addsl($_POST);
+       $_GET = addsl($_GET);
+      }
+      if (isset($_REQUEST)){$_REQUEST = fl_value($_REQUEST);}
+       $_COOKIE = fl_value($_COOKIE);
+       $_GET = fl_value($_GET);
+      @extract($_POST);
+      @extract($_GET);
+      @extract($_COOKIE);
+      %3C/pre%3E
+      %3Cp%3Eindex.php 包含了 in
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-12486）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-12486)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-12486). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

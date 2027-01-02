@@ -1,0 +1,111 @@
+Id:
+VulnIde: 'vuln-Tss-5935'
+Name: 'IBM i Access 客户端解决方案 (CVE-2023-45184)'
+CVEId: 'CVE-2023-45184'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/support/pages/node/7091942'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】IBM i Access 客户端解决方案 (CVE-2023-45184)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-45184%3C/h1%3E
+  %3Cp%3EIBM i Access客户端解决方案<1.1.9.4-本地服务器访问控制中断。%3C/p%3E
+  %3Ch3%3E# 时间线%3C/h3%3E
+  %3Cul%3E
+  %3Cli%3E向供应商报告的漏洞日期：2023年9月22日%3C/li%3E
+  %3Cli%3E新的修复1.1.9.4版本发布日期：2023年12月8日%3C/li%3E
+  %3Cli%3E公开披露日期：2023年12月15日%3C/li%3E
+  %3C/ul%3E
+  %3Ch3%3E描述%3C/h3%3E
+  %3Cp%3E用于存储临时密码加密密钥的IBM i Access客户端解决方案使用在随机tcp 6端口上启动的单独本地服务器。应用程序在没有任何访问控制的情况下检索此临时加密密钥。%3C/p%3E
+  %3Cp%3E使用“netstat”命令可以轻松找到本地服务器：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E┌──(mkubiak㉿localhost)-[/tmp/mkubiak]
+  └─$ netstat -nltp | grep java
+  tcp6 0 0 :::34307 :::* LISTEN 3225094/java off (0.00/0/0)
+  %3C/pre%3E
+  %3Cp%3E我们可以使用' ps '命令确认有关此本地服务器的详细信息：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E┌──(mkubiak㉿localhost)-[/tmp/mkubiak]
+  └─$ ps aux | grep java
+  mmajchr+ 3224938 6.8 0.9 13305316 301392 pts/6 Sl+ 12:30 0:17 java -jar ./acsbundle_1.9.new.jar
+  mmajchr+ 3225094 0.3 0.2 11512420 79692 pts/6 Sl+ 12:30 0:00 /usr/lib/jvm/java-17-openjdk-amd64/bin/java -Djava.class.path=/tmp/ACS.lm13910263510749358977.jar -Dvisualvm.display.name=ACS Daemon -Dcom.ibm.tools.attach.displayName=ACS Daemon com.ibm.iaccess.base.LmHybridServerImpl
+  mkubiak 3238934 0.0 0.0 6464 1992 pts/12 R+ 12:44 0:00 grep --color=auto java
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-10777）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110777
+  https://github.com/afine-com/CVE-2023-45184
+  https://nvd.nist.gov/vuln/detail/CVE-2023-45184
+  https://nvd.nist.gov/vuln/detail/CVE-2023-45184%3C/a%3E%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: IBM i Access 客户端解决方案 (CVE-2023-45184)
+    Description: |
+      【语料描述】IBM i Access 客户端解决方案 (CVE-2023-45184)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-45184%3C/h1%3E
+      %3Cp%3EIBM i Access客户端解决方案<1.1.9.4-本地服务器访问控制中断。%3C/p%3E
+      %3Ch3%3E# 时间线%3C/h3%3E
+      %3Cul%3E
+      %3Cli%3E向供应商报告的漏洞日期：2023年9月22日%3C/li%3E
+      %3Cli%3E新的修复1.1.9.4版本发布日期：2023年12月8日%3C/li%3E
+      %3Cli%3E公开披露日期：2023年12月15日%3C/li%3E
+      %3C/ul%3E
+      %3Ch3%3E描述%3C/h3%3E
+      %3Cp%3E用于存储临时密码加密密钥的IBM i Access客户端解决方案使用在随机tcp 6端口上启动的单独本地服务器。应用程序在没有任何访问控制的情况下检索此临时加密密钥。%3C/p%3E
+      %3Cp%3E使用“netstat”命令可以轻松找到本地服务器：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E┌──(mkubiak㉿localhost)-[/tmp/mkubiak]
+      └─$ netstat -nltp | grep java
+      tcp6 0 0 :::34307 :::* LISTEN 3225094/java off (0.00/0/0)
+      %3C/pre%3E
+      %3Cp%3E我们可以使用' ps '命令确认有关此本地服务器的详细信息：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E┌──(mkubiak㉿localhost)-[/tmp/mkubiak]
+      └─$ ps aux | grep java
+      mmajchr+ 3224938 6.8 0.9 13305316 301392 pts/6 Sl+ 12:30 0:17 java -jar ./acsbundle_1.9.new.jar
+      mmajchr+ 3225094 0.3 0.2 11512420 79692 pts/6 Sl+ 12:30 0:00 /usr/lib/jvm/java-17-openjdk-amd64/bin/java -Djava.class.path=/tmp/ACS.lm13910263510749358977.jar -Dvisualvm.display.name=ACS Daemon -Dcom.ibm.tools.attach.displayName=ACS Daemon com.ibm.iaccess.base.LmHybridServerImpl
+      mkubiak 3238934 0.0 0.0 6464 1992 pts/12 R+ 12:44 0:00 grep --color=auto java
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-10777）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-10777)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-10777). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

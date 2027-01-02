@@ -1,0 +1,112 @@
+Id:
+VulnIde: 'vuln-Tss-5395'
+Name: 'cve-2021-21972-VMware vCenter vrops 远程代码执行漏洞（CVE-2021-21972）'
+CVEId: 'cve-2021-21972'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/ui/vropspluginui/rest/services/getstatus’'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/ui/vropspluginui/rest/services/uploadova’'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】cve-2021-21972-VMware vCenter vrops 远程代码执行漏洞（CVE-2021-21972）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E（UTE-2021-21972）VMVC服务器远程代码执行漏洞%3Cbr%3E
+  CVSSv 3评分：- 9.8严重程度：-危重%3Cbr%3E
+  描述%3Cbr%3E
+  Globe Client（HTML5）在Winser插件中包含远程代码执行漏洞。具有端口443网络访问权限的恶意行为者可能会利用此问题在托管Winser的底层操作系统上执行具有不受限制特权的命令。%3Cbr%3E
+  影响版本%3Cbr%3E
+  这会影响到VMWare Winser（7.0 U1c之前的7.x、6.7 U3l之前的6.7和6.5 U3n之前的6.5）%3Cbr%3E
+  VMware Cloud Foundation（4.2之前的4.x和3.10.1.2之前的3.x）。%3Cbr%3E
+  影响%3Cbr%3E
+  具有端口443网络访问权限的恶意行为者可能会利用此问题在托管Winser的底层操作系统上执行具有不受限制特权的命令。%3Cbr%3E
+  漏洞是如何发生的%3Cbr%3E
+  CVE-2021-21972是vCenter Server中的未经授权文件上载漏洞。该问题源于带有端点/ui/vroppluginui/rest/services/%3Cem%3E的vRealize Operations vCenter插件中缺少身份验证。无需身份验证即可访问URL。该Web应用程序可以与插件一起使用。每个插件都位于单独的JAR文件中。Vropplugin-service.jar文件包含vroppluginui的实现。该插件被配置为允许未经授权的用户访问它处理的任何URL。还有Vropplugin-service.jar文件中负责URL/ui/vropplugin/rest/services/ploadova的ploadOvaFile函数。该方法不检查.tar条目的名称。这意味着恶意攻击者可以创建包含路径遍历字符的存档条目，从而允许将任意文件上载到服务器上的任意目录。总而言之，身份验证绕过和目录遍历漏洞是vRealize Operations vCenter插件中已确定的漏洞。%3Cbr%3E
+  如何检测漏洞%3Cbr%3E
+  只需向易受攻击的端点发送GET或Post请求/ui/vropspluitui/rest/services/%3C/em%3E。%3Cbr%3E
+  示例：-%3Cbr%3E
+  curl –i -s -k $’https://ip/ui/vropspluginui/rest/services/getstatus’ if this request response with status code 200 the server is vulnerable.%3Cbr%3E
+  curl –i -s -k $’https://ip/ui/vropspluginui/rest/servic
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9118）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109118
+  https://github.com/user16-et/cve-2021-21972_PoC
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: cve-2021-21972-VMware vCenter vrops 远程代码执行漏洞（CVE-2021-21972）
+    Description: |
+      【语料描述】cve-2021-21972-VMware vCenter vrops 远程代码执行漏洞（CVE-2021-21972）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E（UTE-2021-21972）VMVC服务器远程代码执行漏洞%3Cbr%3E
+      CVSSv 3评分：- 9.8严重程度：-危重%3Cbr%3E
+      描述%3Cbr%3E
+      Globe Client（HTML5）在Winser插件中包含远程代码执行漏洞。具有端口443网络访问权限的恶意行为者可能会利用此问题在托管Winser的底层操作系统上执行具有不受限制特权的命令。%3Cbr%3E
+      影响版本%3Cbr%3E
+      这会影响到VMWare Winser（7.0 U1c之前的7.x、6.7 U3l之前的6.7和6.5 U3n之前的6.5）%3Cbr%3E
+      VMware Cloud Foundation（4.2之前的4.x和3.10.1.2之前的3.x）。%3Cbr%3E
+      影响%3Cbr%3E
+      具有端口443网络访问权限的恶意行为者可能会利用此问题在托管Winser的底层操作系统上执行具有不受限制特权的命令。%3Cbr%3E
+      漏洞是如何发生的%3Cbr%3E
+      CVE-2021-21972是vCenter Server中的未经授权文件上载漏洞。该问题源于带有端点/ui/vroppluginui/rest/services/%3Cem%3E的vRealize Operations vCenter插件中缺少身份验证。无需身份验证即可访问URL。该Web应用程序可以与插件一起使用。每个插件都位于单独的JAR文件中。Vropplugin-service.jar文件包含vroppluginui的实现。该插件被配置为允许未经授权的用户访问它处理的任何URL。还有Vropplugin-service.jar文件中负责URL/ui/vropplugin/rest/services/ploadova的ploadOvaFile函数。该方法不检查.tar条目的名称。这意味着恶意攻击者可以创建包含路径遍历字符的存档条目，从而允许将任意文件上载到服务器上的任意目录。总而言之，身份验证绕过和目录遍历漏洞是vRealize Operations vCenter插件中已确定的漏洞。%3Cbr%3E
+      如何检测漏洞%3Cbr%3E
+      只需向易受攻击的端点发送GET或Post请求/ui/vropspluitui/rest/services/%3C/em%3E。%3Cbr%3E
+      示例：-%3Cbr%3E
+      curl –i -s -k $’https://ip/ui/vropspluginui/rest/services/getstatus’ if this request response with status code 200 the server is vulnerable.%3Cbr%3E
+      curl –i -s -k $’https://ip/ui/vropspluginui/rest/servic
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9118）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9118)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9118). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

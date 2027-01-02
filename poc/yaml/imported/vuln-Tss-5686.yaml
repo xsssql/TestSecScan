@@ -1,0 +1,114 @@
+Id:
+VulnIde: 'vuln-Tss-5686'
+Name: 'CVE-2019-13292-webERP 4.15 Payments.php SQL Query SQL注入'
+CVEId: 'CVE-2019-13292'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/in/semenlyhin/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2019-13292-webERP 4.15 Payments.php SQL Query SQL注入
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#WebRP的盲SQL注入漏洞%3C/p%3E
+  %3Cp%3E这是一个Python 3脚本，演示了WebRP 4.15版中Blind SQL注入漏洞的利用，该漏洞最初由Seen Alexandrovich Lyhin于2019年6月10日发现。原始漏洞可在[此处]找到（https://www.exploit-db.com/exploits/47013），有关WebRP系统的更多详细信息可从官方WebRP网站获取。%3Cbr%3E
+  概述%3C/p%3E
+  %3Cp%3E##概览%3C/p%3E
+  %3Cp%3E该漏洞在于WebRP处理以base64编码接收并传递给unserialize（）函数的查询的方式。值得注意的是，该脚本可以将这些查询反序列化到数组中，而无需进行任何清理。之后，该数组的每个元素都直接输入到SQL查询中，而无需进一步检查，从而使系统容易受到SQL注入攻击。%3Cbr%3E
+  脚本操作%3C/p%3E
+  %3Cp%3E##此脚本%3C/p%3E
+  %3Cp%3E此脚本通过以下步骤利用上述漏洞来工作：%3C/p%3E
+  %3Cp%3E恶意查询是使用generatePaylay（）函数准备的。该函数设计具有SQL注入有效负载的序列化数组，并将其编码为base64格式。%3C/p%3E
+  %3Cp%3E该脚本使用提供的凭据和getCookie（）函数登录到WebRP系统，该函数检索会话cookie。%3C/p%3E
+  %3Cp%3E使用addSupplierID（）函数将新供应商添加到系统中。稍后将使用供应商的名称作为标记来识别系统的响应。%3C/p%3E
+  %3Cp%3E该漏洞利用使用runExploit（）函数执行。它会向WebRP系统的“Payments.php”页面发送一个Post请求。该函数将base64编码的有效负载作为参数嵌入到Post数据中。%3C/p%3E
+  %3Cp%3E测量对请求的响应时间。明显更长的响应时间表明SQL查询因注入的sleep（）命令而延迟，证实了SQL注入漏洞的存在。%3C/p%3E
+  %3Cp%3E##用途%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py <target> <path> <login> <password> <order>
+  %3C/pre%3E
+  %3Cp%3E分别将“%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E'、'、'、'、'、'和'分别替换为您的目标IP地址、目标路
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-9935）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109935
+  https://github.com/gustanini/CVE-2019-13292-WebERP_4.15
+  https://www.exploit-db.com/exploits/47013），有关WebRP系统的更多详细信息可从官方WebRP网站获取。%3Cbr%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2019-13292-webERP 4.15 Payments.php SQL Query SQL注入
+    Description: |
+      【语料描述】CVE-2019-13292-webERP 4.15 Payments.php SQL Query SQL注入
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#WebRP的盲SQL注入漏洞%3C/p%3E
+      %3Cp%3E这是一个Python 3脚本，演示了WebRP 4.15版中Blind SQL注入漏洞的利用，该漏洞最初由Seen Alexandrovich Lyhin于2019年6月10日发现。原始漏洞可在[此处]找到（https://www.exploit-db.com/exploits/47013），有关WebRP系统的更多详细信息可从官方WebRP网站获取。%3Cbr%3E
+      概述%3C/p%3E
+      %3Cp%3E##概览%3C/p%3E
+      %3Cp%3E该漏洞在于WebRP处理以base64编码接收并传递给unserialize（）函数的查询的方式。值得注意的是，该脚本可以将这些查询反序列化到数组中，而无需进行任何清理。之后，该数组的每个元素都直接输入到SQL查询中，而无需进一步检查，从而使系统容易受到SQL注入攻击。%3Cbr%3E
+      脚本操作%3C/p%3E
+      %3Cp%3E##此脚本%3C/p%3E
+      %3Cp%3E此脚本通过以下步骤利用上述漏洞来工作：%3C/p%3E
+      %3Cp%3E恶意查询是使用generatePaylay（）函数准备的。该函数设计具有SQL注入有效负载的序列化数组，并将其编码为base64格式。%3C/p%3E
+      %3Cp%3E该脚本使用提供的凭据和getCookie（）函数登录到WebRP系统，该函数检索会话cookie。%3C/p%3E
+      %3Cp%3E使用addSupplierID（）函数将新供应商添加到系统中。稍后将使用供应商的名称作为标记来识别系统的响应。%3C/p%3E
+      %3Cp%3E该漏洞利用使用runExploit（）函数执行。它会向WebRP系统的“Payments.php”页面发送一个Post请求。该函数将base64编码的有效负载作为参数嵌入到Post数据中。%3C/p%3E
+      %3Cp%3E测量对请求的响应时间。明显更长的响应时间表明SQL查询因注入的sleep（）命令而延迟，证实了SQL注入漏洞的存在。%3C/p%3E
+      %3Cp%3E##用途%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py <target> <path> <login> <password> <order>
+      %3C/pre%3E
+      %3Cp%3E分别将“%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E'、'、'、'、'、'和'分别替换为您的目标IP地址、目标路
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-9935）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-9935)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-9935). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

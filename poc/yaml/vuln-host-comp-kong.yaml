@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-kong
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Kong API 网关组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /（Kong Admin API 根端点），响应 JSON 的 tagline "Welcome to Kong" 确认组件并从 version 字段提取版本号。
+      识别成功后资产 Service 记为 kong，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——**Admin API（8001）匿名可达本身就是高危**：任何可达者可创建/修改路由与服务（流量劫持）、读取 KV 配置（含插件凭据）；admin 端口必须绑定 127.0.0.1 或加认证。识别成功即说明 admin 端口可匿名访问。
+    Solution: 组件识别本身无风险；但 Admin API 匿名可达属高危配置——把 admin_listen 绑定到 127.0.0.1/管理网段，或启用 RBAC（Enterprise）；对照资产版本核对 Kong 安全通告。
+    AffectedProducts: Kong Gateway (Admin API 8001/8444)
+  en:
+    Name: Kong API gateway component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET / (the Kong Admin API root endpoint); the JSON reply's tagline "Welcome to Kong" confirms the component and the version is extracted from the version field.
+      On success the asset Service is recorded as kong; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — **an anonymously reachable Admin API (8001) is high-risk by itself**: any reachable peer can create/modify routes and services (traffic hijack) and read KV configuration including plugin credentials; admin ports must bind 127.0.0.1 or require authentication. A component hit proves the admin port is anonymously readable.
+    Solution: Identification itself is risk-free; but anonymous Admin API access is a high-risk configuration — bind admin_listen to 127.0.0.1/management segments or enable RBAC (Enterprise), and check Kong advisories against the asset version.
+    AffectedProducts: Kong Gateway (Admin API 8001/8444)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: kong
+  Network: tcp
+  TLSMode: auto
+  Ports: 8001,8444
+  Steps:
+    - SendHex: 474554202f20485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: Welcome to Kong
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)"'
+  VersionStep: 0

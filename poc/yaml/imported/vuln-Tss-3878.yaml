@@ -1,0 +1,109 @@
+Id:
+VulnIde: 'vuln-Tss-3878'
+Name: 'laravel 5.5 RCE分析(四条链)'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/weixin_51353029/article/details/117675192'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/gr/latex?rule%E9%80%9A%E8%BF%87substr%E4%BB%8E%E7%AC%AC%E5%85%AB%E4%B8%AA%E5%AD%97%E7%AC%A6%E5%BC%80%E5%A7%8B%E6%88%AA%E5%8F%96%EF%BC%8Csnake%E5%AD%98%E5%9C%A8%E5%AD%97%E7%AC%A6%E4%B8%B2%E6%9B%BF%E6%8D%A2%EF%BC%8C%E5%A4%A7%E5%B0%8F%E5%86%99%E8%BD%AC%E6%8D%A2%E7%AD%89%E7%AD%89%EF%BC%8C%E9%82%A3%E4%B9%88%E5%A6%82%E6%9E%9C%E8%AE%A9%E4%BC%A0%E5%85%A5%E7%9A%84value%E7%AD%89%E4%BA%8E%E7%A9%BA%EF%BC%8C%E8%BF%94%E5%9B%9E%E5%80%BC%E4%B9%9F%E4%BC%9A%E6%98%AF%E7%A9%BA%EF%BC%8C%E9%82%A3%E4%B9%88%E8%BF%99%E9%87%8C'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】laravel 5.5 RCE分析(四条链)
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cp%3E%3Ca href="https://blog.csdn.net/weixin_51353029/article/details/117675192" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="第一条链子（和5.4一样的链子）"%3E%3C/a%3E%3Ch2 id="c2d9c9b1"%3E第一条链子（和5.4一样的链子）%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E依然是找到_destruct函数，这里我们依然先从54漏洞的位置来分析：%3Cbr /%3E
+  %3Cimg src="/ueditor/php/upload/image/20231217/1702805947730840.png" title="laravel 5.5 RCE分析(四条链)" alt="2021060721365485.png"%3E%3C/img%3E
+  %3Cbr /%3E
+  再寻找%3Cem%3Ecall函数之前，先梳理一下我们通过%3C/em%3Ecall方法的思路：%3Cbr /%3E
+  首先events变量是要去实例化一个类，而且这个类中不存在dispatch方法或者可以被我们RCE，RCE这种情况概率不大基本可以忽略，其次dispatch应该是一个可控的数组，我们通过这个可控的数组传入system命令，然后event就是我们的cmd%3Cbr /%3E
+  思路清楚了，再来开始审计把：%3Cbr /%3E
+  寻找_call方法：%3Cbr /%3E
+  %3Cimg src="/ueditor/php/upload/image/20231217/1702805949171240.png" title="laravel 5.5 RCE分析(四条链)" alt="20210607214251645.png"%3E%3C/img%3E
+  %3Cbr /%3E
+  同样还是找到了laravel54的入口点，继续进去看看行不行：%3Cbr /%3E
+  %3Cimg src="/ueditor/php/upload/image/20231217/1702805950364568.png" title="laravel 5.5 RCE分析(四条链)" alt="20210607214355547.png"%3E%3C/img%3E
+  %3Cbr /%3E
+  查看变量是否可控：%3Cbr /%3E
+  %3Cimg src="/ueditor/php/upload/image/20231217/1702805953452276.png" title="larave
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2110）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102110
+  https://img-blog.csdnimg.cn/20210608211247960.png
+  https://xz.aliyun.com/t/9209#toc-2
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: laravel 5.5 RCE分析(四条链)
+    Description: |
+      【语料描述】laravel 5.5 RCE分析(四条链)
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cp%3E%3Ca href="https://blog.csdn.net/weixin_51353029/article/details/117675192" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="第一条链子（和5.4一样的链子）"%3E%3C/a%3E%3Ch2 id="c2d9c9b1"%3E第一条链子（和5.4一样的链子）%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E依然是找到_destruct函数，这里我们依然先从54漏洞的位置来分析：%3Cbr /%3E
+      %3Cimg src="/ueditor/php/upload/image/20231217/1702805947730840.png" title="laravel 5.5 RCE分析(四条链)" alt="2021060721365485.png"%3E%3C/img%3E
+      %3Cbr /%3E
+      再寻找%3Cem%3Ecall函数之前，先梳理一下我们通过%3C/em%3Ecall方法的思路：%3Cbr /%3E
+      首先events变量是要去实例化一个类，而且这个类中不存在dispatch方法或者可以被我们RCE，RCE这种情况概率不大基本可以忽略，其次dispatch应该是一个可控的数组，我们通过这个可控的数组传入system命令，然后event就是我们的cmd%3Cbr /%3E
+      思路清楚了，再来开始审计把：%3Cbr /%3E
+      寻找_call方法：%3Cbr /%3E
+      %3Cimg src="/ueditor/php/upload/image/20231217/1702805949171240.png" title="laravel 5.5 RCE分析(四条链)" alt="20210607214251645.png"%3E%3C/img%3E
+      %3Cbr /%3E
+      同样还是找到了laravel54的入口点，继续进去看看行不行：%3Cbr /%3E
+      %3Cimg src="/ueditor/php/upload/image/20231217/1702805950364568.png" title="laravel 5.5 RCE分析(四条链)" alt="20210607214355547.png"%3E%3C/img%3E
+      %3Cbr /%3E
+      查看变量是否可控：%3Cbr /%3E
+      %3Cimg src="/ueditor/php/upload/image/20231217/1702805953452276.png" title="larave
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2110）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2110)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2110). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

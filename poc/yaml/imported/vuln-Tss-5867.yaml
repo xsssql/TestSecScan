@@ -1,0 +1,158 @@
+Id:
+VulnIde: 'vuln-Tss-5867'
+Name: 'CVE-2021-34428-Eclipse Jetty 代码问题漏洞'
+CVEId: 'CVE-2021-34428'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: POST
+    Url: '/$RESOURCEPATH'
+    Headers: |-
+      Content-Type: application/x-www-form-urlencoded;charset=utf-8
+    PostData: |-
+      Username=Joakim
+      NORMREQ
+      }
+      function badCookie {
+      echo "-- Bad Cookie --"
+      nc localhost 8080 << BADCOOKIE
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+  - Method: GET
+    Url: '/$RESOURCEPATH'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    PostData: |-
+      Coo${BAD}kie: ${BAD}
+      BADCOOKIE
+      }
+      normalRequest
+      echo ""
+      echo ""
+      badCookie
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+  - Method: GET
+    Url: '/foo/bah1'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+  - Method: GET
+    Url: '/foo/bah2'
+    Headers: |-
+      SomeOtherHeader: blah
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-34428-Eclipse Jetty 代码问题漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E日食码头规范仓库%3C/h1%3E
+  %3Cp%3E这是Jetty项目的规范存储库，请随时进行分叉和贡献！%3C/p%3E
+  %3Cp%3E提交补丁或拉取请求？%3C/p%3E
+  %3Cp%3E确保您已归档了一份《日食贡献者协议》（ECA）。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E[eclipse.org/legal/ecafaq]（https://www.eclipse.org/legal/ecafaq.php）%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E项目描述%3C/h2%3E
+  %3Cp%3EJetty是一个轻量级、高度可扩展的基于Java的Web服务器和Servle引擎。%3Cbr%3E
+  我们的目标是以大容量低延迟的方式支持Web协议，例如HTTP、HTTP/2和Webocket，以提供最大的性能，同时保持易用性和与多年的SLA开发的兼容性。%3Cbr%3E
+  Jetty是一款现代化的完全可编程的Web服务器，作为一种面向组件的技术，它有着悠久的历史，可以轻松嵌入到应用程序中，同时仍然为Web应用程序部署提供可靠的传统发行版。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E[https://projects.eclipse.org/projects/rt.jetty]（https://projects.eclipse.org/projects/rt.jetty）%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E文件%3C/h2%3E
+  %3Cp%3E项目文档可在Jetty日食网站上获取。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E[https://www.eclipse.org/jetty/documentation]（https://www.eclipse.org/jetty/documentation）%3C/li%3E
+  %3C/ul%3E
+  %3Ch1%3E建筑%3C/h1%3E
+  %3Cp%3E要构建，请用途：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E mvn clean install
+  %3C/pre%3E
+  %3Cp%3EJetty分发版将构建在“jetty-分发/目标/分发”中。%3C/p%3E
+  %3Cp%3E由于Maven下载了所有依赖项，第一个构建可能需要比预期更长的时间。%3C/p%3E
+  %3Cp%3E构建测试会进行大量压力测试，在某些机器上，需要将文件描述符限制设置为大于2048，以便所有测试都成功通过。%3C/p%3E
+  %3Cp%3E可以通过使用“mvn clean start-DskipTests”构建来绕过测试。%3C/p%3E
+  %3Ch2%3E专业服务%3C/h2%3E
+  %3Cp%3E专家建议和生产支持可通过[Webt
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-10562）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110562
+  https://github.com/Trinadh465/jetty_9.4.31_CVE-2021-34428
+  http://maven.apache.org/plugins/maven-invoker-plugin/].%3C/p%3E
+  http://maven.apache.org/plugins/maven-invoker-plugin/examples/filtering.html
+  https://github.com/eclipse/jetty.project
+PocType: yaml
+PocNum: 4
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-34428-Eclipse Jetty 代码问题漏洞
+    Description: |
+      【语料描述】CVE-2021-34428-Eclipse Jetty 代码问题漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E日食码头规范仓库%3C/h1%3E
+      %3Cp%3E这是Jetty项目的规范存储库，请随时进行分叉和贡献！%3C/p%3E
+      %3Cp%3E提交补丁或拉取请求？%3C/p%3E
+      %3Cp%3E确保您已归档了一份《日食贡献者协议》（ECA）。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E[eclipse.org/legal/ecafaq]（https://www.eclipse.org/legal/ecafaq.php）%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E项目描述%3C/h2%3E
+      %3Cp%3EJetty是一个轻量级、高度可扩展的基于Java的Web服务器和Servle引擎。%3Cbr%3E
+      我们的目标是以大容量低延迟的方式支持Web协议，例如HTTP、HTTP/2和Webocket，以提供最大的性能，同时保持易用性和与多年的SLA开发的兼容性。%3Cbr%3E
+      Jetty是一款现代化的完全可编程的Web服务器，作为一种面向组件的技术，它有着悠久的历史，可以轻松嵌入到应用程序中，同时仍然为Web应用程序部署提供可靠的传统发行版。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E[https://projects.eclipse.org/projects/rt.jetty]（https://projects.eclipse.org/projects/rt.jetty）%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E文件%3C/h2%3E
+      %3Cp%3E项目文档可在Jetty日食网站上获取。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E[https://www.eclipse.org/jetty/documentation]（https://www.eclipse.org/jetty/documentation）%3C/li%3E
+      %3C/ul%3E
+      %3Ch1%3E建筑%3C/h1%3E
+      %3Cp%3E要构建，请用途：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E mvn clean install
+      %3C/pre%3E
+      %3Cp%3EJetty分发版将构建在“jetty-分发/目标/分发”中。%3C/p%3E
+      %3Cp%3E由于Maven下载了所有依赖项，第一个构建可能需要比预期更长的时间。%3C/p%3E
+      %3Cp%3E构建测试会进行大量压力测试，在某些机器上，需要将文件描述符限制设置为大于2048，以便所有测试都成功通过。%3C/p%3E
+      %3Cp%3E可以通过使用“mvn clean start-DskipTests”构建来绕过测试。%3C/p%3E
+      %3Ch2%3E专业服务%3C/h2%3E
+      %3Cp%3E专家建议和生产支持可通过[Webt
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-10562）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-10562)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-10562). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

@@ -1,0 +1,154 @@
+Id:
+VulnIde: 'vuln-Tss-19780'
+Name: 'Windows SmartScreen安全功能绕过漏洞(含CVE-2024-21412复现)'
+CVEId: 'CVE-2024-21412'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/WebDAV/cxm.cmd'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Windows SmartScreen安全功能绕过漏洞(含CVE-2024-21412复现)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EWindows SmartScreen安全功能绕过漏洞(含CVE-2024-21412复现)%3C/h1%3E
+  %3Cp%3E原创 网络保安29 红蓝攻防研究实验室 2024-02-28 19:40%3C/p%3E
+  %3Cp%3E%3Cstrong%3E前言%3C/strong%3E%3C/p%3E
+  %3Cp%3E2024%3Cbr%3E
+  年%3Cbr%3E
+  2%3Cbr%3E
+  月微软发布了一个%3Cbr%3E
+  Internet%3Cbr%3E
+  快捷方式文件安全功能绕过漏洞（%3Cbr%3E
+  CVE-2024-21412%3Cbr%3E
+  ），互联网上未经身份验证的攻击者可以向目标用户发送旨在绕过显示的安全检查的特制文件，诱导用户点击实现恶意代码执行。在说这个漏洞之前，先看一个之前的%3Cbr%3E
+  Windows SmartScreen%3Cbr%3E
+  安全功能绕过漏洞。%3C/p%3E
+  %3Ch1%3E%3C/h1%3E
+  %3Ch2%3ECVE-2023-36025%3C/h2%3E
+  %3Ch2%3ECVE-2023-36025是微软于11月补丁日发布的安全更新中修复Windows SmartScreen安全功能绕过漏洞。攻击者可以通过诱导用户点击特制的URL文件，对目标系统进行攻击。成功利用该漏洞的攻击者能够绕过Windows Defender SmartScreen检查及其相关提示。该漏洞的攻击复杂性较低，可创建并诱导用户点击恶意设计的 Internet 快捷方式文件 (.URL) 或指向此类文件的超链接来利用该漏洞，无需特殊权限即可通过互联网进行利用。%3C/h2%3E
+  %3Cp%3E简单看下漏洞的利用方式。首先搭建一个%3Cbr%3E
+  WebDAV%3Cbr%3E
+  文件共享服务器，写一个弹%3Cbr%3E
+  calc%3Cbr%3E
+  的测试脚本充当拉取执行木马的恶意脚本，压缩到一个%3Cbr%3E
+  zip%3Cbr%3E
+  文件%3Cbr%3E
+  ，将%3Cbr%3E
+  zip%3Cbr%3E
+  文件放到%3Cbr%3E
+  WebDAV%3Cbr%3E
+  共享目录里。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843430159839.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E构造恶意的url%3Cbr%3E
+  文件，其中%3Cbr%3E
+  URL%3Cbr%3E
+  填入%3Cbr%3E
+  远程%3Cbr%3E
+  zip%3Cbr%3E
+  文件下的cmd%3Cbr%3E
+  文件。%3C/p%3E
+  %3Cp%3E %3Cimg src="/ueditor/php/upload/image/20250428/1745843430625760.png
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51673）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151673
+  https://github.com/gelusus/wxvl
+  https://www.trendmicro.com/en_us/research/24/b/cve202421412-water-hydra-targets-traders-with-windows-defender-s.html?utm_source=trendmicroresearch&utm_medium=smk&utm_campaign=0224_waterhydraCVE202321412
+  https://www.trendmicro.com/en_us/research/24/b/cve202421412-water-hydra-targets-traders-with-windows-defender-s.html?utm_source=trendmicroresearch&utm_medium=smk&utm_campaign=0224_waterhydraCVE202321412%3C/a%3E
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745843430159839.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Windows SmartScreen安全功能绕过漏洞(含CVE-2024-21412复现)
+    Description: |
+      【语料描述】Windows SmartScreen安全功能绕过漏洞(含CVE-2024-21412复现)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EWindows SmartScreen安全功能绕过漏洞(含CVE-2024-21412复现)%3C/h1%3E
+      %3Cp%3E原创 网络保安29 红蓝攻防研究实验室 2024-02-28 19:40%3C/p%3E
+      %3Cp%3E%3Cstrong%3E前言%3C/strong%3E%3C/p%3E
+      %3Cp%3E2024%3Cbr%3E
+      年%3Cbr%3E
+      2%3Cbr%3E
+      月微软发布了一个%3Cbr%3E
+      Internet%3Cbr%3E
+      快捷方式文件安全功能绕过漏洞（%3Cbr%3E
+      CVE-2024-21412%3Cbr%3E
+      ），互联网上未经身份验证的攻击者可以向目标用户发送旨在绕过显示的安全检查的特制文件，诱导用户点击实现恶意代码执行。在说这个漏洞之前，先看一个之前的%3Cbr%3E
+      Windows SmartScreen%3Cbr%3E
+      安全功能绕过漏洞。%3C/p%3E
+      %3Ch1%3E%3C/h1%3E
+      %3Ch2%3ECVE-2023-36025%3C/h2%3E
+      %3Ch2%3ECVE-2023-36025是微软于11月补丁日发布的安全更新中修复Windows SmartScreen安全功能绕过漏洞。攻击者可以通过诱导用户点击特制的URL文件，对目标系统进行攻击。成功利用该漏洞的攻击者能够绕过Windows Defender SmartScreen检查及其相关提示。该漏洞的攻击复杂性较低，可创建并诱导用户点击恶意设计的 Internet 快捷方式文件 (.URL) 或指向此类文件的超链接来利用该漏洞，无需特殊权限即可通过互联网进行利用。%3C/h2%3E
+      %3Cp%3E简单看下漏洞的利用方式。首先搭建一个%3Cbr%3E
+      WebDAV%3Cbr%3E
+      文件共享服务器，写一个弹%3Cbr%3E
+      calc%3Cbr%3E
+      的测试脚本充当拉取执行木马的恶意脚本，压缩到一个%3Cbr%3E
+      zip%3Cbr%3E
+      文件%3Cbr%3E
+      ，将%3Cbr%3E
+      zip%3Cbr%3E
+      文件放到%3Cbr%3E
+      WebDAV%3Cbr%3E
+      共享目录里。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843430159839.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E构造恶意的url%3Cbr%3E
+      文件，其中%3Cbr%3E
+      URL%3Cbr%3E
+      填入%3Cbr%3E
+      远程%3Cbr%3E
+      zip%3Cbr%3E
+      文件下的cmd%3Cbr%3E
+      文件。%3C/p%3E
+      %3Cp%3E %3Cimg src="/ueditor/php/upload/image/20250428/1745843430625760.png
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51673）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51673)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51673). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

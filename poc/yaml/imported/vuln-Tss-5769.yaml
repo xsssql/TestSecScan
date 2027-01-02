@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-5769'
+Name: 'CVE-2018-16858-文件系统上任意模块中的任意python函数都可以在没有警告的情况下执行'
+CVEId: 'CVE-2018-16858'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/2019/02/libreoffice-cve-2018-16858-remote-code.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2018-16858-文件系统上任意模块中的任意python函数都可以在没有警告的情况下执行
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2018-16858-Python%3Cbr%3E
+  UTE-2018-16858的Python实现%3Cbr%3E
+  Based on work from %3Ca href="https://insert-script.blogspot.com/2019/02/libreoffice-cve-2018-16858-remote-code.html"%3Ehere%3C/a%3E and %3Ca href="https://www.exploit-db.com/exploits/46727"%3Ehere%3C/a%3E%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2018-16858-Python
+  Python implementation of CVE-2018-16858 
+  Based on work from [here](https://insert-script.blogspot.com/2019/02/libreoffice-cve-2018-16858-remote-code.html) and [here](https://www.exploit-db.com/exploits/46727) 
+  import argparse
+  def gen_payload(ip: str,file_path: str, command:str, text:str) -> str:
+      with open("FODT-Template","r") as f:
+          s = ("".join(f.readlines())).format(ip,file_path,command,text);
+      return s;
+  def main():
+      parser = argparse.ArgumentParser(description='Script to generate an fodt file to exploit CVE-2018-16858')
+      # Add optional arguments
+      parser.add_argument('-i','--ip', default='example.com', help='IP or domain for the embedded link')
+      parser.add_argument('-f','--file', default='../../../program/python-core-3.5.5/lib/pydoc.py', help='File path of pydoc (default: ../../../program/python-core-3.5.5/lib/pydoc.py')
+      pa
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-10230）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110230
+  https://github.com/Henryisnotavailable/CVE-2018-16858-Python
+  https://www.exploit-db.com/exploits/46727
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2018-16858-文件系统上任意模块中的任意python函数都可以在没有警告的情况下执行
+    Description: |
+      【语料描述】CVE-2018-16858-文件系统上任意模块中的任意python函数都可以在没有警告的情况下执行
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2018-16858-Python%3Cbr%3E
+      UTE-2018-16858的Python实现%3Cbr%3E
+      Based on work from %3Ca href="https://insert-script.blogspot.com/2019/02/libreoffice-cve-2018-16858-remote-code.html"%3Ehere%3C/a%3E and %3Ca href="https://www.exploit-db.com/exploits/46727"%3Ehere%3C/a%3E%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2018-16858-Python
+      Python implementation of CVE-2018-16858 
+      Based on work from [here](https://insert-script.blogspot.com/2019/02/libreoffice-cve-2018-16858-remote-code.html) and [here](https://www.exploit-db.com/exploits/46727) 
+      import argparse
+      def gen_payload(ip: str,file_path: str, command:str, text:str) -> str:
+          with open("FODT-Template","r") as f:
+              s = ("".join(f.readlines())).format(ip,file_path,command,text);
+          return s;
+      def main():
+          parser = argparse.ArgumentParser(description='Script to generate an fodt file to exploit CVE-2018-16858')
+          # Add optional arguments
+          parser.add_argument('-i','--ip', default='example.com', help='IP or domain for the embedded link')
+          parser.add_argument('-f','--file', default='../../../program/python-core-3.5.5/lib/pydoc.py', help='File path of pydoc (default: ../../../program/python-core-3.5.5/lib/pydoc.py')
+          pa
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-10230）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-10230)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-10230). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

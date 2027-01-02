@@ -1,0 +1,123 @@
+Id:
+VulnIde: 'vuln-Tss-20394'
+Name: 'PHP 随机种子爆破｜[GWCTF 2019]枯燥的抽奖'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/p/3ab95219f573'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/php_mt_seed/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】PHP 随机种子爆破｜[GWCTF 2019]枯燥的抽奖
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u8fedef84" id="u8fedef84"%3E
+  %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347479940542.png" title="PHP 随机种子爆破｜[GWCTF 2019]枯燥的抽奖" alt="1692940296073-3e85d4e3-b7a6-45ff-a3f5-516c7cc040b4.png"%3E%3C/img%3E
+  %3C/p%3E%3Cp data-lake-id="u3f63514b" id="u3f63514b"%3E%3Cspan data-lake-id="u2ff18ae8" id="u2ff18ae8"%3E一上来给了一个随机数的前10位。查看代码，发现给了源码：%3C/span%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E<?php
+  #这不是抽奖程序的源代码！不许看！
+  header("Content-Type: text/html;charset=utf-8");
+  session_start();
+  if (!isset($_SESSION['seed'])) {
+   $_SESSION['seed'] = rand(0, 999999999);
+  }
+  mt_srand(22595878);
+  $str_long1 = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  $str = '';
+  $len1 = 20;
+  for ($i = 0; $i < $len1; $i++) {
+   $str .= substr($str_long1, mt_rand(0, strlen($str_long1) - 1), 1);
+  }
+  $str_show = substr($str, 0, 10);
+  echo "<p id='p1'>" . $str . "</p>";
+  if (isset($_POST['num'])) {
+   if ($_POST['num'] === $str) {
+   echo "<p id=flag>抽奖，就是那么枯燥
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-65260）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=165260
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347479940542.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347481368529.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PHP 随机种子爆破｜[GWCTF 2019]枯燥的抽奖
+    Description: |
+      【语料描述】PHP 随机种子爆破｜[GWCTF 2019]枯燥的抽奖
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u8fedef84" id="u8fedef84"%3E
+      %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347479940542.png" title="PHP 随机种子爆破｜[GWCTF 2019]枯燥的抽奖" alt="1692940296073-3e85d4e3-b7a6-45ff-a3f5-516c7cc040b4.png"%3E%3C/img%3E
+      %3C/p%3E%3Cp data-lake-id="u3f63514b" id="u3f63514b"%3E%3Cspan data-lake-id="u2ff18ae8" id="u2ff18ae8"%3E一上来给了一个随机数的前10位。查看代码，发现给了源码：%3C/span%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E<?php
+      #这不是抽奖程序的源代码！不许看！
+      header("Content-Type: text/html;charset=utf-8");
+      session_start();
+      if (!isset($_SESSION['seed'])) {
+       $_SESSION['seed'] = rand(0, 999999999);
+      }
+      mt_srand(22595878);
+      $str_long1 = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      $str = '';
+      $len1 = 20;
+      for ($i = 0; $i < $len1; $i++) {
+       $str .= substr($str_long1, mt_rand(0, strlen($str_long1) - 1), 1);
+      }
+      $str_show = substr($str, 0, 10);
+      echo "<p id='p1'>" . $str . "</p>";
+      if (isset($_POST['num'])) {
+       if ($_POST['num'] === $str) {
+       echo "<p id=flag>抽奖，就是那么枯燥
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-65260）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-65260)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-65260). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

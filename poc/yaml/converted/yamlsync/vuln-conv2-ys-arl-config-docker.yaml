@@ -1,0 +1,60 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-ys-arl-config-docker
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /config-docker.yaml
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: '直接读取 Web 根下遗留的 ARL 灯塔配置文件'
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      BROKER_URL
+      QUERY_PLUGIN
+      FOFA
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: 'CWE-538'
+CvssScore: '7.5'
+Fingerprint: ''
+Lang: [python]
+Tags: [info-leak]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ARL 灯塔资产侦察系统 config-docker.yaml 配置信息泄露
+    Description: |
+      ARL（灯塔）资产侦察系统容器部署时将 config-docker.yaml 置于 Web 可访问目录，未删除即可被直接下载。文件包含消息队列账号、MongoDB 连接串、FOFA/Hunter/Quake/ZoomEye 等 API Key。
+      判定依据：响应体同时包含 BROKER_URL、QUERY_PLUGIN、FOFA 配置段（contains 多关键字），证明为真实配置文件而非 404 页。
+      已知边界：仅覆盖未改名的默认路径；部分部署已将其移出 Web 根。
+    Solution: |
+      从 Web 根删除该配置文件；轮换泄露的 API Key 与数据库口令；容器部署时不要挂载配置到站点目录。
+    AffectedProducts: ARL 灯塔资产侦察系统
+  en:
+    Name: ARL Recon System config-docker.yaml Configuration Disclosure
+    Description: |
+      Containerized ARL deployments leave config-docker.yaml inside the web root; it can be downloaded directly and exposes MQ credentials, MongoDB connection strings and FOFA/Hunter/Quake/ZoomEye API keys.
+      Detection: body containing BROKER_URL, QUERY_PLUGIN and FOFA sections together confirms a real config file rather than a 404 page.
+      Limits: default filename only; some deployments moved it out of the web root.
+    Solution: |
+      Remove the file from the web root; rotate exposed API keys and DB passwords; do not mount configs into the site directory.
+    AffectedProducts: ARL

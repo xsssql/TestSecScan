@@ -1,0 +1,126 @@
+Id:
+VulnIde: 'vuln-Tss-12616'
+Name: '在EC 2收件箱上强制执行IMDS v 2ec2-imdsv2_Enforce IMDSv2 on EC2 Instances'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】在EC 2收件箱上强制执行IMDS v 2ec2-imdsv2_Enforce IMDSv2 on EC2 Instances
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E在EC 2收件箱上强制执行IMDS v 2ec2-imdsv2_Enforce IMDSv2 on EC2 Instances%3Cbr%3E%3Cbr%3E
+   请输入您需要翻译的文本。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: ec2-imdsv2
+  info:
+   name: Enforce IMDSv2 on EC2 Instances
+   author: princechaddha
+   severity: medium
+   description: |
+   Ensure all EC2 instances use Instance Metadata Service Version 2 (IMDSv2) for enhanced security when requesting instance metadata, protecting against certain types of attacks that target the older version, IMDSv1.
+   impact: |
+   Using IMDSv1 can expose EC2 instances to server-side request forgery (SSRF) attacks, potentially allowing attackers to access sensitive instance metadata.
+   remediation: |
+   Modify the EC2 instance metadata options to set `HttpTokens` to `required`, enforcing the use of IMDSv2. This can be done via the AWS Management Console, CLI, or EC2 API.
+   reference:
+   - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
+   tags: cloud,devops,aws,amazon,ec2,aws-cloud-config
+  variables:
+   region: "us-east-1"
+  flow: |
+   code(1)
+   for(let InstancesName of iterate(template.instances)){
+   set("ec2instance", InstancesName)
+   code(2)
+   }
+  self-contained: true
+  code:
+   - engine:
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-25265）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=125265
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 在EC 2收件箱上强制执行IMDS v 2ec2-imdsv2_Enforce IMDSv2 on EC2 Instances
+    Description: |
+      【语料描述】在EC 2收件箱上强制执行IMDS v 2ec2-imdsv2_Enforce IMDSv2 on EC2 Instances
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E在EC 2收件箱上强制执行IMDS v 2ec2-imdsv2_Enforce IMDSv2 on EC2 Instances%3Cbr%3E%3Cbr%3E
+       请输入您需要翻译的文本。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: ec2-imdsv2
+      info:
+       name: Enforce IMDSv2 on EC2 Instances
+       author: princechaddha
+       severity: medium
+       description: |
+       Ensure all EC2 instances use Instance Metadata Service Version 2 (IMDSv2) for enhanced security when requesting instance metadata, protecting against certain types of attacks that target the older version, IMDSv1.
+       impact: |
+       Using IMDSv1 can expose EC2 instances to server-side request forgery (SSRF) attacks, potentially allowing attackers to access sensitive instance metadata.
+       remediation: |
+       Modify the EC2 instance metadata options to set `HttpTokens` to `required`, enforcing the use of IMDSv2. This can be done via the AWS Management Console, CLI, or EC2 API.
+       reference:
+       - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
+       tags: cloud,devops,aws,amazon,ec2,aws-cloud-config
+      variables:
+       region: "us-east-1"
+      flow: |
+       code(1)
+       for(let InstancesName of iterate(template.instances)){
+       set("ec2instance", InstancesName)
+       code(2)
+       }
+      self-contained: true
+      code:
+       - engine:
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-25265）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-25265)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-25265). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

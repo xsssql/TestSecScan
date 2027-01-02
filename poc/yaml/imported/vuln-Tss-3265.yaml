@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-3265'
+Name: '（CVE-2020-0688）Microsoft Exchange 远程命令执行漏洞'
+CVEId: 'CVE-2020-0688'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/ecp/default.aspx?__VIEWSTATEGENERATOR=%3Cgenerator%3E&__VIEWSTATE=%3CViewState%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2020-0688）Microsoft Exchange 远程命令执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="9d48d9ce" data-lake-id="c66dde35e7b9a143a4e7c066242d7f85"%3E（CVE-2020-0688）Microsoft Exchange 远程命令执行漏洞%3C/h1%3E%3Cp data-lake-id="ba091f76691025e0d9d250a7802c51eb"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="27b8be99fbf3a887dabbf6d9fbeabefd"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="b2b26faf7747d14a6993cc6a887527ba"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="c3bfa96d18a81fc9677532788dcebd6f"%3E该漏洞是由于Exchange Control%3C/p%3E%3Cp data-lake-id="4e6c6886213be5db0a2237208f501d45"%3EPanel(ECP)组件中使用了静态秘钥（%3Ccode%3EvalidationKey%3C/code%3E和%3Ccode%3EdecryptionKey%3C/code%3E）所导致的。%3C/p%3E%3Cp data-lake-id="8f6d3a9a7586bcab05d66e63d62ae61a"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="fb435434532b0985cca76c9c6a60d44d"%3E所有Microsoft Exchange%3C/p%3E%3Cp data-lake-id="24d3e5b422ef083c8910db65230ec1fe"%3EServer在安装后的%3Ccode%3Eweb.config%3C/code%3E文件中都拥有相同的%3Ccode%3EvalidationKey%3C/code%3E和%3Ccode%3EdecryptionKey%3C/code%3E。这些密钥用于保证%3Ccode%3EViewState%3C/code%3E的安全性。而%3Ccode%3EViewState%3C/code%3E是ASP.NET%3C/p%3E%3Cp data-lake-id="fa3b02910
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-342）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100342
+  https://github.com/ianxtianxt/ysoserial.net/
+  https://github.com/ianxtianxt/ysoserial.net/%3C/a%3E%3C/p%3E%3C/blockquote%3E%3Cp
+  https://www.anquanke.com/post/id/199772
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2020-0688）Microsoft Exchange 远程命令执行漏洞
+    Description: |
+      【语料描述】（CVE-2020-0688）Microsoft Exchange 远程命令执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="9d48d9ce" data-lake-id="c66dde35e7b9a143a4e7c066242d7f85"%3E（CVE-2020-0688）Microsoft Exchange 远程命令执行漏洞%3C/h1%3E%3Cp data-lake-id="ba091f76691025e0d9d250a7802c51eb"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="27b8be99fbf3a887dabbf6d9fbeabefd"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="b2b26faf7747d14a6993cc6a887527ba"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="c3bfa96d18a81fc9677532788dcebd6f"%3E该漏洞是由于Exchange Control%3C/p%3E%3Cp data-lake-id="4e6c6886213be5db0a2237208f501d45"%3EPanel(ECP)组件中使用了静态秘钥（%3Ccode%3EvalidationKey%3C/code%3E和%3Ccode%3EdecryptionKey%3C/code%3E）所导致的。%3C/p%3E%3Cp data-lake-id="8f6d3a9a7586bcab05d66e63d62ae61a"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="fb435434532b0985cca76c9c6a60d44d"%3E所有Microsoft Exchange%3C/p%3E%3Cp data-lake-id="24d3e5b422ef083c8910db65230ec1fe"%3EServer在安装后的%3Ccode%3Eweb.config%3C/code%3E文件中都拥有相同的%3Ccode%3EvalidationKey%3C/code%3E和%3Ccode%3EdecryptionKey%3C/code%3E。这些密钥用于保证%3Ccode%3EViewState%3C/code%3E的安全性。而%3Ccode%3EViewState%3C/code%3E是ASP.NET%3C/p%3E%3Cp data-lake-id="fa3b02910
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-342）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-342)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-342). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

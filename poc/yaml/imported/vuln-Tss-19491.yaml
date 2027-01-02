@@ -1,0 +1,128 @@
+Id:
+VulnIde: 'vuln-Tss-19491'
+Name: '发包工具大升级：poc'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/docs/intro/Yakit'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】发包工具大升级：poc
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E发包工具大升级：poc%3C/h1%3E
+  %3Cp%3EWaY Yak Project 2023-07-27 17:36%3C/p%3E
+  %3Chr%3E
+  %3Cp%3E%3Cstrong%3E在近期，我们对poc标准库进行了一波升级，在保留了原来功能的基础上，新增了许多有用功能，现在牛牛带着大家一起来看看。%3C/strong%3E%3C/p%3E
+  %3Chr%3E
+  %3Ch2%3E%3C/h2%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402418858.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E允许更广泛的输入%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402805565.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E在之前，%3Cstrong%3Epoc.HTTP%3C/strong%3E%3Cbr%3E
+  的第一个参数是%3Cbr%3E
+  %3Cstrong%3E[ ]byte%3C/strong%3E%3Cbr%3E
+  ，也就意味着我们没法直接把一个构造好的请求结构体直接发出，但是在升级之后，我们就可以这么做了：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epreq = http.NewRequest("GET", "https://pie.dev/get")~
+  rsp, req = poc.HTTP(preq)~
+  printf("%s", rsp)
+  %3C/pre%3E
+  %3Ch2%3E%3C/h2%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402418858.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Epoc.BuildReqeust%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402805565.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E这是poc标准库新增的一个工具函数，经常在构建请求时使用，一个简单的例子如下：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epacket = `GET /post HTTP/1.1Host: pie.dev`
+  // 修改请求方法为POST，并添加body
+  packet = poc.BuildRequest(packet, poc
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-50628）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150628
+  https://github.com/gelusus/wxvl
+  https://github.com/yaklang/yakitYakit
+  https://github.com/yaklang/yakitYakit%3C/a%3E官网下载地址：%3Cbr%3E
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745838402418858.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 发包工具大升级：poc
+    Description: |
+      【语料描述】发包工具大升级：poc
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E发包工具大升级：poc%3C/h1%3E
+      %3Cp%3EWaY Yak Project 2023-07-27 17:36%3C/p%3E
+      %3Chr%3E
+      %3Cp%3E%3Cstrong%3E在近期，我们对poc标准库进行了一波升级，在保留了原来功能的基础上，新增了许多有用功能，现在牛牛带着大家一起来看看。%3C/strong%3E%3C/p%3E
+      %3Chr%3E
+      %3Ch2%3E%3C/h2%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402418858.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E允许更广泛的输入%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402805565.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E在之前，%3Cstrong%3Epoc.HTTP%3C/strong%3E%3Cbr%3E
+      的第一个参数是%3Cbr%3E
+      %3Cstrong%3E[ ]byte%3C/strong%3E%3Cbr%3E
+      ，也就意味着我们没法直接把一个构造好的请求结构体直接发出，但是在升级之后，我们就可以这么做了：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epreq = http.NewRequest("GET", "https://pie.dev/get")~
+      rsp, req = poc.HTTP(preq)~
+      printf("%s", rsp)
+      %3C/pre%3E
+      %3Ch2%3E%3C/h2%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402418858.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Epoc.BuildReqeust%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745838402805565.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E这是poc标准库新增的一个工具函数，经常在构建请求时使用，一个简单的例子如下：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epacket = `GET /post HTTP/1.1Host: pie.dev`
+      // 修改请求方法为POST，并添加body
+      packet = poc.BuildRequest(packet, poc
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-50628）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-50628)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-50628). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

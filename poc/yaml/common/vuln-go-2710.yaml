@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2710
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /jsonp?cb=$payload
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 对 query 参数 cb 枚举 XSS payload（每条一趟），检查标记串是否原样反射
+    ExecuteCondition: ""
+    Payloads:
+      - <script>alert('tss2710q')</script>
+      - '"><script>alert(''tss2710q'')</script>'
+      - ''';alert(''tss2710q'');//'
+      - </title><script>alert('tss2710q')</script>
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: tss2710q
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-79
+CvssScore: "6.1"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - xss
+  - jsonp
+  - security-header
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: JSONP 反射 XSS
+    Description: |-
+      JSONP 回调反射
+      payload 里的标记串 `tss2710q` 原样出现在响应体中即判定（说明输入未经 HTML 编码直接回显）。
+      【注入点】query 参数 cb。
+      【为什么匹配标记串而不是完整 payload】完整 payload 可能被部分过滤/变形，标记串能证明「输入进入了 HTML 输出上下文」，且不会因引号处理差异漏判。
+      只证明**反射**，不等于可执行——浏览器上下文（属性内/脚本内）与 CSP 都会影响可利用性，需人工确认；注入点按示例写死。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 禁用 JSONP
+    AffectedProducts: 未对输出做编码的应用（示例注入点：query 参数 cb）
+  en:
+    Name: JSONP Reflected XSS
+    Description: |-
+      JSONP callback reflection
+      The check triggers when the marker string `tss2710q` from the payload appears verbatim in the response body (indicating the input is echoed back without HTML encoding).
+      [Injection point] The cb query parameter.
+      [Why match the marker string instead of the full payload] The full payload may be partially filtered/mutated; the marker string proves that "the input entered the HTML output context" and does not miss matches due to quote-handling differences.
+      It only proves **reflection**, not exploitability — the browser context (inside an attribute/script) and CSP both affect exploitability, so manual confirmation is required; the injection point is hardcoded to the example.
+      Migrated from a Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Disable JSONP
+    AffectedProducts: 'Applications that do not encode their output (example injection point: the cb query parameter)'
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-5731'
+Name: 'moosocial 安全漏洞 (CVE-2023-40869)'
+CVEId: 'CVE-2023-40869'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/admin/group/group_categories'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/admin/coupon/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】moosocial 安全漏洞 (CVE-2023-40869)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-40869%3Cbr%3E
+  mooSocial mooSocial Software v.3.1.6和3.1.7中的跨站点脚本漏洞允许远程攻击者通过精心设计的脚本执行任意代码至select_menu、copuon和group_categorias函数%3C/p%3E
+  %3Cp%3EXSS Store通过CSRF。%3C/p%3E
+  %3Cp%3E#受影响的路径%3Cbr%3E
+  %3Ca href="http://admin-socialcommerce.moosocial.com/admin/group/group_categories"%3Ehttp://admin-socialcommerce.moosocial.com/admin/group/group_categories%3C/a%3E%3Cbr%3E
+  %3Ca href="http://admin-socialcommerce.moosocial.com/admin/coupon/"%3Ehttp://admin-socialcommerce.moosocial.com/admin/coupon/%3C/a%3E%3Cbr%3E
+  %3Ca href="http://admin-socialcommerce.moosocial.com/admin/menu/manage/edit_menu/6"%3Ehttp://admin-socialcommerce.moosocial.com/admin/menu/manage/edit_menu/6%3C/a%3E%3C/p%3E
+  %3Cp%3EPoc ：%3C/p%3E
+  %3Cp%3E1 -用此HTML创建一个文件，并包含XSS PAYLOAD%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E2 -示例test.html%3C/p%3E
+  %3Cp%3E3 -发送给受害者%3C/p%3E
+  %3Cp%3E4 -当受害者打开html时，文件test.html将在他的导航器中打开，当他打开并点击时，代码将注入有效负载并存储在数据库中%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10062）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110062
+  https://github.com/MinoTauro2020/CVE-2023-40869
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: moosocial 安全漏洞 (CVE-2023-40869)
+    Description: |
+      【语料描述】moosocial 安全漏洞 (CVE-2023-40869)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-40869%3Cbr%3E
+      mooSocial mooSocial Software v.3.1.6和3.1.7中的跨站点脚本漏洞允许远程攻击者通过精心设计的脚本执行任意代码至select_menu、copuon和group_categorias函数%3C/p%3E
+      %3Cp%3EXSS Store通过CSRF。%3C/p%3E
+      %3Cp%3E#受影响的路径%3Cbr%3E
+      %3Ca href="http://admin-socialcommerce.moosocial.com/admin/group/group_categories"%3Ehttp://admin-socialcommerce.moosocial.com/admin/group/group_categories%3C/a%3E%3Cbr%3E
+      %3Ca href="http://admin-socialcommerce.moosocial.com/admin/coupon/"%3Ehttp://admin-socialcommerce.moosocial.com/admin/coupon/%3C/a%3E%3Cbr%3E
+      %3Ca href="http://admin-socialcommerce.moosocial.com/admin/menu/manage/edit_menu/6"%3Ehttp://admin-socialcommerce.moosocial.com/admin/menu/manage/edit_menu/6%3C/a%3E%3C/p%3E
+      %3Cp%3EPoc ：%3C/p%3E
+      %3Cp%3E1 -用此HTML创建一个文件，并包含XSS PAYLOAD%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E2 -示例test.html%3C/p%3E
+      %3Cp%3E3 -发送给受害者%3C/p%3E
+      %3Cp%3E4 -当受害者打开html时，文件test.html将在他的导航器中打开，当他打开并点击时，代码将注入有效负载并存储在数据库中%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10062）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10062)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10062). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

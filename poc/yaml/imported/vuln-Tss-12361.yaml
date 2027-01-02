@@ -1,0 +1,162 @@
+Id:
+VulnIde: 'vuln-Tss-12361'
+Name: 'AWS云环境验证aws-code-env_AWS Cloud Environment Validation'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cli/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】AWS云环境验证aws-code-env_AWS Cloud Environment Validation
+  
+  【复现要点（语料节选）】
+  %3Cbr%3EAWS云环境验证aws-code-env_AWS Cloud Environment Validation%3Cbr%3E%3Cbr%3E%3Cspan style="font-family: 宋体;"%3E（三）%3C/span%3E%3Cspan style="color: rgb(17, 17, 17); font-family: 宋体;"%3E对在我市注册并经认定的总部企业，%3C/span%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: aws-code-env
+  info:
+   name: AWS Cloud Environment Validation
+   author: princechaddha
+   severity: info
+   description: |
+   Checks if AWS CLI is set up and all necessary tools are installed on the environment.
+   reference:
+   - https://aws.amazon.com/cli/
+   tags: cloud,devops,aws,amazone,aws-cloud-config
+  variables:
+   region: "us-east-1"
+  flow: code(1) && code(2)
+  self-contained: true
+  code:
+   - engine:
+   - sh
+   - bash
+   source: |
+   aws sts get-caller-identity --output json
+   matchers:
+   - type: word
+   internal: true
+   words:
+   - '"UserId"'
+   extractors:
+   - type: json
+   name: account
+   internal: true
+   json:
+   - '.Account'
+   - engine:
+   - sh
+   - bash
+   source: |
+   jq --version %3E/dev/null 2%3E&1 && echo "jq is installed." || echo "jq is not installed."
+   matchers:
+   - type: word
+   words:
+   - "jq is installed"
+   extractors:
+   - type: dsl
+   dsl:
+   - '"AWS CLI is properly configured for account \"" + account + "\" and all the necessary tools required are insta
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-24982）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=124982
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: AWS云环境验证aws-code-env_AWS Cloud Environment Validation
+    Description: |
+      【语料描述】AWS云环境验证aws-code-env_AWS Cloud Environment Validation
+      
+      【复现要点（语料节选）】
+      %3Cbr%3EAWS云环境验证aws-code-env_AWS Cloud Environment Validation%3Cbr%3E%3Cbr%3E%3Cspan style="font-family: 宋体;"%3E（三）%3C/span%3E%3Cspan style="color: rgb(17, 17, 17); font-family: 宋体;"%3E对在我市注册并经认定的总部企业，%3C/span%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: aws-code-env
+      info:
+       name: AWS Cloud Environment Validation
+       author: princechaddha
+       severity: info
+       description: |
+       Checks if AWS CLI is set up and all necessary tools are installed on the environment.
+       reference:
+       - https://aws.amazon.com/cli/
+       tags: cloud,devops,aws,amazone,aws-cloud-config
+      variables:
+       region: "us-east-1"
+      flow: code(1) && code(2)
+      self-contained: true
+      code:
+       - engine:
+       - sh
+       - bash
+       source: |
+       aws sts get-caller-identity --output json
+       matchers:
+       - type: word
+       internal: true
+       words:
+       - '"UserId"'
+       extractors:
+       - type: json
+       name: account
+       internal: true
+       json:
+       - '.Account'
+       - engine:
+       - sh
+       - bash
+       source: |
+       jq --version %3E/dev/null 2%3E&1 && echo "jq is installed." || echo "jq is not installed."
+       matchers:
+       - type: word
+       words:
+       - "jq is installed"
+       extractors:
+       - type: dsl
+       dsl:
+       - '"AWS CLI is properly configured for account \"" + account + "\" and all the necessary tools required are insta
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-24982）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-24982)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-24982). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

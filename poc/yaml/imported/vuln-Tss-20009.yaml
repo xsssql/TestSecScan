@@ -1,0 +1,111 @@
+Id:
+VulnIde: 'vuln-Tss-20009'
+Name: 'MinIOSSRF漏洞CVE-2021-21287'
+CVEId: 'CVE-2021-21287'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/PENETRATION/the-collision-of-containers-and-the-cloud-pentesting-a-MinIO.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MinIOSSRF漏洞CVE-2021-21287
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMinIO SSRF 漏洞 CVE-2021-21287%3C/h1%3E
+  %3Ch1%3EMinIO SSRF 漏洞 CVE-2021-21287%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3E随着工作和生活中的一些环境逐渐往云端迁移，对象存储的需求也逐渐多了起来，%3Ca href="https://min.io/"%3EMinIO%3C/a%3E就是一款支持部署在私有云的开源对象存储系统。MinIO完全兼容AWS S3的协议，也支持作为S3的网关，所以在全球被广泛使用，在Github上已有25k star。MinIO中存在SSRF漏洞，通过漏洞可以获取敏感信息或远程命令执行%3C/p%3E
+  %3Cp%3E参考阅读：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://www.leavesongs.com/PENETRATION/the-collision-of-containers-and-the-cloud-pentesting-a-MinIO.html"%3Ehttps://www.leavesongs.com/PENETRATION/the-collision-of-containers-and-the-cloud-pentesting-a-MinIO.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E漏洞影响%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EMinIO
+  %3C/pre%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E既然我们选择了从MinIO入手，那么先了解一下MinIO。其实我前面也说了，因为平时用到MinIO的时候很多，所以这一步可以省略了。其使用Go开发，提供HTTP接口，而且还提供了一个前端页面，名为“MinIO Browser”。当然，前端页面就是一个登陆接口，不知道口令无法登录。%3C/p%3E
+  %3Cp%3E那么从入口点（前端接口）开始对其进行代码审计吧。%3C/p%3E
+  %3Cp%3E在User-Agent满足正则.*Mozilla.*的情况下，我们即可访问MinIO的前端接口，前端接口是一个自己实现的JsonRPC：%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102059562194.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E我们感兴趣的就是其鉴权的方法，随便找到一个RPC方法，可见其开头调用了webRequestAuthenticate，跟进看一下，发现这里用的是jwt
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-61211）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=161211
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102059562194.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102059391193.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102059840133.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MinIOSSRF漏洞CVE-2021-21287
+    Description: |
+      【语料描述】MinIOSSRF漏洞CVE-2021-21287
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMinIO SSRF 漏洞 CVE-2021-21287%3C/h1%3E
+      %3Ch1%3EMinIO SSRF 漏洞 CVE-2021-21287%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3E随着工作和生活中的一些环境逐渐往云端迁移，对象存储的需求也逐渐多了起来，%3Ca href="https://min.io/"%3EMinIO%3C/a%3E就是一款支持部署在私有云的开源对象存储系统。MinIO完全兼容AWS S3的协议，也支持作为S3的网关，所以在全球被广泛使用，在Github上已有25k star。MinIO中存在SSRF漏洞，通过漏洞可以获取敏感信息或远程命令执行%3C/p%3E
+      %3Cp%3E参考阅读：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://www.leavesongs.com/PENETRATION/the-collision-of-containers-and-the-cloud-pentesting-a-MinIO.html"%3Ehttps://www.leavesongs.com/PENETRATION/the-collision-of-containers-and-the-cloud-pentesting-a-MinIO.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E漏洞影响%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EMinIO
+      %3C/pre%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E既然我们选择了从MinIO入手，那么先了解一下MinIO。其实我前面也说了，因为平时用到MinIO的时候很多，所以这一步可以省略了。其使用Go开发，提供HTTP接口，而且还提供了一个前端页面，名为“MinIO Browser”。当然，前端页面就是一个登陆接口，不知道口令无法登录。%3C/p%3E
+      %3Cp%3E那么从入口点（前端接口）开始对其进行代码审计吧。%3C/p%3E
+      %3Cp%3E在User-Agent满足正则.*Mozilla.*的情况下，我们即可访问MinIO的前端接口，前端接口是一个自己实现的JsonRPC：%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102059562194.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E我们感兴趣的就是其鉴权的方法，随便找到一个RPC方法，可见其开头调用了webRequestAuthenticate，跟进看一下，发现这里用的是jwt
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-61211）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-61211)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-61211). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

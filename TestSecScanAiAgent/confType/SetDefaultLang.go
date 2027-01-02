@@ -477,6 +477,8 @@ func GetDefaultLang() {
 	LangStr("ai.Traffic-20", "查看本会话的请求流量流水（工具级请求与浏览器页面发起的全部请求）。verdict 过滤：passed 已放行 / allowed 已获批 / approved 本次批准 / rejected 未获批准 / blocked 网络层阻断 / failed 执行失败。用于回答「刚才到底发了哪些请求、哪些被拦」")
 	LangStr("ai.Traffic-21", "本会话流量流水（共 %d 条）：")
 	LangStr("ai.Traffic-22", "（没有符合条件的记录）")
+	LangStr("ai.Traffic-30", "等待审批超时，已撤回")
+	LangStr("ai.Traffic-31", "控制器通道不可用，被拦截的请求改为弹窗确认")
 	LangStr("ai.Loop-01", "[AiAgent] 循环检测拦截: 类型=%s 工具=%s 轮次=%d")
 	LangStr("ai.Wrapup-04", "[AiAgent] 强制收尾回合结束: 已提交=%s 轮次=%s 原因=%s")
 	LangStr("ai.ManagerEv-01", "任务级并发排队超时（上限 ")

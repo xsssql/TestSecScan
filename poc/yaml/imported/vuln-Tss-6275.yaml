@@ -1,0 +1,151 @@
+Id:
+VulnIde: 'vuln-Tss-6275'
+Name: 'MySQL 服务端恶意读取客户端任意文件漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/doc/mysql-security-excerpt/5.7/en/load-data-local-security.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MySQL 服务端恶意读取客户端任意文件漏洞
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/pl4ngoFUVZJ3U0EXGN4NGQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Chr%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683663917686.jpg" alt="image"%3E%3Cbr%3E
+  %3Cstrong%3E前言%3C/strong%3E%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cp%3ELOAD DATA INFILE%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E漏洞原理%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E漏洞演示%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E抓包分析%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E实战中的利用%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E读取敏感信息%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E制作 MySQL 蜜罐%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3EEnding.....%3C/p%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E前言%3C/h2%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683664235735.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E在昨天（2021 年 4 月 11 号），云舒大佬发了一个微博，疑似有人在在 Freebuf 上发了一篇带有蜜罐的文章，代码里面有 MySQL 帐号和密码。经云舒大佬连接测试后，发现这个 MySQL 服务器会读取连接它的客户端上的文件。%3C/p%3E
+  %3Cp%3E其实这个蜜罐利用的原理是一个很有趣的 trick，原理在于 MySQL 服务端可以利用 LOAD DATA LOCAL 命令来读取 MYSQL 客户端的任意文件。这应该是一个很早以前就爆出来的漏洞，当年 TCTF2018 final 线下赛的比赛中，Dragon Sector 和 Cykor 就是用这个漏洞来非预期了 h4x0r's club 这道题。%3C/p%3E
+  %3Ch2%3ELOAD DATA INFILE%3C/h2%3E
+  %3
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-12370）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112370
+  https://mp.weixin.qq.com/s/pl4ngoFUVZJ3U0EXGN4NGQ
+  http://mp.weixin.qq.com/s?__biz=MzI5MDU1NDk2MA==&mid=2247494583&idx=1&sn=efc4e9afc9689575f17e57f5967f7ea0&chksm=ec1cbe88db6b379e618f3da0a4fa97658e1f7b024e5fda48296a3136bac55ded3201ce331870&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzI5MDU1NDk2MA==&mid=2247494593&idx=1&sn=3db21291cd7217c6551b7bc51e8d3bbf&chksm=ec1cbefedb6b37e8bf129a75f29af46862255ddf944fc5067d4dbfcbded5fb33c121c1165fc1&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MySQL 服务端恶意读取客户端任意文件漏洞
+    Description: |
+      【语料描述】MySQL 服务端恶意读取客户端任意文件漏洞
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/pl4ngoFUVZJ3U0EXGN4NGQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Chr%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683663917686.jpg" alt="image"%3E%3Cbr%3E
+      %3Cstrong%3E前言%3C/strong%3E%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cp%3ELOAD DATA INFILE%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E漏洞原理%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E漏洞演示%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E抓包分析%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E实战中的利用%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E读取敏感信息%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E制作 MySQL 蜜罐%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3EEnding.....%3C/p%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E前言%3C/h2%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683664235735.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E在昨天（2021 年 4 月 11 号），云舒大佬发了一个微博，疑似有人在在 Freebuf 上发了一篇带有蜜罐的文章，代码里面有 MySQL 帐号和密码。经云舒大佬连接测试后，发现这个 MySQL 服务器会读取连接它的客户端上的文件。%3C/p%3E
+      %3Cp%3E其实这个蜜罐利用的原理是一个很有趣的 trick，原理在于 MySQL 服务端可以利用 LOAD DATA LOCAL 命令来读取 MYSQL 客户端的任意文件。这应该是一个很早以前就爆出来的漏洞，当年 TCTF2018 final 线下赛的比赛中，Dragon Sector 和 Cykor 就是用这个漏洞来非预期了 h4x0r's club 这道题。%3C/p%3E
+      %3Ch2%3ELOAD DATA INFILE%3C/h2%3E
+      %3
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-12370）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-12370)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-12370). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-19262'
+Name: 'IO_FILE 与高版本 glibc 中的漏洞利用技巧'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/2022/07/30/glibc-exp-tricks/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/glibc/wiki/PointerEncryption[3]'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】IO_FILE 与高版本 glibc 中的漏洞利用技巧
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EIO_FILE 与高版本 glibc 中的漏洞利用技巧%3C/h1%3E
+  %3Cp%3E原创 evilpan 有价值炮灰 2022-07-31 20:10%3C/p%3E
+  %3Cp%3EHacking glibc for fun and profit!%3C/p%3E
+  %3Ch1%3E前言%3C/h1%3E
+  %3Cp%3E在日常的二进制漏洞利用过程中，最终在获取到任意地址读写之都会面临一个问题: 要从哪里读，写到哪里去。对于信息泄露有很多方法，比如寻找一些数据结构在内存中残留的地址，可以是内部结构，也可以是用户定义的结构；相比而言，内存写原语的使用场景就相对有限了。因为在当今的系统安全纵深防护之下，代码和数据已经呈现了严格分离的趋势，可读可写可执行的历史遗留问题会逐渐退出历史舞台。更多的利用方法是关注代码重用(ROP)、可修改的函数指针、面向对象引入的多态调用等等。%3C/p%3E
+  %3Cp%3E具体的利用技巧和目标对象有直接联系，本文介绍的是基于 Glibc 的运行场景，也是当前很多 CTF 赛题所面临的场景。犹记得上古年代堆漏洞利用是那么单纯，先泄露 libc、然后 free_hook 写 system，然后 getshell。但随着 glibc 版本的更新，也逐渐引入了一些新的缓释措施，因此大家的目光就转向了其他的后利用链。其中 FILE 结构体虽然不是唯一的，但却是使用最多的，因此本文就来学习一下。%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3E下文涉及源代码部分如无特殊说明均来自 %3Cbr%3E
+  glibc-2.35[1]%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch1%3EFILE 101%3C/h1%3E
+  %3Cp%3E我们平时往输入输出读写数据的时候，也许是直接使用 glibc 对系统调用的浅封装 open、read、write，但更多时候也使用 fopen、fread、printf 等，而后者大多是 POSIX 标准的 IO 函数。这些函数主要围绕 FILE 结构体而操作，由 fopen 返回，也就是常说的 _IO_FILE:%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Etypedef struct _IO_FILE FILE;
+  %3C/pre%3E
+  %3Ch2%3E数据结构%3C/h2%3E
+  %3Cp%3E该结构体的定义如下所示:%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Estruct _IO_FILE
+  {
+    int _flags;       /* High-order word is _IO_MAGIC; rest is flags. */
+    /* The follo
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-49763）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149763
+  https://github.com/gelusus/wxvl
+  https://github.com/bminor/glibc[2]
+  https://www.anquanke.com/post/id/242640[9]
+  https://www.anquanke.com/post/id/235598[10]
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: IO_FILE 与高版本 glibc 中的漏洞利用技巧
+    Description: |
+      【语料描述】IO_FILE 与高版本 glibc 中的漏洞利用技巧
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EIO_FILE 与高版本 glibc 中的漏洞利用技巧%3C/h1%3E
+      %3Cp%3E原创 evilpan 有价值炮灰 2022-07-31 20:10%3C/p%3E
+      %3Cp%3EHacking glibc for fun and profit!%3C/p%3E
+      %3Ch1%3E前言%3C/h1%3E
+      %3Cp%3E在日常的二进制漏洞利用过程中，最终在获取到任意地址读写之都会面临一个问题: 要从哪里读，写到哪里去。对于信息泄露有很多方法，比如寻找一些数据结构在内存中残留的地址，可以是内部结构，也可以是用户定义的结构；相比而言，内存写原语的使用场景就相对有限了。因为在当今的系统安全纵深防护之下，代码和数据已经呈现了严格分离的趋势，可读可写可执行的历史遗留问题会逐渐退出历史舞台。更多的利用方法是关注代码重用(ROP)、可修改的函数指针、面向对象引入的多态调用等等。%3C/p%3E
+      %3Cp%3E具体的利用技巧和目标对象有直接联系，本文介绍的是基于 Glibc 的运行场景，也是当前很多 CTF 赛题所面临的场景。犹记得上古年代堆漏洞利用是那么单纯，先泄露 libc、然后 free_hook 写 system，然后 getshell。但随着 glibc 版本的更新，也逐渐引入了一些新的缓释措施，因此大家的目光就转向了其他的后利用链。其中 FILE 结构体虽然不是唯一的，但却是使用最多的，因此本文就来学习一下。%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3E下文涉及源代码部分如无特殊说明均来自 %3Cbr%3E
+      glibc-2.35[1]%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch1%3EFILE 101%3C/h1%3E
+      %3Cp%3E我们平时往输入输出读写数据的时候，也许是直接使用 glibc 对系统调用的浅封装 open、read、write，但更多时候也使用 fopen、fread、printf 等，而后者大多是 POSIX 标准的 IO 函数。这些函数主要围绕 FILE 结构体而操作，由 fopen 返回，也就是常说的 _IO_FILE:%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Etypedef struct _IO_FILE FILE;
+      %3C/pre%3E
+      %3Ch2%3E数据结构%3C/h2%3E
+      %3Cp%3E该结构体的定义如下所示:%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Estruct _IO_FILE
+      {
+        int _flags;       /* High-order word is _IO_MAGIC; rest is flags. */
+        /* The follo
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-49763）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-49763)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-49763). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

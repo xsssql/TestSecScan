@@ -1,0 +1,114 @@
+Id:
+VulnIde: 'vuln-Tss-6346'
+Name: '漏洞复现：Spring Boot Actuator H2 RCE'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/actuator/restart'
+    Headers: |-
+      Content-Type: application/json
+    PostData: |-
+      {}
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】漏洞复现：Spring Boot Actuator H2 RCE
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/ZcuHN-nd2KXh6khoD7Z_HQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691609997548.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E我的实战经验当中，南网的系统中遇到 Spring Boot 框架的概率最高。每次遇到 Spring Boot 框架的站点时，经常日不下来，不知道是不是自己的利用姿势有问题，所以还是搭建环境复现一下，以证明自己的姿势没问题。%3C/p%3E
+  %3Cp%3E在和各位前辈、师傅们探讨 Spring Boot 框架的渗透方式时，得来的一个比较有效的信息就是，Spring Boot 的 Xstream 反序列化漏洞出现的相对比较高频，而且也很好利用，危害性也高，后续会对此进行复现并记录。%3C/p%3E
+  %3Cp%3E复现环境搭建教程不赘述，已有师傅复现，如下%3C/p%3E
+  %3Cp%3E文章参考：https://www.o2oxy.cn/2656.html%3C/p%3E
+  %3Cp%3E项目地址：https://github.com/spaceraccoon/spring-boot-actuator-h2-rce%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x01 漏洞描述%3C/strong%3E%3C/p%3E
+  %3Cp%3EActuator 是 Spring Boot 提供的服务监控和管理中间件。当 Spring Boot 应用程序运行时，它会自动将多个端点注册到路由进程中。而由于对这些端点的错误配置，就有可能导致一些系统信息泄露、XXE、甚至是 RCE 等安全问题。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x02 影响版本%3C/strong%3E%3C/p%3E
+  %3Cp%3E// 默认未授权访问所有端点%3C/p%3E
+  %3Cp%3ESpring Boot < 1.5%3C/p%3E
+  %3Cp%3E// 默认只允许访问 / health 和 / info 端点，但是此安全性通常被应用程序开发人员禁用%3C/p%3E
+  %3Cp%3ESpring Boot >= 1.5%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x03 漏洞利用%3C/strong%3E%3C/p%3E
+  %3Cp%3E开始
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12588）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112588
+  https://mp.weixin.qq.com/s/ZcuHN-nd2KXh6khoD7Z_HQ
+  https://github.com/spaceraccoon/spring-boot-actuator-h2-rce%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 漏洞复现：Spring Boot Actuator H2 RCE
+    Description: |
+      【语料描述】漏洞复现：Spring Boot Actuator H2 RCE
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/ZcuHN-nd2KXh6khoD7Z_HQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719691609997548.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E我的实战经验当中，南网的系统中遇到 Spring Boot 框架的概率最高。每次遇到 Spring Boot 框架的站点时，经常日不下来，不知道是不是自己的利用姿势有问题，所以还是搭建环境复现一下，以证明自己的姿势没问题。%3C/p%3E
+      %3Cp%3E在和各位前辈、师傅们探讨 Spring Boot 框架的渗透方式时，得来的一个比较有效的信息就是，Spring Boot 的 Xstream 反序列化漏洞出现的相对比较高频，而且也很好利用，危害性也高，后续会对此进行复现并记录。%3C/p%3E
+      %3Cp%3E复现环境搭建教程不赘述，已有师傅复现，如下%3C/p%3E
+      %3Cp%3E文章参考：https://www.o2oxy.cn/2656.html%3C/p%3E
+      %3Cp%3E项目地址：https://github.com/spaceraccoon/spring-boot-actuator-h2-rce%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x01 漏洞描述%3C/strong%3E%3C/p%3E
+      %3Cp%3EActuator 是 Spring Boot 提供的服务监控和管理中间件。当 Spring Boot 应用程序运行时，它会自动将多个端点注册到路由进程中。而由于对这些端点的错误配置，就有可能导致一些系统信息泄露、XXE、甚至是 RCE 等安全问题。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x02 影响版本%3C/strong%3E%3C/p%3E
+      %3Cp%3E// 默认未授权访问所有端点%3C/p%3E
+      %3Cp%3ESpring Boot < 1.5%3C/p%3E
+      %3Cp%3E// 默认只允许访问 / health 和 / info 端点，但是此安全性通常被应用程序开发人员禁用%3C/p%3E
+      %3Cp%3ESpring Boot >= 1.5%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x03 漏洞利用%3C/strong%3E%3C/p%3E
+      %3Cp%3E开始
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12588）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12588)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12588). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv4-metersphere-plugin-unauth
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /plugin/list
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 未授权访问 /plugin/list 插件管理接口（该接口家族存在任意插件加载 RCE）
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: ''
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: plugin
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 70
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: '9.8'
+Fingerprint: ''
+Lang: [java]
+Tags: [unauth]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MeterSphere /plugin/* 插件接口未授权访问漏洞
+    Description: |
+      MeterSphere 的 /plugin/* 管理接口存在未授权访问，未登录即可调用
+      /plugin/list 查看插件列表；同族接口 /plugin/add、/plugin/customMethod
+      结合恶意插件 jar 可实现远程代码执行。
+      判定依据：GET /plugin/list 返回 200 且响应体包含 plugin 关键字
+      （插件清单 JSON），普通应用对未知路由通常返回 404，误报率较低。
+      已知边界：本探测仅证明 /plugin/* 未授权可达（RCE 前置条件），
+      不上传任何文件；响应格式在不同 MeterSphere 版本略有差异。
+    Solution: |
+      升级 MeterSphere 至修复版本；在网关/Nginx 层对 /plugin/* 接口做
+      认证拦截，禁止匿名访问。
+  en:
+    Name: MeterSphere /plugin/* Plugin Endpoints Unauthorized Access
+    Description: |
+      MeterSphere /plugin/* management endpoints are accessible without
+      authentication; /plugin/list exposes the plugin list, while sibling
+      endpoints /plugin/add and /plugin/customMethod can lead to remote code
+      execution with a malicious plugin jar.
+      Detection: GET /plugin/list returns 200 with the "plugin" keyword in
+      the JSON body; unknown routes normally return 404, giving a low false
+      positive rate.
+      Known limitation: this probe only proves unauthenticated reachability
+      of /plugin/* (a precondition for RCE) and uploads nothing; response
+      format varies slightly across MeterSphere versions.
+    Solution: |
+      Upgrade MeterSphere to a fixed version; block /plugin/* at the
+      gateway/Nginx layer for unauthenticated requests.

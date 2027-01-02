@@ -1,0 +1,116 @@
+Id:
+VulnIde: 'vuln-Tss-19220'
+Name: '【技术分享】关于Bludit远程任意代码执行漏洞的复现、利用及详细分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/bludit/bl-content/tmp/test.jpg'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】【技术分享】关于Bludit远程任意代码执行漏洞的复现、利用及详细分析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E【技术分享】关于Bludit远程任意代码执行漏洞的复现、利用及详细分析%3C/h1%3E
+  %3Cp%3E原创 neroqi 安全客 2022-06-22 16:50%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591514032.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E1%3C/strong%3E%3C/p%3E
+  %3Cp%3E前言%3C/p%3E
+  %3Ch2%3E%3C/h2%3E
+  %3Cp%3EBludit是一款多语言轻量级的网站CMS系统，它能够让你简单快速的建立一个博客或者是网站。CVE-2019-16113曝出在Bludit<=3.9.2的版本中，攻击者可以通过定制uuid值将文件上传到指定的路径，然后通过bl-kernel/ajax/upload-images.php远程执行任意代码。本文将对该漏洞进行详细的分析。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E2%3C/strong%3E%3C/p%3E
+  %3Cp%3E实验环境%3C/p%3E
+  %3Cp%3E1.渗透主机：kali-linux-2018.3-vm-i3862.目标主机：Debian9.6 x643.软件版本：Bludit 3.9.2%3C/p%3E
+  %3Cp%3E%3Cstrong%3E3%3C/strong%3E%3C/p%3E
+  %3Cp%3E漏洞复现%3C/p%3E
+  %3Cp%3E1.在Bludit中利用管理员用户admin创建一个角色为作者的用户test，密码为test123。%3C/p%3E
+  %3Cp%3E2.利用test/test123登录Bludit，打开“撰写新文章”栏目，点击“图片”按钮，进行图片的上传：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591596338.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E2.1尝试上传一个常规图片文件，图片上传成功，如下图所示：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591264375.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E2.2尝试上传一个任意的php文件，上传未成功，应当是系统对用户上传的文件进行了筛查和过滤，如下图所示：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591986012.png" alt="im
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49634）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149634
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745833591514032.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745833591596338.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745833591264375.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 【技术分享】关于Bludit远程任意代码执行漏洞的复现、利用及详细分析
+    Description: |
+      【语料描述】【技术分享】关于Bludit远程任意代码执行漏洞的复现、利用及详细分析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E【技术分享】关于Bludit远程任意代码执行漏洞的复现、利用及详细分析%3C/h1%3E
+      %3Cp%3E原创 neroqi 安全客 2022-06-22 16:50%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591514032.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E1%3C/strong%3E%3C/p%3E
+      %3Cp%3E前言%3C/p%3E
+      %3Ch2%3E%3C/h2%3E
+      %3Cp%3EBludit是一款多语言轻量级的网站CMS系统，它能够让你简单快速的建立一个博客或者是网站。CVE-2019-16113曝出在Bludit<=3.9.2的版本中，攻击者可以通过定制uuid值将文件上传到指定的路径，然后通过bl-kernel/ajax/upload-images.php远程执行任意代码。本文将对该漏洞进行详细的分析。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E2%3C/strong%3E%3C/p%3E
+      %3Cp%3E实验环境%3C/p%3E
+      %3Cp%3E1.渗透主机：kali-linux-2018.3-vm-i3862.目标主机：Debian9.6 x643.软件版本：Bludit 3.9.2%3C/p%3E
+      %3Cp%3E%3Cstrong%3E3%3C/strong%3E%3C/p%3E
+      %3Cp%3E漏洞复现%3C/p%3E
+      %3Cp%3E1.在Bludit中利用管理员用户admin创建一个角色为作者的用户test，密码为test123。%3C/p%3E
+      %3Cp%3E2.利用test/test123登录Bludit，打开“撰写新文章”栏目，点击“图片”按钮，进行图片的上传：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591596338.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E2.1尝试上传一个常规图片文件，图片上传成功，如下图所示：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591264375.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E2.2尝试上传一个任意的php文件，上传未成功，应当是系统对用户上传的文件进行了筛查和过滤，如下图所示：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833591986012.png" alt="im
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49634）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49634)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49634). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

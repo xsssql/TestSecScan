@@ -1,0 +1,88 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1408
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /$payload
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 按字典逐个探测敏感路径/备份文件（每条路径一趟，命中即停）
+    ExecuteCondition: ""
+    Payloads:
+      - images
+      - uploads
+      - backup
+      - logs
+      - tmp
+      - data
+      - include
+      - config
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: Index of /
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-548
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - dir-listing
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 目录列表遍历
+    Description: |-
+      探测开放目录浏览
+      对每条字典路径发一次 GET，命中任一条件即报：① 状态码等于 200；② 响应体包含 `Index of`。
+      状态码命中是**弱信号**——不少站点对任意路径都返回 200（软 404），会误报；建议配合 Content-Type/响应体特征人工确认。字典为内置示例（8 条），可在请求包 Payloads 里按需增删。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 关闭目录索引
+    AffectedProducts: Web 根目录下存在备份/配置/版本库残留文件的应用
+  en:
+    Name: Directory Listing
+    Description: |-
+      Probes for open directory browsing
+      Sends one GET request for each dictionary path and reports a hit if any condition is met: (1) the status code equals 200; (2) the response body contains `Index of`.
+      A status-code hit is a **weak signal** — many sites return 200 for any path (soft 404), which causes false positives; manual confirmation using Content-Type/response body characteristics is recommended. The dictionary is a built-in sample (8 entries) and can be added to or removed from in the request Payloads as needed.
+      This template was migrated from a Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, so loading and execution no longer go through the yaegi interpreter.
+    Solution: Disable directory indexing
+    AffectedProducts: Applications with residual backup/configuration/version-control files under the web root
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

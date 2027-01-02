@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-19846'
+Name: 'SolarWinds Security Event Manager AMF 反序列化 RCE (CVE-2024-0692)'
+CVEId: 'CVE-2024-0692'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/advisories/ZDI-24-215/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SolarWinds Security Event Manager AMF 反序列化 RCE (CVE-2024-0692)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ESolarWinds Security Event Manager AMF 反序列化 RCE (CVE-2024-0692)%3C/h1%3E
+  %3Cp%3E船山信安 2024-03-06 00:00%3C/p%3E
+  %3Ch2%3E前言%3C/h2%3E
+  %3Cp%3E前几天刷推看到 ZDI 发了 SolarWinds Security Event Manager AMF 反序列化 RCE 的通告, 于是准备简单分析一下%3C/p%3E
+  %3Cp%3E%3Ca href="https://www.zerodayinitiative.com/advisories/ZDI-24-215/"%3Ehttps://www.zerodayinitiative.com/advisories/ZDI-24-215/%3C/a%3E%3C/p%3E
+  %3Cp%3E%3Ca href="https://www.solarwinds.com/security-event-manager"%3Ehttps://www.solarwinds.com/security-event-manager%3C/a%3E%3C/p%3E
+  %3Cp%3E首先说一下拿源码的流程%3C/p%3E
+  %3Cp%3E这个产品在官网就能下载到安装包, 里面是 ova 格式的 Linux 虚拟机, 需要手动导入 VMware%3C/p%3E
+  %3Cp%3E然后翻阅官方文档可以知道, 产品本身提供了 SSH 的功能, 但是 Shell 是一个受限的 cmcshell%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844695724243.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Eappliance 菜单内可以执行 top 命令, 观察发现这是一个用 Java 编写的应用%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844696530404.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Ecmcshell 本身没发现什么可以命令注入的地方, 所以只能通过虚拟机的 vmdk 文件读取磁盘内容拿到源码%3C/p%3E
+  %3Cp%3E这里我用的是 DiskGenius, 经过查找发现源码位于 lem 分区的 contego 目录%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844696622147.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E最后全部复制出来就行%3C/
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51898）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151898
+  https://github.com/gelusus/wxvl
+  https://github.com/apache/flex-blazeds/blob/develop/RELEASE_NOTES
+  https://github.com/apache/flex-blazeds/blob/develop/RELEASE_NOTES%3C/a%3E%3C/p%3E
+  https://github.com/X1r0z/JNDIMap/blob/main/src/main/java/map/jndi/controller/database/HikariCPController.java#L21
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SolarWinds Security Event Manager AMF 反序列化 RCE (CVE-2024-0692)
+    Description: |
+      【语料描述】SolarWinds Security Event Manager AMF 反序列化 RCE (CVE-2024-0692)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ESolarWinds Security Event Manager AMF 反序列化 RCE (CVE-2024-0692)%3C/h1%3E
+      %3Cp%3E船山信安 2024-03-06 00:00%3C/p%3E
+      %3Ch2%3E前言%3C/h2%3E
+      %3Cp%3E前几天刷推看到 ZDI 发了 SolarWinds Security Event Manager AMF 反序列化 RCE 的通告, 于是准备简单分析一下%3C/p%3E
+      %3Cp%3E%3Ca href="https://www.zerodayinitiative.com/advisories/ZDI-24-215/"%3Ehttps://www.zerodayinitiative.com/advisories/ZDI-24-215/%3C/a%3E%3C/p%3E
+      %3Cp%3E%3Ca href="https://www.solarwinds.com/security-event-manager"%3Ehttps://www.solarwinds.com/security-event-manager%3C/a%3E%3C/p%3E
+      %3Cp%3E首先说一下拿源码的流程%3C/p%3E
+      %3Cp%3E这个产品在官网就能下载到安装包, 里面是 ova 格式的 Linux 虚拟机, 需要手动导入 VMware%3C/p%3E
+      %3Cp%3E然后翻阅官方文档可以知道, 产品本身提供了 SSH 的功能, 但是 Shell 是一个受限的 cmcshell%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844695724243.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Eappliance 菜单内可以执行 top 命令, 观察发现这是一个用 Java 编写的应用%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844696530404.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Ecmcshell 本身没发现什么可以命令注入的地方, 所以只能通过虚拟机的 vmdk 文件读取磁盘内容拿到源码%3C/p%3E
+      %3Cp%3E这里我用的是 DiskGenius, 经过查找发现源码位于 lem 分区的 contego 目录%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844696622147.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E最后全部复制出来就行%3C/
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51898）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51898)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51898). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,85 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-3071
+CVEId: CVE-2015-5531
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: PUT
+    Url: /_snapshot/test
+    Headers: 'Content-Type: application/json'
+    PostData: |-
+      {
+      "type": "fs",
+      "settings": {
+      "location": "/usr/share/elasticsearch/repo/test"
+      }
+      }
+
+      ElasticSearch目录穿越漏洞/media/rId25.png)
+
+      2. 创建一个快照
+    AdditionalParams: ""
+    Remark: 探测请求：访问目录路径，检查目录列举特征
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      Parent Directory
+      Directory listing for
+      <directorylist
+      [DIR]
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 70
+Author: TestSecScan
+CweId: CWE-548
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - java
+Tech:
+  - elasticsearch
+Tags:
+  - dir-listing
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2015-5531）ElasticSearch 目录穿越漏洞
+    Description: |-
+      elasticsearch 1.5.1及以前，无需任何配置即可触发该漏洞。之后的新版，配置文件elasticsearch.yml中必须存在path.repo，该配置值为一个目录，且该目录必须可写，等于限制了备份仓库的根位置。不配置该值，默认不启动这个功能。
+      访问目录路径，响应命中目录列举特征（Parent Directory 等）即判定。
+      目标禁用目录列举或返回自定义页面时漏报。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: （CVE-2015-5531）ElasticSearch 目录穿越漏洞
+  en:
+    Name: ElasticSearch Directory Listing
+    Description: |-
+      Requests a directory path; directory-listing signatures (Parent Directory etc.) confirm it.
+      Misses when listing is disabled or a custom page is returned.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: ElasticSearch
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://nvd.nist.gov/vuln/detail/CVE-2015-5531
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,85 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2609
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /oauth/authorize
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求下发令牌的接口，解码 JWT 载荷检查敏感字段与弱算法
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: expr
+    ResponseIndex: 0
+    Target: body
+    Condition: ""
+    Content: $leak == true
+    Logic: ""
+    AdditionalParams: |-
+      $jwt=regexExtract(GetRespBody(0), eyJ[\w-]+\.[\w-]+\.[\w-]*)
+      $payload=base64Decode(splitIndex($jwt, ., 1))
+      $leak=contains($payload, state)
+    SpecialRules: []
+  - MatchType: regex
+    ResponseIndex: 0
+    Target: body
+    Condition: match
+    Content: eyJhbGciOiJub25l
+    Logic: or
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-352
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - csrf
+  - jwt
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: OAuth state 缺失
+    Description: |-
+      OAuth 无 state 防 CSRF
+      两条规则满足其一即判定：① 从响应里提取 JWT 并 **base64url 解码载荷**，载荷中出现 `state`（载荷是明文可读的，等于把敏感信息交给了客户端）；② 响应里出现 `eyJhbGciOiJub25l` —— 即 base64url 编码后的 `{"alg":"none`，说明签发了 alg=none 的未签名令牌。
+      ① 规则依赖 `{"alg":"none` 的**标准编码形态**，头部字段顺序/空格不同会漏报；载荷里的字段名按示例取 `state`，实际字段名不同需调整；端点按示例写死。② 解码失败（不是 JWT/编码异常）时不命中，不会误报。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 添加 state
+    AffectedProducts: 使用 JWT 且载荷含敏感字段/弱算法的应用（示例端点 /oauth/authorize）
+  en:
+    Name: Missing OAuth state
+    Description: |-
+      OAuth without state for CSRF protection
+      The finding is reported when either of the two rules matches: (1) extract the JWT from the response and **base64url-decode the payload**; `state` appears in the payload (the payload is plain-text readable, which amounts to handing sensitive information to the client); (2) `eyJhbGciOiJub25l` appears in the response - the base64url encoding of `{"alg":"none`, indicating that an unsigned alg=none token was issued.
+      (1) The rule relies on the **standard encoded form** of `{"alg":"none`; different header field order or spacing will cause false negatives. The payload field name is taken as `state` per the example; adjust it if the actual field name differs. The endpoint is hardcoded as in the example. (2) When decoding fails (not a JWT/encoding anomaly), the rule does not match and produces no false positives.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic was reimplemented with the yaml engine; loading and execution no longer go through the yaegi interpreter.
+    Solution: Add state
+    AffectedProducts: Applications using JWT whose payload contains sensitive fields or weak algorithms (example endpoint /oauth/authorize)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

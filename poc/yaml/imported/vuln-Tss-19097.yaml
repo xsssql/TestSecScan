@@ -1,0 +1,126 @@
+Id:
+VulnIde: 'vuln-Tss-19097'
+Name: 'MySQL 在 SELECT 的同时 UPDATE 同一张表'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/doc/refman/5.0/en/update.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/doc/internals/en/select-derived.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/2006/04/30/how-to-optimize-subqueries-and-joins-in-mysql/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】MySQL 在 SELECT 的同时 UPDATE 同一张表
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3Einsert into apples values('fuji', 5), ('gala', 6);%3C/p%3E
+  %3Cp%3Eupdate apples%3Cbr%3E
+  set price = (select price from apples where variety = 'gala')%3Cbr%3E
+  where variety = 'fuji';%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  <h1>MySQL 在 SELECT 的同时 UPDATE 同一张表</h1><div class="line-numbers my-3 article-content markdown">
+                      <p style="text-indent:2em;">
+      MySQL 不允许 SELECT FROM 后面指向用作 UPDATE 的表，有时候让人纠结。当然，有比创建无休止的临时表更好的办法。本文解释如何 UPDATE 一张表，同时在查询子句中使用 SELECT.
+  </p>
+  <h2 id="sr-toc-0" style="box-sizing:border-box;outline:0px;margin:8px 0px 16px;padding:0px;line-height:32px;letter-spacing:1px;">
+      <a name="t0"></a>问题描述
+  </h2>
+  <p style="text-indent:2em;">
+      假设我要 UPDATE 的表跟查询子句是同一张表，这样做有许多种原因，例如用统计数据更新表的字段（此时需要用 group 子句返回统计值），从某一条记录的字段 update 另一条记录，而不必使用非标准的语句，等等。举个例子：
+  </p>
+  <pre class="prettyprint linenums">create table apples(variety char(10) primary key, price int);
+  insert into apples values('fuji', 5), ('gala', 6);
+  update apples
+      set price = (select price from apples where variety = 'gala')
+      where variety = 'fuji';</pre>
+  <p><br style="box-sizing:border-box;outline:0px;margin:0px;padding:0px;line-heigh
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49166）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149166
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MySQL 在 SELECT 的同时 UPDATE 同一张表
+    Description: |
+      【语料描述】MySQL 在 SELECT 的同时 UPDATE 同一张表
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3Einsert into apples values('fuji', 5), ('gala', 6);%3C/p%3E
+      %3Cp%3Eupdate apples%3Cbr%3E
+      set price = (select price from apples where variety = 'gala')%3Cbr%3E
+      where variety = 'fuji';%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      <h1>MySQL 在 SELECT 的同时 UPDATE 同一张表</h1><div class="line-numbers my-3 article-content markdown">
+                          <p style="text-indent:2em;">
+          MySQL 不允许 SELECT FROM 后面指向用作 UPDATE 的表，有时候让人纠结。当然，有比创建无休止的临时表更好的办法。本文解释如何 UPDATE 一张表，同时在查询子句中使用 SELECT.
+      </p>
+      <h2 id="sr-toc-0" style="box-sizing:border-box;outline:0px;margin:8px 0px 16px;padding:0px;line-height:32px;letter-spacing:1px;">
+          <a name="t0"></a>问题描述
+      </h2>
+      <p style="text-indent:2em;">
+          假设我要 UPDATE 的表跟查询子句是同一张表，这样做有许多种原因，例如用统计数据更新表的字段（此时需要用 group 子句返回统计值），从某一条记录的字段 update 另一条记录，而不必使用非标准的语句，等等。举个例子：
+      </p>
+      <pre class="prettyprint linenums">create table apples(variety char(10) primary key, price int);
+      insert into apples values('fuji', 5), ('gala', 6);
+      update apples
+          set price = (select price from apples where variety = 'gala')
+          where variety = 'fuji';</pre>
+      <p><br style="box-sizing:border-box;outline:0px;margin:0px;padding:0px;line-heigh
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49166）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49166)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49166). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

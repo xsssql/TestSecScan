@@ -1,0 +1,133 @@
+Id:
+VulnIde: 'vuln-Tss-5625'
+Name: 'CVE-2022-40799-dlink dnr-322l_firmware 下载代码缺少完整性检查'
+CVEId: 'CVE-2022-40799'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/announcement/publication.aspx?name=SAP10305%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/posts/dlink_dnr322/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-40799-dlink dnr-322l_firmware 下载代码缺少完整性检查
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-40799%3C/p%3E
+  %3Cp%3E标题：D-Link DNR-322 L-验证远程代码执行%3Cbr%3E
+  CVE： [CVE—2022 — 40799]（（https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-40799）以下是最常用的CVE列表。%3Cbr%3E
+  咨询：https://supportannouncement.us.dlink.com/announcement/publication.aspx?name=SAP10305%3Cbr%3E
+  受影响：<= 2.60B15%3Cbr%3E
+  博客：https://blog.mkiesel.ch/posts/dlink_dnr322/%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240625/1719283933778175.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E#漏洞%3Cbr%3E
+  “维护/系统/配置设置”的配置备份内部是bash脚本“rc.init.sh”。设备不检查恢复的配置备份的完整性，从而启用编辑set bash脚本。此bash脚本将在设备引导时执行。%3C/p%3E
+  %3Cp%3E#用途%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eusage: exploit.py [-h] -U USERNAME [-P PASSWORD] -t TARGET -l LHOST -p LPORT
+  options:
+   -h, --help show this help message and exit
+   -U USERNAME, --username USERNAME
+   Username, ex: admin
+   -P PASSWORD, --password PASSWORD
+   Password for the specified user
+   -t TARGET, --target TARGET
+   IP of the target, ex: 192.168.99.99
+   -l LHOST, --lhost LHOST
+   IP for the reverse shell to connect back to, ex: 123.123.123.123
+   -p LPORT, --lport LPORT
+   Port for the reverse shell to connect back to, ex: 8443
+  %3C/pre%3E
+  %3Cp%3E#已知错误%3Cbr%3E
+  如果设备处于休眠状态，则备份的下载可以正常工作，但上传会创
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9792）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109792
+  https://github.com/rtfmkiesel/CVE-2022-40799
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-40799）以下是最常用的CVE列表。%3Cbr%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-40799-dlink dnr-322l_firmware 下载代码缺少完整性检查
+    Description: |
+      【语料描述】CVE-2022-40799-dlink dnr-322l_firmware 下载代码缺少完整性检查
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-40799%3C/p%3E
+      %3Cp%3E标题：D-Link DNR-322 L-验证远程代码执行%3Cbr%3E
+      CVE： [CVE—2022 — 40799]（（https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2022-40799）以下是最常用的CVE列表。%3Cbr%3E
+      咨询：https://supportannouncement.us.dlink.com/announcement/publication.aspx?name=SAP10305%3Cbr%3E
+      受影响：<= 2.60B15%3Cbr%3E
+      博客：https://blog.mkiesel.ch/posts/dlink_dnr322/%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240625/1719283933778175.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E#漏洞%3Cbr%3E
+      “维护/系统/配置设置”的配置备份内部是bash脚本“rc.init.sh”。设备不检查恢复的配置备份的完整性，从而启用编辑set bash脚本。此bash脚本将在设备引导时执行。%3C/p%3E
+      %3Cp%3E#用途%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eusage: exploit.py [-h] -U USERNAME [-P PASSWORD] -t TARGET -l LHOST -p LPORT
+      options:
+       -h, --help show this help message and exit
+       -U USERNAME, --username USERNAME
+       Username, ex: admin
+       -P PASSWORD, --password PASSWORD
+       Password for the specified user
+       -t TARGET, --target TARGET
+       IP of the target, ex: 192.168.99.99
+       -l LHOST, --lhost LHOST
+       IP for the reverse shell to connect back to, ex: 123.123.123.123
+       -p LPORT, --lport LPORT
+       Port for the reverse shell to connect back to, ex: 8443
+      %3C/pre%3E
+      %3Cp%3E#已知错误%3Cbr%3E
+      如果设备处于休眠状态，则备份的下载可以正常工作，但上传会创
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9792）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9792)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9792). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

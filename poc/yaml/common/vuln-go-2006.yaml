@@ -1,0 +1,73 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2006
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: /api/pay/callback
+    Headers: 'Content-Type: application/json'
+    PostData: '{"amount":"0.01"}'
+    AdditionalParams: ""
+    Remark: 向 JSON 接口提交查询，检查响应字段是否泄露数据
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: success
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-290
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - graphql
+  - callback-forgery
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 微信/支付宝回调伪造
+    Description: |-
+      支付回调参数篡改
+      向 `/api/pay/callback` 提交 `{"amount":"0.01"}` 后，响应（期望字段 `result`）出现 `success`，说明接口未鉴权即返回了业务数据。
+      端点/字段按示例写死，需按实际接口调整；特征串 `success` 过短时可能被正常响应命中，建议人工复核证据。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 签名校验
+    AffectedProducts: 暴露 JSON/GraphQL 接口的应用（示例端点 /api/pay/callback）
+  en:
+    Name: WeChat/Alipay Callback Forgery
+    Description: |-
+      Payment callback parameter tampering
+      After submitting `{"amount":"0.01"}` to `/api/pay/callback`, the response (expected field `result`) contains `success`, indicating that the endpoint returns business data without authentication.
+      The endpoint/fields are hardcoded as examples and must be adjusted to the actual interface; when the signature string `success` is too short it may be matched by normal responses, so manual review of the evidence is recommended.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Signature verification
+    AffectedProducts: Applications exposing JSON/GraphQL endpoints (example endpoint /api/pay/callback)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

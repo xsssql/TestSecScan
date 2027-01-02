@@ -1,0 +1,109 @@
+Id:
+VulnIde: 'vuln-Tss-19059'
+Name: 'Shellshock 破壳漏洞 CVE-2014-6271'
+CVEId: 'CVE-2014-6271'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/victim.cgi和http://your-ip:8080/safe.cgi。其中safe.cgi'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/victim.cgi`和`http://your-ip:8080/safe.cgi`。其中safe.cgi'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Shellshock 破壳漏洞 CVE-2014-6271
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EShellshock 破壳漏洞 CVE-2014-6271%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3Ebash使用的环境变量是通过函数名称来调用的，导致漏洞出问题是以“(){”开头定义的环境变量在命令ENV中解析成函数后，Bash执行并未退出，而是继续解析并执行shell命令。核心的原因在于在输入的过滤中没有严格限制边界，没有做合法化的参数判断。%3C/p%3E
+  %3Cp%3E此前已验证Red Hat、 CentOS 、Ubuntu 、Fedora 、Amazon Linux 、OS X 10.10均拥有存在CVE-2014-6271漏洞的bash版本，以bash在各主流操作系统的广泛应用，此漏洞的影响范围包括但不限于大多数应用bash的Unix、Linux、Mac OS X，针对这些操作系统管理下的数据存在高危威胁。%3C/p%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub执行如下命令：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E服务启动后，有两个页面http://your-ip:8080/victim.cgi和http://your-ip:8080/safe.cgi。其中safe.cgi是最新版bash生成的页面，victim.cgi是bash4.3生成的页面。%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E将payload附在User-Agent中访问victim.cgi：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EUser-Agent: () { foo; }; echo Content-Type: text/plain; echo; /usr/bin/id
+  %3C/pre%3E
+  %3Cp%3E命令成功被执行：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602493465303.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E同样的数据包访问safe.cgi，不受影响：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602493309838.png" alt="image"%3E%3C/p%3E
+  %3Ch2%3E漏洞EXP%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E#!/usr/bin/python
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-49069）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149069
+  https://poc.xsssql.com/ueditor/php/upload/image/20250414/1744602493465303.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250414/1744602493309838.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Shellshock 破壳漏洞 CVE-2014-6271
+    Description: |
+      【语料描述】Shellshock 破壳漏洞 CVE-2014-6271
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EShellshock 破壳漏洞 CVE-2014-6271%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3Ebash使用的环境变量是通过函数名称来调用的，导致漏洞出问题是以“(){”开头定义的环境变量在命令ENV中解析成函数后，Bash执行并未退出，而是继续解析并执行shell命令。核心的原因在于在输入的过滤中没有严格限制边界，没有做合法化的参数判断。%3C/p%3E
+      %3Cp%3E此前已验证Red Hat、 CentOS 、Ubuntu 、Fedora 、Amazon Linux 、OS X 10.10均拥有存在CVE-2014-6271漏洞的bash版本，以bash在各主流操作系统的广泛应用，此漏洞的影响范围包括但不限于大多数应用bash的Unix、Linux、Mac OS X，针对这些操作系统管理下的数据存在高危威胁。%3C/p%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub执行如下命令：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E服务启动后，有两个页面http://your-ip:8080/victim.cgi和http://your-ip:8080/safe.cgi。其中safe.cgi是最新版bash生成的页面，victim.cgi是bash4.3生成的页面。%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E将payload附在User-Agent中访问victim.cgi：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EUser-Agent: () { foo; }; echo Content-Type: text/plain; echo; /usr/bin/id
+      %3C/pre%3E
+      %3Cp%3E命令成功被执行：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602493465303.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E同样的数据包访问safe.cgi，不受影响：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602493309838.png" alt="image"%3E%3C/p%3E
+      %3Ch2%3E漏洞EXP%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E#!/usr/bin/python
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-49069）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-49069)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-49069). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

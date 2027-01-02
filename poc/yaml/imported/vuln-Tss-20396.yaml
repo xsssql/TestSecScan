@@ -1,0 +1,88 @@
+Id:
+VulnIde: 'vuln-Tss-20396'
+Name: 'PHP 反序列化简单了解 2'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/php5/classes_objects/serialization.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】PHP 反序列化简单了解 2
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="Uf2Jo" id="Uf2Jo"%3E%3Cspan data-lake-id="u3c14ee08" id="u3c14ee08"%3EPHP 的序列化格式%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u02687364" id="u02687364"%3E%3Cspan data-lake-id="uf332dda3" id="uf332dda3"%3E您可能已经知道 %3C/span%3E%3Cspan data-lake-id="uc4949701" id="uc4949701"%3Eserialize()%3C/span%3E%3Cspan data-lake-id="u1a67e7e8" id="u1a67e7e8"%3E 大致的输出是这样的：它具有某种类型说明符（ %3C/span%3E%3Ccode data-lake-id="u770f37f3" id="u770f37f3"%3E%3Cspan data-lake-id="u50866883" id="u50866883"%3Es%3C/span%3E%3C/code%3E%3Cspan data-lake-id="u389ef79c" id="u389ef79c"%3E或者 %3C/span%3E%3Ccode data-lake-id="uc1355eea" id="uc1355eea"%3E%3Cspan data-lake-id="ue10f94dc" id="ue10f94dc"%3Ei%3C/span%3E%3C/code%3E%3Cspan data-lake-id="ud0dfd21d" id="ud0dfd21d"%3E ），后跟一个冒号，后跟实际数据，后跟一个分号。因此“简单”类型的序列化格式如下所示：%3C/span%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3ENULL: N;
+  true: b:1;
+  false: b:0;
+  42: i:42;
+  42.3789: d:42.378900000000002;
+   ^-- 精确由serialize_precision ini设置控制 (default 17)
+  "foobar": s:6:"
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-65264）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=165264
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PHP 反序列化简单了解 2
+    Description: |
+      【语料描述】PHP 反序列化简单了解 2
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="Uf2Jo" id="Uf2Jo"%3E%3Cspan data-lake-id="u3c14ee08" id="u3c14ee08"%3EPHP 的序列化格式%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u02687364" id="u02687364"%3E%3Cspan data-lake-id="uf332dda3" id="uf332dda3"%3E您可能已经知道 %3C/span%3E%3Cspan data-lake-id="uc4949701" id="uc4949701"%3Eserialize()%3C/span%3E%3Cspan data-lake-id="u1a67e7e8" id="u1a67e7e8"%3E 大致的输出是这样的：它具有某种类型说明符（ %3C/span%3E%3Ccode data-lake-id="u770f37f3" id="u770f37f3"%3E%3Cspan data-lake-id="u50866883" id="u50866883"%3Es%3C/span%3E%3C/code%3E%3Cspan data-lake-id="u389ef79c" id="u389ef79c"%3E或者 %3C/span%3E%3Ccode data-lake-id="uc1355eea" id="uc1355eea"%3E%3Cspan data-lake-id="ue10f94dc" id="ue10f94dc"%3Ei%3C/span%3E%3C/code%3E%3Cspan data-lake-id="ud0dfd21d" id="ud0dfd21d"%3E ），后跟一个冒号，后跟实际数据，后跟一个分号。因此“简单”类型的序列化格式如下所示：%3C/span%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3ENULL: N;
+      true: b:1;
+      false: b:0;
+      42: i:42;
+      42.3789: d:42.378900000000002;
+       ^-- 精确由serialize_precision ini设置控制 (default 17)
+      "foobar": s:6:"
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-65264）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-65264)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-65264). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

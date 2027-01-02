@@ -1,0 +1,101 @@
+Id:
+VulnIde: 'vuln-Tss-3427'
+Name: 'POSCMS 3.2.0 ssrf漏洞getshell'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/haha.htm?l&url=code=22d7Qrdws88/R/uETpWlvY/PFNTYzvs/QNj5PBa66veNDlECqpM'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】POSCMS 3.2.0 ssrf漏洞getshell
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="7e5d52a7b7516b7a4e829860eddb88f1" id="JghJf"%3E一、漏洞简介%3C/h2%3E%3Ch2 data-lake-id="c15a176fe04f8ed068227cfd18ee16b2" id="8wpm3"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="c33c9b0e7b8155ef81bc2a81594330a2"%3EPOSCMS 3.2.0%3C/p%3E%3Ch2 data-lake-id="5c762b92c7568587721a82f0bd4d7624" id="I9Ocd"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="fc750c8a62de4bd86c3dabd95ded1c73"%3E打开项目源代码，第一个漏洞的出处在%3Ccode%3E\diy\module\member\controllers\Api.php%3C/code%3E中的%3Ccode%3Edown_file()%3C/code%3E函数，内容如下：%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// 文件下载并上传
+  public function down_file() {
+   /***********************************************************
+   * Part0. 获取POST参数url中的内容并解析
+   ************************************************************/
+   $p = array();
+   $url = explode('&', $this-%3Einput-%3Epost('url'));
+   foreach ($url as $t) {
+   $item = explode('=', $t);
+   $p[$item[0]] = $item[1];
+   }
+   /***********************************************************
+   * Part1. 验证用户权限
+   ************************************************************/
+   !$this-%3Euid &
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-750）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100750
+  https://xz.aliyun.com/t/4858#toc-1
+  https://xz.aliyun.com/t/4858#toc-1%3C/a%3E%3C/p%3E%3C/blockquote%3E%3Cp
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: POSCMS 3.2.0 ssrf漏洞getshell
+    Description: |
+      【语料描述】POSCMS 3.2.0 ssrf漏洞getshell
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="7e5d52a7b7516b7a4e829860eddb88f1" id="JghJf"%3E一、漏洞简介%3C/h2%3E%3Ch2 data-lake-id="c15a176fe04f8ed068227cfd18ee16b2" id="8wpm3"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="c33c9b0e7b8155ef81bc2a81594330a2"%3EPOSCMS 3.2.0%3C/p%3E%3Ch2 data-lake-id="5c762b92c7568587721a82f0bd4d7624" id="I9Ocd"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="fc750c8a62de4bd86c3dabd95ded1c73"%3E打开项目源代码，第一个漏洞的出处在%3Ccode%3E\diy\module\member\controllers\Api.php%3C/code%3E中的%3Ccode%3Edown_file()%3C/code%3E函数，内容如下：%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// 文件下载并上传
+      public function down_file() {
+       /***********************************************************
+       * Part0. 获取POST参数url中的内容并解析
+       ************************************************************/
+       $p = array();
+       $url = explode('&', $this-%3Einput-%3Epost('url'));
+       foreach ($url as $t) {
+       $item = explode('=', $t);
+       $p[$item[0]] = $item[1];
+       }
+       /***********************************************************
+       * Part1. 验证用户权限
+       ************************************************************/
+       !$this-%3Euid &
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-750）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-750)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-750). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

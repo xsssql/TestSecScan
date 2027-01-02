@@ -1,0 +1,85 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2105
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: /telnet
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: user=splitIndex($payload, |, 0)&pass=splitIndex($payload, |, 1)
+    AdditionalParams: ""
+    Remark: 按 用户名|口令 组合枚举登录（8 组，命中即停）
+    ExecuteCondition: ""
+    Payloads:
+      - root|root
+      - root|123456
+      - root|password
+      - root|toor
+      - admin|root
+      - admin|123456
+      - admin|password
+      - admin|toor
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login:
+      Welcome
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-521
+CvssScore: "8.1"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Telnet 弱口令
+    Description: |-
+      Telnet 弱口令
+      枚举 8 组 `用户名|口令`，登录响应出现成功特征（login:、Welcome）即判定为弱口令。
+      【为什么用 Payloads】yaml 引擎的 payload 枚举会把整条请求序列按每个 payload 跑一趟，逐趟判定、命中即停，等价于原来的双层 for 循环（引擎只允许一个步骤声明 Payloads）。
+      字典是公开示例口令（2 用户 x 4 口令），真实环境命中率有限；失败锁定/验证码会拦住枚举；登录入口与字段名按示例写死，需按实际调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 禁用 Telnet 用 SSH
+    AffectedProducts: 使用默认/弱口令的后台（示例入口 /telnet）
+  en:
+    Name: Telnet Weak Password
+    Description: |-
+      Telnet weak passwords
+      Enumerate 8 `username|password` pairs; if the login response shows a success signature (login:, Welcome), the credential is judged as weak.
+      [Why use Payloads] The yaml engine's payload enumeration runs the entire request sequence once per payload, evaluates each pass and stops on the first hit, which is equivalent to the original two-level for loop (the engine allows only one step to declare Payloads).
+      The dictionary is a public sample wordlist (2 users x 4 passwords), so the hit rate in real environments is limited; lockout on failure/CAPTCHA will block the enumeration; the login entry point and field names are hardcoded as examples and must be adjusted to the actual setup.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Disable Telnet, use SSH
+    AffectedProducts: Backends using default/weak passwords (example entry point /telnet)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

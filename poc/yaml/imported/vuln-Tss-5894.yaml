@@ -1,0 +1,119 @@
+Id:
+VulnIde: 'vuln-Tss-5894'
+Name: '通过前端表单上传进行静态 CMS 远程代码执行 (CVE-2023-47129)'
+CVEId: 'CVE-2023-47129'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/assets/image.php%60'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/assets/image.php`'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】通过前端表单上传进行静态 CMS 远程代码执行 (CVE-2023-47129)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-47129 - Statamic CMS版本<4.33.0 -远程代码执行%3C/h1%3E
+  %3Ch3%3E描述%3C/h3%3E
+  %3Cp%3E在Statamic CMS的<4.33.0版本中，前端有一个带有活动文件上传的表单，无论mime验证规则如何，都可以发送创建为看起来像图像的PHP文件。此漏洞允许攻击者上传任意且具有潜在危险的文件，甚至执行服务器端脚本。%3C/p%3E
+  %3Ch3%3E修复%3C/h3%3E
+  %3Cp%3E将Statamic CMS更新到4.33.0版本。%3C/p%3E
+  %3Ch3%3E复制步骤：%3C/h3%3E
+  %3Cp%3E%3Cstrong%3E1）%3C/strong%3E 在Statamic CMS安装中，创建一个表单及其相应的页面。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E2）%3C/strong%3E 在表格蓝图中，包括“资产字段”，并在_“验证”_选项中选择，例如，“mimetypes：Image/jpeg”、“mimes：jpg”、“Image”。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E3）%3C/strong%3E 使用一些php脚本创建多语言jpg文件，例如：%3C/p%3E
+  %3Cp%3Eexiftool -Comment="<?php phpinfo(); ?>" image.jpg%3C/p%3E
+  %3Cp%3E%3Cstrong%3E4）%3C/strong%3E 将此文件复制到“image.php”。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E5）%3C/strong%3E 在表单页面上，上传创建的‘image.php’文件。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E6）%3C/strong%3E 现在，要运行此文件，只需访问' %3Ca href="https://yoursite.com/assets/image.php%60"%3Ehttps://yoursite.com/assets/image.php`%3C/a%3E%3C/p%3E
+  %3Cp%3E%3Cem%3E注意：将' %3Ca href="https://yoursite.com"%3Ehttps://yoursite.com%3C/a%3E`替换为您的测试安装地址。%3C/em%3E%3C/p%3E
+  %3Ch3%3E引用%3C/h3%3E
+  %3Cul%3E
+  %3Cli%3E[GHSA-72 hg-5 wr5-rmFC]（https://github.com/statamic/cms/security/advisories/GHSA-72hg-5wr5-rmfc）%3C/li%3E
+  %3C/ul%3E
+  %3Cbr%3E%3Cbr%3E%
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10647）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110647
+  https://github.com/Cyber-Wo0dy/CVE-2023-47129
+  https://github.com/statamic/cms/security/advisories/GHSA-72hg-5wr5-rmfc）%3C/li%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 通过前端表单上传进行静态 CMS 远程代码执行 (CVE-2023-47129)
+    Description: |
+      【语料描述】通过前端表单上传进行静态 CMS 远程代码执行 (CVE-2023-47129)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-47129 - Statamic CMS版本<4.33.0 -远程代码执行%3C/h1%3E
+      %3Ch3%3E描述%3C/h3%3E
+      %3Cp%3E在Statamic CMS的<4.33.0版本中，前端有一个带有活动文件上传的表单，无论mime验证规则如何，都可以发送创建为看起来像图像的PHP文件。此漏洞允许攻击者上传任意且具有潜在危险的文件，甚至执行服务器端脚本。%3C/p%3E
+      %3Ch3%3E修复%3C/h3%3E
+      %3Cp%3E将Statamic CMS更新到4.33.0版本。%3C/p%3E
+      %3Ch3%3E复制步骤：%3C/h3%3E
+      %3Cp%3E%3Cstrong%3E1）%3C/strong%3E 在Statamic CMS安装中，创建一个表单及其相应的页面。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E2）%3C/strong%3E 在表格蓝图中，包括“资产字段”，并在_“验证”_选项中选择，例如，“mimetypes：Image/jpeg”、“mimes：jpg”、“Image”。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E3）%3C/strong%3E 使用一些php脚本创建多语言jpg文件，例如：%3C/p%3E
+      %3Cp%3Eexiftool -Comment="<?php phpinfo(); ?>" image.jpg%3C/p%3E
+      %3Cp%3E%3Cstrong%3E4）%3C/strong%3E 将此文件复制到“image.php”。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E5）%3C/strong%3E 在表单页面上，上传创建的‘image.php’文件。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E6）%3C/strong%3E 现在，要运行此文件，只需访问' %3Ca href="https://yoursite.com/assets/image.php%60"%3Ehttps://yoursite.com/assets/image.php`%3C/a%3E%3C/p%3E
+      %3Cp%3E%3Cem%3E注意：将' %3Ca href="https://yoursite.com"%3Ehttps://yoursite.com%3C/a%3E`替换为您的测试安装地址。%3C/em%3E%3C/p%3E
+      %3Ch3%3E引用%3C/h3%3E
+      %3Cul%3E
+      %3Cli%3E[GHSA-72 hg-5 wr5-rmFC]（https://github.com/statamic/cms/security/advisories/GHSA-72hg-5wr5-rmfc）%3C/li%3E
+      %3C/ul%3E
+      %3Cbr%3E%3Cbr%3E%
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10647）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10647)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10647). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

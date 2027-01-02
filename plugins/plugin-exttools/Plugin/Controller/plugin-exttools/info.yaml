@@ -1,0 +1,128 @@
+pluginUUID: plugin-exttools
+author: TEST安全
+version: 1.2.0
+mountPoints:
+    gui:
+        - dynamic_plugins
+    scan:
+        - task_start
+        - task_packet
+        - task_end
+engine: external-tools
+installTargets:
+    - gui
+    - scan
+vip: 0
+injectToVulnList: false
+vuln:
+    name: ""
+    level: ""
+    cveId: ""
+    author: ""
+    confidence: ""
+    verification: ""
+    fingerprint: ""
+    description: ""
+    solution: ""
+    references: ""
+languages:
+    cn:
+        name: 外部工具
+        description: 按命令模板调用 nuclei/xray/dirsearch 等外部工具：工具级流量重放代理/结果等级/漏洞上报名称、{port} 随机端口（并发任务不撞端口）、各节点各工具运行状况。
+    en:
+        name: External tools
+        description: "Run nuclei/xray/dirsearch via command templates: per-tool replay proxy / result rank / reported name, {port} random port (no collisions across concurrent tasks) and per-node runtime status."
+details:
+    cn: |
+        # 综合外部调用工具插件（纯插件实现）
+
+        在「动态插件 → 外部工具」里以**命令模板**调用任意外部扫描器（nuclei / xray / dirsearch 等）。
+        本插件**完全由平台公开插件接口实现**：扫描侧是插件自带的 wasm（应用_OnTaskStart / OnTaskPacket / OnTaskEnd 钩子），
+        GUI 是插件自带的配置页（多 tab：工具列表 / 工具详情 / 运行状况 / 目录与部署 / 占位符 / 全局设置）——平台内没有任何本插件专属代码。
+
+        ## 工具本体放哪里
+        - 控制器（分发源）：`CtlConfig/plugins/plugin-exttools/Plugin/scan/plugin-exttools/tools/<工具名>/`（一个工具一个子目录，随包分发）
+        - 扫描节点（运行时）：`scan-poc/plugin/plugin-exttools/tools/<工具名>/`（由控制器安装/分发时自动落盘）
+        - 放好后在「插件商店 → 我的插件」右键本插件 →「安装到 GUI」，控制器会把整包广播到全部扫描节点。
+
+        ## 命令模板占位符（18 个）
+        - {task_id}：任务 Ide（输出文件名务必带上，防多任务覆盖）；{task_name}：任务名称
+        - {node_id} / {node_name}：扫描节点 UUID / 名称
+        - {domain}：主目标域名；{target_url}：首个去重 URL（含协议）
+        - {domains_file} / {urls_file}：全部去重域名 / URL 清单文件（宿主自动写入）
+        - {output_dir}：本任务结果输出目录（**按任务隔离**，结果收集基准目录）
+        - {tools_dir}：本插件工具目录（工具本体放插件包 tools/<工具名>/ 随包分发）；{plugin_dir}：插件根目录
+        - {python} / {java}：python / java 可执行文件（「设置→高级设置→外部工具环境」优先，回退 PATH）
+        - {proxy}：**本工具**的流量重放代理；{sec_proxy}：本任务「安全测试代理设置」里配的上游代理
+        - {seq}：工具内进程序号；{port}：本进程被分配的**空闲端口**；{timestamp}：启动时间戳（20060102-150405）
+
+        ## 工具级配置（2026-09-27 重设计）
+        - **流量重放代理**：只有配了这项的工具才接收任务数据包的重放（一个任务可同时跑多个工具，不需要重放的不受影响）；
+          有代理的工具会在任务启动时**优先启动**，并在喂流量前做就绪探测（先监听后重放）。
+        - **结果默认等级**：该工具结果没有单独指定等级时用它。
+        - **漏洞上报名称**：留空用结果文件名；填了以后该工具的发现统一显示这个名字（便于区分是哪个工具报的）。
+        - **{port} 随机端口**：任务启动时为本工具的每个进程实例分配一个当前空闲端口（`xray.exe webscan --listen 127.0.0.1:{port}`），
+          重放代理里写同一个 `{port}`（`http://127.0.0.1:{port}`）就会拿到同一个端口。
+          同一扫描节点并发两个任务时各绑各的端口、各写各自的 {output_dir}，结果不会串。
+
+        ## 使用示例
+        - nuclei（跑完自退）：`{tools_dir}/nuclei/nuclei.exe -l {urls_file} -o {output_dir}/{task_id}-nuclei-{timestamp}.html`，
+          结果收集相对路径 `{task_id}-nuclei-{timestamp}.html` + 渲染方式 HTML
+        - dirsearch（python）：`{python} {tools_dir}/dirsearch/dirsearch.py -l {urls_file} -o {output_dir}/{task_id}-dirsearch-{seq}.json`
+        - xray（被动监听）：运行模式选「常驻」，命令 `{tools_dir}/xray/xray.exe webscan --listen 127.0.0.1:{port} --html-output {output_dir}/{task_id}-xray.html`，
+          流量重放代理填 `http://127.0.0.1:{port}`，结果收集相对路径 `{task_id}-xray.html`
+
+        ## 结果收集（相对路径设计）
+        每个工具可配置若干**结果文件相对路径**（相对 {output_dir}，支持占位符），并单独下拉选择**渲染方式（自动/html/md/纯文本）**、等级与漏洞上报名称；
+        任务收口时插件按这些相对路径逐个读取并上报漏洞。未配置任何相对路径时回退：{output_dir} 下每个内容非空文件 = 一条漏洞（按扩展名自动渲染）。
+        单文件最大读取 4MB；同任务重跑不会重复收集旧文件。
+
+        ## 运行状况
+        GUI「运行状况」页展示**各扫描节点各工具**的运行快照（进程存活/端口/任务归属/重放代理），
+        由插件在任务启动、扫描中（节流）、收口时经通用 PluginStatusReport 接口上报（控制器内存态；节点长时间无任务时显示最后一次快照）。
+
+        ## 挂载点
+        节点 task_start（拉起工具）/ task_packet（按本任务各工具代理重放）/ task_end（收尾与结果收集）；GUI dynamic_plugins（配置入口）。
+    en: |
+        # External tools plugin (pure plugin implementation)
+
+        Run any external scanner via **command templates**. Implemented entirely with public plugin
+        interfaces: the scan side is the plugin's own wasm (OnTaskStart / OnTaskPacket / OnTaskEnd hooks),
+        the GUI is the plugin's own multi-tab page (Tools / Tool detail / Runtime / Files & deploy /
+        Placeholders / Global) — no plugin-specific code inside the platform.
+
+        ## Where tool binaries live
+        - Controller (packaging source): `CtlConfig/plugins/plugin-exttools/Plugin/scan/plugin-exttools/tools/<tool>/`
+        - Scan node (runtime): `scan-poc/plugin/plugin-exttools/tools/<tool>/` (written by the controller push)
+        - After dropping tools in place, right-click this plugin in "Plugin store > My plugins" > "Install to GUI"
+          so the controller broadcasts the whole package to every scan node.
+
+        ## Placeholders (18)
+        {task_id} / {task_name} / {node_id} / {node_name} / {domain} / {target_url} / {domains_file} /
+        {urls_file} / {output_dir} / {tools_dir} / {plugin_dir} / {python} / {java} /
+        {proxy} (this tool's replay proxy) / {sec_proxy} (this task's security-test proxy) /
+        {seq} / {port} (free port allocated to the process) / {timestamp}
+
+        ## Per-tool settings (2026-09-27 redesign)
+        - **Replay proxy**: only tools with a proxy receive replayed task traffic; proxy tools start first and
+          get a readiness probe before traffic flows (listen before replay).
+        - **Default result rank** and **reported vulnerability name** (empty = result file name).
+        - **{port}**: one free port per process instance at task start; use the same {port} in the replay proxy.
+          Two concurrent tasks on one node get their own ports and their own {output_dir} — no mixed results.
+
+        ## Result collection (relative-path design)
+        Each tool declares result file relative paths (relative to {output_dir}, placeholders allowed) with
+        render mode (auto/html/md/text), rank and reported name. With no path configured it falls back to
+        every non-empty file under {output_dir}. Max 4MB per file; stale files are not re-collected.
+
+        ## Runtime status
+        The GUI "Runtime" tab shows per-node per-tool snapshots (liveness / port / task / replay proxy),
+        reported through the generic PluginStatusReport interface at task start, while scanning (throttled)
+        and at task end (in-memory on the controller; the last snapshot is shown when a node is idle).
+
+        ## Mount points
+        scan task_start / task_packet (replay to this task's proxy tools) / task_end; GUI dynamic_plugins.
+minGuiVersion: 1.0.1
+minControllerVersion: 1.0.0
+minScanVersion: 1.0.0
+minHostApi: 2

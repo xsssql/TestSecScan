@@ -1,0 +1,150 @@
+Id:
+VulnIde: 'vuln-Tss-6288'
+Name: 'Struts2 s2-061 Poc 分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/artifact/commons-collections/commons-collections'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Struts2 s2-061 Poc 分析
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/skV6BsARvie33vV2R6SZKw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch2%3E简介%3C/h2%3E
+  %3Cp%3EApache Struts2 框架是一个用于开发 Java EE 网络应用程序的 Web 框架。Apache Struts 于 2020 年 12 月 08 日披露 S2-061 Struts 远程代码执行漏洞（CVE-2020-17530），在使用某些 tag 等情况下可能存在 OGNL 表达式注入漏洞，从而造成远程代码执行，风险极大%3C/p%3E
+  %3Ch2%3E分析%3C/h2%3E
+  %3Cp%3E第一次比较认真的接触 Ognl 语言，下面分析一下 Poc 过程 环境使用 vulhub 的 s2-059 环境即可。但是需要修改一下，在 pom 中新增一个依赖%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E        <!-- https://mvnrepository.com/artifact/commons-collections/commons-collections -->
+          <dependency>
+              <groupId>commons-collections</groupId>
+              <artifactId>commons-collections</artifactId>
+              <version>3.2.2</version>
+          </dependency>
+  %3C/pre%3E
+  %3Cp%3E已知 Ongl 沙盒的限制如下%3C/p%3E
+  %3Col%3E
+  %3Cli%3E
+  %3Cp%3E无法 new 一个对象%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E无法调用黑名单类和包的方法、属性%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E无法调用静态方法%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E无法直接执行命令%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E无法调用方法属性非 public 的方法%3C/p%3E
+  %3C/li%3E
+  %3C/ol%3E
+  %3Cp%3Eognl 没有限制的操作%3C/p%3E
+  %3Col%3E
+  %3Cli%3
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-12404）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112404
+  https://mp.weixin.qq.com/s/skV6BsARvie33vV2R6SZKw
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719685021751043.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Struts2 s2-061 Poc 分析
+    Description: |
+      【语料描述】Struts2 s2-061 Poc 分析
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/skV6BsARvie33vV2R6SZKw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch2%3E简介%3C/h2%3E
+      %3Cp%3EApache Struts2 框架是一个用于开发 Java EE 网络应用程序的 Web 框架。Apache Struts 于 2020 年 12 月 08 日披露 S2-061 Struts 远程代码执行漏洞（CVE-2020-17530），在使用某些 tag 等情况下可能存在 OGNL 表达式注入漏洞，从而造成远程代码执行，风险极大%3C/p%3E
+      %3Ch2%3E分析%3C/h2%3E
+      %3Cp%3E第一次比较认真的接触 Ognl 语言，下面分析一下 Poc 过程 环境使用 vulhub 的 s2-059 环境即可。但是需要修改一下，在 pom 中新增一个依赖%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E        <!-- https://mvnrepository.com/artifact/commons-collections/commons-collections -->
+              <dependency>
+                  <groupId>commons-collections</groupId>
+                  <artifactId>commons-collections</artifactId>
+                  <version>3.2.2</version>
+              </dependency>
+      %3C/pre%3E
+      %3Cp%3E已知 Ongl 沙盒的限制如下%3C/p%3E
+      %3Col%3E
+      %3Cli%3E
+      %3Cp%3E无法 new 一个对象%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E无法调用黑名单类和包的方法、属性%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E无法调用静态方法%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E无法直接执行命令%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E无法调用方法属性非 public 的方法%3C/p%3E
+      %3C/li%3E
+      %3C/ol%3E
+      %3Cp%3Eognl 没有限制的操作%3C/p%3E
+      %3Col%3E
+      %3Cli%3
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-12404）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-12404)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-12404). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

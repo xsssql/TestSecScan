@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-afp
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: AFP/Netatalk 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口执行两步 DSI 探针——① OpenSession（带 attention 选项）② GetStatus（FPGetSrvrInfo），响应含 machine type / AFP 版本 / UAM 列表：Netatalk 回 "Netatalk3.1"、苹果设备回 "AppleShare"，确认组件并从 Netatalk 机型串提取版本。
+      识别成功后资产 Service 记为 afp，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（CVE-2018-1160 认证前 DSI 溢出 RCE，Match 限定 netatalk——苹果原生 AFP 不参与该判定）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理（升级 Netatalk）。
+    AffectedProducts: Netatalk / Apple File Protocol (macOS, AirPort/Time Capsule)
+  en:
+    Name: AFP/Netatalk component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan runs a two-step DSI probe — OpenSession (with the attention option) then GetStatus (FPGetSrvrInfo). The reply carries machine type / AFP versions / UAM list: Netatalk replies "Netatalk3.1", Apple devices "AppleShare"; the version is extracted from the Netatalk machine-type string.
+      On success the asset Service is recorded as afp; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer)), reported at the rule's severity.
+      Bundled 1 "CVE rule" (CVE-2018-1160 pre-auth DSI overflow RCE, gated to netatalk by Match — Apple-native AFP is excluded).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules (upgrade Netatalk).
+    AffectedProducts: Netatalk / Apple File Protocol (macOS, AirPort/Time Capsule)
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: afp
+  Network: tcp
+  TLSMode: plain
+  Ports: "548"
+  Steps:
+    - SendHex: "000400010000000000000002000000000100"
+      Wait: \x00\x04
+      ReadTimeout: 2
+      DelayMs: 0
+    - SendHex: "00030002000000000000000000000000"
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: Netatalk|AppleShare|AFPVersion
+  IdentifyStep: 0
+  VersionExtract: Netatalk([0-9][0-9.]*)
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2018-1160
+    MinVer: ""
+    MaxVer: 3.1.12
+    Level: critical
+    Title: Netatalk DSI 未授权缓冲区溢出 RCE（CVE-2018-1160）
+    FixedHint: 升级到 Netatalk 3.1.12 及以上；模板版本仅两段（如 3.1），打过修复的 3.1.12+ 同样命中需人工确认
+    Match: (?i)netatalk

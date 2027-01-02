@@ -1,0 +1,140 @@
+Id:
+VulnIde: 'vuln-Tss-11329'
+Name: '秘密模式（PRI）secrets-patterns-pii_Secrets Patterns (PII)'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/[s|l]/\S+'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/common/oauth2/v2.0/token|https://login.windows.net/common/oauth2/token'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】秘密模式（PRI）secrets-patterns-pii_Secrets Patterns (PII)
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E秘密模式（PRI）secrets-patterns-pii_Secrets Patterns (PII)%3Cbr%3E%3Cbr%3E
+   1. The United Nations of America%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: secrets-patterns-pii
+  info:
+   name: Secrets Patterns (PII)
+   author: dwisiswant0
+   reference:
+   - https://github.com/mazen160/secrets-patterns-db # db/pii-stable.yml (3f9f67a8f2b6e140a50a226041e9593fc2f5637e)
+   severity: info
+   tags: global-matchers,exposure,token,key,api,secret,password,generic
+  http:
+   - global-matchers: true
+   extractors:
+   - type: regex
+   name: times
+   regex:
+   - \d{1,2}:\d{2} ?(?:[ap]\.?m\.?)?|\d[ap]\.?m\.?
+   part: body
+   - type: regex
+   name: phones
+   regex:
+   - %3E-
+   ((?:(?%3C![\d-])(?:\+?\d{1,3}[-.\s*]?)?(?:\(?\d{3}\)?[-.\s*]?)?\d{3}[-.\s*]?\d{4}(?![\d-]))|(?:(?%3C![\d-])(?:(?:\(\+?\d{2}\))|(?:\+?\d{2}))\s*\d{2}\s*\d{3}\s*\d{4}(?![\d-])))
+   part: body
+   - type: regex
+   name: phones_with_exts
+   regex:
+   - %3E-
+   ((?:(?:\+?1\s*(?:[.-]\s*)?)?(?:\(\s*(?:[2-9]1[02-9]|[2-9][02-8]1|[2-9][02-8][02-9])\s*\)|(?:[2-9]1[02-9]|[2-9][02-8]1|[2-9][02-8][02-9]))\s*(?:[.-]\s*)?)?(?:[2-9]1[02-9]|[2-9][02-9]1|[2-9][02-9]{2})\s*(?:[.-]\s*)?(?:[0-9]{4})(?:\s*(?:#|x\.?|ext\.?|extension)\s*(?:\d+)?))
+   part: body
+   - type: regex
+   name:
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-23736）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=123736
+  https://github.com/mazen160/secrets-patterns-db
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 秘密模式（PRI）secrets-patterns-pii_Secrets Patterns (PII)
+    Description: |
+      【语料描述】秘密模式（PRI）secrets-patterns-pii_Secrets Patterns (PII)
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E秘密模式（PRI）secrets-patterns-pii_Secrets Patterns (PII)%3Cbr%3E%3Cbr%3E
+       1. The United Nations of America%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: secrets-patterns-pii
+      info:
+       name: Secrets Patterns (PII)
+       author: dwisiswant0
+       reference:
+       - https://github.com/mazen160/secrets-patterns-db # db/pii-stable.yml (3f9f67a8f2b6e140a50a226041e9593fc2f5637e)
+       severity: info
+       tags: global-matchers,exposure,token,key,api,secret,password,generic
+      http:
+       - global-matchers: true
+       extractors:
+       - type: regex
+       name: times
+       regex:
+       - \d{1,2}:\d{2} ?(?:[ap]\.?m\.?)?|\d[ap]\.?m\.?
+       part: body
+       - type: regex
+       name: phones
+       regex:
+       - %3E-
+       ((?:(?%3C![\d-])(?:\+?\d{1,3}[-.\s*]?)?(?:\(?\d{3}\)?[-.\s*]?)?\d{3}[-.\s*]?\d{4}(?![\d-]))|(?:(?%3C![\d-])(?:(?:\(\+?\d{2}\))|(?:\+?\d{2}))\s*\d{2}\s*\d{3}\s*\d{4}(?![\d-])))
+       part: body
+       - type: regex
+       name: phones_with_exts
+       regex:
+       - %3E-
+       ((?:(?:\+?1\s*(?:[.-]\s*)?)?(?:\(\s*(?:[2-9]1[02-9]|[2-9][02-8]1|[2-9][02-8][02-9])\s*\)|(?:[2-9]1[02-9]|[2-9][02-8]1|[2-9][02-8][02-9]))\s*(?:[.-]\s*)?)?(?:[2-9]1[02-9]|[2-9][02-9]1|[2-9][02-9]{2})\s*(?:[.-]\s*)?(?:[0-9]{4})(?:\s*(?:#|x\.?|ext\.?|extension)\s*(?:\d+)?))
+       part: body
+       - type: regex
+       name:
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-23736）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-23736)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-23736). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

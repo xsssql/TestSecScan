@@ -31,24 +31,26 @@ const (
 	// AiCmdDebugLog AiAgent→控制器 调试日志实时转发（开发者模式）。
 	// 值必须与控制器 conf.AiCmdDebugLog、扫描节点/控制器的 pushGUI **逐字一致**
 	// ——GUI 端按 CommandA 分流（MsgDebug → 只写日志面板，不点状态栏）。
-	AiCmdDebugLog            = "MsgDebug"
-	AiCmdHeartbeat           = "AiAgentHeartbeat"      //AiAgent→控制器 心跳上报（阶段4，10s 周期）
-	AiCmdOobDomain           = "AiOobGetDomain"        //AiAgent→控制器 申请 AI 专用反连域名（OOB 集成）
-	AiCmdOobDomainResult     = "AiOobGetDomainResult"  //控制器→AiAgent 反连域名应答
-	AiCmdOobHits             = "AiOobCheckHits"        //AiAgent→控制器 按标签查询反连命中
-	AiCmdOobHitsResult       = "AiOobCheckHitsResult"  //控制器→AiAgent 命中记录应答
-	AiCmdNetworkAccess       = "AiNetworkAccess"       //AiAgent→控制器 范围申请（2026-12-19，R4：越界主机 in_scope/approval_pending/denied）
-	AiCmdNetworkAccessResult = "AiNetworkAccessResult" //控制器→AiAgent 范围申请应答
-	AiCmdSideQuestion        = "AiSideQuestion"        //控制器→AiAgent 支线提问（2026-12-19，R10：不打断主会话的一次无工具补全）
-	AiCmdSideQuestionResult  = "AiSideQuestionResult"  //AiAgent→控制器 支线提问应答
-	AiCmdLlmUsage            = "AiLlmUsage"            //AiAgent→控制器 LLM 用量台账批量上报（2026-12-20），Data: []AiLlmUsageRow
-	AiCmdPocGenerate         = "AiGeneratePoc"         //AiAgent→控制器 提交 AI 生成的 Go POC 源码
-	AiCmdPocGenerateResult   = "AiGeneratePocResult"   //控制器→AiAgent POC 入库应答
-	AiCmdReportFinding       = "AiReportFinding"       //AiAgent→控制器 上报 AI 新发现的漏洞（写入扫描结果库）
-	AiCmdReportFindingResult = "AiReportFindingResult" //控制器→AiAgent 发现入库应答
-	AiCmdCaVerifyTask        = "CaVerifyTask"          // 控制器→AiAgent 发现 AI 验证任务（第二期）
-	AiCmdCaVerifyResult      = "CaVerifyResult"        // AiAgent→控制器 验证结论回传
-	AiCmdCaFixTask           = "CaFixTask"             // 控制器→AiAgent AI 修复代码生成任务（第二期）
+	AiCmdDebugLog               = "MsgDebug"
+	AiCmdHeartbeat              = "AiAgentHeartbeat"         //AiAgent→控制器 心跳上报（阶段4，10s 周期）
+	AiCmdOobDomain              = "AiOobGetDomain"           //AiAgent→控制器 申请 AI 专用反连域名（OOB 集成）
+	AiCmdOobDomainResult        = "AiOobGetDomainResult"     //控制器→AiAgent 反连域名应答
+	AiCmdOobHits                = "AiOobCheckHits"           //AiAgent→控制器 按标签查询反连命中
+	AiCmdOobHitsResult          = "AiOobCheckHitsResult"     //控制器→AiAgent 命中记录应答
+	AiCmdNetworkAccess          = "AiNetworkAccess"          //AiAgent→控制器 范围申请（2026-12-19，R4：越界主机 in_scope/approval_pending/denied）
+	AiCmdNetworkAccessResult    = "AiNetworkAccessResult"    //控制器→AiAgent 范围申请应答
+	AiCmdTrafficIntercept       = "AiTrafficIntercept"       //AiAgent→控制器 流量拦截审批（2027-01-02，第五轮 T：规则命中的请求登记到控制器「范围申请」，等管理员批准；Action=cancel 撤回超时的申请）
+	AiCmdTrafficInterceptResult = "AiTrafficInterceptResult" //控制器→AiAgent 流量拦截审批回执（批准 / 拒绝 / 永不放行）
+	AiCmdSideQuestion           = "AiSideQuestion"           //控制器→AiAgent 支线提问（2026-12-19，R10：不打断主会话的一次无工具补全）
+	AiCmdSideQuestionResult     = "AiSideQuestionResult"     //AiAgent→控制器 支线提问应答
+	AiCmdLlmUsage               = "AiLlmUsage"               //AiAgent→控制器 LLM 用量台账批量上报（2026-12-20），Data: []AiLlmUsageRow
+	AiCmdPocGenerate            = "AiGeneratePoc"            //AiAgent→控制器 提交 AI 生成的 Go POC 源码
+	AiCmdPocGenerateResult      = "AiGeneratePocResult"      //控制器→AiAgent POC 入库应答
+	AiCmdReportFinding          = "AiReportFinding"          //AiAgent→控制器 上报 AI 新发现的漏洞（写入扫描结果库）
+	AiCmdReportFindingResult    = "AiReportFindingResult"    //控制器→AiAgent 发现入库应答
+	AiCmdCaVerifyTask           = "CaVerifyTask"             // 控制器→AiAgent 发现 AI 验证任务（第二期）
+	AiCmdCaVerifyResult         = "CaVerifyResult"           // AiAgent→控制器 验证结论回传
+	AiCmdCaFixTask              = "CaFixTask"                // 控制器→AiAgent AI 修复代码生成任务（第二期）
 	// AiCmdCaFindingsPush AiAgent→控制器 代码审计粗筛发现**增量落库**（2026-09-17）：
 	// 粗筛一完成就推，让「查看代码审计结果」立即可见；此前只随会话终态结果推送，
 	// 于是审计跑完（尤其 POC 逐条验证耗时数分钟）甚至会话中断期间，结果面板一直是空的。
@@ -128,6 +130,11 @@ const (
 	// 完全不可见（发完消息界面上什么都不显示，用户只能怀疑消息没发出去）。
 	// 镜像约束：控制器 config/AiAgent.go 的同名常量必须逐字一致（GUI 同时按该值渲染用户气泡）。
 	AiEventUserHint = "user_hint"
+
+	// AiEventTraffic 请求流量流水事件（2027-01-02，traffic_guard.go）：Type=traffic 的过程事件带一批 AiTrafficEntry，
+	// 控制器**只实时转发不落盘**（页面级请求量大，落盘会把 events.jsonl 刷爆），GUI「流量监控」tab 经总线接收。
+	// 镜像：controller config.AiAgent.go 与 GUI aiTrafficBus.ts 必须一致。
+	AiEventTraffic = "traffic"
 
 	// AiEventKindAuditPoc 「动作来源」取值（AiProgressEvent.Kind，2026-09-16）：
 	// 代码审计自动构建 POC 阶段真实外发的 HTTP 请求。**不是模型选的工具**，
@@ -281,6 +288,8 @@ type AiHardeningConfig struct {
 	LlmJudge string `json:"llmJudge,omitempty" yaml:"llmJudge,omitempty"`
 	// TrafficGuard 流量拦截监控：全部请求入流水；规则命中改为"拦截待审批"；浏览器页面级请求网络层阻断。默认关
 	TrafficGuard string `json:"trafficGuard,omitempty" yaml:"trafficGuard,omitempty"`
+	// TrafficAudit 流量审计：开启后**全部**请求流水（含放行的）实时推送到 GUI「流量监控」tab；关闭时只推拦截/审批相关的条目。默认关
+	TrafficAudit string `json:"trafficAudit,omitempty" yaml:"trafficAudit,omitempty"`
 }
 
 // AiAgentRunConfig Agent 运行限制（防失控兜底）
@@ -602,8 +611,26 @@ type AiProgressEvent struct {
 	RiskScore   int      `json:"RiskScore,omitempty"`
 	RiskReasons []string `json:"RiskReasons,omitempty"`
 	// Options 方案候选（2026-12-27）：confirm_request 事件带它时表示"请用户在方案中选择"（propose_plan 工具）
-	Options    []AiPlanOption `json:"Options,omitempty"`
-	CreateTime string         `json:"CreateTime,omitempty"` //事件时间
+	Options []AiPlanOption `json:"Options,omitempty"`
+	// Traffic 流量流水批次（2027-01-02）：仅 Type=AiEventTraffic 时带，最多 trafficEmitBatch 条。镜像约束：两端逐字一致。
+	Traffic    []AiTrafficEntry `json:"Traffic,omitempty"`
+	CreateTime string           `json:"CreateTime,omitempty"` //事件时间
+}
+
+// AiTrafficEntry 一条请求流量记录（2027-01-02，traffic_guard.go 的 trafficEntry 出线形态；键名小写——它是嵌套的数据行，
+// 与 GUI aiTrafficBus.ts 的 TrafficRow 字段逐字对应）。镜像约束：controller config.AiAgent.go 必须与本结构逐字一致。
+type AiTrafficEntry struct {
+	Seq     int    `json:"seq"`            //会话内自增序号（同一请求的"待审批 → 已批准/已拒绝"回填同一条：Seq 不变）
+	Time    string `json:"time"`           //HH:MM:SS
+	Source  string `json:"source"`         //tool | browser
+	Tool    string `json:"tool,omitempty"` //发起请求的工具（source=tool）
+	Method  string `json:"method,omitempty"`
+	URL     string `json:"url"`
+	Status  string `json:"status,omitempty"` //HTTP 状态码 / 阻断说明
+	Bytes   int    `json:"bytes,omitempty"`
+	Verdict string `json:"verdict"`           //passed / allowed / approved / rejected / blocked / denied / asked / failed / pending
+	Rule    string `json:"rule,omitempty"`    //命中的规则
+	Comment string `json:"comment,omitempty"` //备注（LLM 审查器意见等）
 }
 
 // AiLlmUsageRow LLM 用量台账一行（2026-12-20；两端镜像，json 标签一致）。

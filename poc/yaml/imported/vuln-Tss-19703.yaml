@@ -1,0 +1,130 @@
+Id:
+VulnIde: 'vuln-Tss-19703'
+Name: '【卫星安全系列一】HAS-beckley赛题复现'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/pip/2.7/get-pip.py;'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cgi-bin/HSCKML.pyand'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】【卫星安全系列一】HAS-beckley赛题复现
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E【卫星安全系列一】HAS-beckley赛题复现%3C/h1%3E
+  %3Cp%3E原创 明月清风我 山石网科安全技术研究院 2023-11-30 10:41%3C/p%3E
+  %3Ch2%3E题目介绍%3C/h2%3E
+  %3Cp%3E题目名：beckley%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EFire up your Google Earth and brush up on your KML tutorials, we're going to make it look at things!
+  %3C/pre%3E
+  %3Cp%3E大概意思是利用Google Earth软件和给出的KML文件找到flag。%3C/p%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3E题目源码链接：https://github.com/cromulencellc/hackasat-qualifier-2020%3C/p%3E
+  %3Cp%3E由于网络问题，需要对源Dockerfile文件进行一些修改，%3C/p%3E
+  %3Cp%3E修改后的Dockerfile文件如下：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EFROM ubuntu:16.04
+  #Install Apache, Python, Curl. Enable CGI. Install PIP, use PIP to install skyfield
+  RUN sed -i 's#http://archive.ubuntu.com/#http://mirrors.tuna.tsinghua.edu.cn/#' /etc/apt/sources.list;\ 
+      apt-get update -y; \
+      apt-get install -y apache2 python curl;\
+      a2enmod cgi; \
+      curl -O https://bootstrap.pypa.io/pip/2.7/get-pip.py; \
+      python2 get-pip.py; \
+      pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple;\
+      pip install skyfield;
+  COPY errors /etc/apache2/sites-enabled/000-default.conf 
+  COPY custom_50x.html /var/www/html/custom_50x.html
+  WORKDIR /usr/lib/cgi-bin
+  # Upl
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-51321）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151321
+  https://github.com/gelusus/wxvl
+  https://github.com/cromulencellc/hackasat-qualifier-2020%3C/p%3E
+  http://archive.ubuntu.com/#http://mirrors.tuna.tsinghua.edu.cn/#
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 【卫星安全系列一】HAS-beckley赛题复现
+    Description: |
+      【语料描述】【卫星安全系列一】HAS-beckley赛题复现
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E【卫星安全系列一】HAS-beckley赛题复现%3C/h1%3E
+      %3Cp%3E原创 明月清风我 山石网科安全技术研究院 2023-11-30 10:41%3C/p%3E
+      %3Ch2%3E题目介绍%3C/h2%3E
+      %3Cp%3E题目名：beckley%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EFire up your Google Earth and brush up on your KML tutorials, we're going to make it look at things!
+      %3C/pre%3E
+      %3Cp%3E大概意思是利用Google Earth软件和给出的KML文件找到flag。%3C/p%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3E题目源码链接：https://github.com/cromulencellc/hackasat-qualifier-2020%3C/p%3E
+      %3Cp%3E由于网络问题，需要对源Dockerfile文件进行一些修改，%3C/p%3E
+      %3Cp%3E修改后的Dockerfile文件如下：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EFROM ubuntu:16.04
+      #Install Apache, Python, Curl. Enable CGI. Install PIP, use PIP to install skyfield
+      RUN sed -i 's#http://archive.ubuntu.com/#http://mirrors.tuna.tsinghua.edu.cn/#' /etc/apt/sources.list;\ 
+          apt-get update -y; \
+          apt-get install -y apache2 python curl;\
+          a2enmod cgi; \
+          curl -O https://bootstrap.pypa.io/pip/2.7/get-pip.py; \
+          python2 get-pip.py; \
+          pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple;\
+          pip install skyfield;
+      COPY errors /etc/apache2/sites-enabled/000-default.conf 
+      COPY custom_50x.html /var/www/html/custom_50x.html
+      WORKDIR /usr/lib/cgi-bin
+      # Upl
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-51321）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-51321)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-51321). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

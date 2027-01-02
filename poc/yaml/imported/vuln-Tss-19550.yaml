@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-19550'
+Name: 'CVE-2022-0847复现'
+CVEId: 'CVE-2022-0847'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/r/chenaotian/cve-2022-0847'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-0847复现
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE-2022-0847复现%3C/h1%3E
+  %3Cp%3E/x01 看雪学苑 2023-09-19 18:14%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Cp%3E在 Linux 内核的 copy_page_to_iter_pipe 和 push_pipe 函数中，管道缓冲区结构的 "flags "成员缺乏正确的初始化，因此可能包含过期的值。无权限的本地用户可利用此漏洞任意写入文件，从而完成提权。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Ch3%3E%3C/h3%3E
+  %3Ch3%3Epipe机制%3C/h3%3E
+  %3Cp%3Epipe是内核提供的一种通讯机制，返回两个文件描述符，一个用于发送数据，另一个用于接受数据。实现方式是%3Cstrong%3E循环队列%3C/strong%3E，%3Cstrong%3E它只能用于有血缘关系的进程间通信%3C/strong%3E。%3C/p%3E
+  %3Cp%3Epipe结构体如下：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Cp%3Ebufs是循环数组，head用来写管道，指向buffer头部，tail用来读管道，指向buffer尾部。%3C/p%3E
+  %3Cp%3Epip_buffer结构体如下：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Ch3%3E%3C/h3%3E
+  %3Ch3%3Epipe_write%3C/h3%3E
+  %3Cp%3E向管道中写数据时会调用函数pipe_write()%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Cp%3Epipe_write()关键功能如下：%3C/p%3E
+  %3Cp%3E1.如果pipe不为空，则说明pipe中还有未被读取的部分，如果未被读取的数据所在的buffer标识为PIPE_BUF_FLAG_CAN_MERGE且要写入的数据加上原来的数据不超过一个页，即可在原来的buffer上续写。%3C/p%3E
+  %3Cp%3E2.不符合上述条件就会新申请一个页面，将新申请的页面插入pipe中，默认初始化flag为PIPE_BUF_FLAG_CAN_MERGE，即默认状态是允许buffer续写的。%3C/p%3E
+  %3Ch3%3E零拷贝%3C/h3%3E
+  %3Cp%3ELinux系统中一切皆文件，Linux系统的很多活动无外乎%3Cstrong%3
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-50839）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150839
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458499288&idx=1&sn=b2b9cd6ff7388a8658d254e13c72f9ad&chksm=b18e885286f9014436a590f2531fda167be67e1e227ea395812968e828932bd44eade34b0dbf&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458500602&idx=1&sn=4bcc2af3c62e79403737ce6eb197effc&chksm=b18e8d7086f9046631a74245c89d5029c542976f21a98982b34dd59c0bda4624d49d1d0d246b&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458500599&idx=1&sn=8afbdf12634cbf147b7ca67986002161&chksm=b18e8d7d86f9046b55ff3f6868bd6e1133092b7b4ec7a0d5e115e1ad0a4bd0cb5004a6bb06d1&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-0847复现
+    Description: |
+      【语料描述】CVE-2022-0847复现
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE-2022-0847复现%3C/h1%3E
+      %3Cp%3E/x01 看雪学苑 2023-09-19 18:14%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Cp%3E在 Linux 内核的 copy_page_to_iter_pipe 和 push_pipe 函数中，管道缓冲区结构的 "flags "成员缺乏正确的初始化，因此可能包含过期的值。无权限的本地用户可利用此漏洞任意写入文件，从而完成提权。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Ch3%3E%3C/h3%3E
+      %3Ch3%3Epipe机制%3C/h3%3E
+      %3Cp%3Epipe是内核提供的一种通讯机制，返回两个文件描述符，一个用于发送数据，另一个用于接受数据。实现方式是%3Cstrong%3E循环队列%3C/strong%3E，%3Cstrong%3E它只能用于有血缘关系的进程间通信%3C/strong%3E。%3C/p%3E
+      %3Cp%3Epipe结构体如下：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Cp%3Ebufs是循环数组，head用来写管道，指向buffer头部，tail用来读管道，指向buffer尾部。%3C/p%3E
+      %3Cp%3Epip_buffer结构体如下：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Ch3%3E%3C/h3%3E
+      %3Ch3%3Epipe_write%3C/h3%3E
+      %3Cp%3E向管道中写数据时会调用函数pipe_write()%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Cp%3Epipe_write()关键功能如下：%3C/p%3E
+      %3Cp%3E1.如果pipe不为空，则说明pipe中还有未被读取的部分，如果未被读取的数据所在的buffer标识为PIPE_BUF_FLAG_CAN_MERGE且要写入的数据加上原来的数据不超过一个页，即可在原来的buffer上续写。%3C/p%3E
+      %3Cp%3E2.不符合上述条件就会新申请一个页面，将新申请的页面插入pipe中，默认初始化flag为PIPE_BUF_FLAG_CAN_MERGE，即默认状态是允许buffer续写的。%3C/p%3E
+      %3Ch3%3E零拷贝%3C/h3%3E
+      %3Cp%3ELinux系统中一切皆文件，Linux系统的很多活动无外乎%3Cstrong%3
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-50839）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-50839)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-50839). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

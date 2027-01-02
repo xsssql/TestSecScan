@@ -1,0 +1,131 @@
+Id:
+VulnIde: 'vuln-Tss-4013'
+Name: 'PbootCMS代码审计全过程之四-漏洞测试-前台代码执行'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cms/PbootCMS-V1.2.1/index.php/Message/add'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cms/PbootCMS/index.php/index/index?keyword={pboot:if'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】PbootCMS代码审计全过程之四-漏洞测试-前台代码执行
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Ch1 id="11XPn"%3E0x12 前台命令执行漏洞%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="VSzlC"%3E0x12.0 漏洞讲解%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E帮助手册文件路径：PbootCMS-V1.2.1\doc\help.chm%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E
+  %3Cimg src="/ueditor/php/upload/image/20231230/1703937812296538.png" title="PbootCMS代码审计全过程之四-漏洞测试-前台代码执行" alt="1563967716201-bf430c0e-85ce-4508-a488-10373a4984e1.png"%3E%3C/img%3E
+  %3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E文件路径：apps\home\controller\ParserController.php%3C/p%3E%3Cp%3E方法：parserIfLabel(%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// 解析IF条件标签
+  public function parserIfLabel($content)
+  {
+  $pattern = '/\{pboot:if\(([^}]+)\)\}([\s\S]*?)\{\/pboot:if\}/';
+  $pattern2 = '/pboot:([0-9])+if/';
+   if (preg_match_all($pattern, $content, $matches)) {
+   $count = count($matches[0]);
+   for ($i = 0; $i < $count; $i ++) {
+   $flag = '';
+   $out_html = '';
+   $danger = false;
+   $white_fun = array(
+   'date',
+   'in_array',
+   'explode',
+   'implode',
+   'get',
+   'post',
+   'session',
+   'cookie'
+   );
+   // 带有函数的条件语句进行安全校验
+   if (preg_match_all('/([\w]+)([\s]+)?\(/i', $matches[1][$i], $matches2)) {
+   foreach ($matches2[1]
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2192）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102192
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PbootCMS代码审计全过程之四-漏洞测试-前台代码执行
+    Description: |
+      【语料描述】PbootCMS代码审计全过程之四-漏洞测试-前台代码执行
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Ch1 id="11XPn"%3E0x12 前台命令执行漏洞%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="VSzlC"%3E0x12.0 漏洞讲解%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E帮助手册文件路径：PbootCMS-V1.2.1\doc\help.chm%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E
+      %3Cimg src="/ueditor/php/upload/image/20231230/1703937812296538.png" title="PbootCMS代码审计全过程之四-漏洞测试-前台代码执行" alt="1563967716201-bf430c0e-85ce-4508-a488-10373a4984e1.png"%3E%3C/img%3E
+      %3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E文件路径：apps\home\controller\ParserController.php%3C/p%3E%3Cp%3E方法：parserIfLabel(%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// 解析IF条件标签
+      public function parserIfLabel($content)
+      {
+      $pattern = '/\{pboot:if\(([^}]+)\)\}([\s\S]*?)\{\/pboot:if\}/';
+      $pattern2 = '/pboot:([0-9])+if/';
+       if (preg_match_all($pattern, $content, $matches)) {
+       $count = count($matches[0]);
+       for ($i = 0; $i < $count; $i ++) {
+       $flag = '';
+       $out_html = '';
+       $danger = false;
+       $white_fun = array(
+       'date',
+       'in_array',
+       'explode',
+       'implode',
+       'get',
+       'post',
+       'session',
+       'cookie'
+       );
+       // 带有函数的条件语句进行安全校验
+       if (preg_match_all('/([\w]+)([\s]+)?\(/i', $matches[1][$i], $matches2)) {
+       foreach ($matches2[1]
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2192）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2192)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2192). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

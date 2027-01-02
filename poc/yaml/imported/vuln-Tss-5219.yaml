@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-5219'
+Name: 'VMwarevCenter存在任意文件上传漏洞(CVE-2021-22005)'
+CVEId: 'CVE-2021-22005'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/analytics/telemetry/ph/api/level?_c=test'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】VMwarevCenter存在任意文件上传漏洞(CVE-2021-22005)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EVMware vCenter 存在任意文件上传漏洞(CVE-2021-22005)%3C/h1%3E
+  %3Ch1%3E一、漏洞简介%3C/h1%3E
+  %3Cp%3EVMware vCenter Server是美国威睿（Vmware）公司的一套服务器和虚拟化管理软件。该软件提供了一个用于管理VMware vSphere环境的集中式平台，可自动实施和交付虚拟基础架构。VMware vCenter Server 任意文件上传漏洞在内的多个中高危严重漏洞。攻击者可构造恶意请求，通过vCenter中的Analytics服务，可上传恶意文件，从而造成远程代码执行漏洞。。%3C/p%3E
+  %3Ch1%3E二、影响版本%3C/h1%3E
+  %3Cul%3E
+  %3Cli%3EVMware vCenter%3C/li%3E
+  %3C/ul%3E
+  %3Ch1%3E三、资产测绘%3C/h1%3E
+  %3Cul%3E
+  %3Cli%3Efofatitle="ID_VC_Welcome"%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240616/1718532074375701.png" alt="image"%3E%3C/p%3E
+  %3Ch1%3E四、漏洞复现%3C/h1%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecurl -k -v "https://127.0.0.1/analytics/telemetry/ph/api/level?_c=test"
+  %3C/pre%3E
+  %3Cp%3E出现如下响应即存在漏洞%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240616/1718532074976719.png" alt="image"%3E%3Cbr%3E
+  %3Ca href="https://www.yuque.com/attachments/yuque/0/2024/txt/29512878/1716183577435-57d93455-f551-413b-9f19-b52717b47027.txt?_lake_card=%7B%22src%22%3A%22https%3A%2F%2Fwww.yuque.com%2Fattachments%2Fyuque%2F0%2F2024%2Ftxt%2F29512878%2F1716183577435-57d93455-f551-413b-9f19-b52717b47027.txt%22%2C%22name%22%3A%22jiaoben.py%22%2C%22size%22%3A6373%2C%22ext%22%3A%22txt%22%2C%2
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-7920）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=107920
+  https://www.yuque.com/attachments/yuque/0/2024/txt/29512878/1716183577435-57d93455-f551-413b-9f19-b52717b47027.txt?_lake_card=%7B%22src%22%3A%22https%3A%2F%2Fwww.yuque.com%2Fattachments%2Fyuque%2F0%2F2024%2Ftxt%2F29512878%2F1716183577435-57d93455-f551-413b-9f19-b52717b47027.txt%22%2C%22name%22%3A%22jiaoben.py%22%2C%22size%22%3A6373%2C%22ext%22%3A%22txt%22%2C%22source%22%3A%22%22%2C%22status%22%3A%22done%22%2C%22download%22%3Atrue%2C%22taskId%22%3A%22uf0764a9b-241f-4506-a892-2d4429d21c6%22%2C%22taskType%22%3A%22upload%22%2C%22type%22%3A%22text%2Fplain%22%2C%22__spacing%22%3A%22both%22%2C%22mode%22%3A%22title%22%2C%22id%22%3A%22u265c7ca9%22%2C%22margin%22%3A%7B%22top%22%3Atrue%2C%22bottom%22%3Atrue%7D%2C%22card%22%3A%22file%22%7D
+  https://www.yuque.com/xiaokp7/ocvun2/fg30dx1ir0nrx0kw
+  https://www.yuque.com/xiaokp7/ocvun2/fg30dx1ir0nrx0kw%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: VMwarevCenter存在任意文件上传漏洞(CVE-2021-22005)
+    Description: |
+      【语料描述】VMwarevCenter存在任意文件上传漏洞(CVE-2021-22005)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EVMware vCenter 存在任意文件上传漏洞(CVE-2021-22005)%3C/h1%3E
+      %3Ch1%3E一、漏洞简介%3C/h1%3E
+      %3Cp%3EVMware vCenter Server是美国威睿（Vmware）公司的一套服务器和虚拟化管理软件。该软件提供了一个用于管理VMware vSphere环境的集中式平台，可自动实施和交付虚拟基础架构。VMware vCenter Server 任意文件上传漏洞在内的多个中高危严重漏洞。攻击者可构造恶意请求，通过vCenter中的Analytics服务，可上传恶意文件，从而造成远程代码执行漏洞。。%3C/p%3E
+      %3Ch1%3E二、影响版本%3C/h1%3E
+      %3Cul%3E
+      %3Cli%3EVMware vCenter%3C/li%3E
+      %3C/ul%3E
+      %3Ch1%3E三、资产测绘%3C/h1%3E
+      %3Cul%3E
+      %3Cli%3Efofatitle="ID_VC_Welcome"%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240616/1718532074375701.png" alt="image"%3E%3C/p%3E
+      %3Ch1%3E四、漏洞复现%3C/h1%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecurl -k -v "https://127.0.0.1/analytics/telemetry/ph/api/level?_c=test"
+      %3C/pre%3E
+      %3Cp%3E出现如下响应即存在漏洞%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240616/1718532074976719.png" alt="image"%3E%3Cbr%3E
+      %3Ca href="https://www.yuque.com/attachments/yuque/0/2024/txt/29512878/1716183577435-57d93455-f551-413b-9f19-b52717b47027.txt?_lake_card=%7B%22src%22%3A%22https%3A%2F%2Fwww.yuque.com%2Fattachments%2Fyuque%2F0%2F2024%2Ftxt%2F29512878%2F1716183577435-57d93455-f551-413b-9f19-b52717b47027.txt%22%2C%22name%22%3A%22jiaoben.py%22%2C%22size%22%3A6373%2C%22ext%22%3A%22txt%22%2C%2
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-7920）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-7920)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-7920). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

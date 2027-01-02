@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-grafana
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Grafana 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-25）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——GET /api/health 解析 JSON：database 字段确认健康端点，version 字段提取版本号。（各步骤无条件顺序发送。）
+      识别成功后资产 Service 记为 grafana，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 1 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: Grafana
+  en:
+    Name: Grafana component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-25): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — GET /api/health and parse the JSON: the database field confirms the health endpoint and the version field carries the version. (steps are sent unconditionally in order.)
+      On success the asset Service is recorded as grafana; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 1 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: Grafana
+PocType: yaml
+AddTime: 2026-10-25T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: grafana
+  Network: tcp
+  TLSMode: auto
+  Ports: "3000"
+  Steps:
+    - SendHex: 474554202f6170692f6865616c746820485454502f312e300d0a486f73743a2070726f62650d0a557365722d4167656e743a20546573745365635363616e2d486f737450726f62652f312e300d0a4163636570743a202a2f2a0d0a0d0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: '"database"'
+  IdentifyStep: 0
+  VersionExtract: '"version"\s*:\s*"([0-9][0-9A-Za-z.\-]+)"'
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2021-43798
+    MinVer: 8.0.0
+    MaxVer: 8.3.1
+    Level: critical
+    Title: Grafana 插件路径穿越任意文件读取（CVE-2021-43798）
+    FixedHint: 升级到 8.3.1 及以上（修复版本）
+    Match: ""

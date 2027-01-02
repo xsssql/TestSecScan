@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-cms-fanwei-ecology-setup-leak
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /cloudstore/ecode/setup/ecology_dev.zip
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 匿名下载 ecology 开发包压缩文件（含源码/配置，可用于进一步攻击）
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: |-
+      200
+    Logic: ''
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: header
+    Condition: contains_any
+    Content: |-
+      application/zip
+      application/x-zip-compressed
+      application/octet-stream
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-538
+CvssScore: '5.3'
+Fingerprint: 泛微e-cology
+Lang: [java]
+Tags: [info-leak]
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 泛微 ecology cloudstore setup 开发包泄露
+    Description: |
+      泛微 e-cology 的 /cloudstore/ecode/setup/ecology_dev.zip 开发包可被匿名下载，其中包含
+      二次开发示例代码与配置信息，可辅助攻击者了解系统结构。
+      判定依据：需同时满足状态码 200 且响应头为 zip 类 Content-Type，正常业务页面不会以
+      application/zip 返回，误报率较低。
+      已知边界：部分部署对静态资源返回 octet-stream，已一并纳入匹配；文件被删除后无法检出。
+    Solution: |
+      删除或限制 /cloudstore/ecode/setup/ 下的开发包下载；升级泛微 e-cology 至官方修复版本。
+  en:
+    Name: Fanwei ecology cloudstore setup Dev Package Disclosure
+    Description: |
+      The development package /cloudstore/ecode/setup/ecology_dev.zip of Fanwei e-cology can be
+      downloaded anonymously; it contains sample code and configuration useful to attackers.
+      Detection: requires HTTP 200 plus a zip-like Content-Type; normal pages are never served as
+      application/zip, so false positives are low.
+      Known limits: some deployments serve static files as octet-stream (also matched); undetectable
+      if the archive was removed.
+    Solution: |
+      Remove or restrict downloads under /cloudstore/ecode/setup/; upgrade e-cology to the patched
+      version.

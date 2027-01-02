@@ -1,0 +1,121 @@
+Id:
+VulnIde: 'vuln-Tss-19327'
+Name: 'Notional Double Counting Free Collateral 分析和复现'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/portfolio/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/v2/your_key'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Notional Double Counting Free Collateral 分析和复现
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ENotional Double Counting Free Collateral 分析和复现%3C/h1%3E
+  %3Cp%3EghostmazeW 看雪学苑 2023-01-05 18:03%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835402703263.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E本文为看雪论坛优秀文章%3C/p%3E
+  %3Cp%3E看雪论坛作者ID：ghostmazeW%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Cp%3ENotional（%3Cbr%3E
+  %3Ca href="https://notional.finance/portfolio/"%3Ehttps://notional.finance/portfolio/%3C/a%3E%3Cbr%3E
+  ） 简单说来就是一个固定周期，固定利率的借贷池，主要支持Borrow,lend以及Provide Liquidity的功能。在notional v2中有一个free collateral的概念，根据你的free collateral的计算的值可以借贷出相应价值的代币，而这个漏洞就是在free collateral的计算上出现了问题，导致可以双重计数，从而能够以较低的抵押贷出比抵押价值要多的代币出来，利用该漏洞可以掏空整个LP中的所有资金。%3C/p%3E
+  %3Cp%3E漏洞类型：逻辑%3C/p%3E
+  %3Cp%3E难度：中等%3C/p%3E
+  %3Cp%3E赏金：100万刀%3C/p%3E
+  %3Ch2%3E%3C/h2%3E
+  %3Ch2%3E%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Col%3E
+  %3Cli%3E通过分析复现，发现本次漏洞的成因非常简单，就是在用户账户关键参数的读写上存在逻辑问题，导致能够双重计数。废话不多说，顺着调用链分析，首先是调用了enableBitmapCurrency() 来将用户的accountContext.bitmapCurrencyId = currencyId;设置为currencyId。%3C/li%3E
+  %3C/ol%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835402653031.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E先看看调用前getAccount()的值：（getAccount()返回的是一个数据结构体，可以跟进分析数据结构）%
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49981）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149981
+  https://github.com/gelusus/wxvl
+  https://github.com/notional-finance/contracts-v2%3C/p%3E
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458489490&idx=4&sn=015d30b07249e2ae48a03a3303852771&chksm=b18ea21886f92b0eae761fea6f0448bc83f772e551fe6c9bf196828917a07dcaf432a306575a&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458471430&idx=1&sn=6a47d0c5c8f3f6204548e80977ecd059&chksm=b18e7c8c86f9f59a88d9b8e83c8297e0ef65034a73436998ab835531baadaa51f3d630793b95&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Notional Double Counting Free Collateral 分析和复现
+    Description: |
+      【语料描述】Notional Double Counting Free Collateral 分析和复现
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ENotional Double Counting Free Collateral 分析和复现%3C/h1%3E
+      %3Cp%3EghostmazeW 看雪学苑 2023-01-05 18:03%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835402703263.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E本文为看雪论坛优秀文章%3C/p%3E
+      %3Cp%3E看雪论坛作者ID：ghostmazeW%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Cp%3ENotional（%3Cbr%3E
+      %3Ca href="https://notional.finance/portfolio/"%3Ehttps://notional.finance/portfolio/%3C/a%3E%3Cbr%3E
+      ） 简单说来就是一个固定周期，固定利率的借贷池，主要支持Borrow,lend以及Provide Liquidity的功能。在notional v2中有一个free collateral的概念，根据你的free collateral的计算的值可以借贷出相应价值的代币，而这个漏洞就是在free collateral的计算上出现了问题，导致可以双重计数，从而能够以较低的抵押贷出比抵押价值要多的代币出来，利用该漏洞可以掏空整个LP中的所有资金。%3C/p%3E
+      %3Cp%3E漏洞类型：逻辑%3C/p%3E
+      %3Cp%3E难度：中等%3C/p%3E
+      %3Cp%3E赏金：100万刀%3C/p%3E
+      %3Ch2%3E%3C/h2%3E
+      %3Ch2%3E%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Col%3E
+      %3Cli%3E通过分析复现，发现本次漏洞的成因非常简单，就是在用户账户关键参数的读写上存在逻辑问题，导致能够双重计数。废话不多说，顺着调用链分析，首先是调用了enableBitmapCurrency() 来将用户的accountContext.bitmapCurrencyId = currencyId;设置为currencyId。%3C/li%3E
+      %3C/ol%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835402653031.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E先看看调用前getAccount()的值：（getAccount()返回的是一个数据结构体，可以跟进分析数据结构）%
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49981）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49981)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49981). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

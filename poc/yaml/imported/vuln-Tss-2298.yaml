@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2298
+CVEId: CNVD-2016-08574
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: low
+RequestConfigs:
+  - Method: GET
+    Url: /boot/phpConfig/tb_admin.txt
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第1步：来源 POC 原始请求（匹配语义原样保留）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains_any
+    Content: |-
+      <?php
+      <?PHP
+      $db_
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "7.5"
+Fingerprint: ""
+TagStatus: untagged
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Leadsec ACM infoleak CNVD-2016-08574
+    Description: |-
+      There is an information leakage vulnerability in the Net Royal Nebula Internet Behavior Management System. Since the account password information is stored in the boot/phpConfig/tb_admin.txt file, and the file can be accessed directly, the attacker is allowed to log in to the system background and obtain administrator rights.
+      判定依据：该路径读的是 **PHP 配置文件源码**（存放管理员账号口令），故判据 = 状态码 200 **且** 正文含 PHP 源码标记（`<?php` 等）—— 渲染后的 HTML 页面不会含 `<?php` 字面量，可挡掉首页/404 页误报。**已知欠债**：未见该 txt 的逐字样本，属结构级判据，命中后需人工确认。原规则只判状态码 200。
+      特征随目标版本/部署变化时可能漏报；命中后建议人工复核确认。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: product="Leadsec"
+  en:
+    Name: Leadsec ACM infoleak CNVD-2016-08574
+    Description: |-
+      There is an information leakage vulnerability in the Net Royal Nebula Internet Behavior Management System. Since the account password information is stored in the boot/phpConfig/tb_admin.txt file, and the file can be accessed directly, the attacker is allowed to log in to the system background and obtain administrator rights.
+      Judged with the source POC match semantics: status == 200.
+      Misses when the response signature changes by version; review after a hit.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: Leadsec
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://www.cnvd.org.cn/flaw/show/CNVD-2016-08574
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

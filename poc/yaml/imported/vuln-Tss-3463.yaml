@@ -1,0 +1,82 @@
+Id:
+VulnIde: 'vuln-Tss-3463'
+Name: '微擎 0.8 后台任意文件删除'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/web/index.php?c=site&a=category'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】微擎 0.8 后台任意文件删除
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="16c75b63047d47632dbb1f113c2f597a" id="XGOxD"%3E一、漏洞简介%3C/h2%3E%3Ch2 data-lake-id="185400e51a5594dc4bb80c52addfec5d" id="Pwm6s"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="e7f4aaeae088dfac9f1147fd1abecbae"%3E微擎 0.8%3C/p%3E%3Ch2 data-lake-id="e01e9a254d3241a638530b195bd8c510" id="WtMAg"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="3eac86ff764a4624b07b2e1d52a6fed2"%3E漏洞入口文件为 web/source/site/category.ctrl.php ，我们可以看到下图 14行 处调用了 file_delete 函数，而这是一个文件删除相关操作，我们可以看一下该函数的具体定义。下图是入口文件代码：%3C/p%3E%3Cp data-lake-id="d2ef4ec5b96563069867d875229e6b28"%3E
+  %3Cimg src="/ueditor/php/upload/image/20231214/1702483527835784.png" title="微擎 0.8 后台任意文件删除" alt="1625792722492-8a823243-1139-4b5e-a84d-b9fdf4e59cd2.png"%3E%3C/img%3E
+  %3C/p%3E%3Cp data-lake-id="045822ae1d0cdb25b96226422f05decf"%3Efile_delete 这一函数可以在 framework/function/file.func.php 文件中找到，该方法功能用于检测文件是否存在，如果存在，则删除文件。但是查看上下文发现，程序并没有对文件名 \$file 变量进行过滤，所以文件名就可以存在类似 ../ 这种字符，这样也就引发任意文件删除漏洞，file_delete 函数代码如下：%3C/p%3E%3Cp data-lake-id="102998793d6a923905338422845dcf36"%3E
+  %3Cimg src="/ueditor/ph
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-847）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100847
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 微擎 0.8 后台任意文件删除
+    Description: |
+      【语料描述】微擎 0.8 后台任意文件删除
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="16c75b63047d47632dbb1f113c2f597a" id="XGOxD"%3E一、漏洞简介%3C/h2%3E%3Ch2 data-lake-id="185400e51a5594dc4bb80c52addfec5d" id="Pwm6s"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="e7f4aaeae088dfac9f1147fd1abecbae"%3E微擎 0.8%3C/p%3E%3Ch2 data-lake-id="e01e9a254d3241a638530b195bd8c510" id="WtMAg"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="3eac86ff764a4624b07b2e1d52a6fed2"%3E漏洞入口文件为 web/source/site/category.ctrl.php ，我们可以看到下图 14行 处调用了 file_delete 函数，而这是一个文件删除相关操作，我们可以看一下该函数的具体定义。下图是入口文件代码：%3C/p%3E%3Cp data-lake-id="d2ef4ec5b96563069867d875229e6b28"%3E
+      %3Cimg src="/ueditor/php/upload/image/20231214/1702483527835784.png" title="微擎 0.8 后台任意文件删除" alt="1625792722492-8a823243-1139-4b5e-a84d-b9fdf4e59cd2.png"%3E%3C/img%3E
+      %3C/p%3E%3Cp data-lake-id="045822ae1d0cdb25b96226422f05decf"%3Efile_delete 这一函数可以在 framework/function/file.func.php 文件中找到，该方法功能用于检测文件是否存在，如果存在，则删除文件。但是查看上下文发现，程序并没有对文件名 \$file 变量进行过滤，所以文件名就可以存在类似 ../ 这种字符，这样也就引发任意文件删除漏洞，file_delete 函数代码如下：%3C/p%3E%3Cp data-lake-id="102998793d6a923905338422845dcf36"%3E
+      %3Cimg src="/ueditor/ph
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-847）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-847)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-847). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

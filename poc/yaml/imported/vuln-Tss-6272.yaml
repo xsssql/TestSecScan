@@ -1,0 +1,136 @@
+Id:
+VulnIde: 'vuln-Tss-6272'
+Name: 'Fastjson1-2-68 反序列化复现（文末送书）'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/fastjson/#TouchFile'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      java.io
+      rmi://
+      ldap://
+      ClassicTransformer
+      Bindings
+      RMI
+      JNDI
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-502'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Fastjson1-2-68 反序列化复现（文末送书）
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/lRyU_Qf1FhpzMH9TGqRnhQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719682825559477.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E利用前提: fastjson <=1.2.68, 打开了 autotype%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Ch1%3E%3Cstrong%3E搭建环境%3C/strong%3E%3C/h1%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E使用 vul-hub 搭建漏洞环境%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719682826636663.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E访问搭好的环境看到 json 数据就表示搭建成功%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719682828747340.png" alt="image"%3E%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Ch1%3E**搭建攻击方 web 环境%3Cbr%3E
+  **%3C/h1%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E假设攻击机为 A   被攻击机为 B%3C/p%3E
+  %3Cp%3E在 A 上搭好 web 服务和 rmi 服务, 并且能够让 B 访问主机 A%3C/p%3E
+  %3Cp%3E恶意类如下, 在 / tmp 下创建 success 文件夹%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eimport java.lang.Runtime;
+  import java.lang.Process;
+  public class TouchFile {
+   static {
+   try {
+   Runtime rt = Runtime.getRuntime();
+   String[] commands = {"touch","/tmp/success"};
+   Process pc = rt.exec(commands);
+   pc.waitFor(
+  
+  【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+  【语料来源】xsssql（xsssql/aid-12325）
+Solution: |-
+  禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112325
+  https://mp.weixin.qq.com/s/lRyU_Qf1FhpzMH9TGqRnhQ
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719682825559477.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Fastjson1-2-68 反序列化复现（文末送书）
+    Description: |
+      【语料描述】Fastjson1-2-68 反序列化复现（文末送书）
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/lRyU_Qf1FhpzMH9TGqRnhQ"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719682825559477.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E利用前提: fastjson <=1.2.68, 打开了 autotype%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Ch1%3E%3Cstrong%3E搭建环境%3C/strong%3E%3C/h1%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E使用 vul-hub 搭建漏洞环境%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719682826636663.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E访问搭好的环境看到 json 数据就表示搭建成功%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719682828747340.png" alt="image"%3E%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Ch1%3E**搭建攻击方 web 环境%3Cbr%3E
+      **%3C/h1%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E假设攻击机为 A   被攻击机为 B%3C/p%3E
+      %3Cp%3E在 A 上搭好 web 服务和 rmi 服务, 并且能够让 B 访问主机 A%3C/p%3E
+      %3Cp%3E恶意类如下, 在 / tmp 下创建 success 文件夹%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eimport java.lang.Runtime;
+      import java.lang.Process;
+      public class TouchFile {
+       static {
+       try {
+       Runtime rt = Runtime.getRuntime();
+       String[] commands = {"touch","/tmp/success"};
+       Process pc = rt.exec(commands);
+       pc.waitFor(
+      
+      【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+      【语料来源】xsssql（xsssql/aid-12325）
+    Solution: |
+      禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Insecure Deserialization (xsssql aid-12325)
+    Description: |
+      [Corpus] Insecure Deserialization in the component described by the article (aid-12325). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never deserialize untrusted data; upgrade affected libraries; apply class allowlisting and runtime protection.
+    AffectedProducts: ""

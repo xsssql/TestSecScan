@@ -1,0 +1,178 @@
+Id:
+VulnIde: 'vuln-Tss-19119'
+Name: 'WordPress 4.7.1 远程代码执行漏洞（非插件无需认证，附Poc,演示视频）'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/advisories/PHPMailer-Exploit-Remote-Code-Exec-CVE-2016-10045-Vuln-Patch-Bypass.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/advisories/PHPMailer-Exploit-Remote-Code'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/manual/en/filter.filters.validate.php'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】WordPress 4.7.1 远程代码执行漏洞（非插件无需认证，附Poc,演示视频）
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3C!-- raw HTML omitted --%3E
+  <h1>WordPress<4.7.1 远程代码执行漏洞（非插件无需认证，附Poc,演示视频）</h1><div class="line-numbers my-3 article-content markdown">
+                      <h3>
+      漏洞概述
+  </h3>
+  <p>
+      漏洞编号：CVE-2016-10033
+  </p>
+  <p>
+      漏洞发现者：dawid_golunski
+  </p>
+  <p>
+      漏洞危害：严重
+  </p>
+  <p>
+      影响版本：WordPress &lt;4.7.1
+  </p>
+  <p>
+      漏洞描述：远程攻击者可以利用该漏洞执行代码
+  </p>
+  <p>
+      漏洞细节
+  </p>
+  <p>
+      这个漏洞主要是PHPMailer漏洞（CVE-2016-10033）在WordPress Core代码中的体现，该漏洞不需要任何的验证和插件，在默认的配置情况下就可以利用。远程攻击者可以利用该漏洞执行代码。由于该漏洞影响比较大，通过和官方协商，决定推迟更新wordpress漏洞细节。
+  </p>
+  <h3>
+      漏洞代码:
+  </h3>
+  <pre class="prettyprint lang-php">if ( !isset( $from_email ) ) {
+                // Get the site domain and get rid of www.
+                $sitename = strtolower( $_SERVER['SERVER_NAME'] );
+                if ( substr( $sitename, 0, 4 ) == 'www.' ) {
+                        $sitename = substr( $sitename, 4 );
+                }
+                $from_email = 'wordpress@' . $sitename;
+        }
+        /**
+         * Filters the name to associate with the "from" email address.
+         *
+         * @since 2.3.0
+         *
+         * @param string $from_name Name associated with the "from" email address.
+         */
+        $from_name = apply_filters( 'wp_mail
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49223）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149223
+  https://www.ietf.org/rfc/rfc822.txt
+  https://wordpress.org/latest.zip
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WordPress 4.7.1 远程代码执行漏洞（非插件无需认证，附Poc,演示视频）
+    Description: |
+      【语料描述】WordPress 4.7.1 远程代码执行漏洞（非插件无需认证，附Poc,演示视频）
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3C!-- raw HTML omitted --%3E
+      <h1>WordPress<4.7.1 远程代码执行漏洞（非插件无需认证，附Poc,演示视频）</h1><div class="line-numbers my-3 article-content markdown">
+                          <h3>
+          漏洞概述
+      </h3>
+      <p>
+          漏洞编号：CVE-2016-10033
+      </p>
+      <p>
+          漏洞发现者：dawid_golunski
+      </p>
+      <p>
+          漏洞危害：严重
+      </p>
+      <p>
+          影响版本：WordPress &lt;4.7.1
+      </p>
+      <p>
+          漏洞描述：远程攻击者可以利用该漏洞执行代码
+      </p>
+      <p>
+          漏洞细节
+      </p>
+      <p>
+          这个漏洞主要是PHPMailer漏洞（CVE-2016-10033）在WordPress Core代码中的体现，该漏洞不需要任何的验证和插件，在默认的配置情况下就可以利用。远程攻击者可以利用该漏洞执行代码。由于该漏洞影响比较大，通过和官方协商，决定推迟更新wordpress漏洞细节。
+      </p>
+      <h3>
+          漏洞代码:
+      </h3>
+      <pre class="prettyprint lang-php">if ( !isset( $from_email ) ) {
+                    // Get the site domain and get rid of www.
+                    $sitename = strtolower( $_SERVER['SERVER_NAME'] );
+                    if ( substr( $sitename, 0, 4 ) == 'www.' ) {
+                            $sitename = substr( $sitename, 4 );
+                    }
+                    $from_email = 'wordpress@' . $sitename;
+            }
+            /**
+             * Filters the name to associate with the "from" email address.
+             *
+             * @since 2.3.0
+             *
+             * @param string $from_name Name associated with the "from" email address.
+             */
+            $from_name = apply_filters( 'wp_mail
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49223）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49223)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49223). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

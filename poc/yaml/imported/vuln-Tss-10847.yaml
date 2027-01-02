@@ -1,0 +1,82 @@
+Id:
+VulnIde: 'vuln-Tss-10847'
+Name: 'O2OA - Default Login'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: '/x_organization_assemble_authentication/jaxrs/authentication/captcha'
+    Headers: |-
+      Cookie: x-token=anonymous
+      Authorization: anonymous
+      Accept: text/html,application/json,*/*
+      Content-Type: application/json; charset=UTF-8
+    PostData: |-
+      {"credential":"{{username}}","password":"{{password}}"}
+    Remark: 'nuclei 语料原始请求（已归一化）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_all
+    Content: |-
+      "type": "success"
+      distinguishedName
+  - MatchType: text
+    ResponseIndex: -1
+    Target: header
+    Condition: contains_any
+    Content: |-
+      application/json
+  - MatchType: status
+    ResponseIndex: -1
+    Target: status
+    Condition: contains_any
+    Content: |-
+      200
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】O2OA - Default Login
+  
+  【复现要点】附件为 nuclei 格式 POC（xsssql/aid-23179），请求与匹配规则由 nuclei 模板归一化转换：请求序列 1 步，匹配规则 3 条。标签：o,2,o,a,,,d,e,f
+  
+  【判定依据】nuclei matchers 转换，命中条件见 MatchRules。
+  【语料来源】xsssql（xsssql/aid-23179）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=123179
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: O2OA - Default Login
+    Description: |
+      【语料描述】O2OA - Default Login
+      
+      【复现要点】附件为 nuclei 格式 POC（xsssql/aid-23179），请求与匹配规则由 nuclei 模板归一化转换：请求序列 1 步，匹配规则 3 条。标签：o,2,o,a,,,d,e,f
+      
+      【判定依据】nuclei matchers 转换，命中条件见 MatchRules。
+      【语料来源】xsssql（xsssql/aid-23179）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: O2OA - Default Login
+    Description: |
+      [Corpus] O2OA - Default Login (xsssql aid-23179). Converted from a nuclei-format POC attached to the article; 1 normalized request step(s) and 3 matcher rule(s). Tags: o,2,o,a,,,d,e,f.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

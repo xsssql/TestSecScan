@@ -1,0 +1,145 @@
+Id:
+VulnIde: 'vuln-Tss-19175'
+Name: '移出 chrome 浏览器头中的 Sec-Ch-Ua-XXX'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/chromium/chromium/src/+/main:services/network/sec_header_helpers.cc;l=162?q=FetchMetadataHeaders&amp;sq=&amp;ss=chromium'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/developers/how-tos/run-chromium-with-flags'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/experiments/chromium-command-line-switches/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】移出 chrome 浏览器头中的 Sec-Ch-Ua-XXX
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  <h1>移出 chrome 浏览器头中的 Sec-Ch-Ua-XXX</h1><div class="line-numbers my-3 article-content markdown">
+                      <p>
+      前言：
+  </p>
+  <p>
+      不知从什么时候开始，chrome 浏览器的请求头(隐身模式一样)默认会添加上Sec-Ch-Ua、Sec-Ch-Ua-Mobile、Sec-Ch-Ua-Platform 等几个默认的头信息，大致样例信息如下：
+  </p>
+  <pre class="prettyprint lang-js">Sec-Ch-Ua: "Google Chrome";v="95", "Chromium";v="95", ";Not A Brand";v="99"
+  Sec-Ch-Ua-Mobile: ?0
+  Sec-Ch-Ua-Platform: "macOS"</pre>
+  <p>
+      其中可以清楚的看到浏览器的真实版本号和操作系统类型，这可能也是很多浏览器跟踪程序的利用点之一。所以有的时候你以为你用插件换了 UA 就万事大吉了？太天真，浏览器里，各种 js 的 API 调用获取的信息太多了，而且你毫无知觉。关于跟踪暂时说到这，今天讲下如何禁止浏览器发送 Sec-Ch-Ua-XXX.
+  </p>
+  <p>
+      正文：
+  </p>
+  <p>
+      那我们如何禁止 chrome 发送这些头呢？其实很简单。下面简单讲下过程。
+  </p>
+  <p>
+      一开始也不知道如何去处理这个东西，就Google 一下 Sec-Ch-Ua 就得到了大致信息：好几年前W3C就开始推的新技术，名为 HTTP Client Hints ，官方主页：https://wicg.github.io/ua-client-hints/ 。知道是什么东西后，就再进一步加上关键字 disable 搜索，在 stackoverflow 上的一处提问里找到了解决办法。给 chrome 加上参数 --disable-features=UserAgentClientHint 。
+  </p>
+  <p>
+      我只说一下在 Mac 下如何给 chrome 添加启动参数，Windows 的很简单，只需要在快捷方式的属性里加上即可。
+  </p>
+  <p>
+      Mac 下给 chrome 添加参数：添加一个脚本在 chrome 的安装目录下，一般是 /Applications/Google Chrome.app/Contents/MacOS/ ，先将 Google Chrome 重名为 你喜欢的名字，比如 Chrome.real ，然后新建一个脚本文件，名为 Google Chrome ，将以下内容粘贴进去：
+  </
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49443）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149443
+  https://wicg.github.io/ua-client-hints/
+  https://stackoverflow.com/questions/65565396/why-is-chrome-sending-sec-ch-ua-and-sec-ch-ua-mobile-request-headers-although-e
+  https://developer.mozilla.org/en-US/docs/Glossary/Fetch_metadata_request_header
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 移出 chrome 浏览器头中的 Sec-Ch-Ua-XXX
+    Description: |
+      【语料描述】移出 chrome 浏览器头中的 Sec-Ch-Ua-XXX
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      <h1>移出 chrome 浏览器头中的 Sec-Ch-Ua-XXX</h1><div class="line-numbers my-3 article-content markdown">
+                          <p>
+          前言：
+      </p>
+      <p>
+          不知从什么时候开始，chrome 浏览器的请求头(隐身模式一样)默认会添加上Sec-Ch-Ua、Sec-Ch-Ua-Mobile、Sec-Ch-Ua-Platform 等几个默认的头信息，大致样例信息如下：
+      </p>
+      <pre class="prettyprint lang-js">Sec-Ch-Ua: "Google Chrome";v="95", "Chromium";v="95", ";Not A Brand";v="99"
+      Sec-Ch-Ua-Mobile: ?0
+      Sec-Ch-Ua-Platform: "macOS"</pre>
+      <p>
+          其中可以清楚的看到浏览器的真实版本号和操作系统类型，这可能也是很多浏览器跟踪程序的利用点之一。所以有的时候你以为你用插件换了 UA 就万事大吉了？太天真，浏览器里，各种 js 的 API 调用获取的信息太多了，而且你毫无知觉。关于跟踪暂时说到这，今天讲下如何禁止浏览器发送 Sec-Ch-Ua-XXX.
+      </p>
+      <p>
+          正文：
+      </p>
+      <p>
+          那我们如何禁止 chrome 发送这些头呢？其实很简单。下面简单讲下过程。
+      </p>
+      <p>
+          一开始也不知道如何去处理这个东西，就Google 一下 Sec-Ch-Ua 就得到了大致信息：好几年前W3C就开始推的新技术，名为 HTTP Client Hints ，官方主页：https://wicg.github.io/ua-client-hints/ 。知道是什么东西后，就再进一步加上关键字 disable 搜索，在 stackoverflow 上的一处提问里找到了解决办法。给 chrome 加上参数 --disable-features=UserAgentClientHint 。
+      </p>
+      <p>
+          我只说一下在 Mac 下如何给 chrome 添加启动参数，Windows 的很简单，只需要在快捷方式的属性里加上即可。
+      </p>
+      <p>
+          Mac 下给 chrome 添加参数：添加一个脚本在 chrome 的安装目录下，一般是 /Applications/Google Chrome.app/Contents/MacOS/ ，先将 Google Chrome 重名为 你喜欢的名字，比如 Chrome.real ，然后新建一个脚本文件，名为 Google Chrome ，将以下内容粘贴进去：
+      </
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49443）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49443)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49443). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

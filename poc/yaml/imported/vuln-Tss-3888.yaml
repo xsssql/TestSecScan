@@ -1,0 +1,84 @@
+Id:
+VulnIde: 'vuln-Tss-3888'
+Name: 'dede源码详细分析之--全局变量覆盖漏洞的防御'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/fuckomg/article/details/51577492'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】dede源码详细分析之--全局变量覆盖漏洞的防御
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cp%3E%3Ca href="https://blog.csdn.net/fuckomg/article/details/51577492" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E最近开始分析主流CMS源码，首先就是拿DEDE开刀，谁让我就用它时间长呢。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E今天试着写了一个简单的插件，感觉还是比较简单的 只引入了一个common.inc.php 这个文件是dede的入口文件%3Cbr /%3E
+  今天开始研究了一下 common.inc.php 这个文件%3Cbr /%3E
+  发现了一个很有趣的事情%3Cbr /%3E
+  这篇日志主要是说的变脸覆盖问题%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E众所周知 php的  GLOBALS[′a′]=′aa′;这样就相当于定义了一个 a = ‘aa’;的全局变量 然后呢 有人就可以利用这个机制来做一些事情%3Cbr /%3E
+  最火的就是前一段时间的织梦变量覆盖漏洞%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ca href="http://www.xx.com/" target="_blank"%3Ehttp://www.xx.com/%3C/a%3E织梦网站后台/login.php?dopost=login&validate=dcug&userid=admin&pwd=inimda&%3Cem%3EPOST[GLOBALS][cfg_dbhost]=116.255.183.90&%3C/em%3EPOST[GLOBALS][cfg_dbuser]=root&%3Cem%3EPOST[GLOBALS][cfg_dbpwd]=r0t0&%3C/em%3EPOST[GLOBALS][cfg_dbname]=root%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E直接这样写 替换下验证码 就可以登陆后台 因为 GLOBALS数组定义了一些全局变量 cfg_* 正好是 dede数据库配置的变量 然后%3Cbr /%3E
+  dede就误认为这个远程的数据库就是他的数据库 然后在远程精心策划一个和目标站点一样的数据库 用户名和密码 当然是自己知道的 就可以直接不要账号密码登陆了%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E当然 dede也给出了防御代码 具体可以来分析分析 会发现一个很有趣的事情%3C/p%3E%3Cp%3E%3C
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-2122）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102122
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: dede源码详细分析之--全局变量覆盖漏洞的防御
+    Description: |
+      【语料描述】dede源码详细分析之--全局变量覆盖漏洞的防御
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cp%3E%3Ca href="https://blog.csdn.net/fuckomg/article/details/51577492" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E最近开始分析主流CMS源码，首先就是拿DEDE开刀，谁让我就用它时间长呢。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E今天试着写了一个简单的插件，感觉还是比较简单的 只引入了一个common.inc.php 这个文件是dede的入口文件%3Cbr /%3E
+      今天开始研究了一下 common.inc.php 这个文件%3Cbr /%3E
+      发现了一个很有趣的事情%3Cbr /%3E
+      这篇日志主要是说的变脸覆盖问题%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E众所周知 php的  GLOBALS[′a′]=′aa′;这样就相当于定义了一个 a = ‘aa’;的全局变量 然后呢 有人就可以利用这个机制来做一些事情%3Cbr /%3E
+      最火的就是前一段时间的织梦变量覆盖漏洞%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ca href="http://www.xx.com/" target="_blank"%3Ehttp://www.xx.com/%3C/a%3E织梦网站后台/login.php?dopost=login&validate=dcug&userid=admin&pwd=inimda&%3Cem%3EPOST[GLOBALS][cfg_dbhost]=116.255.183.90&%3C/em%3EPOST[GLOBALS][cfg_dbuser]=root&%3Cem%3EPOST[GLOBALS][cfg_dbpwd]=r0t0&%3C/em%3EPOST[GLOBALS][cfg_dbname]=root%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E直接这样写 替换下验证码 就可以登陆后台 因为 GLOBALS数组定义了一些全局变量 cfg_* 正好是 dede数据库配置的变量 然后%3Cbr /%3E
+      dede就误认为这个远程的数据库就是他的数据库 然后在远程精心策划一个和目标站点一样的数据库 用户名和密码 当然是自己知道的 就可以直接不要账号密码登陆了%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E当然 dede也给出了防御代码 具体可以来分析分析 会发现一个很有趣的事情%3C/p%3E%3Cp%3E%3C
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-2122）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-2122)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-2122). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

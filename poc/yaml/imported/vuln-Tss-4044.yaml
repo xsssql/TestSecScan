@@ -1,0 +1,179 @@
+Id:
+VulnIde: 'vuln-Tss-4044'
+Name: 'CVE-2024-30850'
+CVEId: 'CVE-2024-30850'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/generate'
+    Headers: |-
+      Cookie: XDEBUG_SESSION=PHPSTORM;
+    PostData: |-
+      jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdXRob3JpemVkIjp0cnVlLCJleHAiOjE3MTI4
+      MzAxODgsIm9yaWdfaWF0IjoxNzEyODI2NTg4LCJ1c2VyIjoiYWRtaW4ifQ.qaYqzrnAypBZ5dVkRk5LR4
+      GX3U_10dnZxVK6IAwXyfc
+      Content-Type: multipart/form-data; boundary=----
+      WebKitFormBoundary8RrfJ8oE1HE3x45z
+      Referer: http://192.168.76.128:8080/generate
+      Origin: http://192.168.76.128:8080
+      Accept-Encoding: gzip, deflate
+      但是每个参数都有一定的检查，经过审计后，只有 address 存在利用可能
+      针对 isValidURL 的绕过依旧利用反引号
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
+      like Gecko) Chrome/123.0.0.0 Safari/537.36
+      Accept: */*
+      Accept-Language: zh-CN,zh;q=0.9
+      Content-Length: 537
+      ------WebKitFormBoundary8RrfJ8oE1HE3x45z
+      Content-Disposition: form-data; name="address"
+      172.17.0.2
+      ------WebKitFormBoundary8RrfJ8oE1HE3x45z
+      Content-Disposition: form-data; name="port"
+      8080
+      ------WebKitFormBoundary8RrfJ8oE1HE3x45z
+      Content-Disposition: form-data; name="os_target"
+      1
+      ------WebKitFormBoundary8RrfJ8oE1HE3x45z
+      Content-Disposition: form-data; name="filename"
+      ------WebKitFormBoundary8RrfJ8oE1HE3x45z
+      Content-Disposition: form-data; name="run_hidden"
+      false
+      ------WebKitFormBoundary8RrfJ8oE1HE3x45z--
+      if !isValidIPAddress(input.ServerAddress) && !isValidURL(input.ServerAddress) {
+      return "", internal.ErrInvalidServerAddress
+      }
+      if !isValidPort(input.ServerPort) {
+      return "", internal.ErrInvalidServerPort
+      }
+      filename, err := utils.NormalizeString(input.Filename)
+      if err != nil {
+      return "", err
+      }
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-30850
+  
+  【复现要点（语料节选）】
+  %3Cbr%3ECVE-2024-30850，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240504/6635bdfa9e3ba.pdf" title="渗透安全HackTwo-CVE-2024-30850.pdf"%3E渗透安全HackTwo-CVE-2024-30850.pdf%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+   
+  简介  
+  CHAOS RAT 是由 Golang 开发的一款带有 web 面板的开源 c2 ，主要用来挖矿，简单复现分析一下该 RAT 存
+  在的 rce 漏洞
+  环境搭建  
+  项目地址：https://github.com/tiagorlampert/CHAOS
+  解压， docker 运行
+   
+   
+  代码分析  
+  命令注入  
+  首先在 BuildClient 函数找到了一处命令注入
+  # Create a shared directory between the host and container
+  $ mkdir ~/chaos-container
+  $ docker run -it -v ~/chaos-container:/database/ -v ~/chaos-container:/temp/ \
+    -e PORT=8080 -e SQLITE_DATABASE=chaos -p 8080:8080 tiagorlampert/chaos:latest
+  func (c clientService) BuildClient(input BuildClientBinaryInput) (string, error) 
+  {
+      if !isValidIPAddress(input.ServerAddress) && !isValidURL(input.ServerAddress) 
+  {
+          return "", internal.ErrInvalidServerAddress
+      }
+      if !isValidPort(input.ServerPort) {
+          return "", internal.ErrInvalidServerPort
+      }
+  本地验证命令注入，通过反引号成功实现命令注入
+  该函数在  generateBi
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2567）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102567
+  https://github.com/tiagorlampert/CHAOS
+  http://{ip}:{port}/
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-30850
+    Description: |
+      【语料描述】CVE-2024-30850
+      
+      【复现要点（语料节选）】
+      %3Cbr%3ECVE-2024-30850，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240504/6635bdfa9e3ba.pdf" title="渗透安全HackTwo-CVE-2024-30850.pdf"%3E渗透安全HackTwo-CVE-2024-30850.pdf%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+       
+      简介  
+      CHAOS RAT 是由 Golang 开发的一款带有 web 面板的开源 c2 ，主要用来挖矿，简单复现分析一下该 RAT 存
+      在的 rce 漏洞
+      环境搭建  
+      项目地址：https://github.com/tiagorlampert/CHAOS
+      解压， docker 运行
+       
+       
+      代码分析  
+      命令注入  
+      首先在 BuildClient 函数找到了一处命令注入
+      # Create a shared directory between the host and container
+      $ mkdir ~/chaos-container
+      $ docker run -it -v ~/chaos-container:/database/ -v ~/chaos-container:/temp/ \
+        -e PORT=8080 -e SQLITE_DATABASE=chaos -p 8080:8080 tiagorlampert/chaos:latest
+      func (c clientService) BuildClient(input BuildClientBinaryInput) (string, error) 
+      {
+          if !isValidIPAddress(input.ServerAddress) && !isValidURL(input.ServerAddress) 
+      {
+              return "", internal.ErrInvalidServerAddress
+          }
+          if !isValidPort(input.ServerPort) {
+              return "", internal.ErrInvalidServerPort
+          }
+      本地验证命令注入，通过反引号成功实现命令注入
+      该函数在  generateBi
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2567）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2567)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2567). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

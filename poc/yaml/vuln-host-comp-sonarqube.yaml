@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-sonarqube
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SonarQube 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /api/system/status（SonarQube 公开状态端点），响应 JSON 含 "status":"UP" 与 version 字段（小写，区别于 Portainer 的 "Status":"up"——同端口 9000 两个模板互不抢认）确认组件并提取版本号。
+      识别成功后资产 Service 记为 sonarqube，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——SonarQube 的历史高危多为认证后（项目配置注入类），建议对照官方通告；代码质量平台含源码与凭据，暴露公网属高危资产。
+    Solution: 组件识别本身无风险；SonarQube 9000 不暴露公网，对照官方通告升级并启用强认证。
+    AffectedProducts: SonarQube
+  en:
+    Name: SonarQube component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /api/system/status (SonarQube's public status endpoint); the JSON reply carrying lowercase "status":"UP" plus version (distinct from Portainer's "Status":"up" — the two templates never steal port 9000 from each other) confirms the component and carries the version.
+      On success the asset Service is recorded as sonarqube; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — SonarQube's historical advisories are mostly post-auth (project-config injection classes); check official advisories. A code-quality platform holding source and credentials is a high-risk asset when public.
+    Solution: Identification itself is risk-free; keep SonarQube's 9000 off the public internet, upgrade per official advisories and enforce strong authentication.
+    AffectedProducts: SonarQube
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: sonarqube
+  Network: tcp
+  TLSMode: auto
+  Ports: "9000"
+  Steps:
+    - SendHex: 474554202f6170692f73797374656d2f73746174757320485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"status":"UP"'
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)"'
+  VersionStep: 0

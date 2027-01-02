@@ -1,0 +1,73 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2002
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: POST
+    Url: /graphql
+    Headers: 'Content-Type: application/json'
+    PostData: '{"query":"{a{b{c{d{e{f{g}}}}}}}"}'
+    AdditionalParams: ""
+    Remark: 向 JSON 接口提交查询，检查响应字段是否泄露数据
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: errors
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-400
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - graphql
+  - dos
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: GraphQL 批量查询 DoS
+    Description: |-
+      GraphQL 深层嵌套查询
+      向 `/graphql` 提交 `{"query":"{a{b{c{d{e{f{g}}}}}}}"}` 后，响应（期望字段 `errors`）出现 `errors`，说明接口未鉴权即返回了业务数据。
+      端点/字段按示例写死，需按实际接口调整；特征串 `errors` 过短时可能被正常响应命中，建议人工复核证据。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 限制查询深度
+    AffectedProducts: 暴露 JSON/GraphQL 接口的应用（示例端点 /graphql）
+  en:
+    Name: GraphQL Batch Query DoS
+    Description: |-
+      GraphQL deeply nested query
+      After submitting `{"query":"{a{b{c{d{e{f{g}}}}}}}"}` to `/graphql`, the response (expected field `errors`) contains `errors`, indicating that the endpoint returns business data without authentication.
+      The endpoint/fields are hardcoded as examples and must be adjusted to the actual interface; when the signature string `errors` is too short it may be matched by normal responses, so manual review of the evidence is recommended.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Limit query depth
+    AffectedProducts: Applications exposing JSON/GraphQL endpoints (example endpoint /graphql)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

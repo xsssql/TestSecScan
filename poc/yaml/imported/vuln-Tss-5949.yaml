@@ -1,0 +1,132 @@
+Id:
+VulnIde: 'vuln-Tss-5949'
+Name: 'CVE-2022-28117-naviwebs navigate_cms 服务端请求伪造（ssrf）'
+CVEId: 'CVE-2022-28117'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/projects/navigatecms/files/releases/navigate-2.9.4r1561.zip/download'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      dnslog
+      oob
+      lark
+      feishu
+      webhook
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-918'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-28117-naviwebs navigate_cms 服务端请求伪造（ssrf）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE 2022 28117%3C/h1%3E
+  %3Cp%3Epython 稍微修改一下%3C/p%3E
+  %3Cp%3E** 用法 **：' python3 .\ poccve2022-28117.py-x文件：//etc/passWD-u [用户名] -p [密码] http://192.168.148.140/navigate`%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  #!/usr/bin/env python3
+  # Exploit Title: Navigate CMS 2.9.4 - Server-Side Request Forgery (SSRF) (Authenticated)
+  # Exploit Author: cheshireca7
+  # Vendor Homepage: https://www.navigatecms.com/
+  # Software Link: https://sourceforge.net/projects/navigatecms/files/releases/navigate-2.9.4r1561.zip/download
+  # Version: 2.9.4 and earlier
+  # Tested on: Ubuntu 20.04
+  # CVE: CVE-2022-28117
+  #
+  # -*- coding: utf-8 -*-
+  import requests as r, signal
+  from argparse import ArgumentParser
+  from sys import exit
+  from requests_toolbelt.multipart.encoder import MultipartEncoder
+  from hashlib import md5
+  from time import sleep
+  from base64 import b64decode,b64encode
+  from colorama import Fore, Style
+  proxies = {'http':'http://127.0.0.1:8080'}
+  def handler(signum, frame):
+      print("["+Fore.YELLOW+"!"+Style.RESET_ALL+"] You cant help that ")
+      exit()
+  s = r.Session()
+  def login():
+      try:
+          print("["+Fore.BLUE+"*"+Style.RESET_ALL+f"] Trying to authenticate as {args.username} ...")
+          # Grabbing CSRF Tok
+  
+  【判定依据】目标发起外连或返回探测特征即判定。
+  【语料来源】xsssql（xsssql/aid-10844）
+Solution: |-
+  限制服务端可访问的目标与协议，禁用 file/gopher 等危险协议，出口侧限制主动外连。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110844
+  https://github.com/kimstars/POC-CVE-2022-28117
+  http://example.com[:80]/navigate
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-28117-naviwebs navigate_cms 服务端请求伪造（ssrf）
+    Description: |
+      【语料描述】CVE-2022-28117-naviwebs navigate_cms 服务端请求伪造（ssrf）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE 2022 28117%3C/h1%3E
+      %3Cp%3Epython 稍微修改一下%3C/p%3E
+      %3Cp%3E** 用法 **：' python3 .\ poccve2022-28117.py-x文件：//etc/passWD-u [用户名] -p [密码] http://192.168.148.140/navigate`%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      #!/usr/bin/env python3
+      # Exploit Title: Navigate CMS 2.9.4 - Server-Side Request Forgery (SSRF) (Authenticated)
+      # Exploit Author: cheshireca7
+      # Vendor Homepage: https://www.navigatecms.com/
+      # Software Link: https://sourceforge.net/projects/navigatecms/files/releases/navigate-2.9.4r1561.zip/download
+      # Version: 2.9.4 and earlier
+      # Tested on: Ubuntu 20.04
+      # CVE: CVE-2022-28117
+      #
+      # -*- coding: utf-8 -*-
+      import requests as r, signal
+      from argparse import ArgumentParser
+      from sys import exit
+      from requests_toolbelt.multipart.encoder import MultipartEncoder
+      from hashlib import md5
+      from time import sleep
+      from base64 import b64decode,b64encode
+      from colorama import Fore, Style
+      proxies = {'http':'http://127.0.0.1:8080'}
+      def handler(signum, frame):
+          print("["+Fore.YELLOW+"!"+Style.RESET_ALL+"] You cant help that ")
+          exit()
+      s = r.Session()
+      def login():
+          try:
+              print("["+Fore.BLUE+"*"+Style.RESET_ALL+f"] Trying to authenticate as {args.username} ...")
+              # Grabbing CSRF Tok
+      
+      【判定依据】目标发起外连或返回探测特征即判定。
+      【语料来源】xsssql（xsssql/aid-10844）
+    Solution: |
+      限制服务端可访问的目标与协议，禁用 file/gopher 等危险协议，出口侧限制主动外连。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Server-Side Request Forgery (xsssql aid-10844)
+    Description: |
+      [Corpus] Server-Side Request Forgery in the component described by the article (aid-10844). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Restrict server-side destinations and protocols, block dangerous schemes such as file/gopher, and limit outbound egress.
+    AffectedProducts: ""

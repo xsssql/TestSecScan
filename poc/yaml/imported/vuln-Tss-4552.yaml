@@ -1,0 +1,92 @@
+Id:
+VulnIde: 'vuln-Tss-4552'
+Name: '泛微OA 数据库配置文件读取'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/Web安全/泛微OA/ecologyExp.jar-master.zip'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】泛微OA 数据库配置文件读取
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Ch1 id="07932b1f"%3E泛微OA 数据库配置文件读取%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ccode%3Ehttps://download.0-sec.org/Web安全/泛微OA/ecologyExp.jar-master.zip%3C/code%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E使用方式：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3Ejdk 1.8以上，没混淆可以直接看源码%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E使用方法：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3Ejava -jar ecologyExp.jar %3Ca href="http://0-sec.org" target="_blank"%3Ehttp://0-sec.org%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E源代码如下，编译好的在上方github链接里。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Epackage com.test;
+  import org.apache.http.HttpEntity;
+  import org.apache.http.client.methods.CloseableHttpResponse;
+  import org.apache.http.client.methods.HttpGet;
+  import org.apache.http.impl.client.CloseableHttpClient;
+  import org.apache.http.impl.client.HttpClientBuilder;
+  import org.apache.http.util.EntityUtils;
+  import javax.crypto.Cipher;
+  import javax.crypto.SecretKey;
+  import javax.crypto.SecretKeyFactory;
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-4657）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=104657
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 泛微OA 数据库配置文件读取
+    Description: |
+      【语料描述】泛微OA 数据库配置文件读取
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Ch1 id="07932b1f"%3E泛微OA 数据库配置文件读取%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ccode%3Ehttps://download.0-sec.org/Web安全/泛微OA/ecologyExp.jar-master.zip%3C/code%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E使用方式：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3Ejdk 1.8以上，没混淆可以直接看源码%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E使用方法：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3Ejava -jar ecologyExp.jar %3Ca href="http://0-sec.org" target="_blank"%3Ehttp://0-sec.org%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E源代码如下，编译好的在上方github链接里。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Epackage com.test;
+      import org.apache.http.HttpEntity;
+      import org.apache.http.client.methods.CloseableHttpResponse;
+      import org.apache.http.client.methods.HttpGet;
+      import org.apache.http.impl.client.CloseableHttpClient;
+      import org.apache.http.impl.client.HttpClientBuilder;
+      import org.apache.http.util.EntityUtils;
+      import javax.crypto.Cipher;
+      import javax.crypto.SecretKey;
+      import javax.crypto.SecretKeyFactory;
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-4657）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-4657)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-4657). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

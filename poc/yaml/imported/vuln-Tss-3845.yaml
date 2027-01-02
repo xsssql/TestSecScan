@@ -1,0 +1,84 @@
+Id:
+VulnIde: 'vuln-Tss-3845'
+Name: '【分析】Discuz 3.4 越权登陆漏洞分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/home/detail/2256.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】【分析】Discuz 3.4 越权登陆漏洞分析
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cp%3E%3Ca href="https://zhuanlan.zhihu.com/p/57038135" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="概述"%3E%3C/a%3E%3Ch2 id="a4d3b02a"%3E概述%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EDiscuz是一个通用的社区论坛软件系统。最近看到一个Discuz逻辑漏洞，该漏洞源于Discuz微信登陆功能。Discuz%3Cbr /%3E
+  3.4默认安装了微信登陆。利用这个漏洞攻击者可以越权登陆论坛其他会员的账号甚至是管理员账号，主要还得看脸。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="原理"%3E%3C/a%3E%3Ch2 id="b6724cff"%3E原理%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E首先看了下作者的描述，“如果有用户点了一下绑定微信，但是并没有绑定” 这句话说的很模糊，开始没有明白什么意思。然后跟进代码看了一下。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ccard type="inline" name="image" value="data:%7B%22src%22%3A%22https%3A%2F%2Fpic1.zhimg.com%2Fv2-d724c79dc37dd9047e2da0e9af47e630_r.jpg%22%2C%22alt%22%3A%22%22%7D"%3E%3C/card%3E%3Cbr /%3E
+  漏洞源码位于/upload/source/plugin/wechat/wechat.inc.php文件中。在226-246行：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ccard type="inline" name="image" value="data:%7B%22src%22%3A%22https%3A%2F%2Fpic4.zhimg.com%2Fv2-b3dfc2478de431238f48751104434e0b_r.jpg%22%2C%22alt%22%3A%22%22%7D"%3E%3C/card%3E%3Cbr /%3E
+  主要看下代码的逻辑：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E第231行：从common_member_wechatmp表查询对应openid的第一条结果，这里openid可以
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2058）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102058
+  https://zhuanlan.zhihu.com/p/57038135
+  https://gitee.com/ComsenzDiszuz/DiscuzX/issue/IPRUI%3C/a%3E%3C/p%3E%3Ccard
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 【分析】Discuz 3.4 越权登陆漏洞分析
+    Description: |
+      【语料描述】【分析】Discuz 3.4 越权登陆漏洞分析
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cp%3E%3Ca href="https://zhuanlan.zhihu.com/p/57038135" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="概述"%3E%3C/a%3E%3Ch2 id="a4d3b02a"%3E概述%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EDiscuz是一个通用的社区论坛软件系统。最近看到一个Discuz逻辑漏洞，该漏洞源于Discuz微信登陆功能。Discuz%3Cbr /%3E
+      3.4默认安装了微信登陆。利用这个漏洞攻击者可以越权登陆论坛其他会员的账号甚至是管理员账号，主要还得看脸。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ca name="原理"%3E%3C/a%3E%3Ch2 id="b6724cff"%3E原理%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E首先看了下作者的描述，“如果有用户点了一下绑定微信，但是并没有绑定” 这句话说的很模糊，开始没有明白什么意思。然后跟进代码看了一下。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ccard type="inline" name="image" value="data:%7B%22src%22%3A%22https%3A%2F%2Fpic1.zhimg.com%2Fv2-d724c79dc37dd9047e2da0e9af47e630_r.jpg%22%2C%22alt%22%3A%22%22%7D"%3E%3C/card%3E%3Cbr /%3E
+      漏洞源码位于/upload/source/plugin/wechat/wechat.inc.php文件中。在226-246行：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E%3Ccard type="inline" name="image" value="data:%7B%22src%22%3A%22https%3A%2F%2Fpic4.zhimg.com%2Fv2-b3dfc2478de431238f48751104434e0b_r.jpg%22%2C%22alt%22%3A%22%22%7D"%3E%3C/card%3E%3Cbr /%3E
+      主要看下代码的逻辑：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E第231行：从common_member_wechatmp表查询对应openid的第一条结果，这里openid可以
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2058）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2058)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2058). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

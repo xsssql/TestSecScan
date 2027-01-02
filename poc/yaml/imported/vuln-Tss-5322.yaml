@@ -1,0 +1,123 @@
+Id:
+VulnIde: 'vuln-Tss-5322'
+Name: 'cve-2009-3555-Juniper Secure Access 6.3R6 SSL 加密问题漏洞'
+CVEId: 'cve-2009-3555'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/tls/Lucky13.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/2013/02/04/luckythirteen.html.'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】cve-2009-3555-Juniper Secure Access 6.3R6 SSL 加密问题漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#这是什么？%3C/p%3E
+  %3Cp%3E这是一个使用Go SSL堆栈的供应商分支的SSL服务器，该堆栈强制禁用了叛变指示扩展，这将触发OpenSSL 3.0+中的UTE-2009-3555缓解措施。请注意，它并不真正容易受到UTE-2009-3555的攻击，因为Go SSL堆栈根本不允许重新协商。%3C/p%3E
+  %3Cp%3E此程序的功能是充当拒绝连接到具有不安全客户端重新协商配置的服务器的SSL客户端的测试服务器，例如不带SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION选项的OpenSSL 3.0+。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # What is this?
+  This is a TLS server using a vendored fork of the Go TLS stack that has renegotation indication extension forcibly disabled, which will trigger CVE-2009-3555 mitigations in OpenSSL 3.0+. Note that it isn't truly vulnerable to CVE-2009-3555 because the Go TLS stack doesn't allow renegotiations at all.
+  The function of this program is to act as a test server for TLS clients that refuse to connect to servers with insecure client renegotiation configurations, like OpenSSL 3.0+ without the SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION option.
+  package main
+  import (
+   "flag"
+   "log"
+   "net"
+   "net/http"
+   "os"
+   "tls-test/tls"
+  )
+  // Test certificate copied from the Go tls test cases.
+  var defaultCertPem = []byte(`-----BEGIN CERTIFICATE-----
+  MIIBhTCCASugAwIBAgIQIRi6zePL6mKjOipn+dNuaTAKBggqhkjOPQQDAjASMRAw
+  DgYDVQQKEwdBY21lIENvMB4XDTE3MTAyMDE5NDMwNloXDTE4MTAyMDE5NDMwNlow
+  EjEQMA4GA1
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-8892）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108892
+  https://github.com/johnwchadwick/cve-2009-3555-test-server
+  https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSS/Key_Log_Format.
+  https://www.openssl.org/~bodo/tls-cbc.txt
+  http://www.isg.rhul.ac.uk/tls/TLStiming.pdf
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: cve-2009-3555-Juniper Secure Access 6.3R6 SSL 加密问题漏洞
+    Description: |
+      【语料描述】cve-2009-3555-Juniper Secure Access 6.3R6 SSL 加密问题漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#这是什么？%3C/p%3E
+      %3Cp%3E这是一个使用Go SSL堆栈的供应商分支的SSL服务器，该堆栈强制禁用了叛变指示扩展，这将触发OpenSSL 3.0+中的UTE-2009-3555缓解措施。请注意，它并不真正容易受到UTE-2009-3555的攻击，因为Go SSL堆栈根本不允许重新协商。%3C/p%3E
+      %3Cp%3E此程序的功能是充当拒绝连接到具有不安全客户端重新协商配置的服务器的SSL客户端的测试服务器，例如不带SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION选项的OpenSSL 3.0+。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # What is this?
+      This is a TLS server using a vendored fork of the Go TLS stack that has renegotation indication extension forcibly disabled, which will trigger CVE-2009-3555 mitigations in OpenSSL 3.0+. Note that it isn't truly vulnerable to CVE-2009-3555 because the Go TLS stack doesn't allow renegotiations at all.
+      The function of this program is to act as a test server for TLS clients that refuse to connect to servers with insecure client renegotiation configurations, like OpenSSL 3.0+ without the SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION option.
+      package main
+      import (
+       "flag"
+       "log"
+       "net"
+       "net/http"
+       "os"
+       "tls-test/tls"
+      )
+      // Test certificate copied from the Go tls test cases.
+      var defaultCertPem = []byte(`-----BEGIN CERTIFICATE-----
+      MIIBhTCCASugAwIBAgIQIRi6zePL6mKjOipn+dNuaTAKBggqhkjOPQQDAjASMRAw
+      DgYDVQQKEwdBY21lIENvMB4XDTE3MTAyMDE5NDMwNloXDTE4MTAyMDE5NDMwNlow
+      EjEQMA4GA1
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-8892）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-8892)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-8892). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

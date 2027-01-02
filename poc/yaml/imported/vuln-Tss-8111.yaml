@@ -1,0 +1,140 @@
+Id:
+VulnIde: 'vuln-Tss-8111'
+Name: '“API密钥模式”api-keys-447_api-keys_&quot;API key pattern&quot;api-keys-447_api-keys_&quot;api key pattern&quot;'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/services/T[a-zA-Z0-9_]{8}/B[a-zA-Z0-9_]{8}/[a-zA-Z0-9_]{24}'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】“API密钥模式”api-keys-447_api-keys_&quot;API key pattern&quot;api-keys-447_api-keys_&quot;api key pattern&quot;
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E“API密钥模式”api-keys-447_api-keys_"API key pattern"api-keys-447_api-keys_"api key pattern"%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: api-keys
+  name: "api key pattern"
+  desc: "grep for api key pattern"
+  risk: "High"
+  level: 1
+  rules:
+   - id: api-key-01
+   reason: "Artifactory"
+   detections:
+   - %3E-
+   RegexSearch("response", "(?i)artifactory.{0,50}(\\\"|'|`)?[a-zA-Z0-9=]{112}(\\\"|'|`)?")
+   - id: api-key-02
+   reason: "Code Clima"
+   detections:
+   - %3E-
+   RegexSearch("response", "(?i)codeclima.{0,50}(\\\"|'|`)?[0-9a-f]{64}(\\\"|'|`)?")
+   - id: api-key-03
+   reason: "Facebook Access Token"
+   detections:
+   - %3E-
+   RegexSearch("response", "EAACEdEose0cBA[0-9A-Za-z]+")
+   - id: api-key-04
+   reason: "Facebook Access Token Base64"
+   detections:
+   - %3E-
+   RegexSearch("response", "RUFBQ0VkRW9zZTBjQk[%a-zA-Z0-9+/]+={0,2}")
+   - id: api-key-05
+   reason: "Facebook Oauth"
+   detections:
+   - %3E-
+   RegexSearch("response", "(?i)facebook[^/]{0,50}(\\\"|'|`)?[0-9a-f]{32}(\\\"|'|`)?")
+   - id: api-key-06
+   reason: "Google (GCP) Service-account"
+   detections:
+   - %3E-
+   RegexSearch("response", "((\\\"|'|`)?type(\\\"|'|`)?\\\\s{0,50}(:|=%3E|=)\\\\s{0,50}(\\\"|'|`)?service_account(\\\"|'|`)?,?)")
+   - id
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-19897）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=119897
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: “API密钥模式”api-keys-447_api-keys_&quot;API key pattern&quot;api-keys-447_api-keys_&quot;api key pattern&quot;
+    Description: |
+      【语料描述】“API密钥模式”api-keys-447_api-keys_&quot;API key pattern&quot;api-keys-447_api-keys_&quot;api key pattern&quot;
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E“API密钥模式”api-keys-447_api-keys_"API key pattern"api-keys-447_api-keys_"api key pattern"%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: api-keys
+      name: "api key pattern"
+      desc: "grep for api key pattern"
+      risk: "High"
+      level: 1
+      rules:
+       - id: api-key-01
+       reason: "Artifactory"
+       detections:
+       - %3E-
+       RegexSearch("response", "(?i)artifactory.{0,50}(\\\"|'|`)?[a-zA-Z0-9=]{112}(\\\"|'|`)?")
+       - id: api-key-02
+       reason: "Code Clima"
+       detections:
+       - %3E-
+       RegexSearch("response", "(?i)codeclima.{0,50}(\\\"|'|`)?[0-9a-f]{64}(\\\"|'|`)?")
+       - id: api-key-03
+       reason: "Facebook Access Token"
+       detections:
+       - %3E-
+       RegexSearch("response", "EAACEdEose0cBA[0-9A-Za-z]+")
+       - id: api-key-04
+       reason: "Facebook Access Token Base64"
+       detections:
+       - %3E-
+       RegexSearch("response", "RUFBQ0VkRW9zZTBjQk[%a-zA-Z0-9+/]+={0,2}")
+       - id: api-key-05
+       reason: "Facebook Oauth"
+       detections:
+       - %3E-
+       RegexSearch("response", "(?i)facebook[^/]{0,50}(\\\"|'|`)?[0-9a-f]{32}(\\\"|'|`)?")
+       - id: api-key-06
+       reason: "Google (GCP) Service-account"
+       detections:
+       - %3E-
+       RegexSearch("response", "((\\\"|'|`)?type(\\\"|'|`)?\\\\s{0,50}(:|=%3E|=)\\\\s{0,50}(\\\"|'|`)?service_account(\\\"|'|`)?,?)")
+       - id
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-19897）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-19897)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-19897). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

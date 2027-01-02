@@ -1,0 +1,139 @@
+Id:
+VulnIde: 'vuln-Tss-5067'
+Name: 'Discuz!-X-authkey重置任意账户邮箱'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/2017/08/31/dz-authkey/#%E6%BC%8F%E6%B4%9E%E8%AF%A6%E6%83%85'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Discuz!-X-authkey重置任意账户邮箱
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EDiscuz!-X-authkey重置任意账户邮箱%3C/h1%3E
+  %3Ch2%3E一、漏洞简介%3C/h2%3E
+  %3Cp%3E需要得到authkey%3C/p%3E
+  %3Ch2%3E二、漏洞影响%3C/h2%3E
+  %3Ch2%3E三、复现过程%3C/h2%3E
+  %3Cp%3E当我们申请修改邮箱的时候，我们会受到一封类似于下面这样的邮件。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240616/1718526382370010.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E验证链接类似于%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ehttp://www.0-sec.org/dz3.3/home.php?mod=misc&ac=emailcheck&hash=0eb7yY2wtS1q16Zs2%2BtSkR6w5O%2Fx6jdLbu0FnWbegB8ixs2Y6tfcyAnrvz4yPIE7pKzoqawU0ku47y4F
+  %3C/pre%3E
+  %3Cp%3E跟入/source/include/misc/misc_emailcheck.php 代码如下：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E<?php
+  /**
+   * [Discuz!] (C)2001-2099 Comsenz Inc.
+   * This is NOT a freeware, use is subject to license terms
+   *
+   * $Id: misc_emailcheck.php 33688 2013-08-02 03:00:15Z nemohou $
+   */
+  if(!defined('IN_DISCUZ')) {
+   exit('Access Denied');
+  }
+  $uid = 0;
+  $email = '';
+  $_GET['hash'] = empty($_GET['hash']) ? '' : $_GET['hash'];
+  if($_GET['hash']) {
+   list($uid, $email, $time) = explode("\t", authcode($_GET['hash'], 'DECODE', md5(substr(md5($_G['config']['security']['authkey']), 0, 16))));
+   $uid = intval($uid);
+  }
+  // exit($email);
+  if($uid && isemail($email) && $time > TIMESTAMP - 86400) {
+   $m
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6787）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106787
+  https://www.yuque.com/lemonlove7/wiki/sggo71
+  https://www.yuque.com/lemonlove7/wiki/sggo71%3C/a%3E%3C/p%3E
+  https://poc.xsssql.com/ueditor/php/upload/image/20240616/1718526382370010.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Discuz!-X-authkey重置任意账户邮箱
+    Description: |
+      【语料描述】Discuz!-X-authkey重置任意账户邮箱
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EDiscuz!-X-authkey重置任意账户邮箱%3C/h1%3E
+      %3Ch2%3E一、漏洞简介%3C/h2%3E
+      %3Cp%3E需要得到authkey%3C/p%3E
+      %3Ch2%3E二、漏洞影响%3C/h2%3E
+      %3Ch2%3E三、复现过程%3C/h2%3E
+      %3Cp%3E当我们申请修改邮箱的时候，我们会受到一封类似于下面这样的邮件。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240616/1718526382370010.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E验证链接类似于%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ehttp://www.0-sec.org/dz3.3/home.php?mod=misc&ac=emailcheck&hash=0eb7yY2wtS1q16Zs2%2BtSkR6w5O%2Fx6jdLbu0FnWbegB8ixs2Y6tfcyAnrvz4yPIE7pKzoqawU0ku47y4F
+      %3C/pre%3E
+      %3Cp%3E跟入/source/include/misc/misc_emailcheck.php 代码如下：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E<?php
+      /**
+       * [Discuz!] (C)2001-2099 Comsenz Inc.
+       * This is NOT a freeware, use is subject to license terms
+       *
+       * $Id: misc_emailcheck.php 33688 2013-08-02 03:00:15Z nemohou $
+       */
+      if(!defined('IN_DISCUZ')) {
+       exit('Access Denied');
+      }
+      $uid = 0;
+      $email = '';
+      $_GET['hash'] = empty($_GET['hash']) ? '' : $_GET['hash'];
+      if($_GET['hash']) {
+       list($uid, $email, $time) = explode("\t", authcode($_GET['hash'], 'DECODE', md5(substr(md5($_G['config']['security']['authkey']), 0, 16))));
+       $uid = intval($uid);
+      }
+      // exit($email);
+      if($uid && isemail($email) && $time > TIMESTAMP - 86400) {
+       $m
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6787）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6787)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6787). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,142 @@
+Id:
+VulnIde: 'vuln-Tss-17579'
+Name: '日食码头远程泄漏CVE-2015-2080_Eclipse Jetty Remote Leakage_cve-2015-2080-2489'
+CVEId: 'CVE-2015-2080'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/labs/2015/2/25/jetleak-vulnerability-remote-leakage-of-shared-buffers-in-je.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】日食码头远程泄漏CVE-2015-2080_Eclipse Jetty Remote Leakage_cve-2015-2080-2489
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E日食码头远程泄漏CVE-2015-2080_Eclipse Jetty Remote Leakage_cve-2015-2080-2489%3Cbr%3E%3Cbr%3E```
+   ```%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: CVE-2015-2080
+  info:
+   name: Eclipse Jetty Remote Leakage
+   author: pikpikcu
+   severity: high
+   reference:
+   - https://github.com/eclipse/jetty.project/blob/jetty-9.2.x/advisories/2015-02-24-httpparser-error-buffer-bleed.md
+   - https://blog.gdssecurity.com/labs/2015/2/25/jetleak-vulnerability-remote-leakage-of-shared-buffers-in-je.html
+   - http://packetstormsecurity.com/files/130567/Jetty-9.2.8-Shared-Buffer-Leakage.html
+   description: |
+   The exception handling code in Eclipse Jetty before 9.2.9.v20150224 allows remote attackers to obtain sensitive information from process memory via illegal characters in an HTTP header, aka JetLeak
+   tags: cve,cve2015,jetty
+   classification:
+   cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+   cvss-score: 7.50
+   cve-id: CVE-2015-2080
+   cwe-id: CWE-200
+  requests:
+   - method: POST
+   path:
+   - "{{BaseURL}}"
+   headers:
+   Referer: \x00
+   matchers-condition: and
+   matchers:
+   - type: status
+   status:
+   - 400
+   - type: word
+   words:
+   - "Illegal character 0x0 in state"
+   part: body
+  %3C/pre%3E%3Cbr%3E%3Cbr%3E%3Cp
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-30410）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=130410
+  https://github.com/eclipse/jetty.project/blob/jetty-9.2.x/advisories/2015-02-24-httpparser-error-buffer-bleed.md
+  http://packetstormsecurity.com/files/130567/Jetty-9.2.8-Shared-Buffer-Leakage.html
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 日食码头远程泄漏CVE-2015-2080_Eclipse Jetty Remote Leakage_cve-2015-2080-2489
+    Description: |
+      【语料描述】日食码头远程泄漏CVE-2015-2080_Eclipse Jetty Remote Leakage_cve-2015-2080-2489
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E日食码头远程泄漏CVE-2015-2080_Eclipse Jetty Remote Leakage_cve-2015-2080-2489%3Cbr%3E%3Cbr%3E```
+       ```%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: CVE-2015-2080
+      info:
+       name: Eclipse Jetty Remote Leakage
+       author: pikpikcu
+       severity: high
+       reference:
+       - https://github.com/eclipse/jetty.project/blob/jetty-9.2.x/advisories/2015-02-24-httpparser-error-buffer-bleed.md
+       - https://blog.gdssecurity.com/labs/2015/2/25/jetleak-vulnerability-remote-leakage-of-shared-buffers-in-je.html
+       - http://packetstormsecurity.com/files/130567/Jetty-9.2.8-Shared-Buffer-Leakage.html
+       description: |
+       The exception handling code in Eclipse Jetty before 9.2.9.v20150224 allows remote attackers to obtain sensitive information from process memory via illegal characters in an HTTP header, aka JetLeak
+       tags: cve,cve2015,jetty
+       classification:
+       cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+       cvss-score: 7.50
+       cve-id: CVE-2015-2080
+       cwe-id: CWE-200
+      requests:
+       - method: POST
+       path:
+       - "{{BaseURL}}"
+       headers:
+       Referer: \x00
+       matchers-condition: and
+       matchers:
+       - type: status
+       status:
+       - 400
+       - type: word
+       words:
+       - "Illegal character 0x0 in state"
+       part: body
+      %3C/pre%3E%3Cbr%3E%3Cbr%3E%3Cp
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-30410）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-30410)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-30410). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

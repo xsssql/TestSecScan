@@ -1,0 +1,143 @@
+Id:
+VulnIde: 'vuln-Tss-3857'
+Name: 'dedecms_5.7 download.php SQL注入'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/gr/latexGLOBALS%5B'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/gr/latexv1%E5%92%8C'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/gr/latexa.%3D'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】dedecms_5.7 download.php SQL注入
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cp%3E%3Ca href="https://www.cnblogs.com/richardlee97/p/10592002.html" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E最近在看Web渗透与漏洞挖掘，这本书的编写目的感觉非常的不错，把渗透和代码审计结合在一起，但是代码审计部分感觉思路个人认为并不是很清晰，在学习dedecms%3Cbr /%3E
+  v5.7 SQL注入的时候就只看懂了漏洞，思路依然感觉迷茫，在这里我重新梳理一下这个漏洞的挖掘思路。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E这个漏洞主要包括两方面，一是SQL注入本身，二是全局变量$GLOBALS可以被用户操控。拿到cms我们还是先浏览大致的结构，然后我们重点关注/include/dedesql.class.php文件，根据命名规则我们可以依据经验判断这是该cms的数据库连接配置文件。这个文件中有两个SQL执行语句，分别是ExecNoneQuery()和ExecNoneQuery2(),在ExecNoneQuery()中，该函数调用checksql()函数进行sql语句检查，我们继续阅读ExecNoneQuery2的代码：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E 1 //执行一个返回影响记录条数的SQL语句，如update,delete,insert等
+   2 function ExecuteNoneQuery2($sql='')
+   3 {
+   4 global $dsql;
+   5 if(!$dsql->isInit)
+   6 {
+   7 $this->Init($this->pconnect);
+   8 }
+   9 if($dsql->isClose)
+  10 {
+  11 $this->Open(FALSE);
+  12 $dsql->isClose = FALSE;
+  13 }
+  14 
+  15 if(!empty($sql))
+  16 {
+  17 $this->SetQuery($sql);
+  18 }
+  19 if(is_array($this->parameters))
+  20 {
+  21 foreach($this->parameters as $key=>$value)
+  22 {
+  23 $this->queryString = str_replace("@".$key,"'$value'",$this->queryString);
+  24 }
+  25 }
+  26 $t1 = Exe
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-2074）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102074
+  https://www.cnblogs.com/richardlee97/p/10592002.html
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: dedecms_5.7 download.php SQL注入
+    Description: |
+      【语料描述】dedecms_5.7 download.php SQL注入
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cp%3E%3Ca href="https://www.cnblogs.com/richardlee97/p/10592002.html" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E最近在看Web渗透与漏洞挖掘，这本书的编写目的感觉非常的不错，把渗透和代码审计结合在一起，但是代码审计部分感觉思路个人认为并不是很清晰，在学习dedecms%3Cbr /%3E
+      v5.7 SQL注入的时候就只看懂了漏洞，思路依然感觉迷茫，在这里我重新梳理一下这个漏洞的挖掘思路。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E这个漏洞主要包括两方面，一是SQL注入本身，二是全局变量$GLOBALS可以被用户操控。拿到cms我们还是先浏览大致的结构，然后我们重点关注/include/dedesql.class.php文件，根据命名规则我们可以依据经验判断这是该cms的数据库连接配置文件。这个文件中有两个SQL执行语句，分别是ExecNoneQuery()和ExecNoneQuery2(),在ExecNoneQuery()中，该函数调用checksql()函数进行sql语句检查，我们继续阅读ExecNoneQuery2的代码：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E 1 //执行一个返回影响记录条数的SQL语句，如update,delete,insert等
+       2 function ExecuteNoneQuery2($sql='')
+       3 {
+       4 global $dsql;
+       5 if(!$dsql->isInit)
+       6 {
+       7 $this->Init($this->pconnect);
+       8 }
+       9 if($dsql->isClose)
+      10 {
+      11 $this->Open(FALSE);
+      12 $dsql->isClose = FALSE;
+      13 }
+      14 
+      15 if(!empty($sql))
+      16 {
+      17 $this->SetQuery($sql);
+      18 }
+      19 if(is_array($this->parameters))
+      20 {
+      21 foreach($this->parameters as $key=>$value)
+      22 {
+      23 $this->queryString = str_replace("@".$key,"'$value'",$this->queryString);
+      24 }
+      25 }
+      26 $t1 = Exe
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-2074）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-2074)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-2074). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

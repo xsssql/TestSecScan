@@ -1,0 +1,127 @@
+Id:
+VulnIde: 'vuln-Tss-20129'
+Name: 'WinRAR穿透漏洞（CVE-2018-20250）'
+CVEId: 'CVE-2018-20250'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/rar/winrar-x64-560sc.exe'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/ftp/python/3.7.2/python-3.7.2-amd64.exe'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】WinRAR穿透漏洞（CVE-2018-20250）
+  
+  【复现要点（语料节选）】
+  %3Cp%3EWinRAR 代码执行相关的CVE 编号如下：%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3ECVE-2018-20250,CVE-2018-20251, CVE-2018-20252, CVE-2018-20253%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E这里我们复现最开始的WinRAR目录穿越漏洞（CVE-2018-20250）。%3C/p%3E
+  %3Ch2%3E漏洞详情%3C/h2%3E
+  %3Ch3%3E原理：%3C/h3%3E
+  %3Cp%3EWinRAR目录穿越漏洞（CVE-2018-20250）：%3C/p%3E
+  %3Cp%3E　　该漏洞是由于WinRAR 所使用的一个陈旧的动态链接库UNACEV2.dll所造成的，该动态链接库在2006 年被编译，没有任何的基础保护机制(ASLR,DEP 等)。该动态链接库的作用是处理ACE 格式文件。而在解压处理过程中存在一处目录穿越漏洞,允许解压过程写入文件至开机启动项，导致代码执行。%3C/p%3E
+  %3Ch3%3E影响版本：%3C/h3%3E
+  %3Cblockquote%3E
+  %3Cp%3EWinRAR < 5.70 Beta 1%3C/p%3E
+  %3Cp%3EBandizip < = 6.2.0.0%3C/p%3E
+  %3Cp%3E好压(2345压缩) < = 5.9.8.10907%3C/p%3E
+  %3Cp%3E360压缩 < = 4.0.0.1170%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch3%3E漏洞利用条件：%3C/h3%3E
+  %3Cp%3E　　攻击不能跨盘符，即受害者进行解压文件触发漏洞时，必须在系统盘，且在不知道计算机主机名的情况下，只能在主浏览器的默认下载路径下（C:\Users\Administrator\Downloads）或者桌面进行解压，或者多猜几个启动项路径。产生漏洞的DLL文件：UNACEV2.DLL，不能识别相对路径，文件名部分必须为绝对路径。%3C/p%3E
+  %3Cp%3E　　以下是几种机器的开机启动项路径，可以看到在个人PC上受用户名影响，无法猜测到准确的路径，而服务器上一般不会修改用户名，所以这个漏洞在服务器上利用度比较高。%3C/p%3E
+  %3Cp%3EWin2003开机启动项路径：C:\Documents and Settings\Administrator\「开始」菜单\程序\启动%3C/p%3E
+  %3Cp%3EWin2008开机启动项路径：C:\Users\Administrator\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup%3C/p%3E
+  %3Cp%3EWin2012开机启动项路径：C:\Users\Ad
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-64659）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164659
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://github.com/360-A-Team/CVE-2018-20250%3C/p%3E
+  https://github.com/WyAtu/CVE-2018-20250%3C/p%3E
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270620737277.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WinRAR穿透漏洞（CVE-2018-20250）
+    Description: |
+      【语料描述】WinRAR穿透漏洞（CVE-2018-20250）
+      
+      【复现要点（语料节选）】
+      %3Cp%3EWinRAR 代码执行相关的CVE 编号如下：%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3ECVE-2018-20250,CVE-2018-20251, CVE-2018-20252, CVE-2018-20253%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E这里我们复现最开始的WinRAR目录穿越漏洞（CVE-2018-20250）。%3C/p%3E
+      %3Ch2%3E漏洞详情%3C/h2%3E
+      %3Ch3%3E原理：%3C/h3%3E
+      %3Cp%3EWinRAR目录穿越漏洞（CVE-2018-20250）：%3C/p%3E
+      %3Cp%3E　　该漏洞是由于WinRAR 所使用的一个陈旧的动态链接库UNACEV2.dll所造成的，该动态链接库在2006 年被编译，没有任何的基础保护机制(ASLR,DEP 等)。该动态链接库的作用是处理ACE 格式文件。而在解压处理过程中存在一处目录穿越漏洞,允许解压过程写入文件至开机启动项，导致代码执行。%3C/p%3E
+      %3Ch3%3E影响版本：%3C/h3%3E
+      %3Cblockquote%3E
+      %3Cp%3EWinRAR < 5.70 Beta 1%3C/p%3E
+      %3Cp%3EBandizip < = 6.2.0.0%3C/p%3E
+      %3Cp%3E好压(2345压缩) < = 5.9.8.10907%3C/p%3E
+      %3Cp%3E360压缩 < = 4.0.0.1170%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch3%3E漏洞利用条件：%3C/h3%3E
+      %3Cp%3E　　攻击不能跨盘符，即受害者进行解压文件触发漏洞时，必须在系统盘，且在不知道计算机主机名的情况下，只能在主浏览器的默认下载路径下（C:\Users\Administrator\Downloads）或者桌面进行解压，或者多猜几个启动项路径。产生漏洞的DLL文件：UNACEV2.DLL，不能识别相对路径，文件名部分必须为绝对路径。%3C/p%3E
+      %3Cp%3E　　以下是几种机器的开机启动项路径，可以看到在个人PC上受用户名影响，无法猜测到准确的路径，而服务器上一般不会修改用户名，所以这个漏洞在服务器上利用度比较高。%3C/p%3E
+      %3Cp%3EWin2003开机启动项路径：C:\Documents and Settings\Administrator\「开始」菜单\程序\启动%3C/p%3E
+      %3Cp%3EWin2008开机启动项路径：C:\Users\Administrator\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup%3C/p%3E
+      %3Cp%3EWin2012开机启动项路径：C:\Users\Ad
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-64659）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-64659)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-64659). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

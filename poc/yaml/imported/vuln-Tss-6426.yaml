@@ -1,0 +1,172 @@
+Id:
+VulnIde: 'vuln-Tss-6426'
+Name: 'Grafana 路径遍历漏洞（CVE-2021-43798）'
+CVEId: 'CVE-2021-43798'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/public/plugins/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Grafana 路径遍历漏洞（CVE-2021-43798）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2021-43798%3C/h1%3E
+  %3Ch3%3E# 安装%3C/h3%3E
+  %3Cul%3E
+  %3Cli%3E克隆回购 *%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/nuker/CVE-2021-43798
+  %3C/pre%3E
+  %3Cul%3E
+  %3Cli%3E安装要求 *%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epip install -r requirements.txt
+  %3C/pre%3E
+  %3Cul%3E
+  %3Cli%3E运行Python文件 *%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 cve.py -f FILE [-s]
+  %3C/pre%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2021-43798
+  ## Install
+  *Clone repo*
+  ```
+  git clone https://github.com/nuker/CVE-2021-43798
+  ```
+  *Install requirements*
+  ```
+  pip install -r requirements.txt
+  ```
+  *Run python file*
+  ```py
+  python3 cve.py -f FILE [-s]
+  ```
+  #!/usr/bin/python3
+  # Exploit Title: Grafana versions >= v8.3.0 Directory Traversal / Arbituary File Read
+  # Date: 2023-07-18
+  # Exploit Author: nuker
+  # Vendor Homepage: (https://grafana.com/)
+  # Version: v8.0.0
+  # Tested on: Debian (https://wiki.vulnlab.com/hints-and-walkthroughs/easy/data)
+  # CVE : CVE-2021-43798
+  import requests
+  import argparse
+  from random import choice
+  from requests import Request
+  from colorama import Fore, Style, init
+  init(autoreset=True)
+  parser = argparse.ArgumentParser()
+  par
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13526）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113526
+  https://github.com/nuker/CVE-2021-43798
+  https://wiki.vulnlab.com/hints-and-walkthroughs/easy/data
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Grafana 路径遍历漏洞（CVE-2021-43798）
+    Description: |
+      【语料描述】Grafana 路径遍历漏洞（CVE-2021-43798）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2021-43798%3C/h1%3E
+      %3Ch3%3E# 安装%3C/h3%3E
+      %3Cul%3E
+      %3Cli%3E克隆回购 *%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Egit clone https://github.com/nuker/CVE-2021-43798
+      %3C/pre%3E
+      %3Cul%3E
+      %3Cli%3E安装要求 *%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epip install -r requirements.txt
+      %3C/pre%3E
+      %3Cul%3E
+      %3Cli%3E运行Python文件 *%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 cve.py -f FILE [-s]
+      %3C/pre%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2021-43798
+      ## Install
+      *Clone repo*
+      ```
+      git clone https://github.com/nuker/CVE-2021-43798
+      ```
+      *Install requirements*
+      ```
+      pip install -r requirements.txt
+      ```
+      *Run python file*
+      ```py
+      python3 cve.py -f FILE [-s]
+      ```
+      #!/usr/bin/python3
+      # Exploit Title: Grafana versions >= v8.3.0 Directory Traversal / Arbituary File Read
+      # Date: 2023-07-18
+      # Exploit Author: nuker
+      # Vendor Homepage: (https://grafana.com/)
+      # Version: v8.0.0
+      # Tested on: Debian (https://wiki.vulnlab.com/hints-and-walkthroughs/easy/data)
+      # CVE : CVE-2021-43798
+      import requests
+      import argparse
+      from random import choice
+      from requests import Request
+      from colorama import Fore, Style, init
+      init(autoreset=True)
+      parser = argparse.ArgumentParser()
+      par
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13526）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13526)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13526). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

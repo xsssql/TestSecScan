@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000012
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules: []
+TestDepth: pack
+Verification: unverified
+Confidence: 90
+Author: ""
+CweId: "89"
+CvssScore: "8.6"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - sqli
+  - blind-sqli
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SQL注入-时间盲注
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：对每个流量包的 URL 参数、表单、
+      JSON 嵌套字段、表单内嵌 JSON 注入数据库延时函数 payload（SLEEP/pg_sleep/WAITFOR DELAY，秒数取
+      随机档位值）。每次扫描随机生成 ≥3 个不同的延时档位（每档都在 2-8 秒之间随机），响应耗时显著超过
+      「基线 + 档位延时×75%」记为该档候选；全部检测完成后等待 10 秒等服务器恢复再逐候选复测，复测仍达标
+      才确认该档；**至少 3 个不同延时档位全部复测确认**才判定——多个随机档位的耗时都与请求延时强相关，
+      才能证明延时由注入控制，彻底排除"扫描导致网站变慢"的误报；命中后漏洞详情请求包中金黄高亮注入的
+      延时 payload，匹配公式记录基线耗时与确认的档位清单。
+    Solution: |
+      使用参数化查询/预编译语句处理所有用户输入，禁止 SQL 字符串拼接；
+      对输入做类型与白名单校验；数据库账户最小权限并与应用账户分离；
+      限制数据库账户执行 SLEEP/BENCHMARK 等函数的权限，缩短应用查询超时时间。
+    AffectedProducts: ""
+  en:
+    Name: SQL Injection - Time-based Blind
+    Description: |
+      Built-in privileged detection on the scan node (no probing rules required; automatically routed by vulnerability template ID): the URL parameters, forms,
+      JSON nested fields, and form-embedded JSON of each traffic packet are injected with database delay function payloads (SLEEP/pg_sleep/WAITFOR DELAY, with the seconds taken from
+      random tier values). Each scan randomly generates ≥3 different delay tiers (each tier randomized between 2-8 seconds); a response time significantly exceeding
+      "baseline + tier delay ×75%" is recorded as a candidate for that tier; after all detection completes, wait 10 seconds for the server to recover, then retest each candidate; only if the retest still meets the threshold
+      is that tier confirmed; a verdict requires **at least 3 different delay tiers all confirmed by retest** — only when the timings of multiple random tiers are strongly correlated with the request delay
+      can it be proven that the delay is controlled by the injection, thoroughly excluding the "scanning slows the site down" false positive; on a hit, the vulnerability detail request packet highlights in gold the injected
+      delay payload, and the matching formula records the baseline time and the confirmed tier list.
+    Solution: |
+      Handle all user input with parameterized queries/prepared statements and disallow SQL string concatenation;
+      validate input with type and whitelist checks; grant database accounts least privilege and keep them separate from application accounts;
+      revoke database accounts' permission to execute functions such as SLEEP/BENCHMARK and shorten application query timeouts.
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-09T00:00:00+08:00
+References: https://owasp.org/www-community/attacks/SQL_Injection
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

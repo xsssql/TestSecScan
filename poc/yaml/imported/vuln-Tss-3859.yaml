@@ -1,0 +1,87 @@
+Id:
+VulnIde: 'vuln-Tss-3859'
+Name: 'UEditor编辑器两个版本任意文件上传漏洞分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/website/download.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/controller.ashx?action=catchimage'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】UEditor编辑器两个版本任意文件上传漏洞分析
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cp data-lake-id="a20d224c568e48b9d67847a2c66a8c01_p_0"%3E%3Cstrong%3EUEditor是一款所见即所得的开源富文本编辑器，具有轻量、可定制、用户体验优秀等特点，被广大WEB应用程序所使用。本次爆出的高危漏洞属于.NET版本，其它的版本暂时不受影响。漏洞成因是在抓取远程数据源的时候未对文件后缀名做验证导致任意文件写入漏洞，黑客利用此漏洞可以在服务器上执行任意指令，综合评级高危。由于时间仓促，本文分析不到位的地方还请多多谅解。%3C/strong%3E%3C/p%3E%3Ch2 id="h2-2" data-lake-id="4601e3b2a8745688e4abcba620d5a54b"%3E漏洞利用%3C/h2%3E%3Cp data-lake-id="bed06b2906d38f9df6f3e5643e6ed6c4"%3E笔者本地测试的编辑器是官方下载最新的版本1.4.3.3 %3Ca href="http://ueditor.baidu.com/website/download.html" target="_blank"%3Ehttp://ueditor.baidu.com/website/download.html%3C/a%3E%3C/p%3E%3Cp data-lake-id="33b73592762dd7c0905bd6318d13b303"%3E
+  %3Cimg src="/ueditor/php/upload/image/20231217/1702801477500357.jpeg" title="UEditor编辑器两个版本任意文件上传漏洞分析" alt="1618077445004-42ee7e6e-fdaa-4707-a89b-aeaf457ba814.jpeg"%3E%3C/img%3E
+  %3C/p%3E%3Cp data-lake-id="13425e58870a5e8cce94fabfa61cdcdc"%3E本地构造一个html，因为不是上传漏洞所以enctype 不需要指定为multipart/form-data ， 之前见到有poc指定了这个值。完整的poc如下%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E<form action="http://xxxxxxxxx/controller.ashx
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2076）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102076
+  https://github.com/fex-team/ueditor/blob/dev-1.5.0/net/App_Code/CrawlerHandler.cs
+  https://github.com/fex-team/ueditor/blob/dev-1.5.0/net/App_Code/CrawlerHandler.cs%3C/a%3E）和官方发布版本1.4.3.3最大的区别，在1.5.0版本中删除了此处的判断，导致在任意一个ip地址或域名下都可以执行exp如下图%3C/p%3E%3Cp
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: UEditor编辑器两个版本任意文件上传漏洞分析
+    Description: |
+      【语料描述】UEditor编辑器两个版本任意文件上传漏洞分析
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cp data-lake-id="a20d224c568e48b9d67847a2c66a8c01_p_0"%3E%3Cstrong%3EUEditor是一款所见即所得的开源富文本编辑器，具有轻量、可定制、用户体验优秀等特点，被广大WEB应用程序所使用。本次爆出的高危漏洞属于.NET版本，其它的版本暂时不受影响。漏洞成因是在抓取远程数据源的时候未对文件后缀名做验证导致任意文件写入漏洞，黑客利用此漏洞可以在服务器上执行任意指令，综合评级高危。由于时间仓促，本文分析不到位的地方还请多多谅解。%3C/strong%3E%3C/p%3E%3Ch2 id="h2-2" data-lake-id="4601e3b2a8745688e4abcba620d5a54b"%3E漏洞利用%3C/h2%3E%3Cp data-lake-id="bed06b2906d38f9df6f3e5643e6ed6c4"%3E笔者本地测试的编辑器是官方下载最新的版本1.4.3.3 %3Ca href="http://ueditor.baidu.com/website/download.html" target="_blank"%3Ehttp://ueditor.baidu.com/website/download.html%3C/a%3E%3C/p%3E%3Cp data-lake-id="33b73592762dd7c0905bd6318d13b303"%3E
+      %3Cimg src="/ueditor/php/upload/image/20231217/1702801477500357.jpeg" title="UEditor编辑器两个版本任意文件上传漏洞分析" alt="1618077445004-42ee7e6e-fdaa-4707-a89b-aeaf457ba814.jpeg"%3E%3C/img%3E
+      %3C/p%3E%3Cp data-lake-id="13425e58870a5e8cce94fabfa61cdcdc"%3E本地构造一个html，因为不是上传漏洞所以enctype 不需要指定为multipart/form-data ， 之前见到有poc指定了这个值。完整的poc如下%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E<form action="http://xxxxxxxxx/controller.ashx
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2076）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2076)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2076). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,82 @@
+Id:
+VulnIde: 'vuln-Tss-3869'
+Name: '帝国(EmpireCMS)7.5的两个后台RCE审计'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/p/7c818ddc5731'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】帝国(EmpireCMS)7.5的两个后台RCE审计
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 id="toc-0" data-lake-id="96308452a9458179f8a3c65c5028a755"%3E后台RCE-增加自定义页面%3C/h2%3E%3Ch3 id="toc-1" data-lake-id="ae42543d1df0cdb443b1208a82a99181"%3E漏洞复现%3C/h3%3E%3Cp data-lake-id="fdfd8aa0b7ad593425788404ece16bd1"%3E这个漏洞挖掘最初来源于qclover师傅:%3Ca href="http://qclover.cn/2018/10/10/EmpireCMS_V7.5的一次审计.html" target="_blank"%3EEmpireCMS_V7.5的一次审计%3C/a%3E%3C/p%3E%3Cp data-lake-id="6f84a622ad4de83354defb23fc293a80"%3E但是在这篇复现的文章中还是有一些出入的地方，比如说getshell的具体位置和成因。这里重新跟进分析一下%3C/p%3E%3Cp data-lake-id="8fbd821fc20bc3fd5b1fef6382ea0208"%3E首先看一下getshell的流程，这个洞有点像黑盒to白盒%3C/p%3E%3Cp data-lake-id="c9f9b21353061950bcdfa3e8fb97f999"%3E
+  %3Cimg src="/ueditor/php/upload/image/20231217/1702801829527012.png" title="帝国(EmpireCMS)7.5的两个后台RCE审计" alt="1614092647459-cd9b1953-0783-46db-87d0-7795f7276823.png"%3E%3C/img%3E
+  %3C/p%3E%3Cp data-lake-id="f0a8cd293c1cd24d5e939fcd15432936"%3E增加页面功能，会在程序根目录生成一个shell.php，访问为phpinfo结果%3C/p%3E%3Cp data-lake-id="3367e57d566a2d195ce8cc0e18f45dd6"%3E
+  %3Cimg src="/ueditor/php/upload/image/20231217/1702801829719943.png" ti
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2095）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102095
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 帝国(EmpireCMS)7.5的两个后台RCE审计
+    Description: |
+      【语料描述】帝国(EmpireCMS)7.5的两个后台RCE审计
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 id="toc-0" data-lake-id="96308452a9458179f8a3c65c5028a755"%3E后台RCE-增加自定义页面%3C/h2%3E%3Ch3 id="toc-1" data-lake-id="ae42543d1df0cdb443b1208a82a99181"%3E漏洞复现%3C/h3%3E%3Cp data-lake-id="fdfd8aa0b7ad593425788404ece16bd1"%3E这个漏洞挖掘最初来源于qclover师傅:%3Ca href="http://qclover.cn/2018/10/10/EmpireCMS_V7.5的一次审计.html" target="_blank"%3EEmpireCMS_V7.5的一次审计%3C/a%3E%3C/p%3E%3Cp data-lake-id="6f84a622ad4de83354defb23fc293a80"%3E但是在这篇复现的文章中还是有一些出入的地方，比如说getshell的具体位置和成因。这里重新跟进分析一下%3C/p%3E%3Cp data-lake-id="8fbd821fc20bc3fd5b1fef6382ea0208"%3E首先看一下getshell的流程，这个洞有点像黑盒to白盒%3C/p%3E%3Cp data-lake-id="c9f9b21353061950bcdfa3e8fb97f999"%3E
+      %3Cimg src="/ueditor/php/upload/image/20231217/1702801829527012.png" title="帝国(EmpireCMS)7.5的两个后台RCE审计" alt="1614092647459-cd9b1953-0783-46db-87d0-7795f7276823.png"%3E%3C/img%3E
+      %3C/p%3E%3Cp data-lake-id="f0a8cd293c1cd24d5e939fcd15432936"%3E增加页面功能，会在程序根目录生成一个shell.php，访问为phpinfo结果%3C/p%3E%3Cp data-lake-id="3367e57d566a2d195ce8cc0e18f45dd6"%3E
+      %3Cimg src="/ueditor/php/upload/image/20231217/1702801829719943.png" ti
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2095）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2095)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2095). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

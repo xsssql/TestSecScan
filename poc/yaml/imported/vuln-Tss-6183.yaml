@@ -1,0 +1,141 @@
+Id:
+VulnIde: 'vuln-Tss-6183'
+Name: 'CVE-2020-9484：Tomcat Session 反序列化复现'
+CVEId: 'CVE-2020-9484'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/maven2/org/apache/tomcat/tomca'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/artifact/org.codehaus.groovy/groovy/2.3.9'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-9484：Tomcat Session 反序列化复现
+  
+  【复现要点（语料节选）】
+  %3Cbr%3ECVE-2020-9484：Tomcat Session 反序列化复现，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240629/CVE20209484TomcatSession反序列化复现.pdf|" title="CVE20209484Tomcat Session 反序列化复现.pdf"%3ECVE20209484Tomcat Session 反序列化复现.pdf%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  CVE-2020-9484：Tomcat Session 反序列化复现
+  原创  🐟 Timeline Sec 
+  2020-07-18原文
+  收录于话题
+  #CVE 8
+  #漏洞复现 111
+  #Tomcat 28
+  #漏洞复现文章合集 70
+  上方蓝色字体关注我们，一起学安全！
+  本文作者：🐟 @Timeline Sec
+  本文字数：1197
+  阅读时长：3~4min
+  声明：请勿用作违法用途，否则后果自负
+  0x01 简介
+  Apache Tomcat 是 一 个 开 放 源 代 码 、 运 行 servlet 和 JSP 
+  Web应用软件的基于Java的Web应用软件容器。
+  0x02 漏洞概述
+  这次是由于错误配置和 org.apache.catalina.session.FileStore 的 LFI 
+  和 反 序 列 化 漏 洞 引 起 的  RCE 。
+  当配置了 org.apache.catalina.session.PersistentManager 并且使用 
+  org.apache.catalina.session.FileStore 来 储 存  session 时 , 
+  用 户 可 以 通 过  org.apache.catalina.session.FileStore 的 一 个  LFI 
+  漏 洞 来 读 取 服 务 器 上 任 意 以  
+  .session结尾的文件。然后通过反序列化来运行 .session 文件。
+  默 认 情 况 是 使 用  org.apache.catalina.session.StandardManager, 将  
+  session 储 存 到 内 存 ， 而  PersistentManager 会 将 不 常 用 的  session swap
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11956）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111956
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2020-
+  https://github.com/masahiro331/CVE-2020-9484
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-9484：Tomcat Session 反序列化复现
+    Description: |
+      【语料描述】CVE-2020-9484：Tomcat Session 反序列化复现
+      
+      【复现要点（语料节选）】
+      %3Cbr%3ECVE-2020-9484：Tomcat Session 反序列化复现，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240629/CVE20209484TomcatSession反序列化复现.pdf|" title="CVE20209484Tomcat Session 反序列化复现.pdf"%3ECVE20209484Tomcat Session 反序列化复现.pdf%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      CVE-2020-9484：Tomcat Session 反序列化复现
+      原创  🐟 Timeline Sec 
+      2020-07-18原文
+      收录于话题
+      #CVE 8
+      #漏洞复现 111
+      #Tomcat 28
+      #漏洞复现文章合集 70
+      上方蓝色字体关注我们，一起学安全！
+      本文作者：🐟 @Timeline Sec
+      本文字数：1197
+      阅读时长：3~4min
+      声明：请勿用作违法用途，否则后果自负
+      0x01 简介
+      Apache Tomcat 是 一 个 开 放 源 代 码 、 运 行 servlet 和 JSP 
+      Web应用软件的基于Java的Web应用软件容器。
+      0x02 漏洞概述
+      这次是由于错误配置和 org.apache.catalina.session.FileStore 的 LFI 
+      和 反 序 列 化 漏 洞 引 起 的  RCE 。
+      当配置了 org.apache.catalina.session.PersistentManager 并且使用 
+      org.apache.catalina.session.FileStore 来 储 存  session 时 , 
+      用 户 可 以 通 过  org.apache.catalina.session.FileStore 的 一 个  LFI 
+      漏 洞 来 读 取 服 务 器 上 任 意 以  
+      .session结尾的文件。然后通过反序列化来运行 .session 文件。
+      默 认 情 况 是 使 用  org.apache.catalina.session.StandardManager, 将  
+      session 储 存 到 内 存 ， 而  PersistentManager 会 将 不 常 用 的  session swap
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11956）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11956)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11956). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

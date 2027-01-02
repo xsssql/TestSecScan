@@ -1,0 +1,76 @@
+Checked: false
+Id: 1
+VulnIde: vuln-go-2309
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: low
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求首页，逐条检查安全响应头是否缺失
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: regex
+    ResponseIndex: -1
+    Target: header
+    Condition: not_match
+    Content: (?i)access\-control\-allow\-origin
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-942
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - security-header
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CORS 通配符配置
+    Description: |-
+      ACAO 为 *
+      响应头中**同时缺失**以下全部头才判定：
+        access-control-allow-origin
+      【为什么用 not_match】缺失类问题只能靠「匹配不到」来判定；头名用大小写不敏感正则，因为 HTTP 客户端会把头名规范成 X-Frame-Options 这类形式。
+      响应头可能在 CDN/反代层补齐，实际防护由边缘节点提供——此时不命中并不代表站点一定暴露；反之缺失也不等于可利用（需结合具体攻击场景）。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: CORS 精确白名单
+    AffectedProducts: 未配置安全响应头的站点
+  en:
+    Name: CORS Wildcard Configuration
+    Description: |-
+      ACAO set to *
+      A finding is reported only when all of the following headers are **simultaneously missing** from the response headers:
+        access-control-allow-origin
+      [Why not_match] Missing-header issues can only be determined by "no match"; header names use case-insensitive regexes because HTTP clients normalize header names into forms such as X-Frame-Options.
+      Response headers may be filled in at the CDN/reverse proxy layer, where actual protection is provided by edge nodes — in that case, a non-match does not necessarily mean the site is exposed; conversely, missing headers do not necessarily mean exploitable (the specific attack scenario must be considered).
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic has been reimplemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: CORS exact whitelist
+    AffectedProducts: Sites without security response headers configured
+PocType: yaml
+AddTime: 2026-10-16T20:03:57.2681102+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: 8a146bd67b2a607934ccd87146a9f4b7
+Vip: 0

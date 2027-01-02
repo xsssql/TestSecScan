@@ -1,0 +1,111 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-073
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /.svn/entries
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /.svn/entries
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /.svn/wc.db
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /.svn/wc.db
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /.svn/format
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /.svn/format
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_all
+    Content: |-
+      svn:wc:
+      svn:entry:
+    Logic: and
+    SpecialRules: []
+TestDepth: single-dir
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SVN 仓库信息暴露
+    Description: |-
+      检测 SVN 仓库信息暴露 的未授权访问 / 暴露面。
+
+      判定依据：先按测试深度 single-dir（**目录扫描**）把每个勾选的 URL 裂变为各级目录，再在每一级目录上
+      **逐条请求**下列探测路径（/.svn/entries / /.svn/wc.db / /.svn/format）；响应状态码为 200 且响应体命中下列特征签名（需同时命中）即判定存在暴露：
+      svn:wc: / svn:entry:
+
+      说明：`.svn/wc.db` 可下载即等于源码与历史泄露。
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: 任意 SVN 工作副本（Web 根目录含 .svn）
+  en:
+    Name: SVN Repository Exposure
+    Description: |-
+      Detects unauthorized access / exposure of SVN Repository Exposure.
+
+      Judgment basis: with TestDepth single-dir (**directory scan**) each selected URL is first split into its
+      directory levels, then every probe path below is **requested one by one** on each level (/.svn/entries / /.svn/wc.db / /.svn/format);
+      a hit requires HTTP 200 plus the response body matching all of the following signatures:
+      svn:wc: / svn:entry:
+
+      Note: a downloadable `.svn/wc.db` means source and history leak.
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: SVN Repository Exposure (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 3
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-6274'
+Name: 'LightCMS 全版本后台 RCE 0day 分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/upload/image/202105/cbf1k61csMcM1pAheP34DxrcUIjDS1kF5bPaCYnC.gif'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】LightCMS 全版本后台 RCE 0day 分析
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/7O3IDinOpFdmUdcjECro8Q"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3EAuthor：颖奇 L’Amore%3C/p%3E
+  %3Cp%3EBlog：www.gem-love.com%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x00 前言%3C/strong%3E%3C/p%3E
+  %3Cp%3ELightCMS 是一款基于 Laravel 框架的 CMS，但前台没什么东西，主要作为一个后台管理系统。这个 CMS 我在春节期间就挖过了，但是因为全部都是一些数据库操作，最终放弃了。今天在伟大的郭院士的指导下，终于调出了这个郭院士挖到的 0day。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x01 文件上传%3C/strong%3E%3C/p%3E
+  %3Cp%3E这个 0day 是一个 Phar 反序列化打 Laravel RCE 的洞，因此需要能够将 phar 文件上传，在后台的内容管理中不难发现图像上传位点%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683342851247.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E查看其 HTML 源代码，js Event 提交图片到一个上传接口%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683343886957.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E跟进其模板中来看一下%3C/p%3E
+  %3Cp%3Eresources/views/admin/content/add.blade.php%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683344818719.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E上传接口是渲染的一个 Laravel 的路由，来看一下这个路由，使用了 NEditorController 这个控制器%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683345125074.png" alt=
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12357）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112357
+  https://mp.weixin.qq.com/s/7O3IDinOpFdmUdcjECro8Q
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719683342851247.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: LightCMS 全版本后台 RCE 0day 分析
+    Description: |
+      【语料描述】LightCMS 全版本后台 RCE 0day 分析
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/7O3IDinOpFdmUdcjECro8Q"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3EAuthor：颖奇 L’Amore%3C/p%3E
+      %3Cp%3EBlog：www.gem-love.com%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x00 前言%3C/strong%3E%3C/p%3E
+      %3Cp%3ELightCMS 是一款基于 Laravel 框架的 CMS，但前台没什么东西，主要作为一个后台管理系统。这个 CMS 我在春节期间就挖过了，但是因为全部都是一些数据库操作，最终放弃了。今天在伟大的郭院士的指导下，终于调出了这个郭院士挖到的 0day。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x01 文件上传%3C/strong%3E%3C/p%3E
+      %3Cp%3E这个 0day 是一个 Phar 反序列化打 Laravel RCE 的洞，因此需要能够将 phar 文件上传，在后台的内容管理中不难发现图像上传位点%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683342851247.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E查看其 HTML 源代码，js Event 提交图片到一个上传接口%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683343886957.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E跟进其模板中来看一下%3C/p%3E
+      %3Cp%3Eresources/views/admin/content/add.blade.php%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683344818719.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E上传接口是渲染的一个 Laravel 的路由，来看一下这个路由，使用了 NEditorController 这个控制器%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719683345125074.png" alt=
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12357）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12357)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12357). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

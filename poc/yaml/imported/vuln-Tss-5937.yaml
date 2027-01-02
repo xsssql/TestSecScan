@@ -1,0 +1,147 @@
+Id:
+VulnIde: 'vuln-Tss-5937'
+Name: 'cve-2023-50164-Apache Struts2 目录遍历漏洞（CVE-2023-50164）'
+CVEId: 'cve-2023-50164'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/path/to/upload.action'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/upload/upload.action'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】cve-2023-50164-Apache Struts2 目录遍历漏洞（CVE-2023-50164）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-50164收件箱%3C/h1%3E
+  %3Cp%3E安装%3C/p%3E
+  %3Cp%3E要安装此工具，您必须安装并配置至少为1.20的Go版本。%3C/p%3E
+  %3Cp%3E$ go安装github.com/dwisiswant0/cve-2023-50164-poc@latest%3C/p%3E
+  %3Cp%3E或者，您可以通过DIY来编译：%3Cbr%3E
+  $git clone AAhttp://github.com/dwisiswant0/cve-2023-50164-poc cve-2023 - 50164-poc/%3Cbr%3E
+  $ CD $_%3Cbr%3E
+  $去建造。%3C/p%3E
+  %3Cp%3E它是如何运作的？%3C/p%3E
+  %3Cp%3E该工具通过一系列阶段运行来执行漏洞利用。%3Cbr%3E
+  例如，如果您想上传'/路径/to/file-you-want-to-upload.txt '文件，该工具将执行以下操作：%3C/p%3E
+  %3Cp%3E1.它将指定的文件压缩为WAR文件，在%3Cbr%3E
+  操作系统特定的临时目录。因此，该工具假设RTL上下文文件路径是%3Cbr%3E
+  '/file-you-want-to-upload/file-you-want-to-upload.文本'。%3C/p%3E
+  %3Cp%3E2.它检查Servle上下文文件路径是否已经存在。如果出现，该工具将立即返回%3Cbr%3E
+  错误.%3C/p%3E
+  %3Cp%3E3.该工具尝试通过操纵文件上传参数来上传WAR文件。%3C/p%3E
+  %3Cp%3E4.随后，它会双重检查Servle上下文文件路径的可用性（状态代码200），%3Cbr%3E
+  指示文件上传成功。%3C/p%3E
+  %3Cp%3E使用%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ cve-2023-50164-poc -h
+   UTE-2023-50164收件箱
+   --
+   编码人：@dwisiwant0
+  用途：
+   cve-2023-50164-poc -<URL>u-f<FILE>-p<PATH>
+  选项 ：
+   -u，--url<URL> 指定上传端点URL
+   -f，--文件<FILE> 提供有效负载文件以供上传
+   -t，--se-seq<N> 生成N次穿越序列（默认：“0”）
+   -p，--路径<PATH> 指定可访问根目录的路径
+   -w，-win，--窗户 将斜线（“/”）字符重新命名为Windows分隔符（“\”）
+  示例：
+   cve-2023-50164-poc -u http://host/path/to/upload.action -f foo. tpt-t 1 -p网络应用程序
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-10786）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110786
+  https://github.com/dwisiswant0/cve-2023-50164-poc
+  http://github.com/dwisiswant0/cve-2023-50164-poc
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: cve-2023-50164-Apache Struts2 目录遍历漏洞（CVE-2023-50164）
+    Description: |
+      【语料描述】cve-2023-50164-Apache Struts2 目录遍历漏洞（CVE-2023-50164）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-50164收件箱%3C/h1%3E
+      %3Cp%3E安装%3C/p%3E
+      %3Cp%3E要安装此工具，您必须安装并配置至少为1.20的Go版本。%3C/p%3E
+      %3Cp%3E$ go安装github.com/dwisiswant0/cve-2023-50164-poc@latest%3C/p%3E
+      %3Cp%3E或者，您可以通过DIY来编译：%3Cbr%3E
+      $git clone AAhttp://github.com/dwisiswant0/cve-2023-50164-poc cve-2023 - 50164-poc/%3Cbr%3E
+      $ CD $_%3Cbr%3E
+      $去建造。%3C/p%3E
+      %3Cp%3E它是如何运作的？%3C/p%3E
+      %3Cp%3E该工具通过一系列阶段运行来执行漏洞利用。%3Cbr%3E
+      例如，如果您想上传'/路径/to/file-you-want-to-upload.txt '文件，该工具将执行以下操作：%3C/p%3E
+      %3Cp%3E1.它将指定的文件压缩为WAR文件，在%3Cbr%3E
+      操作系统特定的临时目录。因此，该工具假设RTL上下文文件路径是%3Cbr%3E
+      '/file-you-want-to-upload/file-you-want-to-upload.文本'。%3C/p%3E
+      %3Cp%3E2.它检查Servle上下文文件路径是否已经存在。如果出现，该工具将立即返回%3Cbr%3E
+      错误.%3C/p%3E
+      %3Cp%3E3.该工具尝试通过操纵文件上传参数来上传WAR文件。%3C/p%3E
+      %3Cp%3E4.随后，它会双重检查Servle上下文文件路径的可用性（状态代码200），%3Cbr%3E
+      指示文件上传成功。%3C/p%3E
+      %3Cp%3E使用%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ cve-2023-50164-poc -h
+       UTE-2023-50164收件箱
+       --
+       编码人：@dwisiwant0
+      用途：
+       cve-2023-50164-poc -<URL>u-f<FILE>-p<PATH>
+      选项 ：
+       -u，--url<URL> 指定上传端点URL
+       -f，--文件<FILE> 提供有效负载文件以供上传
+       -t，--se-seq<N> 生成N次穿越序列（默认：“0”）
+       -p，--路径<PATH> 指定可访问根目录的路径
+       -w，-win，--窗户 将斜线（“/”）字符重新命名为Windows分隔符（“\”）
+      示例：
+       cve-2023-50164-poc -u http://host/path/to/upload.action -f foo. tpt-t 1 -p网络应用程序
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-10786）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-10786)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-10786). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-mssql-browser
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SQL Server Browser 组件探测（UDP）
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26；UDP 直发 1434）：主机扫描发送 SSRP CLNT_UCAST_EX（单字节 0x02），SQL Server Browser 回 token 流（ServerName/InstanceName/IsClustered/Version），确认组件并从 Version token 提取产品版本号（如 15.0.2000.5）。
+      识别成功后资产 Service 记为 mssql-browser，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——SSRP 是 SQL Server 官方发现服务（非漏洞），但会向任意 UDP 查询者泄露实例名/端口清单（信息暴露提示见描述）；版本已入资产供人工核对 SQL Server 补丁水位。
+    Solution: 组件识别本身无风险；无需 Browser 服务时停用 SQL Server Browser 服务，或防火墙仅放行可信网段。
+    AffectedProducts: Microsoft SQL Server (Browser Service)
+  en:
+    Name: SQL Server Browser component probe (UDP)
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26; UDP direct to 1434): the host scan sends an SSRP CLNT_UCAST_EX (single byte 0x02); the SQL Server Browser replies with a token stream (ServerName/InstanceName/IsClustered/Version), confirming the component and extracting the product version from the Version token (e.g. 15.0.2000.5).
+      On success the asset Service is recorded as mssql-browser; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — SSRP is the official SQL Server discovery service (not a vulnerability), but it discloses instance names/port lists to any UDP querier (disclosure noted; the version is stored on the asset for patch-level checks).
+    Solution: Identification itself is risk-free; disable the SQL Server Browser service when not needed, or firewall it to trusted segments.
+    AffectedProducts: Microsoft SQL Server (Browser Service)
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: mssql-browser
+  Network: udp
+  TLSMode: plain
+  Ports: "1434"
+  Steps:
+    - SendHex: "02"
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: \x04\x00
+  IdentifyStep: 0
+  VersionExtract: \x04\x00.([0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4})
+  VersionStep: 0

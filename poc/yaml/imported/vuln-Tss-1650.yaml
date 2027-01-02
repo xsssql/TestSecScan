@@ -1,0 +1,82 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-1650
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /containers/json
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测请求：未授权列举容器（Docker Remote API 2375）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains_any
+    Content: |-
+      "PrivatePort"
+      "PublicPort"
+      "Names":[
+      "ImageID"
+      "ImageId"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - rce
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: docker api未授权导致RCE漏洞
+    Description: |-
+      Docker 是一个开源的引擎可以轻松地为任何应用创建一个轻量级的、可移植的、自给自足的容器。开发者在笔记本上编译测试通过的容器可以批量地在生产环境中部署包括 VMs、bare metal、OpenStack 集群和其他的基础应用平台Docker。
+      判定依据：开放的 Docker Remote API `/containers/json` 返回容器数组，元素含 `"Id"`、`"Names":[`、`"Image"`、`"PrivatePort"`、`"PublicPort"` 等（上游 nuclei `docker-daemon-exposed.yaml` 同族判据）；未开放/有鉴权时 404 或 401/403。注意"无容器"时返回 `[]`，本判据不命中（有意取舍：只认 `[]` 会引入大量误报）。原规则只判状态码 200。
+      命中后仍需人工复核确认（特征匹配只证明“接口可达且回显了预期内容”，不等于可直接利用）。
+    Solution: 为相关接口增加鉴权与访问控制；升级官方修复版本。
+    AffectedProducts: docker api未授权导致RCE漏洞
+  en:
+    Name: docker Unauthorized Access (Status-based)
+    Description: |-
+      Judgment basis: an exposed Docker Remote API `/containers/json` returns a container array with `"Id"`, `"Names":[`, `"Image"`, `"PrivatePort"`, `"PublicPort"` (same family as the upstream nuclei `docker-daemon-exposed.yaml`); otherwise 404/401/403. An empty daemon returns `[]` and intentionally does not match (matching `[]` alone would be very noisy). The previous rule checked status 200 only.
+      A hit still needs manual confirmation (a signature match only shows the endpoint is reachable and returned the expected content, not that it is exploitable).
+    Solution: Add authentication and access control to the affected endpoints; upgrade to the official fixed version.
+    AffectedProducts: docker
+PocType: yaml
+AddTime: 2026-09-29T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

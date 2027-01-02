@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-5490'
+Name: 'CVE-2020-6364-SAP Solution Manager和SAP Focused Run操作系统命令注入漏洞'
+CVEId: 'CVE-2020-6364'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/artifact/commons-beanutils/commons-beanutils/1.9.2'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-6364-SAP Solution Manager和SAP Focused Run操作系统命令注入漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2020-6364%3Cbr%3E
+  CA APM团队中心（Wily Introscope）中的远程代码执行。%3C/p%3E
+  %3Cp%3E[原始咨询]（https://github.com/Onapsis/vulnerability_advisories/blob/main/2021/CVE-2020-6364/ONAPSIS-2021-0008-OS_Command_Injection_in_CA_Introscope_Enterprise_Manager.md）%3C/p%3E
+  %3Cp%3ECA APM Team Center中的反序列化漏洞导致服务器上未经身份验证的远程代码执行。%3C/p%3E
+  %3Cp%3E向服务器进行身份验证时，会返回一个cookie，该cookie以臭名昭著的rO0字符串开头，指示base64编码的序列化对象：%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240624/1719160797146324.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E尽管我还没有完全静态地追踪问题，但这可能是易受攻击的代码：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epublic class HttpRequestHeaderInfo implements Externalizable {
+   public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {
+   in.readInt();
+   int numMapEntries = in.readInt();
+   this.fRequestParameterMap = (numMapEntries == 0) ? Collections.EMPTY_MAP : new HashMap(numMapEntries);
+   for (int i = 0; i < numMapEntries; i++) {
+   this.fRequestParameterMap.put(in.readUTF(), in.readObject());
+   }
+   int numCookies = in.readInt();
+   this.fCookies = (numCookies == 0) ? kNoCookies : new Cookie[numCookies];
+   for (int j = 0; j < this.fCookies.length; j++) {
+   this.fCookies[j] = new Cookie((String)in.r
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-9415）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109415
+  https://github.com/gquere/CVE-2020-6364
+  https://github.com/Onapsis/vulnerability_advisories/blob/main/2021/CVE-2020-6364/ONAPSIS-2021-0008-OS_Command_Injection_in_CA_Introscope_Enterprise_Manager.md）%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-6364-SAP Solution Manager和SAP Focused Run操作系统命令注入漏洞
+    Description: |
+      【语料描述】CVE-2020-6364-SAP Solution Manager和SAP Focused Run操作系统命令注入漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2020-6364%3Cbr%3E
+      CA APM团队中心（Wily Introscope）中的远程代码执行。%3C/p%3E
+      %3Cp%3E[原始咨询]（https://github.com/Onapsis/vulnerability_advisories/blob/main/2021/CVE-2020-6364/ONAPSIS-2021-0008-OS_Command_Injection_in_CA_Introscope_Enterprise_Manager.md）%3C/p%3E
+      %3Cp%3ECA APM Team Center中的反序列化漏洞导致服务器上未经身份验证的远程代码执行。%3C/p%3E
+      %3Cp%3E向服务器进行身份验证时，会返回一个cookie，该cookie以臭名昭著的rO0字符串开头，指示base64编码的序列化对象：%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240624/1719160797146324.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E尽管我还没有完全静态地追踪问题，但这可能是易受攻击的代码：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epublic class HttpRequestHeaderInfo implements Externalizable {
+       public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {
+       in.readInt();
+       int numMapEntries = in.readInt();
+       this.fRequestParameterMap = (numMapEntries == 0) ? Collections.EMPTY_MAP : new HashMap(numMapEntries);
+       for (int i = 0; i < numMapEntries; i++) {
+       this.fRequestParameterMap.put(in.readUTF(), in.readObject());
+       }
+       int numCookies = in.readInt();
+       this.fCookies = (numCookies == 0) ? kNoCookies : new Cookie[numCookies];
+       for (int j = 0; j < this.fCookies.length; j++) {
+       this.fCookies[j] = new Cookie((String)in.r
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-9415）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-9415)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-9415). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

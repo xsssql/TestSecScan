@@ -1,0 +1,106 @@
+Id:
+VulnIde: 'vuln-Tss-19320'
+Name: 'macOS漏洞可绕过安全检查'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/news/security/microsoft-finds-macos-bug-that-lets-malware-bypass-security-checks/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】macOS漏洞可绕过安全检查
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EmacOS漏洞可绕过安全检查%3C/h1%3E
+  %3Cp%3E关键基础设施安全应急响应中心 2022-12-26 15:35%3C/p%3E
+  %3Cp%3E微软研究人员在macOS中发现一个安全漏洞，攻击者利用该漏洞可以实现安全检查绕过。%3C/p%3E
+  %3Cp%3EGatekeeper是macOS中的一个安全特征，可以自动检查从互联网下载的Mac APP是经过公证的还是开发者自签名的，并要求用户在启动前进行确认或发布关于APP不可信的预警消息。%3C/p%3E
+  %3Cp%3E微软首席安全研究员Jonathan Bar Or在macOS Gatekeeper中发现一个安全漏洞——Achilles，漏洞CVE编号为CVE-2022-42821。攻击者利用该漏洞可以在有漏洞的macOS设备上绕过Gatekeeper的应用执行限制来部署恶意软件。%3C/p%3E
+  %3Ch1%3EGatekeeper绕过%3C/h1%3E
+  %3Cp%3EGatekeeper的安全检查是通过com.apple.quarantine这个扩展属性实现的，web浏览器会对所有下载的文件分配com.apple.quarantine属性，与Windows系统的mark-of-the-web类似。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835293182700.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E攻击者可以通过精心伪造的payload来滥用其中的逻辑问题来设置ACL（访问控制列表）权限，用于拦截web浏览器和互联网下载器为下载为ZIP文件的payload设置com.apple.quarantine 属性。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835293762432.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E图 设置任意访问控制列表的代码%3C/p%3E
+  %3Cp%3E因此，压缩文件中的恶意payload中的恶意APP可以在受害者系统上启动而不会被Gatekeeper 拦截，攻击者即可以下载和部署恶意软件。%3C/p%3E
+  %3Cp%3E使用ACL绕过Gatekeeper的PoC视频参见：https://www.microsoft.com/en-us/videoplayer/embed/RE5dQo5%3C/p%3E
+  %3Cp%3E12月13日，苹果已在macOS 13 (Ventura)、macOS 12.6.2 (Monterey)、macOS 1.7.2 (Big Sur)系统中修复了该漏洞。微软称，苹果在macOS Ven
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49950）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149950
+  https://github.com/gelusus/wxvl
+  https://www.microsoft.com/en-us/videoplayer/embed/RE5dQo5%3C/p%3E
+  https://www.microsoft.com/en-us/security/blog/2022/12/19/gatekeepers-achilles-heel-unearthing-a-macos-vulnerability
+  https://www.microsoft.com/en-us/security/blog/2022/12/19/gatekeepers-achilles-heel-unearthing-a-macos-vulnerability%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: macOS漏洞可绕过安全检查
+    Description: |
+      【语料描述】macOS漏洞可绕过安全检查
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EmacOS漏洞可绕过安全检查%3C/h1%3E
+      %3Cp%3E关键基础设施安全应急响应中心 2022-12-26 15:35%3C/p%3E
+      %3Cp%3E微软研究人员在macOS中发现一个安全漏洞，攻击者利用该漏洞可以实现安全检查绕过。%3C/p%3E
+      %3Cp%3EGatekeeper是macOS中的一个安全特征，可以自动检查从互联网下载的Mac APP是经过公证的还是开发者自签名的，并要求用户在启动前进行确认或发布关于APP不可信的预警消息。%3C/p%3E
+      %3Cp%3E微软首席安全研究员Jonathan Bar Or在macOS Gatekeeper中发现一个安全漏洞——Achilles，漏洞CVE编号为CVE-2022-42821。攻击者利用该漏洞可以在有漏洞的macOS设备上绕过Gatekeeper的应用执行限制来部署恶意软件。%3C/p%3E
+      %3Ch1%3EGatekeeper绕过%3C/h1%3E
+      %3Cp%3EGatekeeper的安全检查是通过com.apple.quarantine这个扩展属性实现的，web浏览器会对所有下载的文件分配com.apple.quarantine属性，与Windows系统的mark-of-the-web类似。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835293182700.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E攻击者可以通过精心伪造的payload来滥用其中的逻辑问题来设置ACL（访问控制列表）权限，用于拦截web浏览器和互联网下载器为下载为ZIP文件的payload设置com.apple.quarantine 属性。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745835293762432.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E图 设置任意访问控制列表的代码%3C/p%3E
+      %3Cp%3E因此，压缩文件中的恶意payload中的恶意APP可以在受害者系统上启动而不会被Gatekeeper 拦截，攻击者即可以下载和部署恶意软件。%3C/p%3E
+      %3Cp%3E使用ACL绕过Gatekeeper的PoC视频参见：https://www.microsoft.com/en-us/videoplayer/embed/RE5dQo5%3C/p%3E
+      %3Cp%3E12月13日，苹果已在macOS 13 (Ventura)、macOS 12.6.2 (Monterey)、macOS 1.7.2 (Big Sur)系统中修复了该漏洞。微软称，苹果在macOS Ven
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49950）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49950)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49950). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,146 @@
+Id:
+VulnIde: 'vuln-Tss-5744'
+Name: 'CVE-2018-1000861-Jenkins &lt;= 2.153/LTS 2.138.3 Stapler Web Framework MetaClass.java URL 代码执行漏洞'
+CVEId: 'CVE-2018-1000861'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/2019/02/abusing-meta-programming-for-unauthenticated-rce.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2018-1000861-Jenkins &lt;= 2.153/LTS 2.138.3 Stapler Web Framework MetaClass.java URL 代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2018-1000861%3Cbr%3E
+  利用UTE-2018-1000861的简单脚本，用Python 3编写%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Ch3%3E使用方法：%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eusage: exploit.py [-h] -u URL [-c CMD] [-r] [-i IP] [-p PORT] [-v]
+  options:
+   -h, --help show this help message and exit
+   -u URL, --url URL Target Jenkins server
+   -c CMD, --cmd CMD Command to execute
+   -r, --revshell Execute reverse shell
+   -i IP, --ip IP IP address for reverse shell callback
+   -p PORT, --port PORT Port for reverse shell callback
+   -v, --verbose Verbose output
+  %3C/pre%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Ch1%3E例如 ：%3C/h1%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython exploit.py -u http://192.168.1.20 -c 'ping 192.168.1.10'
+  ```A
+  <p>
+  #注释：
+  - 此工具不会尝试验证目标是否脆弱。它所做的只是将shell命令推入Java类。
+  执行的shell命令将不会返回输出。您需要使用某种方式来验证命令的执行（例如ping + tcpdump），或者使用反向shell
+  - 此漏洞会影响Jenkins的Linux和Windows安装。在执行此操作之前，您应该尝试验证目标操作系统（例如通过SYS TLR或可用服务）
+  - 该脚本 * 应该 * 适用于Linux和Windows
+  - 未实现反向shell模块（'-r '、'-i '、'、'选项）
+  - 负责任地使用
+  <p>
+  # TODO ：
+  - [ ] 特定平台的反向shell模块
+  - [ ] Vuln识别
+  - [ ] 冗长且带有外阴识别
+  # 参考 ：
+  - 信用点给 [Orange Tsai](https://twitter.com/orange_8361)
+  - https://github.com/orangetw/awesome-jenkins-rce-2019
+  - https://b
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10099）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110099
+  https://github.com/smokeintheshell/CVE-2018-1000861
+  https://github.com/orangetw/awesome-jenkins-rce-2019
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2018-1000861-Jenkins &lt;= 2.153/LTS 2.138.3 Stapler Web Framework MetaClass.java URL 代码执行漏洞
+    Description: |
+      【语料描述】CVE-2018-1000861-Jenkins &lt;= 2.153/LTS 2.138.3 Stapler Web Framework MetaClass.java URL 代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2018-1000861%3Cbr%3E
+      利用UTE-2018-1000861的简单脚本，用Python 3编写%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Ch3%3E使用方法：%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eusage: exploit.py [-h] -u URL [-c CMD] [-r] [-i IP] [-p PORT] [-v]
+      options:
+       -h, --help show this help message and exit
+       -u URL, --url URL Target Jenkins server
+       -c CMD, --cmd CMD Command to execute
+       -r, --revshell Execute reverse shell
+       -i IP, --ip IP IP address for reverse shell callback
+       -p PORT, --port PORT Port for reverse shell callback
+       -v, --verbose Verbose output
+      %3C/pre%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Ch1%3E例如 ：%3C/h1%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython exploit.py -u http://192.168.1.20 -c 'ping 192.168.1.10'
+      ```A
+      <p>
+      #注释：
+      - 此工具不会尝试验证目标是否脆弱。它所做的只是将shell命令推入Java类。
+      执行的shell命令将不会返回输出。您需要使用某种方式来验证命令的执行（例如ping + tcpdump），或者使用反向shell
+      - 此漏洞会影响Jenkins的Linux和Windows安装。在执行此操作之前，您应该尝试验证目标操作系统（例如通过SYS TLR或可用服务）
+      - 该脚本 * 应该 * 适用于Linux和Windows
+      - 未实现反向shell模块（'-r '、'-i '、'、'选项）
+      - 负责任地使用
+      <p>
+      # TODO ：
+      - [ ] 特定平台的反向shell模块
+      - [ ] Vuln识别
+      - [ ] 冗长且带有外阴识别
+      # 参考 ：
+      - 信用点给 [Orange Tsai](https://twitter.com/orange_8361)
+      - https://github.com/orangetw/awesome-jenkins-rce-2019
+      - https://b
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10099）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10099)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10099). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,59 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-ys-fahuo100-mid-sqli
+CVEId: "CNVD-2021-30193"
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/?M_id=1''&type=product'
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 'M_id 参数注入单引号触发 SQL 报错'
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      mysql
+      Warning
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '6.5'
+Fingerprint: ''
+Lang: [php]
+Tags: [sqli]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 发货100自动发货系统 M_id 参数 SQL 注入（报错探测）
+    Description: |
+      发货100 虚拟自动发货/付费阅读系统首页 M_id 参数未过滤直接拼入 SQL，注入单引号即可触发数据库报错。
+      判定依据：响应体同时出现 mysql 与 Warning 报错特征（contains 联合判定），证明 SQL 语法错误由注入引起。
+      已知边界：报错探测不回显数据，无法直接取数；自定义错误页会漏报。
+    Solution: |
+      对 M_id 做整数化校验；使用参数化查询；关闭详细报错回显。
+    AffectedProducts: 发货100 自动发货系统
+  en:
+    Name: Fahuo100 M_id Parameter SQL Injection (error probe)
+    Description: |
+      The M_id parameter of the Fahuo100 auto-delivery system homepage is concatenated into SQL unfiltered; a single quote triggers a database error.
+      Detection: response body containing both mysql and Warning signatures proves the syntax error is injection-driven.
+      Limits: error probe does not exfiltrate data; custom error pages cause misses.
+    Solution: |
+      Validate M_id as integer; use parameterized queries; disable verbose errors.
+    AffectedProducts: Fahuo100

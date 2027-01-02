@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-6153'
+Name: 'QEMU 虚拟机逃逸漏洞 CVE-2020-14364'
+CVEId: 'CVE-2020-14364'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/x/page/w3141fini4b.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      phpinfo()
+      uid=
+      root:x:0:0
+      eval(
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-94'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】QEMU 虚拟机逃逸漏洞 CVE-2020-14364
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EQEMU 虚拟机逃逸漏洞 CVE-2020-14364%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3E当地时间8月24日，一个存在于QEMU USB模拟器中的越界读写漏洞（CVE-2020-14364）被公布。%3C/p%3E
+  %3Cp%3E漏洞位于 ./hw/usb/core.c 中，当程序处理来自客户机的USB数据包时，如果在 do_token_in 与 do_token_out中’USBDevice->setup_len’超过了USBDevice->data_buf[4096]，则存在问题。%3C/p%3E
+  %3Cp%3E客户机用户可能会使用此漏洞使QEMU进程崩溃，从而导致DoS或在宿主机上以QEMU进程的特权执行任意代码，实现虚拟机逃逸。%3C/p%3E
+  %3Cp%3E攻击者在拥有云环境虚拟机操作系统权限的情况下，便可利用该漏洞获取宿主机权限，进而攻击虚拟机所在资源池所有租户主机，甚至可通过已开通的内网权限攻击管理域系统，风险极高。%3C/p%3E
+  %3Cp%3E本次漏洞的影响范围较广，涉及qemu 1.0 以上的全部版本。%3C/p%3E
+  %3Ch2%3E漏洞影响%3C/h2%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EQemu > 1.0
+  %3C/pre%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3EUSB总线通过创建一个USBpacket对象来和USB设备通信。%3C/p%3E
+  %3Cp%3EUsbpacket对象中包含以下关键内容%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240629/1719664963575343.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E其中pid表明packet的类型，存在三种类型in、out、setup, ep指向endpoint对象，通过此结构定位目标usb设备。%3C/p%3E
+  %3Cp%3E数据交换为usbdevice中缓冲区的data_buf与usbpacket对象中使用usb_packet_map申请的缓冲区两者间通过usb_packet_copy函数实现,为了防止两者缓冲区长度不匹配，传送的长度由s->setup_len限制。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240629/1719664963444415.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E漏洞存在于s->setup_len赋值的过程do_token_setup中。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/
+  
+  【判定依据】代码执行回显特征即判定。
+  【语料来源】xsssql（xsssql/aid-11795）
+Solution: |-
+  避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111795
+  https://poc.xsssql.com/ueditor/php/upload/image/20240629/1719664963575343.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20240629/1719664963444415.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20240629/1719664963737725.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: QEMU 虚拟机逃逸漏洞 CVE-2020-14364
+    Description: |
+      【语料描述】QEMU 虚拟机逃逸漏洞 CVE-2020-14364
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EQEMU 虚拟机逃逸漏洞 CVE-2020-14364%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3E当地时间8月24日，一个存在于QEMU USB模拟器中的越界读写漏洞（CVE-2020-14364）被公布。%3C/p%3E
+      %3Cp%3E漏洞位于 ./hw/usb/core.c 中，当程序处理来自客户机的USB数据包时，如果在 do_token_in 与 do_token_out中’USBDevice->setup_len’超过了USBDevice->data_buf[4096]，则存在问题。%3C/p%3E
+      %3Cp%3E客户机用户可能会使用此漏洞使QEMU进程崩溃，从而导致DoS或在宿主机上以QEMU进程的特权执行任意代码，实现虚拟机逃逸。%3C/p%3E
+      %3Cp%3E攻击者在拥有云环境虚拟机操作系统权限的情况下，便可利用该漏洞获取宿主机权限，进而攻击虚拟机所在资源池所有租户主机，甚至可通过已开通的内网权限攻击管理域系统，风险极高。%3C/p%3E
+      %3Cp%3E本次漏洞的影响范围较广，涉及qemu 1.0 以上的全部版本。%3C/p%3E
+      %3Ch2%3E漏洞影响%3C/h2%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EQemu > 1.0
+      %3C/pre%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3EUSB总线通过创建一个USBpacket对象来和USB设备通信。%3C/p%3E
+      %3Cp%3EUsbpacket对象中包含以下关键内容%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240629/1719664963575343.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E其中pid表明packet的类型，存在三种类型in、out、setup, ep指向endpoint对象，通过此结构定位目标usb设备。%3C/p%3E
+      %3Cp%3E数据交换为usbdevice中缓冲区的data_buf与usbpacket对象中使用usb_packet_map申请的缓冲区两者间通过usb_packet_copy函数实现,为了防止两者缓冲区长度不匹配，传送的长度由s->setup_len限制。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240629/1719664963444415.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E漏洞存在于s->setup_len赋值的过程do_token_setup中。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/
+      
+      【判定依据】代码执行回显特征即判定。
+      【语料来源】xsssql（xsssql/aid-11795）
+    Solution: |
+      避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Code Injection (xsssql aid-11795)
+    Description: |
+      [Corpus] Code Injection in the component described by the article (aid-11795). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Avoid feeding untrusted input into eval/include/template engines; use allowlisted routing and upgrade affected frameworks.
+    AffectedProducts: ""

@@ -1,0 +1,83 @@
+Id:
+VulnIde: 'vuln-Tss-5057'
+Name: 'Apache ActiveMQ路径遍历导致未经身份验证的RCE（CVE-2015-1830）'
+CVEId: 'CVE-2015-1830'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/admin/test/systemProperties.jsp'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/api/s.jsp'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache ActiveMQ路径遍历导致未经身份验证的RCE（CVE-2015-1830）
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="Eto4b" id="Eto4b"%3E%3Cspan data-lake-id="u86bb51d4" id="u86bb51d4"%3E一、漏洞简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"dc12T"}"%3E%3C/card%3E%3Cp data-lake-id="u187a9cd8" id="u187a9cd8"%3E%3Cspan data-lake-id="u4eb7d026" id="u4eb7d026"%3EWindows 5.11.2之前的Apache ActiveMQ 5.x中blob消息的文件服务器上载/下载功能中的目录遍历漏洞允许远程攻击者通过未指定的向量在任意目录中创建JSP文件。%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="Dmgsj" id="Dmgsj"%3E%3Cspan data-lake-id="ue5fd904a" id="ue5fd904a"%3E二、漏洞影响%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"XKeCE"}"%3E%3C/card%3E%3Cp data-lake-id="u29828f18" id="u29828f18"%3E%3Cspan data-lake-id="u52cb669e" id="u52cb669e"%3EActiveMQ 5.11.1%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="mwcQZ" id="mwcQZ"%3E%3Cspan data-lake-id="u57fa46e5" id="u57fa46e5"%3E三、复现过程%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"syq85"}"%3E%3C/card%3E%3Cp data-lake-id="u8db2d21d" id="u8db2d21d"%3E%3Cspan data-lake-id="uf49361de" id="uf49361de"%3E若服务器存在fileserver目录，则可以通过put请求写入文件，%3C/span%3E
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6703）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106703
+  https://github.com/rapid7/metasploit-framework
+  https://activemq.apache.org/security-advisories.data/CVE-2015-1830-announcement.txt
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache ActiveMQ路径遍历导致未经身份验证的RCE（CVE-2015-1830）
+    Description: |
+      【语料描述】Apache ActiveMQ路径遍历导致未经身份验证的RCE（CVE-2015-1830）
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="Eto4b" id="Eto4b"%3E%3Cspan data-lake-id="u86bb51d4" id="u86bb51d4"%3E一、漏洞简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"dc12T"}"%3E%3C/card%3E%3Cp data-lake-id="u187a9cd8" id="u187a9cd8"%3E%3Cspan data-lake-id="u4eb7d026" id="u4eb7d026"%3EWindows 5.11.2之前的Apache ActiveMQ 5.x中blob消息的文件服务器上载/下载功能中的目录遍历漏洞允许远程攻击者通过未指定的向量在任意目录中创建JSP文件。%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="Dmgsj" id="Dmgsj"%3E%3Cspan data-lake-id="ue5fd904a" id="ue5fd904a"%3E二、漏洞影响%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"XKeCE"}"%3E%3C/card%3E%3Cp data-lake-id="u29828f18" id="u29828f18"%3E%3Cspan data-lake-id="u52cb669e" id="u52cb669e"%3EActiveMQ 5.11.1%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="mwcQZ" id="mwcQZ"%3E%3Cspan data-lake-id="u57fa46e5" id="u57fa46e5"%3E三、复现过程%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"syq85"}"%3E%3C/card%3E%3Cp data-lake-id="u8db2d21d" id="u8db2d21d"%3E%3Cspan data-lake-id="uf49361de" id="uf49361de"%3E若服务器存在fileserver目录，则可以通过put请求写入文件，%3C/span%3E
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6703）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6703)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6703). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-20014'
+Name: 'PHP利用phpinfo包含临时文件getshell'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/papers/general/LFI_With_PHPInfo_Assitance.pdf'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】PHP利用phpinfo包含临时文件getshell
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EPHP 利用 phpinfo 包含临时文件 getshell%3C/h1%3E
+  %3Ch1%3EPHP 利用 phpinfo 包含临时文件 getshell%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EPHP 文件包含漏洞中，如果找不到可以包含的文件，我们可以通过包含临时文件的方法来 getshell。因为临时文件名是随机的，如果目标网站上存在 phpinfo，则可以通过 phpinfo 来获取临时文件名，进而进行包含。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://dl.packetstormsecurity.net/papers/general/LFI_With_PHPInfo_Assitance.pdf"%3Ehttps://dl.packetstormsecurity.net/papers/general/LFI_With_PHPInfo_Assitance.pdf%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub 执行如下命令启动环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker compose up -d
+  %3C/pre%3E
+  %3Cp%3E目标环境是 PHP7.2，说明该漏洞与 PHP 版本无关。%3C/p%3E
+  %3Cp%3E环境启动后，访问 http://your-ip:8080/phpinfo.php 即可看到一个 PHPINFO 页面，访问 http://your-ip:8080/lfi.php?file=/etc/passwd，可见的确存在文件包含漏洞。%3C/p%3E
+  %3Ch2%3E漏洞分析%3C/h2%3E
+  %3Cp%3E在给 PHP 发送 POST 数据包时，如果数据包里包含文件区块，无论你访问的代码中有没有处理文件上传的逻辑，PHP 都会将这个文件保存成一个临时文件（通常是 /tmp/php[6个随机字符]），文件名可以在 $_FILES 变量中找到。这个临时文件，在请求结束后就会被删除。%3C/p%3E
+  %3Cp%3E同时，因为 phpinfo 页面会将当前请求上下文中所有变量都打印出来，所以我们如果向 phpinfo 页面发送包含文件区块的数据包，则即可在返回包里找到 $_FILES 变量的内容，自然也包含临时文件名。%3C/p%3E
+  %3Cp%3E在文件包含漏洞找不到可利用的文件时，即可利用这个方法，找到临时文件名，然后包含之。%3C/p%3E
+  %3Cp%3E但文件包含漏洞和 phpinfo 页面通常是两个页面，理论上我们需要先发送数据包给 ph
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-61230）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=161230
+  https://dl.packetstormsecurity.net/papers/general/LFI_With_PHPInfo_Assitance.pdf
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102070344440.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102070378907.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PHP利用phpinfo包含临时文件getshell
+    Description: |
+      【语料描述】PHP利用phpinfo包含临时文件getshell
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EPHP 利用 phpinfo 包含临时文件 getshell%3C/h1%3E
+      %3Ch1%3EPHP 利用 phpinfo 包含临时文件 getshell%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EPHP 文件包含漏洞中，如果找不到可以包含的文件，我们可以通过包含临时文件的方法来 getshell。因为临时文件名是随机的，如果目标网站上存在 phpinfo，则可以通过 phpinfo 来获取临时文件名，进而进行包含。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://dl.packetstormsecurity.net/papers/general/LFI_With_PHPInfo_Assitance.pdf"%3Ehttps://dl.packetstormsecurity.net/papers/general/LFI_With_PHPInfo_Assitance.pdf%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub 执行如下命令启动环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker compose up -d
+      %3C/pre%3E
+      %3Cp%3E目标环境是 PHP7.2，说明该漏洞与 PHP 版本无关。%3C/p%3E
+      %3Cp%3E环境启动后，访问 http://your-ip:8080/phpinfo.php 即可看到一个 PHPINFO 页面，访问 http://your-ip:8080/lfi.php?file=/etc/passwd，可见的确存在文件包含漏洞。%3C/p%3E
+      %3Ch2%3E漏洞分析%3C/h2%3E
+      %3Cp%3E在给 PHP 发送 POST 数据包时，如果数据包里包含文件区块，无论你访问的代码中有没有处理文件上传的逻辑，PHP 都会将这个文件保存成一个临时文件（通常是 /tmp/php[6个随机字符]），文件名可以在 $_FILES 变量中找到。这个临时文件，在请求结束后就会被删除。%3C/p%3E
+      %3Cp%3E同时，因为 phpinfo 页面会将当前请求上下文中所有变量都打印出来，所以我们如果向 phpinfo 页面发送包含文件区块的数据包，则即可在返回包里找到 $_FILES 变量的内容，自然也包含临时文件名。%3C/p%3E
+      %3Cp%3E在文件包含漏洞找不到可利用的文件时，即可利用这个方法，找到临时文件名，然后包含之。%3C/p%3E
+      %3Cp%3E但文件包含漏洞和 phpinfo 页面通常是两个页面，理论上我们需要先发送数据包给 ph
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-61230）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-61230)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-61230). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

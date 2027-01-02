@@ -1,0 +1,137 @@
+Id:
+VulnIde: 'vuln-Tss-5423'
+Name: 'VMware Workspace ONE Access 模板注入漏洞（CVE-2022-22954）'
+CVEId: 'CVE-2022-22954'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/cas/static/yourwebshell.jsp'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】VMware Workspace ONE Access 模板注入漏洞（CVE-2022-22954）
+  
+  【复现要点（语料节选）】
+  %3Ch2%3ECVE — 2022 — 22954 PoC%3C/h2%3E
+  %3Cp%3E通过SSTI的VMWare ONE Access和Identity Manager RCE。%3C/p%3E
+  %3Cp%3EUTE-2022-22954 -CLARSSTI%3C/p%3E
+  %3Cp%3E用途：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3ECVE-2022-22954.py [-h] -m SET_MODE [-i IP] [-c CMD]
+  optional arguments:
+   -h, --help show this help message and exit
+   -m SET_MODE, --mode SET_MODE
+   Available modes: shodan | file | manual
+   -i IP, --ip IP Host IP
+   -c CMD, --cmd CMD Command string
+  %3C/pre%3E
+  %3Cp%3E#模式%3C/p%3E
+  %3Cul%3E
+  %3Cli%3Eshodan：根据“http.favicon.hash：-1250474341”查询检索IP列表%3C/li%3E
+  %3Cli%3E文件：将您的IP列表放入ips.gif中%3C/li%3E
+  %3Cli%3E手动：将IP和CMA参数传递到-m手动模式%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E#免责声明%3Cbr%3E
+  这只是一个收件箱。使用它的风险自负，不得在生产或真实环境中使用。 不要问我为什么代码是这样的，或者它是好是坏，我不在乎。我不是一个很酷的程序员，我的代码也很丑陋。%3C/p%3E
+  %3Ch1%3E缩放 CLI Dork ：%3C/h1%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E
+  zoomeye search 'iconhash:-1250474341' -num 780 -filter=ip,port
+  zoomeye search 'banner:/SAAS/auth/login' -num 900 -filter=ip,port
+  %3C/pre%3E
+  %3Ch1%3EShodan CLI呆子：%3C/h1%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E
+  shodan search "http.favicon.hash:-1250474341" --fields=ip_str,port --separator ":" --limit 1000 | grep ''
+  shodan search 'title:"Workspace ONE Access"
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-9204）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109204
+  https://github.com/Chocapikk/CVE-2022-22954
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: VMware Workspace ONE Access 模板注入漏洞（CVE-2022-22954）
+    Description: |
+      【语料描述】VMware Workspace ONE Access 模板注入漏洞（CVE-2022-22954）
+      
+      【复现要点（语料节选）】
+      %3Ch2%3ECVE — 2022 — 22954 PoC%3C/h2%3E
+      %3Cp%3E通过SSTI的VMWare ONE Access和Identity Manager RCE。%3C/p%3E
+      %3Cp%3EUTE-2022-22954 -CLARSSTI%3C/p%3E
+      %3Cp%3E用途：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3ECVE-2022-22954.py [-h] -m SET_MODE [-i IP] [-c CMD]
+      optional arguments:
+       -h, --help show this help message and exit
+       -m SET_MODE, --mode SET_MODE
+       Available modes: shodan | file | manual
+       -i IP, --ip IP Host IP
+       -c CMD, --cmd CMD Command string
+      %3C/pre%3E
+      %3Cp%3E#模式%3C/p%3E
+      %3Cul%3E
+      %3Cli%3Eshodan：根据“http.favicon.hash：-1250474341”查询检索IP列表%3C/li%3E
+      %3Cli%3E文件：将您的IP列表放入ips.gif中%3C/li%3E
+      %3Cli%3E手动：将IP和CMA参数传递到-m手动模式%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E#免责声明%3Cbr%3E
+      这只是一个收件箱。使用它的风险自负，不得在生产或真实环境中使用。 不要问我为什么代码是这样的，或者它是好是坏，我不在乎。我不是一个很酷的程序员，我的代码也很丑陋。%3C/p%3E
+      %3Ch1%3E缩放 CLI Dork ：%3C/h1%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E
+      zoomeye search 'iconhash:-1250474341' -num 780 -filter=ip,port
+      zoomeye search 'banner:/SAAS/auth/login' -num 900 -filter=ip,port
+      %3C/pre%3E
+      %3Ch1%3EShodan CLI呆子：%3C/h1%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E
+      shodan search "http.favicon.hash:-1250474341" --fields=ip_str,port --separator ":" --limit 1000 | grep ''
+      shodan search 'title:"Workspace ONE Access"
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-9204）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-9204)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-9204). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

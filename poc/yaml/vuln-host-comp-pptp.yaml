@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-pptp
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PPTP 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 PPTP Start-Control-Connection-Request（SCCRQ，magic 0x1a2b3c4d、156 字节），响应 SCCRP（magic 回显 + control type=2 + 主机名/厂商串）确认组件。
+      识别成功后资产 Service 记为 pptp；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——PPTP（MS-CHAPv2）协议级弱点属密码学问题而非版本区间（建议迁移 L2TP/IPsec 或 WireGuard）；响应中 firmware 版本为厂商私有编号不入区间。
+    Solution: 组件识别本身无风险；PPTP+MSCHAPv2 已不安全，建议迁移 L2TP/IPsec、IKEv2 或 WireGuard。
+    AffectedProducts: Microsoft RRAS / pptpd (Linux) / 路由器固件
+  en:
+    Name: PPTP component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends a PPTP Start-Control-Connection-Request (SCCRQ, magic 0x1a2b3c4d, 156 bytes). The SCCRP reply (magic echo + control type=2 + hostname/vendor strings) confirms the component.
+      On success the asset Service is recorded as pptp; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — PPTP (MS-CHAPv2) weaknesses are cryptographic protocol flaws, not version ranges (migrate to L2TP/IPsec or WireGuard); the firmware revision in the reply is vendor-private and excluded.
+    Solution: Identification itself is risk-free; PPTP+MSCHAPv2 is broken — migrate to L2TP/IPsec, IKEv2 or WireGuard.
+    AffectedProducts: Microsoft RRAS / pptpd (Linux) / router firmwares
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: pptp
+  Network: tcp
+  TLSMode: plain
+  Ports: "1723"
+  Steps:
+    - SendHex: 009c00011a2b3c4d00010000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: \x1a\x2b\x3c\x4d
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

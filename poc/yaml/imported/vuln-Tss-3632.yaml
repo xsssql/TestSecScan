@@ -1,0 +1,83 @@
+Id:
+VulnIde: 'vuln-Tss-3632'
+Name: '（CVE-2019-6340）Drupal 远程代码执行漏洞'
+CVEId: 'CVE-2019-6340'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/drupal-8.6.9/rest/type/shortcut/default'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/en/stable/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2019-6340）Drupal 远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="0f3ec20f" data-lake-id="ec374d37e239145e646d1240f856a017"%3E（CVE-2019-6340）Drupal 远程代码执行漏洞%3C/h1%3E%3Cp data-lake-id="d99000dd215fd6bc71f365af4d1eb2e0"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="b2c8811ba4ed2096c1d855c0a016ec23"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="f5e6443209243a6e22bd70f94c61d312"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="6a9ff14f2c1658b80999cf27d58ccf7f"%3EDrupal Core存在一个远程代码执行漏洞。此次，它的目标是Drupal%3C/p%3E%3Cp data-lake-id="13c8c49e672173667af020056073e2dc"%3E8的REST模块，默认情况下，该模块是禁用了，但是该模块在大多数情况下会被用户使用。**该漏洞本质上是由于用户使用Drupal%3C/p%3E%3Cp data-lake-id="a2c19ae1b1208544d11416b538dba555"%3ECore RESTful Web Services%3C/p%3E%3Cp data-lake-id="b0d395f774b655f5645eb7834358cb5f"%3E(rest)时，某些字段类型无法正确清理非格式源中的数据。在某些情况下，这可能导致任意PHP代码执行。**此外，我们发现针对该漏洞提出的即时补救措施是不完整的，这可能会导致一种错误的安全感。**用户可能会根据官方的说明禁用掉RESTful%3C/p%3E%3Cp data-lake-id="f079c70db9574b240db392ab2fccce95"%3EWeb Services%3C/p%3E%3Cp data-lake-id="1c316f4ea3b3854af8f5e7b6221e104f"%3E中的POST/PATCH方法，但是事实上GET方法也能在无任何权限的情况下执行远程代码，所以用户必须执行Drupal的最新的安全更新或者禁用RESTful%3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-1368）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=101368
+  https://www.drupal.org
+  https://www.drupal.org/sa-core-2019-003
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2019-6340）Drupal 远程代码执行漏洞
+    Description: |
+      【语料描述】（CVE-2019-6340）Drupal 远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="0f3ec20f" data-lake-id="ec374d37e239145e646d1240f856a017"%3E（CVE-2019-6340）Drupal 远程代码执行漏洞%3C/h1%3E%3Cp data-lake-id="d99000dd215fd6bc71f365af4d1eb2e0"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="b2c8811ba4ed2096c1d855c0a016ec23"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="f5e6443209243a6e22bd70f94c61d312"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="6a9ff14f2c1658b80999cf27d58ccf7f"%3EDrupal Core存在一个远程代码执行漏洞。此次，它的目标是Drupal%3C/p%3E%3Cp data-lake-id="13c8c49e672173667af020056073e2dc"%3E8的REST模块，默认情况下，该模块是禁用了，但是该模块在大多数情况下会被用户使用。**该漏洞本质上是由于用户使用Drupal%3C/p%3E%3Cp data-lake-id="a2c19ae1b1208544d11416b538dba555"%3ECore RESTful Web Services%3C/p%3E%3Cp data-lake-id="b0d395f774b655f5645eb7834358cb5f"%3E(rest)时，某些字段类型无法正确清理非格式源中的数据。在某些情况下，这可能导致任意PHP代码执行。**此外，我们发现针对该漏洞提出的即时补救措施是不完整的，这可能会导致一种错误的安全感。**用户可能会根据官方的说明禁用掉RESTful%3C/p%3E%3Cp data-lake-id="f079c70db9574b240db392ab2fccce95"%3EWeb Services%3C/p%3E%3Cp data-lake-id="1c316f4ea3b3854af8f5e7b6221e104f"%3E中的POST/PATCH方法，但是事实上GET方法也能在无任何权限的情况下执行远程代码，所以用户必须执行Drupal的最新的安全更新或者禁用RESTful%3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-1368）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-1368)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-1368). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

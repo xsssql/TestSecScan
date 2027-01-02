@@ -1,0 +1,134 @@
+Id:
+VulnIde: 'vuln-Tss-6445'
+Name: 'cve-2023-36802-Microsoft 流式处理代理特权提升漏洞'
+CVEId: 'cve-2023-36802'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/x-force/critically-close-to-zero-day-exploiting-microsoft-kernel-streaming-service/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】cve-2023-36802-Microsoft 流式处理代理特权提升漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E收件箱for UTE-2023-36802%3C/h1%3E
+  %3Cp%3E针对MSKSSRV.SYS驱动程序的漏洞利用。完整的利用漏洞适用于易受攻击的Windows 11和10系统。%3C/p%3E
+  %3Cp%3E注 #%3Cbr%3E
+  如果您有任何很酷的技巧和技巧可以让这个漏洞更好，我愿意接受任何建议：）%3C/p%3E
+  %3Ch3%3E信用额度%3C/h3%3E
+  %3Cul%3E
+  %3Cli%3E[Valentina Palmiotti（@chompie1337）来自IBM X Force]（https://securityintelligence.com/x-force/critically-close-to-zero-day-exploiting-microsoft-kernel-streaming-service/）%3C/li%3E
+  %3Cli%3E[谷歌的项目零分析]（https://googleprojectzero.github.io/0days-in-the-wild//0day-RCAs/2023/CVE-2023-36802.html）%3C/li%3E
+  %3C/ul%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  #include "Types.h"
+  #pragma comment(lib, "ntdll.lib")
+  
+  NtQuerySystemInformation_t NtQuerySystemInformation;
+  NtFsControlFile_t NtFsControlFile;
+  NtWriteVirtualMemory_t NtWriteVirtualMemory;
+  NtReadVirtualMemory_t NtReadVirtualMemory;
+  NtDeviceIoControlFile_t NtDeviceIoControlFile;
+  NtOpenProcess_t NtOpenProcess;
+  NtOpenThread_t NtOpenThread;
+  
+  HANDLE hDevice;
+  
+  PHANDLE hPipeArray[sizeof(HANDLE) * SPRAY_SIZE];
+  PHANDLE hFileArray[sizeof(HANDLE) * SPRAY_SIZE];
+  PHANDLE hPipeArray2[sizeof(HANDLE) * SPRAY_SIZE];
+  PHANDLE hFileArray2[sizeof(HANDLE) * SPRAY_SIZE];
+  
+  #define READ_VM(addr) NtReadVirtualMemory(hProc, (LPVOID)((ULONG_PTR)(addr)), readbuffe
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13818）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113818
+  https://github.com/Nero22k/cve-2023-36802
+  https://googleprojectzero.github.io/0days-in-the-wild//0day-RCAs/2023/CVE-2023-36802.html）%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: cve-2023-36802-Microsoft 流式处理代理特权提升漏洞
+    Description: |
+      【语料描述】cve-2023-36802-Microsoft 流式处理代理特权提升漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E收件箱for UTE-2023-36802%3C/h1%3E
+      %3Cp%3E针对MSKSSRV.SYS驱动程序的漏洞利用。完整的利用漏洞适用于易受攻击的Windows 11和10系统。%3C/p%3E
+      %3Cp%3E注 #%3Cbr%3E
+      如果您有任何很酷的技巧和技巧可以让这个漏洞更好，我愿意接受任何建议：）%3C/p%3E
+      %3Ch3%3E信用额度%3C/h3%3E
+      %3Cul%3E
+      %3Cli%3E[Valentina Palmiotti（@chompie1337）来自IBM X Force]（https://securityintelligence.com/x-force/critically-close-to-zero-day-exploiting-microsoft-kernel-streaming-service/）%3C/li%3E
+      %3Cli%3E[谷歌的项目零分析]（https://googleprojectzero.github.io/0days-in-the-wild//0day-RCAs/2023/CVE-2023-36802.html）%3C/li%3E
+      %3C/ul%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      #include "Types.h"
+      #pragma comment(lib, "ntdll.lib")
+      
+      NtQuerySystemInformation_t NtQuerySystemInformation;
+      NtFsControlFile_t NtFsControlFile;
+      NtWriteVirtualMemory_t NtWriteVirtualMemory;
+      NtReadVirtualMemory_t NtReadVirtualMemory;
+      NtDeviceIoControlFile_t NtDeviceIoControlFile;
+      NtOpenProcess_t NtOpenProcess;
+      NtOpenThread_t NtOpenThread;
+      
+      HANDLE hDevice;
+      
+      PHANDLE hPipeArray[sizeof(HANDLE) * SPRAY_SIZE];
+      PHANDLE hFileArray[sizeof(HANDLE) * SPRAY_SIZE];
+      PHANDLE hPipeArray2[sizeof(HANDLE) * SPRAY_SIZE];
+      PHANDLE hFileArray2[sizeof(HANDLE) * SPRAY_SIZE];
+      
+      #define READ_VM(addr) NtReadVirtualMemory(hProc, (LPVOID)((ULONG_PTR)(addr)), readbuffe
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13818）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13818)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13818). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

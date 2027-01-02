@@ -1,0 +1,134 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-076
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /debug
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /debug
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /trace
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /trace
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /actuator/trace
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /actuator/trace
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /actuator/heapdump
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /actuator/heapdump
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /errors/500
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /errors/500
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /debug/pprof/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /debug/pprof/
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      stacktrace
+      Traceback
+      goroutine profile
+      heap profile
+    Logic: and
+    SpecialRules: []
+TestDepth: single-dir
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - java
+Tech:
+  - spring
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 调试页面与堆栈信息暴露
+    Description: |-
+      检测 调试页面与堆栈信息暴露 的未授权访问 / 暴露面。
+
+      判定依据：先按测试深度 single-dir（**目录扫描**）把每个勾选的 URL 裂变为各级目录，再在每一级目录上
+      **逐条请求**下列探测路径（/debug / /trace / /actuator/trace / /actuator/heapdump / /errors/500 / /debug/pprof/）；响应状态码为 200 且响应体命中下列任一特征关键字即判定存在暴露：
+      stacktrace / Traceback / goroutine profile / heap profile
+      说明：堆栈/调试页会泄露路径、依赖版本、内部变量，heapdump 甚至可直接读内存中的凭据。
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: Spring Boot / Go pprof / 各类框架调试端点
+  en:
+    Name: Debug Page / Stack Trace Exposure
+    Description: |-
+      Detects unauthorized access / exposure of Debug Page / Stack Trace Exposure.
+
+      Judgment basis: with TestDepth single-dir (**directory scan**) each selected URL is first split into its
+      directory levels, then every probe path below is **requested one by one** on each level (/debug / /trace / /actuator/trace / /actuator/heapdump / /errors/500 / /debug/pprof/);
+      a hit requires HTTP 200 plus the response body matching any of these signatures:
+      stacktrace / Traceback / goroutine profile / heap profile
+      Note: debug/stack pages leak paths, dependency versions and internals; a heapdump can expose in-memory credentials.
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: Debug Page / Stack Trace Exposure (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 6
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,131 @@
+Id:
+VulnIde: 'vuln-Tss-6014'
+Name: 'CVE-2019-11447-CutePHP CuteNews 代码问题漏洞'
+CVEId: 'CVE-2019-11447'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/CuteNews/uploads/avatar_admin_5629.php?cmd='
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2019-11447-CutePHP CuteNews 代码问题漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E悲伤新闻%3C/h1%3E
+  %3Cp%3ECuteNews 2.1.2 -UTE-2019-11447概念验证%3C/p%3E
+  %3Cp%3E由CRFSlick发现的Pod，由AkkuS <Özkan Mustafa Akku>%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3ECutePHP CuteNews 2.1.2中发现了一个问题。攻击者可以渗透到服务器%3Cbr%3E
+  通过个人资料区域中的化身上传过程，通过avatar_file字段，%3Cbr%3E
+  index.php? mo =main & opp =个人。对$imgsize没有有效控制%3Cbr%3E
+  /core/modules/dashboard.php.可以更改文件的头内容，并且控件%3Cbr%3E
+  可以绕过代码执行。(An攻击者可以使用GIF标头来实现这一点。）%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch3%3E用途%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EUsage:
+   CVE-2019-1144.py <username> <password> <base uri / login page>
+  Example:
+   CVE-2019-1144.py admin p4ssw0rd http://192.168.1.19/CuteNews/index.php
+  %3C/pre%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E┌──(slick㉿kali)-[~/CVE-2019-11447-POC]
+  └─$ python3 CVE-2019-11447.py admin p4ssw0rd http://192.168.1.19/CuteNews/index.php
+  -.-. --- --- .-.. .... ....- -..- --- .-. -... .- -. -. . .-.
+  [*] Detected version 'CuteNews 2.1.2'
+  [*] Grabbing session cookie
+  [*] Logging in as admin:p4ssw0rd
+  [+] Login Success!
+  [*] Grabbing __signature_key and __signature_dsi needed for pofile update request
+  [+] __signature_key: 45ad06a9fc89f75e7ef046a11079c33d-admin
+  [+] __signature_dsi: 71e41d6500f2dc51d0606f64539f84b1
+  [*] Upl
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11075）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111075
+  https://github.com/CRFSlick/CVE-2019-11447-POC
+  https://nvd.nist.gov/vuln/detail/CVE-2019-11447
+  https://nvd.nist.gov/vuln/detail/CVE-2019-11447%3C/a%3E%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2019-11447-CutePHP CuteNews 代码问题漏洞
+    Description: |
+      【语料描述】CVE-2019-11447-CutePHP CuteNews 代码问题漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E悲伤新闻%3C/h1%3E
+      %3Cp%3ECuteNews 2.1.2 -UTE-2019-11447概念验证%3C/p%3E
+      %3Cp%3E由CRFSlick发现的Pod，由AkkuS <Özkan Mustafa Akku>%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3ECutePHP CuteNews 2.1.2中发现了一个问题。攻击者可以渗透到服务器%3Cbr%3E
+      通过个人资料区域中的化身上传过程，通过avatar_file字段，%3Cbr%3E
+      index.php? mo =main & opp =个人。对$imgsize没有有效控制%3Cbr%3E
+      /core/modules/dashboard.php.可以更改文件的头内容，并且控件%3Cbr%3E
+      可以绕过代码执行。(An攻击者可以使用GIF标头来实现这一点。）%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch3%3E用途%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EUsage:
+       CVE-2019-1144.py <username> <password> <base uri / login page>
+      Example:
+       CVE-2019-1144.py admin p4ssw0rd http://192.168.1.19/CuteNews/index.php
+      %3C/pre%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E┌──(slick㉿kali)-[~/CVE-2019-11447-POC]
+      └─$ python3 CVE-2019-11447.py admin p4ssw0rd http://192.168.1.19/CuteNews/index.php
+      -.-. --- --- .-.. .... ....- -..- --- .-. -... .- -. -. . .-.
+      [*] Detected version 'CuteNews 2.1.2'
+      [*] Grabbing session cookie
+      [*] Logging in as admin:p4ssw0rd
+      [+] Login Success!
+      [*] Grabbing __signature_key and __signature_dsi needed for pofile update request
+      [+] __signature_key: 45ad06a9fc89f75e7ef046a11079c33d-admin
+      [+] __signature_dsi: 71e41d6500f2dc51d0606f64539f84b1
+      [*] Upl
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11075）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11075)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11075). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

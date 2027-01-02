@@ -1,0 +1,84 @@
+Id:
+VulnIde: 'vuln-Tss-3361'
+Name: '(CVE-2019-9621）(CVE-2019-9670) Zimbra 远程代码执行漏洞'
+CVEId: 'CVE-2019-9621'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/zimbra/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/exchange/autodiscover/outlook/responseschema/2006a'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】(CVE-2019-9621）(CVE-2019-9670) Zimbra 远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Ch2 data-lake-id="772e9434" id="772e9434"%3E%3Cspan data-lake-id="u129bddb3" id="u129bddb3"%3E一、漏洞简介%3C/span%3E%3C/h2%3E%3Cp data-lake-id="ubbdf3fa2" id="ubbdf3fa2"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="u8c9f134e" id="u8c9f134e"%3E%3Cspan data-lake-id="ucce69637" id="ucce69637"%3E当 Zimbra%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="u7a871eec" id="u7a871eec"%3E存在像任意文件读取、XXE（xml外部实体注入）这种漏洞时，攻击者可以利用此漏洞读取%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="u9fad1aa0" id="u9fad1aa0"%3Elocalconfig.xml配置文件，获取到 zimbra admin ldap password，并通过 7071%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="u16fdf23e" id="u16fdf23e"%3Eadmin 端口进行 SOAP AuthRequest 认证，得到 admin%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="uf4df1e9e" id="uf4df1e9e"%3Eauthtoken漏洞是利用XXE和ProxyServlet SSRF 漏洞拿到 admin authtoken%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="ua310f966" id="ua310f966"%3E后，通过文件上传在服务端执行任意代码，威胁程度极高。当Zimbra服务端打来Memcached缓存服务是，可以利用SSRF攻击进行反序列化执行远程代码。不过由于Zimbra在单服务器安装中尽管Memcached虽然启动但是并没有进行使用，所以其攻击场景受到限制。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u0963ba6c" id="u0963ba6c"%3E%3Cbr%3E
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-583）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100583
+  https://www.cnblogs.com/dgjnszf/p/10793604.html
+  https://www.cnblogs.com/dgjnszf/p/10793604.html%3C/span%3E%3C/a%3E%3C/p%3E%3Cp
+  https://xz.aliyun.com/t/7991#toc-1
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: (CVE-2019-9621）(CVE-2019-9670) Zimbra 远程代码执行漏洞
+    Description: |
+      【语料描述】(CVE-2019-9621）(CVE-2019-9670) Zimbra 远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Ch2 data-lake-id="772e9434" id="772e9434"%3E%3Cspan data-lake-id="u129bddb3" id="u129bddb3"%3E一、漏洞简介%3C/span%3E%3C/h2%3E%3Cp data-lake-id="ubbdf3fa2" id="ubbdf3fa2"%3E%3Cbr%3E%3C/p%3E%3Cp data-lake-id="u8c9f134e" id="u8c9f134e"%3E%3Cspan data-lake-id="ucce69637" id="ucce69637"%3E当 Zimbra%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="u7a871eec" id="u7a871eec"%3E存在像任意文件读取、XXE（xml外部实体注入）这种漏洞时，攻击者可以利用此漏洞读取%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="u9fad1aa0" id="u9fad1aa0"%3Elocalconfig.xml配置文件，获取到 zimbra admin ldap password，并通过 7071%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="u16fdf23e" id="u16fdf23e"%3Eadmin 端口进行 SOAP AuthRequest 认证，得到 admin%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="uf4df1e9e" id="uf4df1e9e"%3Eauthtoken漏洞是利用XXE和ProxyServlet SSRF 漏洞拿到 admin authtoken%3Cbr /%3E%3C/span%3E%3Cspan data-lake-id="ua310f966" id="ua310f966"%3E后，通过文件上传在服务端执行任意代码，威胁程度极高。当Zimbra服务端打来Memcached缓存服务是，可以利用SSRF攻击进行反序列化执行远程代码。不过由于Zimbra在单服务器安装中尽管Memcached虽然启动但是并没有进行使用，所以其攻击场景受到限制。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u0963ba6c" id="u0963ba6c"%3E%3Cbr%3E
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-583）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-583)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-583). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

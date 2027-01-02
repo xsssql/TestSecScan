@@ -1,0 +1,122 @@
+Id:
+VulnIde: 'vuln-Tss-19043'
+Name: 'ImageMagick PDF密码位置命令注入漏洞 CVE-2020-29599'
+CVEId: 'CVE-2020-29599'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/2020/11/imagemagick-shell-injection-via-pdf.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ImageMagick PDF密码位置命令注入漏洞 CVE-2020-29599
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EImageMagick PDF密码位置命令注入漏洞 CVE-2020-29599%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EImageMagick是一款使用量很广的图片处理程序，很多厂商都调用了这个程序进行图片处理，包括图片的伸缩、切割、水印、格式转换等等。研究者@insertScript 发现在Imagemagick 7.0.10-35到7.0.10-40、6.9.11-35 up到6.9.11-40处理PDF的过程中存在一处命令注入漏洞，通过构造好的SVG格式图片文件，即可在Imagemagick中注入任意命令。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://insert-script.blogspot.com/2020/11/imagemagick-shell-injection-via-pdf.html"%3Ehttps://insert-script.blogspot.com/2020/11/imagemagick-shell-injection-via-pdf.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub直接执行如下命令进入安装了Imagemagick 7.0.10-36的Linux环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose run im bash
+  %3C/pre%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E进入/tmp目录，对%3Ca href="https://github.com/vulhub/vulhub/blob/master/imagemagick/CVE-2020-29599/poc.svg"%3Epoc.svg%3C/a%3E进行格式转换，即可触发漏洞：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eroot@f200ec9e1c1e:/# cd /tmp/
+  root@f200ec9e1c1e:/tmp# ls
+  poc.svg
+  root@f200ec9e1c1e:/tmp# identify poc.svg
+  poc.svg SVG 700x700 700x700+0+0 16-bit sRGB 398B 0.000u 0:00.003
+  root@f200ec9e1c1e:/tmp# convert poc.svg poc.png
+  sh: 1: : Permission denied
+  convert: MagickCore/image.c:1168
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-48999）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=148999
+  https://github.com/vulhub/vulhub/blob/master/imagemagick/CVE-2020-29599/poc.svg
+  https://poc.xsssql.com/ueditor/php/upload/image/20250414/1744602234499533.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ImageMagick PDF密码位置命令注入漏洞 CVE-2020-29599
+    Description: |
+      【语料描述】ImageMagick PDF密码位置命令注入漏洞 CVE-2020-29599
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EImageMagick PDF密码位置命令注入漏洞 CVE-2020-29599%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EImageMagick是一款使用量很广的图片处理程序，很多厂商都调用了这个程序进行图片处理，包括图片的伸缩、切割、水印、格式转换等等。研究者@insertScript 发现在Imagemagick 7.0.10-35到7.0.10-40、6.9.11-35 up到6.9.11-40处理PDF的过程中存在一处命令注入漏洞，通过构造好的SVG格式图片文件，即可在Imagemagick中注入任意命令。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://insert-script.blogspot.com/2020/11/imagemagick-shell-injection-via-pdf.html"%3Ehttps://insert-script.blogspot.com/2020/11/imagemagick-shell-injection-via-pdf.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub直接执行如下命令进入安装了Imagemagick 7.0.10-36的Linux环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose run im bash
+      %3C/pre%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E进入/tmp目录，对%3Ca href="https://github.com/vulhub/vulhub/blob/master/imagemagick/CVE-2020-29599/poc.svg"%3Epoc.svg%3C/a%3E进行格式转换，即可触发漏洞：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eroot@f200ec9e1c1e:/# cd /tmp/
+      root@f200ec9e1c1e:/tmp# ls
+      poc.svg
+      root@f200ec9e1c1e:/tmp# identify poc.svg
+      poc.svg SVG 700x700 700x700+0+0 16-bit sRGB 398B 0.000u 0:00.003
+      root@f200ec9e1c1e:/tmp# convert poc.svg poc.png
+      sh: 1: : Permission denied
+      convert: MagickCore/image.c:1168
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-48999）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-48999)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-48999). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

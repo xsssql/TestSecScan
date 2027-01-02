@@ -1,0 +1,141 @@
+Id:
+VulnIde: 'vuln-Tss-9375'
+Name: '基于参数的cookie注入cookie-injection_Parameter based cookie injection'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/web-security/understanding-cookie-poisoning-attacks/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/bundle/on-premises-knowledgebase-reference-guide/page/cookie_injection.htm'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】基于参数的cookie注入cookie-injection_Parameter based cookie injection
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E基于参数的cookie注入cookie-injection_Parameter based cookie injection%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: cookie-injection
+  info:
+   name: Parameter based cookie injection
+   author: pdteam
+   severity: info
+   reference:
+   - https://www.invicti.com/blog/web-security/understanding-cookie-poisoning-attacks/
+   - https://docs.imperva.com/bundle/on-premises-knowledgebase-reference-guide/page/cookie_injection.htm
+   tags: reflected,dast,cookie,injection
+  variables:
+   first: "cookie_injection"
+  http:
+   - method: GET
+   path:
+   - "{{BaseURL}}"
+   payloads:
+   reflection:
+   - "{{first}}"
+   fuzzing:
+   - part: query
+   type: postfix
+   fuzz:
+   - "{{reflection}}"
+   matchers:
+   - type: regex
+   part: header
+   regex:
+   - '(?m)(?i)(^set-cookie.*cookie_injection.*)'
+  %3C/pre%3E%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20241121/cookie-injection.yaml|" title="cookie-injection.yaml"%3Ecookie-injection.yaml%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-21450）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=121450
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 基于参数的cookie注入cookie-injection_Parameter based cookie injection
+    Description: |
+      【语料描述】基于参数的cookie注入cookie-injection_Parameter based cookie injection
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E基于参数的cookie注入cookie-injection_Parameter based cookie injection%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: cookie-injection
+      info:
+       name: Parameter based cookie injection
+       author: pdteam
+       severity: info
+       reference:
+       - https://www.invicti.com/blog/web-security/understanding-cookie-poisoning-attacks/
+       - https://docs.imperva.com/bundle/on-premises-knowledgebase-reference-guide/page/cookie_injection.htm
+       tags: reflected,dast,cookie,injection
+      variables:
+       first: "cookie_injection"
+      http:
+       - method: GET
+       path:
+       - "{{BaseURL}}"
+       payloads:
+       reflection:
+       - "{{first}}"
+       fuzzing:
+       - part: query
+       type: postfix
+       fuzz:
+       - "{{reflection}}"
+       matchers:
+       - type: regex
+       part: header
+       regex:
+       - '(?m)(?i)(^set-cookie.*cookie_injection.*)'
+      %3C/pre%3E%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20241121/cookie-injection.yaml|" title="cookie-injection.yaml"%3Ecookie-injection.yaml%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-21450）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-21450)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-21450). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

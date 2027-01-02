@@ -1,0 +1,121 @@
+Id:
+VulnIde: 'vuln-Tss-5757'
+Name: 'ghostscript 安全漏洞 (CVE-2023-43115)'
+CVEId: 'CVE-2023-43115'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/docs/9.56.1/Devices.htm#IJS），'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/docs/9.55.0/Devices.htm#IJS）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ghostscript 安全漏洞 (CVE-2023-43115)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#ghostwritt-UTE-2023-43115%3Cbr%3E
+  一篇包含示例的小文章，帮助理解UTE-2023-43115。%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3E[! ]%3Cbr%3E
+  我写这篇文章主要是为了了解问题并了解网络安全。所以可能会出现错误。%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E##问题%3Cbr%3E
+  要使用IJS设备（改进的Inkjet Print），需要GhostScript来启动IJS服务器。这是通过使用Ijsserver参数中指定的路径来实现的。Ijsserver参数可以配置为引用文件系统中的任何所需文件，GhostScript随后执行该指定文件。在这里，很容易看出它可能如何被滥用，例如，您可以运行以下ghostScript命令来打印hello world。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E❯ gs -sDEVICE=ijs -sIjsServer="bash -c 'echo Hello World>&2'"
+  GPL Ghostscript 9.55.0 (2021-09-27)
+  Copyright (C) 2021 Artifex Software, Inc. All rights reserved.
+  This software is supplied under the GNU AGPLv3 and comes with NO WARRANTY:
+  see the file COPYING for details.
+  Hello World
+  %3C/pre%3E
+  %3Cp%3E就其本身而言，这并没有那么有问题，因为该参数必须由用户提供。不过，也可以在后记脚本中设置此设备和IJsserver参数。%3Cbr%3E
+  例如，请参阅' attack_example_*.ps '（使用' gs LGA '执行）。这反过来又可能允许攻击在运行此脚本的机器上执行代码。但是，这个问题是已知的，并被官方[记录]（https://ghostscript.com/docs/9.56.1/Devices.htm#IJS），并且可以通过将LockSafetyParams** 设置为true ** 来防止。%3C/p%3E
+  %3Cp%3E要在启用LockSafetyParams的情况下利用此UTE，攻击者需要有效利用漏洞来更改LockSafetyParams。然而，如果此类漏洞可用，则根据使用的版本，可能存在许多其他可能的攻击载体。%3C/p%3E
+  %3Cp%3E##修复%3Cbr%3E
+  The author of the %3Ca href="https://git.ghostscript.com/?p=
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-10167）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110167
+  https://github.com/jostaub/ghostscript-CVE-2023-43115
+  https://securitylab.github.com/research/ghostscript-CVE-2018-19475/
+  https://nvd.nist.gov/vuln/detail/CVE-2023-43115）%3C/li%3E
+  https://securitylab.github.com/research/ghostscript-CVE-2018-19475/）%3C/li%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ghostscript 安全漏洞 (CVE-2023-43115)
+    Description: |
+      【语料描述】ghostscript 安全漏洞 (CVE-2023-43115)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#ghostwritt-UTE-2023-43115%3Cbr%3E
+      一篇包含示例的小文章，帮助理解UTE-2023-43115。%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3E[! ]%3Cbr%3E
+      我写这篇文章主要是为了了解问题并了解网络安全。所以可能会出现错误。%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E##问题%3Cbr%3E
+      要使用IJS设备（改进的Inkjet Print），需要GhostScript来启动IJS服务器。这是通过使用Ijsserver参数中指定的路径来实现的。Ijsserver参数可以配置为引用文件系统中的任何所需文件，GhostScript随后执行该指定文件。在这里，很容易看出它可能如何被滥用，例如，您可以运行以下ghostScript命令来打印hello world。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E❯ gs -sDEVICE=ijs -sIjsServer="bash -c 'echo Hello World>&2'"
+      GPL Ghostscript 9.55.0 (2021-09-27)
+      Copyright (C) 2021 Artifex Software, Inc. All rights reserved.
+      This software is supplied under the GNU AGPLv3 and comes with NO WARRANTY:
+      see the file COPYING for details.
+      Hello World
+      %3C/pre%3E
+      %3Cp%3E就其本身而言，这并没有那么有问题，因为该参数必须由用户提供。不过，也可以在后记脚本中设置此设备和IJsserver参数。%3Cbr%3E
+      例如，请参阅' attack_example_*.ps '（使用' gs LGA '执行）。这反过来又可能允许攻击在运行此脚本的机器上执行代码。但是，这个问题是已知的，并被官方[记录]（https://ghostscript.com/docs/9.56.1/Devices.htm#IJS），并且可以通过将LockSafetyParams** 设置为true ** 来防止。%3C/p%3E
+      %3Cp%3E要在启用LockSafetyParams的情况下利用此UTE，攻击者需要有效利用漏洞来更改LockSafetyParams。然而，如果此类漏洞可用，则根据使用的版本，可能存在许多其他可能的攻击载体。%3C/p%3E
+      %3Cp%3E##修复%3Cbr%3E
+      The author of the %3Ca href="https://git.ghostscript.com/?p=
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-10167）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-10167)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-10167). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

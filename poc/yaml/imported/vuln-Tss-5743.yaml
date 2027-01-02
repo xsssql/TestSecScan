@@ -1,0 +1,128 @@
+Id:
+VulnIde: 'vuln-Tss-5743'
+Name: 'vtiger_crm 安全漏洞 (CVE-2023-38891)'
+CVEId: 'CVE-2023-38891'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/vtiger/vtigercrm/-/commit/f41446eb34661ff69a64bd818d6b0e88f26b50f0）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/vtiger/vtigercrm/-/commit/f41446eb34661ff69a64bd818d6b0e88f26b50f0'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】vtiger_crm 安全漏洞 (CVE-2023-38891)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-38891%3C/p%3E
+  %3Ch2%3EVTiger开源CRM v7.5中的已验证SQL注入漏洞%3C/h2%3E
+  %3Cp%3E** 发现者：雅各布·埃利奥特 **%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E2007年12月23日 *%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E##总结%3C/p%3E
+  %3Cp%3E在VTiger CRM v7.5.0的报告模块中，对报告的选定字段的检查不足，这些字段被存储，然后在报告运行时作为二阶SQL注入重新引入。这允许攻击者从数据库中泄露任意字段，包括用户密码哈希、Web服务API访问密钥和其他敏感数据。%3C/p%3E
+  %3Cp%3E##概念证明%3C/p%3E
+  %3Cp%3E通过CRM进行身份验证后，用户可以浏览到报告模块并创建新报告。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719445135909382.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E由于表的连接方式，似乎最好选择其中包含记录的模块作为主模块。我选择了“联系人”，其中包含一条记录。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719445135515399.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E接下来，用户可以从主模块中选择任何合法字段并继续报告创建过程。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719445136869722.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E最后，用户可以单击该按钮保存最终报告，同时使用BurpSuite等代理工具拦截连接。在select_fields参数中，之前选择的字段以以下格式传递给保存函数：%3C/p%3E
+  %3Cp%3Esql_table:sql_column:label:field_name%3C/p%3E
+  %3Cp%3E此时，用户可以将SQL_table和SQL_entry修改为他们希望从数据库泄露的任何任意值。对于这个Pod，我使用了：%3C/p%3E
+  %3Cp%3Evtiger_users:user_name:Contacts_Salutation:salutationtype%3C/p%3E
+  %3Cp%3E和%3C/p%3E
+  %3Cp%3Evtiger_users:user_password:Contacts_First_Name:firstname%3C/p%3E
+  %3Cp%3E转发修改后的请求后，我们会看到
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-10097）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110097
+  https://github.com/jselliott/CVE-2023-38891
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: vtiger_crm 安全漏洞 (CVE-2023-38891)
+    Description: |
+      【语料描述】vtiger_crm 安全漏洞 (CVE-2023-38891)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-38891%3C/p%3E
+      %3Ch2%3EVTiger开源CRM v7.5中的已验证SQL注入漏洞%3C/h2%3E
+      %3Cp%3E** 发现者：雅各布·埃利奥特 **%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E2007年12月23日 *%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E##总结%3C/p%3E
+      %3Cp%3E在VTiger CRM v7.5.0的报告模块中，对报告的选定字段的检查不足，这些字段被存储，然后在报告运行时作为二阶SQL注入重新引入。这允许攻击者从数据库中泄露任意字段，包括用户密码哈希、Web服务API访问密钥和其他敏感数据。%3C/p%3E
+      %3Cp%3E##概念证明%3C/p%3E
+      %3Cp%3E通过CRM进行身份验证后，用户可以浏览到报告模块并创建新报告。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719445135909382.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E由于表的连接方式，似乎最好选择其中包含记录的模块作为主模块。我选择了“联系人”，其中包含一条记录。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719445135515399.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E接下来，用户可以从主模块中选择任何合法字段并继续报告创建过程。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719445136869722.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E最后，用户可以单击该按钮保存最终报告，同时使用BurpSuite等代理工具拦截连接。在select_fields参数中，之前选择的字段以以下格式传递给保存函数：%3C/p%3E
+      %3Cp%3Esql_table:sql_column:label:field_name%3C/p%3E
+      %3Cp%3E此时，用户可以将SQL_table和SQL_entry修改为他们希望从数据库泄露的任何任意值。对于这个Pod，我使用了：%3C/p%3E
+      %3Cp%3Evtiger_users:user_name:Contacts_Salutation:salutationtype%3C/p%3E
+      %3Cp%3E和%3C/p%3E
+      %3Cp%3Evtiger_users:user_password:Contacts_First_Name:firstname%3C/p%3E
+      %3Cp%3E转发修改后的请求后，我们会看到
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-10097）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-10097)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-10097). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

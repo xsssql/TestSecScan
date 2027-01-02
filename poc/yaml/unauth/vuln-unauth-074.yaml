@@ -1,0 +1,156 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-074
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /.env
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /.env
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /.env.bak
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /.env.bak
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /config.yml
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /config.yml
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /config.php.bak
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /config.php.bak
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /backup.zip
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /backup.zip
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /web.config
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /web.config
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /application.yml
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /application.yml
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /database.yml
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /database.yml
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /config.json
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /config.json
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      DB_PASSWORD
+      DATABASE_URL
+      APP_KEY
+      connectionString
+      DB_HOST
+      SECRET_KEY
+    Logic: and
+    SpecialRules: []
+TestDepth: single-dir
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - php
+Tags:
+  - auth-bypass
+  - backup-file
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 备份文件与配置文件暴露
+    Description: |-
+      检测 备份文件与配置文件暴露 的未授权访问 / 暴露面。
+
+      判定依据：先按测试深度 single-dir（**目录扫描**）把每个勾选的 URL 裂变为各级目录，再在每一级目录上
+      **逐条请求**下列探测路径（/.env / /.env.bak / /config.yml / /config.php.bak / /backup.zip / /web.config / /application.yml / /database.yml / /config.json）；响应状态码为 200 且响应体命中下列任一特征关键字即判定存在暴露：
+      DB_PASSWORD / DATABASE_URL / APP_KEY / connectionString / DB_HOST / SECRET_KEY
+      说明：命中即代表**凭据类配置可被未授权下载**，危害等同数据库/云账号泄露。
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: 任意应用（.env / *.bak / yml / web.config 等）
+  en:
+    Name: Backup / Config File Exposure
+    Description: |-
+      Detects unauthorized access / exposure of Backup / Config File Exposure.
+
+      Judgment basis: with TestDepth single-dir (**directory scan**) each selected URL is first split into its
+      directory levels, then every probe path below is **requested one by one** on each level (/.env / /.env.bak / /config.yml / /config.php.bak / /backup.zip / /web.config / /application.yml / /database.yml / /config.json);
+      a hit requires HTTP 200 plus the response body matching any of these signatures:
+      DB_PASSWORD / DATABASE_URL / APP_KEY / connectionString / DB_HOST / SECRET_KEY
+      Note: a hit means credential-bearing config files are downloadable — equivalent to leaking DB/cloud credentials.
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: Backup / Config File Exposure (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 9
+SearchText: ""
+Hash: ""
+Vip: 0

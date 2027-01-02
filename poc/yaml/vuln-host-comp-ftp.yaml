@@ -1,0 +1,82 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-ftp
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: FTP 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-24）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——连接后读取 220 欢迎横幅（如 "220 (vsFTPd 3.0.3)"），从中提取服务端版本号。
+      识别成功后资产 Service 记为 ftp，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 2 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: vsftpd / ProFTPD / Serv-U / FileZilla Server
+  en:
+    Name: FTP component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-24): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — read the 220 welcome banner on connect (e.g. "220 (vsFTPd 3.0.3)") and extract the server version.
+      On success the asset Service is recorded as ftp; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 2 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: vsftpd / ProFTPD / Serv-U / FileZilla Server
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: ftp
+  Network: tcp
+  TLSMode: auto
+  Ports: "21"
+  Steps: []
+  Identify: 220[ -]
+  IdentifyStep: 0
+  VersionExtract: 220[- ].{0,32}?([0-9][0-9A-Za-z.\-]*)
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2011-2523
+    MinVer: 2.3.4
+    MaxVer: 2.3.5
+    Level: critical
+    Title: vsftpd 2.3.4 后门（CVE-2011-2523）
+    FixedHint: 该版本被植入后门（6200 端口 shell），立即下线更换官方源重装并排查入侵痕迹
+    Match: (?i)vsftpd
+  - CVEId: CVE-2015-3306
+    MinVer: 1.2.0
+    MaxVer: 1.3.6
+    Level: critical
+    Title: ProFTPD mod_copy 模块远程代码执行（CVE-2015-3306）
+    FixedHint: 升级到 1.3.6 及以上（修复版本）
+    Match: (?i)ProFTPD

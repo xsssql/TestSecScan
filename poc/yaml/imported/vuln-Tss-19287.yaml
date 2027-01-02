@@ -1,0 +1,105 @@
+Id:
+VulnIde: 'vuln-Tss-19287'
+Name: 'Microsoft VPN远程代码执行漏洞分析1-CVE-2022-23252'
+CVEId: 'CVE-2022-23252'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/doc/html/rfc2637'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/cve-2022-23253-windows-vpn-remote-kernel-null-pointer-dereference/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Microsoft VPN远程代码执行漏洞分析1-CVE-2022-23252
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMicrosoft VPN远程代码执行漏洞分析1-CVE-2022-23252%3C/h1%3E
+  %3Cp%3E原创 信创安全实验室 山石网科安全技术研究院 2022-09-13 10:43%3C/p%3E
+  %3Cp%3E之前对于windows平台漏洞分析中我们都集中分析了本地提权类别的相关漏洞，很少有远程代码执行漏洞进行过分析，该系列中我们将分析4个windows内核远程代码执行漏洞，揭示这些很少被分析的攻击面。%3C/p%3E
+  %3Cp%3ECVE-2022-23253 是 Nettitude 在对 Windows Server 点对点隧道协议 (PPTP) 驱动程序进行模糊测试时发现的拒绝服务漏洞。此漏洞可用于对目标服务器发起持续的拒绝服务攻击，该漏洞无需身份验证即可利用并影响 Windows Server VPN 的所有默认配置，漏洞所在的模块位于raspptp.sys驱动。%3C/p%3E
+  %3Cp%3EPPTP 是一种 VPN 协议，用于在客户端和 VPN 服务器之间多路复用和转发虚拟网络数据。该协议有两部分，TCP控制连接和GRE数据连接。TCP控制连接主要负责客户端和服务器之间的网络数据缓存和复用的配置。为了与 PPTP 服务器的控制连接进行对话，我们只需要连接到侦听套接字并发起协议握手即可。之后，我们就可以开始与服务器的完整 PPTP 会话。%3C/p%3E
+  %3Cp%3E%3Cstrong%3EPPTP 握手过程%3C/strong%3E%3C/p%3E
+  %3Cp%3EPPTP 实现了一个非常简单的控制连接握手过程。所需要的只是客户端首先向服务器发送一个StartControlConnectionRequest请求，然后接收一个 StartControlConnectionReply 回应报文，表明没有问题并且控制连接已准备好开始处理命令。StartControlConnectionRequest 的实际内容对测试用例没有影响，只需要有效地形成，以便服务器将连接状态推进到能够处理其余定义的控制连接帧。可以参考PPTP的RFC文档获取更多信息：https://datatracker.ietf.org/doc/html/rfc2637%3C/p%3E
+  %3Cp%3E%3Cstrong%3EPPTP 呼叫链接建立过程%3C/strong%3E%3C/p%3E
+  %3Cp%3E为了将网络数据转发到 PPTP VPN 服务器，控制连接需要与服务器建立虚拟呼叫。与 PPTP 服务器通信时，有两种类型的虚拟呼叫，即呼出呼叫和呼入呼叫。为了从客户端与 VPN 服务器通信，我们通常使用传入呼叫类型。最后，为了建立从客户端到服务器的传入呼叫，使用了三种控制消息类型：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cp%3EIncomi
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49829）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149829
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745834619152220.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Microsoft VPN远程代码执行漏洞分析1-CVE-2022-23252
+    Description: |
+      【语料描述】Microsoft VPN远程代码执行漏洞分析1-CVE-2022-23252
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMicrosoft VPN远程代码执行漏洞分析1-CVE-2022-23252%3C/h1%3E
+      %3Cp%3E原创 信创安全实验室 山石网科安全技术研究院 2022-09-13 10:43%3C/p%3E
+      %3Cp%3E之前对于windows平台漏洞分析中我们都集中分析了本地提权类别的相关漏洞，很少有远程代码执行漏洞进行过分析，该系列中我们将分析4个windows内核远程代码执行漏洞，揭示这些很少被分析的攻击面。%3C/p%3E
+      %3Cp%3ECVE-2022-23253 是 Nettitude 在对 Windows Server 点对点隧道协议 (PPTP) 驱动程序进行模糊测试时发现的拒绝服务漏洞。此漏洞可用于对目标服务器发起持续的拒绝服务攻击，该漏洞无需身份验证即可利用并影响 Windows Server VPN 的所有默认配置，漏洞所在的模块位于raspptp.sys驱动。%3C/p%3E
+      %3Cp%3EPPTP 是一种 VPN 协议，用于在客户端和 VPN 服务器之间多路复用和转发虚拟网络数据。该协议有两部分，TCP控制连接和GRE数据连接。TCP控制连接主要负责客户端和服务器之间的网络数据缓存和复用的配置。为了与 PPTP 服务器的控制连接进行对话，我们只需要连接到侦听套接字并发起协议握手即可。之后，我们就可以开始与服务器的完整 PPTP 会话。%3C/p%3E
+      %3Cp%3E%3Cstrong%3EPPTP 握手过程%3C/strong%3E%3C/p%3E
+      %3Cp%3EPPTP 实现了一个非常简单的控制连接握手过程。所需要的只是客户端首先向服务器发送一个StartControlConnectionRequest请求，然后接收一个 StartControlConnectionReply 回应报文，表明没有问题并且控制连接已准备好开始处理命令。StartControlConnectionRequest 的实际内容对测试用例没有影响，只需要有效地形成，以便服务器将连接状态推进到能够处理其余定义的控制连接帧。可以参考PPTP的RFC文档获取更多信息：https://datatracker.ietf.org/doc/html/rfc2637%3C/p%3E
+      %3Cp%3E%3Cstrong%3EPPTP 呼叫链接建立过程%3C/strong%3E%3C/p%3E
+      %3Cp%3E为了将网络数据转发到 PPTP VPN 服务器，控制连接需要与服务器建立虚拟呼叫。与 PPTP 服务器通信时，有两种类型的虚拟呼叫，即呼出呼叫和呼入呼叫。为了从客户端与 VPN 服务器通信，我们通常使用传入呼叫类型。最后，为了建立从客户端到服务器的传入呼叫，使用了三种控制消息类型：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cp%3EIncomi
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49829）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49829)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49829). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

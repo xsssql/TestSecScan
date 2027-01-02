@@ -1,0 +1,115 @@
+Id:
+VulnIde: 'vuln-Tss-6262'
+Name: 'CVE-2021-22214：Gitlab API 未授权 SSRF 复现'
+CVEId: 'CVE-2021-22214'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/api/v4/ci/lint'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/api/v1/targets/?test.yml'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login success
+      登录成功
+      admin admin
+      HTTP/1.1 200
+      token
+      session
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-287'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-22214：Gitlab API 未授权 SSRF 复现
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/ZAe67rCycsBPqJDqTfwFVw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cstrong%3E上方蓝色字体关注我们，一起学安全！%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E作者：L0ding%3C/strong%3E**@Timeline Sec%3Cbr%3E
+  **%3C/p%3E
+  %3Cp%3E%3Cstrong%3E本文字数：696%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E阅读时长：2～4min%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E声明：仅供学习参考使用，请勿用作违法用途，否则后果自负%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x01 简介%3C/strong%3E%3C/p%3E
+  %3Cp%3EGitLab 是由 GitLabInc. 开发，使用 MIT 许可证的基于网络的 Git 仓库管理工具，具有 issue 跟踪功能。它使用 Git 作为代码管理工具，并在此基础上搭建起来的 web 服务。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x02 漏洞概述%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E编号：CVE-2021-22214%3C/strong%3E%3C/p%3E
+  %3Cp%3EGitlab 的 CI lint API 用于验证提供给 gitlab ci 的配置文件是否是 yaml 格式。而根据其说明文档文档，其 include 操作支持 remote 选项，用于获取远端的 yaml。因此在此处将 remote 参数设置为本地回环地址，同时由于后端会检查最后扩展名，加上? test.yaml 即可绕过。%3C/p%3E
+  %3Cp%3E远程攻击者可通过发送特殊构造的 HTTP 请求，欺骗应用程序向任意系统发起请求。攻击者成功利用该漏洞可获得敏感数据的访问权限或向其他服务器发送恶意请求。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x03 影响版本%3C/strong%3E%3C/p%3E
+  %3Cp%3E13.10.5 > GitLab >= 10.5%3C/p%3E
+  %3Cp%3E13.11.5 > GitLab >= 13.11%3C/p%3E
+  %3Cp%3
+  
+  【判定依据】响应出现登录/授权成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-12284）
+Solution: |-
+  删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112284
+  https://mp.weixin.qq.com/s/ZAe67rCycsBPqJDqTfwFVw
+  https://packages.gitlab.com/install/repositories/gitlab/gitlab-ce/script.rpm.sh
+  https://about.gitlab.com/releases/2021/06/01/security-release-gitlab-13-12-2-released/
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-22214：Gitlab API 未授权 SSRF 复现
+    Description: |
+      【语料描述】CVE-2021-22214：Gitlab API 未授权 SSRF 复现
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/ZAe67rCycsBPqJDqTfwFVw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cstrong%3E上方蓝色字体关注我们，一起学安全！%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E作者：L0ding%3C/strong%3E**@Timeline Sec%3Cbr%3E
+      **%3C/p%3E
+      %3Cp%3E%3Cstrong%3E本文字数：696%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E阅读时长：2～4min%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E声明：仅供学习参考使用，请勿用作违法用途，否则后果自负%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x01 简介%3C/strong%3E%3C/p%3E
+      %3Cp%3EGitLab 是由 GitLabInc. 开发，使用 MIT 许可证的基于网络的 Git 仓库管理工具，具有 issue 跟踪功能。它使用 Git 作为代码管理工具，并在此基础上搭建起来的 web 服务。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x02 漏洞概述%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E编号：CVE-2021-22214%3C/strong%3E%3C/p%3E
+      %3Cp%3EGitlab 的 CI lint API 用于验证提供给 gitlab ci 的配置文件是否是 yaml 格式。而根据其说明文档文档，其 include 操作支持 remote 选项，用于获取远端的 yaml。因此在此处将 remote 参数设置为本地回环地址，同时由于后端会检查最后扩展名，加上? test.yaml 即可绕过。%3C/p%3E
+      %3Cp%3E远程攻击者可通过发送特殊构造的 HTTP 请求，欺骗应用程序向任意系统发起请求。攻击者成功利用该漏洞可获得敏感数据的访问权限或向其他服务器发送恶意请求。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x03 影响版本%3C/strong%3E%3C/p%3E
+      %3Cp%3E13.10.5 > GitLab >= 10.5%3C/p%3E
+      %3Cp%3E13.11.5 > GitLab >= 13.11%3C/p%3E
+      %3Cp%3
+      
+      【判定依据】响应出现登录/授权成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-12284）
+    Solution: |
+      删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Authentication Bypass / Unauthorized Access (xsssql aid-12284)
+    Description: |
+      [Corpus] Authentication Bypass / Unauthorized Access in the component described by the article (aid-12284). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove or disable default and weak credentials, enforce strong password policy; require session validation and least privilege on unauthenticated endpoints.
+    AffectedProducts: ""

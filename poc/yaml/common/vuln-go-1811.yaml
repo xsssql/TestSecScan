@@ -1,0 +1,82 @@
+Checked: false
+Id: 1
+VulnIde: vuln-go-1811
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /admin
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测请求（GET /）
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /admin
+    Headers: |-
+      X-Client-IP: 127.0.0.1
+      X-Forwarded-For: 127.0.0.1
+    PostData: ""
+    AdditionalParams: ""
+    Remark: '伪造 X-Client-IP: 127.0.0.1 请求受保护接口，检查是否被当成内网/可信来源放行'
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: similarity
+    ResponseIndex: 0
+    Target: body
+    Condition: similarity_lt
+    Content: "30"
+    Logic: and
+    BaselineIndex: 1
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-290
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: X-Client-IP 绕过检测
+    Description: |-
+      X-Client-IP 伪造内网
+      带伪造头 `X-Client-IP: 127.0.0.1` 请求 `/admin`，响应出现受保护页面特征 `admin`，说明访问控制信任了客户端可控的请求头。
+      特征串 `admin` 若在未授权页面上也出现，会误报；端点按示例写死，需按实际调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 信任代理层 IP 校验
+    AffectedProducts: 信任 X-Forwarded-For/Host 等头做访问控制的应用（示例端点 /admin）
+  en:
+    Name: X-Client-IP Bypass Detection
+    Description: |-
+      X-Client-IP forging an intranet source
+      Requesting `/admin` with the forged header `X-Client-IP: 127.0.0.1`, the response shows the protected-page signature `admin`, which means the access control trusts client-controlled request headers.
+      If the signature string `admin` also appears on unauthorized pages, it causes a false positive; the endpoint is hardcoded as an example and must be adjusted to the actual target.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the YAML engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Trust proxy-layer IP validation
+    AffectedProducts: Applications that trust headers such as X-Forwarded-For/Host for access control (example endpoint /admin)
+PocType: yaml
+AddTime: 2026-10-22T15:30:53.8804266+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: e862e201e32c41c8bd58d562ae2ea0ae
+Vip: 0

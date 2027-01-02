@@ -1,0 +1,85 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1412
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /$payload
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 按字典逐个探测敏感路径/备份文件（每条路径一趟，命中即停）
+    ExecuteCondition: ""
+    Payloads:
+      - .github/workflows
+      - .gitlab-ci.yml
+      - Jenkinsfile
+      - Dockerfile
+      - docker-compose.yml
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: "on:\njobs:\nruns-on:\nstages:\npipeline {\nFROM \nservices:"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - github-actions
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: GitHub Actions 配置泄露
+    Description: |-
+      探测 CI 配置文件泄露
+      对每条字典路径发一次 GET，命中任一条件即报：① 状态码等于 200；② 响应体包含 `ON: [`。
+      状态码命中是**弱信号**——不少站点对任意路径都返回 200（软 404），会误报；建议配合 Content-Type/响应体特征人工确认。字典为内置示例（5 条），可在请求包 Payloads 里按需增删。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: CI 密钥轮换 + 配置加固
+    AffectedProducts: Web 根目录下存在备份/配置/版本库残留文件的应用
+  en:
+    Name: GitHub Actions Configuration Disclosure
+    Description: |-
+      Detects CI configuration file disclosure
+      Sends one GET request for each dictionary path; reports a hit if any condition is met: (1) the status code equals 200; (2) the response body contains `ON: [`.
+      A status-code hit is a **weak signal** — many sites return 200 for arbitrary paths (soft 404), which causes false positives; manual confirmation using Content-Type/response body characteristics is recommended. The dictionary is a built-in sample (5 entries); entries can be added or removed as needed in the request Payloads.
+      Migrated from Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: CI secret rotation + configuration hardening
+    AffectedProducts: Applications with backup/configuration/version-control leftover files under the web root
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

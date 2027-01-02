@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-clickhouse
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ClickHouse 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 ClickHouse native 客户端握手（user=default、空密码、空数据库），服务器回 Server Hello（0x02 + "ClickHouse"）确认组件——响应本身即证明 default 空密码登录成功，因此同时命中「未授权」规则。
+      识别成功后资产 Service 记为 clickhouse；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-CLICKHOUSE：组件识别成功即命中——探测用的就是匿名登录）。注意：native 协议版本为二进制 varint（非 ASCII），本模板不提取版本，HTTP 8123 端口的版本展示由通用 HTTP 模板兜底识别。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-CLICKHOUSE，为 default 用户设置强密码并限制 9000 暴露面。
+    AffectedProducts: ClickHouse
+  en:
+    Name: ClickHouse component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends a ClickHouse native client hello (user=default, empty password, empty database). A Server Hello (0x02 + "ClickHouse") confirms the component — the reply itself proves the default empty-password login succeeded, hence the unauth rule also hits.
+      On success the asset Service is recorded as clickhouse; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      Bundled 1 rule (UNAUTH-CLICKHOUSE: a component hit is a finding — the probe IS an anonymous login). Note: native-protocol versions are binary varints (not ASCII), so this template does not extract a version; the HTTP 8123 banner is covered by the generic HTTP template.
+    Solution: Identification itself is risk-free; if UNAUTH-CLICKHOUSE hits, set a strong password for the default user and restrict port 9000.
+    AffectedProducts: ClickHouse
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: clickhouse
+  Network: tcp
+  TLSMode: plain
+  Ports: "9000"
+  Steps:
+    - SendHex: 01020311436c69636b486f75736520636c69656e74000764656661756c7400
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: \x02[\x00-\xff]{1,4}ClickHouse
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-CLICKHOUSE
+    MinVer: ""
+    MaxVer: ""
+    Level: critical
+    Title: ClickHouse native 端口匿名登录（default 空密码）
+    FixedHint: 为 default 用户设置强密码/允许列表（users.xml <password> 或 access_management），9000 端口禁止暴露公网
+    Match: ""

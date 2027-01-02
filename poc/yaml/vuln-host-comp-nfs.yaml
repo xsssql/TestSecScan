@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-nfs
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: NFS 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 ONC-RPC NULL 调用（program=100003/NFS、version=3），响应 xid 回显 + reply_stat=accepted 确认组件（协议本身无认证，NULL 调用任何客户端均可发）。
+      识别成功后资产 Service 记为 nfs；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——NFS NULL 成功≠导出可挂载，未授权导出需 showmount -e 深查（导出清单属于网络策略问题，不在组件模板判定范围）。
+    Solution: 组件识别本身无风险；建议对 NFS 导出做 ACL 收紧与网段限制，公网暴露的 2049 端口立即下线。
+    AffectedProducts: Linux kernel nfsd / NFS-Ganesha / NetApp 等
+  en:
+    Name: NFS component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends an ONC-RPC NULL call (program=100003/NFS, version=3); the reply (xid echo + reply_stat=accepted) confirms the component (the protocol is unauthenticated — any client can issue a NULL call).
+      On success the asset Service is recorded as nfs; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — a successful NFS NULL call does not mean exports are mountable; unauthorized exports need showmount -e (an export-policy issue, out of scope for component templates).
+    Solution: Identification itself is risk-free; tighten NFS export ACLs and network restrictions; take publicly exposed 2049 offline immediately.
+    AffectedProducts: Linux kernel nfsd / NFS-Ganesha / NetApp etc.
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: nfs
+  Network: tcp
+  TLSMode: plain
+  Ports: "2049"
+  Steps:
+    - SendHex: 1234abcd0000000000000002000186a300000003000000050000000000000000000000000000000000000000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^\x12\x34\xab\xcd\x00\x00\x00\x01\x00\x00\x00\x00
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

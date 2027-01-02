@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-6407'
+Name: 'CVE-2021-29447-wordpress wordpress xml外部实体引用的不恰当限制（xxe）'
+CVEId: 'CVE-2021-29447'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/wordpress-xxe-in-media-library-cve-2021-29447/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0
+      root:!:0:0
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-611'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-29447-wordpress wordpress xml外部实体引用的不恰当限制（xxe）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EWordPress XXE漏洞：UTE-2021-29447%3C/h1%3E
+  %3Cp%3E能够上传恶意WAVE文件的用户（例如作者）可以利用WordPress媒体库中的HTML解析问题，从而导致XXE攻击，并可能导致文件系统泄露%3C/p%3E
+  %3Ch3%3E漏洞代码%3C/h3%3E
+  %3Cp%3EHTML外部实体（XXE）漏洞%3C/p%3E
+  %3Cp%3EHTML提供了定义可在整个文档中重复使用的自定义实体的可能性。例如，这可以用于避免重复。%3Cbr%3E
+  以下代码定义了实体myEntity以供进一步使用。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829719888826.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E已定义实体的值也可以来自于由URL引用的外部源。在这种情况下，它们被称为外部实体：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829720437581.png" alt="image"%3E%3C/p%3E
+  %3Cp%3EXXE攻击滥用了此功能。如果攻击者提供file：//var/www/wp-guard.php作为URL，他将成功泄露敏感文件内容。当在用户控制的内容上运行松散配置的ML解析器时，攻击就可能发生。%3C/p%3E
+  %3Cp%3EWordPress中的XXE%3C/p%3E
+  %3Cp%3EWordPress有一个媒体库，允许经过验证的用户上传媒体文件，然后可以在他们的博客文章中使用。%3Cbr%3E
+  要从这些媒体文件中提取Meta信息，例如，艺术家姓名或标题，WordPress使用getID 3库。其中一些%3Cbr%3E
+  元数据以HTML形式解析。此处，报告了可能存在XXE漏洞（第730行）。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829722211836.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Elibml_disable_entity_loader（true）函数已被弃用，因为PHP 8版本使用Libxml2 v2.9+，默认情况下禁用外部实体提取。%3C/p%3E
+  %3Ch3%3E剥削%3C/h3%3E
+  %3Cp%3E使用以下命令创建恶意WAVE文件%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829723228308.png" alt="image"%3E%3C/p%3E
+  %3Cp%
+  
+  【判定依据】实体解析回显文件内容即判定。
+  【语料来源】xsssql（xsssql/aid-13346）
+Solution: |-
+  禁用外部实体解析（libxml SAFE_MODE 等），升级 XML 处理库版本。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113346
+  https://github.com/Abdulazizalsewedy/CVE-2021-29447
+  https://nvd.nist.gov/vuln/detail/CVE-2021-29447
+  https://nvd.nist.gov/vuln/detail/CVE-2021-29447%3C/a%3E%3Cbr%3E
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-29447
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-29447-wordpress wordpress xml外部实体引用的不恰当限制（xxe）
+    Description: |
+      【语料描述】CVE-2021-29447-wordpress wordpress xml外部实体引用的不恰当限制（xxe）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EWordPress XXE漏洞：UTE-2021-29447%3C/h1%3E
+      %3Cp%3E能够上传恶意WAVE文件的用户（例如作者）可以利用WordPress媒体库中的HTML解析问题，从而导致XXE攻击，并可能导致文件系统泄露%3C/p%3E
+      %3Ch3%3E漏洞代码%3C/h3%3E
+      %3Cp%3EHTML外部实体（XXE）漏洞%3C/p%3E
+      %3Cp%3EHTML提供了定义可在整个文档中重复使用的自定义实体的可能性。例如，这可以用于避免重复。%3Cbr%3E
+      以下代码定义了实体myEntity以供进一步使用。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829719888826.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E已定义实体的值也可以来自于由URL引用的外部源。在这种情况下，它们被称为外部实体：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829720437581.png" alt="image"%3E%3C/p%3E
+      %3Cp%3EXXE攻击滥用了此功能。如果攻击者提供file：//var/www/wp-guard.php作为URL，他将成功泄露敏感文件内容。当在用户控制的内容上运行松散配置的ML解析器时，攻击就可能发生。%3C/p%3E
+      %3Cp%3EWordPress中的XXE%3C/p%3E
+      %3Cp%3EWordPress有一个媒体库，允许经过验证的用户上传媒体文件，然后可以在他们的博客文章中使用。%3Cbr%3E
+      要从这些媒体文件中提取Meta信息，例如，艺术家姓名或标题，WordPress使用getID 3库。其中一些%3Cbr%3E
+      元数据以HTML形式解析。此处，报告了可能存在XXE漏洞（第730行）。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829722211836.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Elibml_disable_entity_loader（true）函数已被弃用，因为PHP 8版本使用Libxml2 v2.9+，默认情况下禁用外部实体提取。%3C/p%3E
+      %3Ch3%3E剥削%3C/h3%3E
+      %3Cp%3E使用以下命令创建恶意WAVE文件%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719829723228308.png" alt="image"%3E%3C/p%3E
+      %3Cp%
+      
+      【判定依据】实体解析回显文件内容即判定。
+      【语料来源】xsssql（xsssql/aid-13346）
+    Solution: |
+      禁用外部实体解析（libxml SAFE_MODE 等），升级 XML 处理库版本。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: XML External Entity Injection (xsssql aid-13346)
+    Description: |
+      [Corpus] XML External Entity Injection in the component described by the article (aid-13346). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable external entity resolution and upgrade XML processing libraries.
+    AffectedProducts: ""

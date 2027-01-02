@@ -1,0 +1,88 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-xopc-zabbix-dfpass
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: /index.php
+    Headers: 'Content-Type: application/x-www-form-urlencoded'
+    PostData: 'name=Admin&password=zabbix&autologin=1&enter=Sign+in'
+    AdditionalParams: ''
+    Remark: 使用 Zabbix 出厂默认超级管理员账号 Admin/zabbix 尝试登录（仅单次默认口令探测，不做字典爆破）
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: status
+    Condition: contains
+    Content: '302'
+    Logic: ''
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: header
+    Condition: contains
+    Content: zabbix.php?action=dashboard.view
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: header
+    Condition: contains
+    Content: zbx_session
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-798
+CvssScore: '8.8'
+Fingerprint: Zabbix
+Lang:
+  - php
+Tags:
+  - default-password
+  - auth
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Zabbix 默认口令 Admin/zabbix 登录
+    Description: |
+      Zabbix 安装后若未修改出厂默认超级管理员账号（用户名 Admin、密码 zabbix），
+      攻击者可直接登录后台，通过该账号可配置 Agent 执行命令等进一步控制系统。
+      判定依据（**登录成功强特征**）：登录失败会返回 200 登录页；只有口令正确时
+      才返回 302 跳转到 zabbix.php?action=dashboard.view 并下发 zbx_session 会话
+      Cookie，三个条件同时满足才算命中，误报率低。
+      已知边界：部分反代部署会把 Location 重写为绝对 URL，此时 Location 关键字
+      仍包含该路径可命中；若管理员已改密或启用了双因素则漏报；本 POC 仅探测
+      单个默认口令，不进行字典爆破。
+    Solution: |
+      部署后立即修改 Admin 默认口令并禁用 guest 账号；限制后台访问来源 IP；
+      启用双因素认证。
+  en:
+    Name: Zabbix Default Credential Admin/zabbix Login
+    Description: |
+      If the factory default super-admin account (user Admin, password zabbix) is not
+      changed after installation, attackers can log into the Zabbix frontend directly,
+      from which agent command configuration and further system compromise are
+      possible.
+      Detection (strong login-success signature): a failed login returns 200 with the
+      login page; only a correct password yields 302 redirecting to
+      zabbix.php?action=dashboard.view plus a zbx_session cookie. All three conditions
+      must hold, so false positives are low.
+      Known limits: some reverse-proxy setups rewrite Location to an absolute URL, but
+      the keyword still matches; changed passwords or enabled 2FA cause misses; this
+      POC tests only the single default credential, no dictionary brute force.
+    Solution: |
+      Change the default Admin password immediately after deployment and disable the
+      guest account; restrict frontend access by source IP; enable two-factor
+      authentication.

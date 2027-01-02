@@ -1,0 +1,125 @@
+Id:
+VulnIde: 'vuln-Tss-19198'
+Name: '【技术干货】CVE-2022-1162 gitlab 硬编码漏洞'
+CVEId: 'CVE-2022-1162'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/users/auth/github/callback'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/users/auth/github'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】【技术干货】CVE-2022-1162 gitlab 硬编码漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E【技术干货】CVE-2022-1162 gitlab 硬编码漏洞%3C/h1%3E
+  %3Cp%3E原创 PortalLab实验室 星阑科技 2022-04-18 13:19%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833203778036.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3Earp @PortalLab实验室%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E漏洞描述%3C/strong%3E%3C/p%3E
+  %3Cp%3EGitLab是一个用于仓库管理系统的开源项目，使用 Git 作为代码管理工具，可通过 Web 界面访问公开或私人项目。%3C/p%3E
+  %3Cp%3E在GitLab CE/EE版本14.7(14.7.7之前)、14.8(14.8.5之前)和14.9(14.9.2之前)中使用OmniAuth提供商(如OAuth、LDAP、SAML)注册的帐户设置了硬编码密码，允许攻击者潜在地控制帐户。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E利用条件%3C/strong%3E%3C/p%3E
+  %3Cp%3EGitlab CE/EE           >=14.7,<14.7.7%3C/p%3E
+  %3Cp%3EGitlab CE/EE           >=14.8,<14.8.5%3C/p%3E
+  %3Cp%3EGitlab CE/EE           >=14.9,<14.9.2%3C/p%3E
+  %3Cp%3E%3Cstrong%3E环境搭建%3C/strong%3E%3C/p%3E
+  %3Cp%3E选择docker hub 上的 gitlab/gitlab-ce:14.7.4-ce.0版本%3C/p%3E
+  %3Cp%3EImage Layer Details - gitlab/gitlab-ce:14.7.5-ce.0 | Docker Hub%3C/p%3E
+  %3Cp%3E编写docker-compose文件，使用docker-compose up -d搭建 、端口会映射到本地8080端口、%3Cbr%3E
+  还将映射三个目录。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Eversion: '3'
+  services:
+   gitlab:
+   image: 'gitlab/gitlab-ce:14.7.4-ce.0'
+   container_name: 'gitlab'
+   restart: always
+   privileged: true
+   hostname: 'gitlab'
+   environ
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-49564）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149564
+  https://github.com/gelusus/wxvl
+  https://github.com/settings/applications/new）%3Cbr%3E
+  http://127.0.0.1:8080%3C/p%3E
+  https://docs.gitlab.com/ee/integration/omniauth.html
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 【技术干货】CVE-2022-1162 gitlab 硬编码漏洞
+    Description: |
+      【语料描述】【技术干货】CVE-2022-1162 gitlab 硬编码漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E【技术干货】CVE-2022-1162 gitlab 硬编码漏洞%3C/h1%3E
+      %3Cp%3E原创 PortalLab实验室 星阑科技 2022-04-18 13:19%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745833203778036.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3Earp @PortalLab实验室%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E漏洞描述%3C/strong%3E%3C/p%3E
+      %3Cp%3EGitLab是一个用于仓库管理系统的开源项目，使用 Git 作为代码管理工具，可通过 Web 界面访问公开或私人项目。%3C/p%3E
+      %3Cp%3E在GitLab CE/EE版本14.7(14.7.7之前)、14.8(14.8.5之前)和14.9(14.9.2之前)中使用OmniAuth提供商(如OAuth、LDAP、SAML)注册的帐户设置了硬编码密码，允许攻击者潜在地控制帐户。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E利用条件%3C/strong%3E%3C/p%3E
+      %3Cp%3EGitlab CE/EE           >=14.7,<14.7.7%3C/p%3E
+      %3Cp%3EGitlab CE/EE           >=14.8,<14.8.5%3C/p%3E
+      %3Cp%3EGitlab CE/EE           >=14.9,<14.9.2%3C/p%3E
+      %3Cp%3E%3Cstrong%3E环境搭建%3C/strong%3E%3C/p%3E
+      %3Cp%3E选择docker hub 上的 gitlab/gitlab-ce:14.7.4-ce.0版本%3C/p%3E
+      %3Cp%3EImage Layer Details - gitlab/gitlab-ce:14.7.5-ce.0 | Docker Hub%3C/p%3E
+      %3Cp%3E编写docker-compose文件，使用docker-compose up -d搭建 、端口会映射到本地8080端口、%3Cbr%3E
+      还将映射三个目录。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Eversion: '3'
+      services:
+       gitlab:
+       image: 'gitlab/gitlab-ce:14.7.4-ce.0'
+       container_name: 'gitlab'
+       restart: always
+       privileged: true
+       hostname: 'gitlab'
+       environ
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-49564）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-49564)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-49564). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

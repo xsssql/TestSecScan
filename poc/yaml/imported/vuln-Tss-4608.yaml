@@ -1,0 +1,98 @@
+Id:
+VulnIde: 'vuln-Tss-4608'
+Name: '（CVE-2019-17558）Apache Solr 代码注入漏洞'
+CVEId: 'CVE-2019-17558'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/apache/lucene/solr/7.7.2/solr-7.7.2.zip'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/solr/#/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2019-17558）Apache Solr 代码注入漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Ch1 id="bc77b107"%3E（CVE-2019-17558）Apache Solr 代码注入漏洞%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr%3Cbr /%3E
+  5.0.0版本至8.3.1版本中存在代码注入漏洞。攻击者通过未授权访问solr服务器，发送特定的数据包开启paramsresource.loader.enabled，然后get访问接口导致服务器命令执行，命令回显结果在response%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr 5.0.0版本至8.3.1%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="8a887b45"%3E环境搭建%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Ehttps://www.apache.org/dyn/closer.lua/lucene/solr/7.7.2
+  https://mirrors.tuna.tsinghua.edu.cn/apache/lucene/solr/7.7.2/solr-7.7.2.zip%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch4 id="e76e9db5"%3Evelocity.solrresource.loader.enabled:true%3C/h4%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E/opt/solr-7.7.2/example/example-DIH/solr/atom/conf/solrconfig.xml
+  root@kali:/opt/solr-7.7.2/example/example-DIH/solr/atom/conf# cat solrconfig.xml | grep enable
+   <enableLazyFieldLoading>true</enableLazyFieldLoading>
+   <str name="solrresource.loader.ena
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-4960）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=104960
+  https://www.apache.org/dyn/closer.lua/lucene/solr/7.7.2
+  http://www.0-sec.org:8983%3C/a%3E
+  https://github.com/jas502n/solr_rce
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2019-17558）Apache Solr 代码注入漏洞
+    Description: |
+      【语料描述】（CVE-2019-17558）Apache Solr 代码注入漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Ch1 id="bc77b107"%3E（CVE-2019-17558）Apache Solr 代码注入漏洞%3C/h1%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434"%3E一、漏洞简介%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr%3Cbr /%3E
+      5.0.0版本至8.3.1版本中存在代码注入漏洞。攻击者通过未授权访问solr服务器，发送特定的数据包开启paramsresource.loader.enabled，然后get访问接口导致服务器命令执行，命令回显结果在response%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb"%3E二、漏洞影响%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3EApache Solr 5.0.0版本至8.3.1%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90"%3E三、复现过程%3C/h2%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="8a887b45"%3E环境搭建%3C/h3%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Ehttps://www.apache.org/dyn/closer.lua/lucene/solr/7.7.2
+      https://mirrors.tuna.tsinghua.edu.cn/apache/lucene/solr/7.7.2/solr-7.7.2.zip%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Ch4 id="e76e9db5"%3Evelocity.solrresource.loader.enabled:true%3C/h4%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E/opt/solr-7.7.2/example/example-DIH/solr/atom/conf/solrconfig.xml
+      root@kali:/opt/solr-7.7.2/example/example-DIH/solr/atom/conf# cat solrconfig.xml | grep enable
+       <enableLazyFieldLoading>true</enableLazyFieldLoading>
+       <str name="solrresource.loader.ena
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-4960）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-4960)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-4960). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

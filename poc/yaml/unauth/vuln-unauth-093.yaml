@@ -1,0 +1,117 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-093
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测 Dashboard 首页特征，仅用于组件识别
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/v1/login
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 检查 Dashboard 登录接口响应特征
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/v1/csrftoken
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 辅助识别 CSRF 接口，不单独作为漏洞判定依据
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/v1/overview?namespace=default
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 尝试验证未认证状态下是否能够获取有效业务数据
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_all
+    Content: |-
+      Kubernetes Dashboard
+      kubernetes
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: ""
+Fingerprint: ""
+Tech:
+  - kubernetes
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Kubernetes Dashboard 疑似暴露
+    Description: |-
+      检测 Kubernetes Dashboard
+      判定依据：按测试深度 single-domain（**域名扫描**）直接对站点根目录
+      **逐条请求**下列探测路径（/ / /api/v1/login / /api/v1/csrftoken / /api/v1/overview?namespace=default）；
+      响应状态码为 200 且响应体同时命中下列特征签名（需同时命中）即判定存在暴露：
+      Kubernetes Dashboard / kubernetes
+      ⚠️ 注意：该端点**本身不代表漏洞**；命中只说明 Dashboard 在网络上可达。Dashboard 1.x 常见匿名访问，
+      2.x 起默认要求登录，需结合 `/api/v1/overview` 是否返回业务数据人工确认。
+    Solution: |-
+      对该管理端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为 Dashboard 启用强认证（禁用匿名访问与默认口令），按最小权限分配账户；
+      及时升级到已修复版本，并关闭不需要的匿名接口。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: Kubernetes Dashboard 1.x/2.x（默认无认证部署）
+  en:
+    Name: Kubernetes Dashboard Exposure (Suspected)
+    Description: |-
+      Detects unauthorized access / exposure of Kubernetes Dashboard.
+
+      Judgment basis: with TestDepth single-domain (**domain scan**) every probe path below is **requested one by one** against the site root
+      (/ / /api/v1/login / /api/v1/csrftoken / /api/v1/overview?namespace=default);
+      a hit requires HTTP 200 plus the response body matching all of the following signatures:
+      Kubernetes Dashboard / kubernetes
+      ⚠️ Note: the endpoint **is not a vulnerability by itself**; a hit only proves the Dashboard is reachable.
+      Dashboard 1.x often allows anonymous access while 2.x requires login by default — verify with
+      `/api/v1/overview` whether real business data is returned.
+    Solution: |-
+      Enforce access control on this management endpoint: keep it internal-only (firewall allowlist)
+      and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the Dashboard (disable anonymous access and default credentials)
+      with least-privilege accounts, keep it patched, and disable unused anonymous APIs.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: Kubernetes Dashboard 1.x/2.x (default deployment without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 4
+SearchText: ""
+Hash: ""
+Vip: 0

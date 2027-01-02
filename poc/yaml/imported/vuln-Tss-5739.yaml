@@ -1,0 +1,131 @@
+Id:
+VulnIde: 'vuln-Tss-5739'
+Name: 'CVE-2023-28229-Windows CNG 密钥隔离服务特权提升漏洞'
+CVEId: 'CVE-2023-28229'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/post/isolate-me-from-sandbox-explore-elevation-of-privilege-of-cng-key-isolation'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-28229-Windows CNG 密钥隔离服务特权提升漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-28229%3C/p%3E
+  %3Cp%3EWindows COG KeyIso PRC EoP/SBX%3Cbr%3E
+  发现者：[@k0shl]（https://twitter.com/KeyZ3r0）%3Cbr%3E
+  参考号：https://whereisk0shl.top/post/isolate-me-from-sandbox-explore-elevation-of-privilege-of-cng-key-isolation%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719442957683246.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E如果编译失败，请将“rPC.h”重命名为其他内容，因为我没有意识到“rPC.h”是Windows中的标准包含！%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2023-28229
+  Windows CNG KeyIso RPC EoP/SBX   
+  Discovered by: [@k0shl](https://twitter.com/KeyZ3r0)   
+  Reference: https://whereisk0shl.top/post/isolate-me-from-sandbox-explore-elevation-of-privilege-of-cng-key-isolation
+  ![](gg.png)
+  If compilation fails, rename `rpc.h` to something else because I didn't realise `rpc.h` is a standard include in Windows!
+  #include <Windows.h>
+  #include <stdio.h>
+  
+  #include "hax.h"
+  #include "keyiso_h.h"
+  #include "rpc.h"
+  
+  #pragma comment(lib, "rpcrt4.lib")
+  
+  #define RACETHREADS         0x5
+  #define PROVIDERSPRAYCOUNT  0x100
+  #define MEMBUFSPRAYCOUNT    0x100
+  #define DLLPATH             L"C:\\Users\\User\\Desktop\\hax.dll"
+  
+  DWORD g_Stop = 0;
+  
+  int main(void)
+  {
+      RPC_BINDING_HANDLE      hBinding = NULL;
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-10084）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110084
+  https://github.com/Y3A/CVE-2023-28229
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-28229-Windows CNG 密钥隔离服务特权提升漏洞
+    Description: |
+      【语料描述】CVE-2023-28229-Windows CNG 密钥隔离服务特权提升漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-28229%3C/p%3E
+      %3Cp%3EWindows COG KeyIso PRC EoP/SBX%3Cbr%3E
+      发现者：[@k0shl]（https://twitter.com/KeyZ3r0）%3Cbr%3E
+      参考号：https://whereisk0shl.top/post/isolate-me-from-sandbox-explore-elevation-of-privilege-of-cng-key-isolation%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240627/1719442957683246.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E如果编译失败，请将“rPC.h”重命名为其他内容，因为我没有意识到“rPC.h”是Windows中的标准包含！%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2023-28229
+      Windows CNG KeyIso RPC EoP/SBX   
+      Discovered by: [@k0shl](https://twitter.com/KeyZ3r0)   
+      Reference: https://whereisk0shl.top/post/isolate-me-from-sandbox-explore-elevation-of-privilege-of-cng-key-isolation
+      ![](gg.png)
+      If compilation fails, rename `rpc.h` to something else because I didn't realise `rpc.h` is a standard include in Windows!
+      #include <Windows.h>
+      #include <stdio.h>
+      
+      #include "hax.h"
+      #include "keyiso_h.h"
+      #include "rpc.h"
+      
+      #pragma comment(lib, "rpcrt4.lib")
+      
+      #define RACETHREADS         0x5
+      #define PROVIDERSPRAYCOUNT  0x100
+      #define MEMBUFSPRAYCOUNT    0x100
+      #define DLLPATH             L"C:\\Users\\User\\Desktop\\hax.dll"
+      
+      DWORD g_Stop = 0;
+      
+      int main(void)
+      {
+          RPC_BINDING_HANDLE      hBinding = NULL;
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-10084）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-10084)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-10084). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

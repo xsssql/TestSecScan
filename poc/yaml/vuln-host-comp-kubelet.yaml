@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-kubelet
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Kubelet 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 HTTP GET /pods（TLSMode=auto：10250 TLS、10255 明文 readOnly 端口自动适配），响应 kind=PodList 确认组件——响应即证明匿名 API 可读（10250 需认证时返回 401 Unauthorized，不会识别成功）。
+      识别成功后资产 Service 记为 kubelet，同时命中「未授权」规则（识别成功即命中：Identify 正则本身已含未授权语义，需认证的 kubelet 不识别、不误报）。
+      提取到版本则遍历「CVE 规则」做区间匹配；本模板未内置版本区间（kubelet 版本从 /version 由 Kubernetes API 模板覆盖）。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-KUBELET，关闭匿名访问与只读端口并启用 webhook 授权。
+    AffectedProducts: Kubernetes kubelet
+  en:
+    Name: Kubelet component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends HTTP GET /pods (TLSMode=auto: fits both 10250 TLS and 10255 plaintext readOnly). A kind=PodList reply confirms the component — and the reply itself proves the anonymous API is readable (an authenticating kubelet answers 401 Unauthorized and is not identified).
+      On success the asset Service is recorded as kubelet and the unauth rule hits (a component hit IS a finding: the Identify regex already carries the unauth semantics; auth-required kubelets are not identified, no false positives).
+      Extracted versions are range-matched; no bundled version ranges (kubelet versions come from /version via the Kubernetes API template).
+    Solution: Identification itself is risk-free; if UNAUTH-KUBELET hits, disable anonymous access and the readonly port, and enable webhook authorization.
+    AffectedProducts: Kubernetes kubelet
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: kubelet
+  Network: tcp
+  TLSMode: auto
+  Ports: 10250,10255
+  Steps:
+    - SendHex: 474554202f706f647320485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: PodList
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-KUBELET
+    MinVer: ""
+    MaxVer: ""
+    Level: critical
+    Title: Kubelet 匿名 API 未授权访问（/pods 可读）
+    FixedHint: kubelet 关闭 --anonymous-auth 与 readOnlyPort，启用 webhook 授权（--authorization-mode=Webhook）；控制面与节点网络隔离
+    Match: ""

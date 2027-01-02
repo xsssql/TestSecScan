@@ -1,0 +1,122 @@
+Id:
+VulnIde: 'vuln-Tss-6107'
+Name: 'Node.js HTTP/2 CONTINUATION 拒绝服务漏洞(CVE-2024-27983)'
+CVEId: 'CVE-2024-27983'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/reports/2319584）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/reports/2319584'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Node.js HTTP/2 CONTINUATION 拒绝服务漏洞(CVE-2024-27983)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E该存储库基于UTE-2024-27983构建了一个有漏洞的HTTP 2 Node.js服务器（“server-nosssl.js”），该服务器利用了HTTP 2服务器中的连续洪水漏洞。%3C/p%3E
+  %3Cp%3E注：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E由于使用SSL证书，发现“server.js”不容易受到攻击。%3C/li%3E
+  %3Cli%3E“server-nossl.js”容易受到持续洪水攻击。%3C/li%3E
+  %3Cli%3E“client.js”是一个用于测试HTTP 2服务器的小型客户端脚本。%3C/li%3E
+  %3Cli%3E“漏洞利用/”包含基于[HackerOne报告]（https://hackerone.com/reports/2319584）的漏洞利用代码。%3C/li%3E
+  %3C/ul%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cp%3E去跑步。/ exploit2.go -地址[服务器]：%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  This repository builds up a vulnerable HTTP2 Node.js server (`server-nossl.js`) based on CVE-2024-27983 which exploits a continuation flood vulnerability in HTTP2 servers.
+  Notes:
+  - `server.js` is found not vulnerable due to the use of SSL certificates.
+  - `server-nossl.js` is vulnerable to the continuation flood attack.
+  - `client.js` is a small client script to test the HTTP2 server.
+  - `exploits/` contains the exploit code for the vulnerability based on the [HackerOne report](https://hackerone.com/reports/2319584).
+  const http2 = require("node:http2");
+  const fs = require("node:fs");
+  const client = http2.connect("https://localhost:7777", {
+    ca: fs.readFileSync("localhost-cert.pem"),
+  });
+  client.on("error", (err) => con
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-11370）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111370
+  https://github.com/lirantal/CVE-2024-27983-nodejs-http2
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Node.js HTTP/2 CONTINUATION 拒绝服务漏洞(CVE-2024-27983)
+    Description: |
+      【语料描述】Node.js HTTP/2 CONTINUATION 拒绝服务漏洞(CVE-2024-27983)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E该存储库基于UTE-2024-27983构建了一个有漏洞的HTTP 2 Node.js服务器（“server-nosssl.js”），该服务器利用了HTTP 2服务器中的连续洪水漏洞。%3C/p%3E
+      %3Cp%3E注：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E由于使用SSL证书，发现“server.js”不容易受到攻击。%3C/li%3E
+      %3Cli%3E“server-nossl.js”容易受到持续洪水攻击。%3C/li%3E
+      %3Cli%3E“client.js”是一个用于测试HTTP 2服务器的小型客户端脚本。%3C/li%3E
+      %3Cli%3E“漏洞利用/”包含基于[HackerOne报告]（https://hackerone.com/reports/2319584）的漏洞利用代码。%3C/li%3E
+      %3C/ul%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E%3Cp%3E去跑步。/ exploit2.go -地址[服务器]：%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      This repository builds up a vulnerable HTTP2 Node.js server (`server-nossl.js`) based on CVE-2024-27983 which exploits a continuation flood vulnerability in HTTP2 servers.
+      Notes:
+      - `server.js` is found not vulnerable due to the use of SSL certificates.
+      - `server-nossl.js` is vulnerable to the continuation flood attack.
+      - `client.js` is a small client script to test the HTTP2 server.
+      - `exploits/` contains the exploit code for the vulnerability based on the [HackerOne report](https://hackerone.com/reports/2319584).
+      const http2 = require("node:http2");
+      const fs = require("node:fs");
+      const client = http2.connect("https://localhost:7777", {
+        ca: fs.readFileSync("localhost-cert.pem"),
+      });
+      client.on("error", (err) => con
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-11370）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-11370)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-11370). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

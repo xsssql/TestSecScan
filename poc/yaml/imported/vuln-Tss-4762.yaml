@@ -1,0 +1,104 @@
+Id:
+VulnIde: 'vuln-Tss-4762'
+Name: '瑞友天翼应用虚拟化系统远程代码执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '//js/md5s.XGI'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】瑞友天翼应用虚拟化系统远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E瑞友天翼应用虚拟化系统远程代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u745e\u53cb\u5929\u7ffc\u5e94\u7528\u865a\u62df\u5316\u7cfb\u7edf\u8fdc\u7a0b\u4ee3\u7801\u6267\u884c\u6f0f\u6d1e.docx" title="瑞友天翼应用虚拟化系统远程代码执行漏洞.docx"%3E瑞友天翼应用虚拟化系统远程代码执行漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  代码分析
+  SQL注入
+  该漏洞出自RAPAgent.XGI程序，该程序功能为获取虚拟化程序信息，正常请求如下；其中Computer参数在构造sql语句时未对传入参数进行检查和过滤，因此导致注入。
+                  HOST/RAPAgent.XGI?CMD=getApplication&AppID=APP00000001&User=admin&PWD=xxx&AuthType=0&Computer=1  
+  该系统的XGI程序实际为zend加密后的php文件，通过zend解密程序（seaydzend或g-dezender）对RAPAgent.XGI进行解密得到源码。在RAPAgent.XGI的RapAgentMain函数中，传入的Computer参数被赋值给ClientComputer，然后ClientComputer作为参数传递给checkappnumlimit。
+  checkappnumlimit函数位于SecurityPolicy.XGI，在SecurityPolicy.XGI程序CheckAppNumLimit函数的29行，构造了一条sql语句，直接将传入的ClientComputer也就是ClientName进行拼接，没有对参数进行检查和过滤，因此导致sql注入。
+  Payload
+                  host/RAPAgent.XGI?CMD=getApplication&AppID=APP00000001&Language=ZH-CN&User=admin&PWD=1&AuthType=0&Computer=1' AND (SELECT * FRO
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-5636）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105636
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 瑞友天翼应用虚拟化系统远程代码执行漏洞
+    Description: |
+      【语料描述】瑞友天翼应用虚拟化系统远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E瑞友天翼应用虚拟化系统远程代码执行漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u745e\u53cb\u5929\u7ffc\u5e94\u7528\u865a\u62df\u5316\u7cfb\u7edf\u8fdc\u7a0b\u4ee3\u7801\u6267\u884c\u6f0f\u6d1e.docx" title="瑞友天翼应用虚拟化系统远程代码执行漏洞.docx"%3E瑞友天翼应用虚拟化系统远程代码执行漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      代码分析
+      SQL注入
+      该漏洞出自RAPAgent.XGI程序，该程序功能为获取虚拟化程序信息，正常请求如下；其中Computer参数在构造sql语句时未对传入参数进行检查和过滤，因此导致注入。
+                      HOST/RAPAgent.XGI?CMD=getApplication&AppID=APP00000001&User=admin&PWD=xxx&AuthType=0&Computer=1  
+      该系统的XGI程序实际为zend加密后的php文件，通过zend解密程序（seaydzend或g-dezender）对RAPAgent.XGI进行解密得到源码。在RAPAgent.XGI的RapAgentMain函数中，传入的Computer参数被赋值给ClientComputer，然后ClientComputer作为参数传递给checkappnumlimit。
+      checkappnumlimit函数位于SecurityPolicy.XGI，在SecurityPolicy.XGI程序CheckAppNumLimit函数的29行，构造了一条sql语句，直接将传入的ClientComputer也就是ClientName进行拼接，没有对参数进行检查和过滤，因此导致sql注入。
+      Payload
+                      host/RAPAgent.XGI?CMD=getApplication&AppID=APP00000001&Language=ZH-CN&User=admin&PWD=1&AuthType=0&Computer=1' AND (SELECT * FRO
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-5636）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-5636)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-5636). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

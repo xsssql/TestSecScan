@@ -1,0 +1,98 @@
+Id:
+VulnIde: 'vuln-Tss-5015'
+Name: '万户OA-任意文件上传-senddocument-import'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/defaultroot/upload/loginpage/{{filename}};'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.114 Safari/537.36
+      extractors: 
+    PostData: |-
+      - type: regex
+      name: filename
+      part: body
+      group: 1
+      internal: true
+      regex:
+      - 'saveName="(.*)"'
+      matchers-condition: and
+      matchers:
+      - type: word
+      words:
+      - "{{a2}}"
+      part: body
+      - type: status
+      status:
+      - 200%3C/pre%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】万户OA-任意文件上传-senddocument-import
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"Q43vr"}"%3E%3C/card%3E%3Ch2 data-lake-id="eCPNu" id="eCPNu"%3E%3Cspan data-lake-id="ude6e9fdb" id="ude6e9fdb"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u3e3801e0" id="u3e3801e0"%3E%3Cspan data-lake-id="u24664433" id="u24664433"%3E万户OA ezoffice是万户网络协同办公产品多年来一直将主要精力致力于中高端市场的一款OA协同办公软件产品，统一的基础管理平台，实现用户数据统一管理、权限统一分配、身份统一认证。统一规划门户网站群和协同办公平台，将外网信息维护、客户服务、互动交流和日常工作紧密结合起来，有效提高工作效率。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u72252825" id="u72252825"%3E
+  %3Cimg src="/ueditor/php/upload/image/20240516/1715873452605932.png" title="万户OA-任意文件上传-senddocument-import" alt="1711089288779-1970d63c-741b-4bae-ae80-688c00cbf40c.png"%3E%3C/img%3E
+  %3Cspan data-lake-id="u414fd356" id="u414fd356"%3E %3C/span%3E%3C/p%3E%3Ch2 data-lake-id="l053u" id="l053u"%3E%3Cspan data-lake-id="u2e6e48b5" id="u2e6e48b5"%3E0x02 漏洞概述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="ub4fc13c6" id="ub4fc13c6"%3E%3Cspan data-lake-id="u6a08f4ad" id="u6a08f4ad"%3E万户OA senddocument_impo
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6536）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106536
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 万户OA-任意文件上传-senddocument-import
+    Description: |
+      【语料描述】万户OA-任意文件上传-senddocument-import
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"Q43vr"}"%3E%3C/card%3E%3Ch2 data-lake-id="eCPNu" id="eCPNu"%3E%3Cspan data-lake-id="ude6e9fdb" id="ude6e9fdb"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u3e3801e0" id="u3e3801e0"%3E%3Cspan data-lake-id="u24664433" id="u24664433"%3E万户OA ezoffice是万户网络协同办公产品多年来一直将主要精力致力于中高端市场的一款OA协同办公软件产品，统一的基础管理平台，实现用户数据统一管理、权限统一分配、身份统一认证。统一规划门户网站群和协同办公平台，将外网信息维护、客户服务、互动交流和日常工作紧密结合起来，有效提高工作效率。%3C/span%3E%3C/p%3E%3Cp data-lake-id="u72252825" id="u72252825"%3E
+      %3Cimg src="/ueditor/php/upload/image/20240516/1715873452605932.png" title="万户OA-任意文件上传-senddocument-import" alt="1711089288779-1970d63c-741b-4bae-ae80-688c00cbf40c.png"%3E%3C/img%3E
+      %3Cspan data-lake-id="u414fd356" id="u414fd356"%3E %3C/span%3E%3C/p%3E%3Ch2 data-lake-id="l053u" id="l053u"%3E%3Cspan data-lake-id="u2e6e48b5" id="u2e6e48b5"%3E0x02 漏洞概述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="ub4fc13c6" id="ub4fc13c6"%3E%3Cspan data-lake-id="u6a08f4ad" id="u6a08f4ad"%3E万户OA senddocument_impo
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6536）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6536)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6536). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

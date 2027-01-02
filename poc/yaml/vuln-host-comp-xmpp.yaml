@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-xmpp
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: XMPP 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送客户端 XML 流头（jabber:client、version='1.0'），服务器回 <stream:stream> 流头 + features 确认组件。
+      识别成功后资产 Service 记为 xmpp；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——XMPP 服务器产品版本一般不回显（某些实现可从响应域名/id 特征人工判断），认证绕过/注册滥用类问题需进一步专项验证。
+    Solution: 组件识别本身无风险；公网 XMPP 建议关闭 in-band 注册或加验证码，限制匿名能力。
+    AffectedProducts: ejabberd / Openfire / Prosody / Tigase
+  en:
+    Name: XMPP component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends a client XML stream header (jabber:client, version='1.0'); the server replies with its own <stream:stream> header + features, confirming the component.
+      On success the asset Service is recorded as xmpp; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — XMPP servers generally do not echo product versions (some can be inferred manually from response domain/id traits); auth-bypass/registration-abuse issues need dedicated verification.
+    Solution: Identification itself is risk-free; for public XMPP disable in-band registration or add captcha, restrict anonymous capabilities.
+    AffectedProducts: ejabberd / Openfire / Prosody / Tigase
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: xmpp
+  Network: tcp
+  TLSMode: plain
+  Ports: "5222"
+  Steps:
+    - SendHex: 3c3f786d6c2076657273696f6e3d27312e30273f3e3c73747265616d3a73747265616d20786d6c6e733d276a61626265723a636c69656e742720786d6c6e733a73747265616d3d27687474703a2f2f6574686572782e6a61626265722e6f72672f73747265616d732720746f3d276c6f63616c686f7374272076657273696f6e3d27312e30273e
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: <stream:stream
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

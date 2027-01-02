@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-weblogic
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WebLogic T3 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-25）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——发送 T3 协议握手（t3 12.2.1 / AS / HL），响应 HELO:<版本>（如 HELO:10.3.6.0.false）确认组件并提取版本号。（各步骤无条件顺序发送。）
+      识别成功后资产 Service 记为 weblogic，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 2 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: Oracle WebLogic Server
+  en:
+    Name: WebLogic T3 component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-25): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — send the T3 handshake (t3 12.2.1 / AS / HL); the reply HELO:<version> (e.g. HELO:10.3.6.0.false) confirms the component and carries the version. (steps are sent unconditionally in order.)
+      On success the asset Service is recorded as weblogic; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 2 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: Oracle WebLogic Server
+PocType: yaml
+AddTime: 2026-10-25T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: weblogic
+  Network: tcp
+  TLSMode: plain
+  Ports: "7001"
+  Steps:
+    - SendHex: 74332031322e322e310a41533a323034380a484c3a31390a0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: '^HELO:'
+  IdentifyStep: 0
+  VersionExtract: HELO:([0-9][0-9.]*[0-9])
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2017-10271
+    MinVer: 10.3.0
+    MaxVer: 10.4.0
+    Level: critical
+    Title: Oracle WebLogic WLS-XMLDecoder 反序列化远程代码执行（CVE-2017-10271）
+    FixedHint: 安装 2017 年 10 月 CPU 补丁或升级；10.3.6 打过 CPU 补丁的实例为误报可忽略
+    Match: ""
+  - CVEId: CVE-2023-21839
+    MinVer: 12.2.1.0
+    MaxVer: 12.2.1.4
+    Level: critical
+    Title: Oracle WebLogic T3/IIOP JNDI 注入远程代码执行（CVE-2023-21839）
+    FixedHint: 安装 2023 年 1 月 CPU 补丁或升级到 12.2.1.4+；已打补丁的同版本为误报
+    Match: ""

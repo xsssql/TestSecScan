@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-telnet
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Telnet 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-25）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——('连接后读取 Telnet 服务器主动下发的 IAC 协商字节（0xff fb/fd/fe...）或登录提示符确认组件。Telnet 明文传输本身即风险（凭据可被嗅探），可在本模板添加无区间规则上报「Telnet 明文服务」。',)（零步探针：连接后只读 banner。）
+      识别成功后资产 Service 记为 telnet，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 1 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: Telnet 服务
+  en:
+    Name: Telnet component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-25): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — read the IAC negotiation bytes (0xff fb/fd/fe...) or the login prompt the Telnet server pushes on connect. Cleartext Telnet is a risk by itself (sniffable credentials) — add a no-range rule on this template for a "cleartext Telnet" finding. (zero-step probe: read the banner on connect only.)
+      On success the asset Service is recorded as telnet; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 1 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: Telnet 服务
+PocType: yaml
+AddTime: 2026-10-25T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: telnet
+  Network: tcp
+  TLSMode: plain
+  Ports: "23"
+  Steps: []
+  Identify: '(\xff[\xfb\xfc\xfd\xfe].){2}|login: |Login: |Username: |username: '
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: CLEARTEXT-TELNET
+    MinVer: ""
+    MaxVer: ""
+    Level: medium
+    Title: Telnet 明文服务暴露（凭据可被嗅探）
+    FixedHint: 以 SSH 替代 Telnet；过渡期内限制来源并加强链路加密
+    Match: ""

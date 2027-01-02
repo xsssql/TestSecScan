@@ -1,0 +1,131 @@
+Id:
+VulnIde: 'vuln-Tss-19065'
+Name: '.NET RSA 算法的 XML 格式简介及其转换 PEM 格式'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/ssltool/pem_xml.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/jsencrypt/demo/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      phpinfo()
+      uid=
+      root:x:0:0
+      eval(
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-94'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】.NET RSA 算法的 XML 格式简介及其转换 PEM 格式
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3Exml_private_key = """%3Cbr%3E
+  <RSAKeyValue>%3Cbr%3E
+  <Modulus>...</Modulus>%3Cbr%3E
+  <Exponent>...</Exponent>%3Cbr%3E
+  <P>...</P>%3Cbr%3E
+  <Q>...</Q>%3Cbr%3E
+  <DP>...</DP>%3Cbr%3E
+  <DQ>...</DQ>%3Cbr%3E
+  <InverseQ>...</InverseQ>%3Cbr%3E
+  <D>...</D>%3Cbr%3E
+  </RSAKeyValue>%3Cbr%3E
+  """%3C/p%3E
+  %3Ch3%3E提取私钥内容并进行 Base64 解码%3C/h3%3E
+  %3Cp%3Eprivate_key_content = """%3Cbr%3E
+  ... # 提取出 Modulus、Exponent、P、Q、DP、DQ、InverseQ、D 的值%3Cbr%3E
+  """%3Cbr%3E
+  private_key_binary = base64.b64decode(private_key_content)%3C/p%3E
+  %3Ch3%3E转换为 PEM 格式并添加标签%3C/h3%3E
+  %3Cp%3Epem_private_key = f"-----BEGIN RSA PRIVATE KEY-----\n{private_key_binary.decode('ascii')}\n-----END RSA PRIVATE KEY-----"%3C/p%3E
+  %3Cp%3Eprint(pem_private_key)%3Cbr%3E
+  %3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  <h1>.NET RSA 算法的 XML 格式简介及其转换 PEM 格式</h1><div class="line-numbers my-3 article-content markdown">
+                      <h1>前言</h1>
+  <p>最近<a href="https://mrxn.net/tag/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1" title="代码审计">代码审计</a>遇到了源码硬编码了公私钥,趁机学习一下 .NET 中的 RSA 算法的 XML格式及其互转常见的 PEM 格式</p>
+  <h1>常见 .NET 的 XML 格式 公私钥格式</h1>
+  <h2>公钥</h2>
+  <pre><code>&lt;RSAKeyValue&gt;&
+  
+  【判定依据】代码执行回显特征即判定。
+  【语料来源】xsssql（xsssql/aid-49087）
+Solution: |-
+  避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149087
+  https://mrxn.net/tag/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: .NET RSA 算法的 XML 格式简介及其转换 PEM 格式
+    Description: |
+      【语料描述】.NET RSA 算法的 XML 格式简介及其转换 PEM 格式
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3Exml_private_key = """%3Cbr%3E
+      <RSAKeyValue>%3Cbr%3E
+      <Modulus>...</Modulus>%3Cbr%3E
+      <Exponent>...</Exponent>%3Cbr%3E
+      <P>...</P>%3Cbr%3E
+      <Q>...</Q>%3Cbr%3E
+      <DP>...</DP>%3Cbr%3E
+      <DQ>...</DQ>%3Cbr%3E
+      <InverseQ>...</InverseQ>%3Cbr%3E
+      <D>...</D>%3Cbr%3E
+      </RSAKeyValue>%3Cbr%3E
+      """%3C/p%3E
+      %3Ch3%3E提取私钥内容并进行 Base64 解码%3C/h3%3E
+      %3Cp%3Eprivate_key_content = """%3Cbr%3E
+      ... # 提取出 Modulus、Exponent、P、Q、DP、DQ、InverseQ、D 的值%3Cbr%3E
+      """%3Cbr%3E
+      private_key_binary = base64.b64decode(private_key_content)%3C/p%3E
+      %3Ch3%3E转换为 PEM 格式并添加标签%3C/h3%3E
+      %3Cp%3Epem_private_key = f"-----BEGIN RSA PRIVATE KEY-----\n{private_key_binary.decode('ascii')}\n-----END RSA PRIVATE KEY-----"%3C/p%3E
+      %3Cp%3Eprint(pem_private_key)%3Cbr%3E
+      %3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      <h1>.NET RSA 算法的 XML 格式简介及其转换 PEM 格式</h1><div class="line-numbers my-3 article-content markdown">
+                          <h1>前言</h1>
+      <p>最近<a href="https://mrxn.net/tag/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1" title="代码审计">代码审计</a>遇到了源码硬编码了公私钥,趁机学习一下 .NET 中的 RSA 算法的 XML格式及其互转常见的 PEM 格式</p>
+      <h1>常见 .NET 的 XML 格式 公私钥格式</h1>
+      <h2>公钥</h2>
+      <pre><code>&lt;RSAKeyValue&gt;&
+      
+      【判定依据】代码执行回显特征即判定。
+      【语料来源】xsssql（xsssql/aid-49087）
+    Solution: |
+      避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Code Injection (xsssql aid-49087)
+    Description: |
+      [Corpus] Code Injection in the component described by the article (aid-49087). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Avoid feeding untrusted input into eval/include/template engines; use allowlisted routing and upgrade affected frameworks.
+    AffectedProducts: ""

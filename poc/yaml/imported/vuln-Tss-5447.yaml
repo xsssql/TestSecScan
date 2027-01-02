@@ -1,0 +1,125 @@
+Id:
+VulnIde: 'vuln-Tss-5447'
+Name: 'CVE-2020-27786-Red Hat Enterprise Linux缓冲区溢出漏洞'
+CVEId: 'CVE-2020-27786'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/notes/Linux-Kernel-n-day-exploit-development'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-27786-Red Hat Enterprise Linux缓冲区溢出漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2020-27786内核漏洞利用%3C/p%3E
+  %3Ch2%3E详细信息%3C/h2%3E
+  %3Cp%3E您可以在此处找到完整的详细信息和解释：https://1day.dev/notes/Linux-Kernel-n-day-exploit-development%3C/p%3E
+  %3Ch2%3ETL;DR%3C/h2%3E
+  %3Cp%3E该漏洞是一种竞争条件，会导致写入“免费后删除”。竞争窗口已使用userfaultd技术扩展，该技术处理来自用户空间的页面错误，并使用msg_msg泄露内核地址和I/O载体以获得写基元。使用写基元，modprobe_PATH全局变量已被覆盖，并弹出根shell。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2020-27786 Kernel Exploit
+  ## Details
+  You can find full details and explaination here: https://1day.dev/notes/Linux-Kernel-n-day-exploit-development
+  ## TL;DR
+  The vulnerability is a Race Condition that causes a write Use-After-Free. The race window has been extended using the userfaultd technique handling page faults from user-space and using msg_msg to leak a kernel address and I/O vectors to obtain a write primitive. With the write primitive, the modprobe_path global variable has been overwritten and a root shell popped.
+  #include <stdio.h>
+  #include <stdlib.h>
+  #include <stdbool.h>
+  #include <sys/types.h>
+  #include <sys/stat.h>
+  #include <fcntl.h>
+  #include <sys/ioctl.h>
+  #include <errno.h>
+  #include <string.h>
+  #include <errno.h>
+  #include <unistd.h>
+  #include <sound/asound.h>
+  #include <sys/mman.h>
+  #include <sys/syscall.h>
+  #include <linux/user
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-9280）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109280
+  https://github.com/kiks7/CVE-2020-27786-Kernel-Exploit
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-27786-Red Hat Enterprise Linux缓冲区溢出漏洞
+    Description: |
+      【语料描述】CVE-2020-27786-Red Hat Enterprise Linux缓冲区溢出漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2020-27786内核漏洞利用%3C/p%3E
+      %3Ch2%3E详细信息%3C/h2%3E
+      %3Cp%3E您可以在此处找到完整的详细信息和解释：https://1day.dev/notes/Linux-Kernel-n-day-exploit-development%3C/p%3E
+      %3Ch2%3ETL;DR%3C/h2%3E
+      %3Cp%3E该漏洞是一种竞争条件，会导致写入“免费后删除”。竞争窗口已使用userfaultd技术扩展，该技术处理来自用户空间的页面错误，并使用msg_msg泄露内核地址和I/O载体以获得写基元。使用写基元，modprobe_PATH全局变量已被覆盖，并弹出根shell。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2020-27786 Kernel Exploit
+      ## Details
+      You can find full details and explaination here: https://1day.dev/notes/Linux-Kernel-n-day-exploit-development
+      ## TL;DR
+      The vulnerability is a Race Condition that causes a write Use-After-Free. The race window has been extended using the userfaultd technique handling page faults from user-space and using msg_msg to leak a kernel address and I/O vectors to obtain a write primitive. With the write primitive, the modprobe_path global variable has been overwritten and a root shell popped.
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <stdbool.h>
+      #include <sys/types.h>
+      #include <sys/stat.h>
+      #include <fcntl.h>
+      #include <sys/ioctl.h>
+      #include <errno.h>
+      #include <string.h>
+      #include <errno.h>
+      #include <unistd.h>
+      #include <sound/asound.h>
+      #include <sys/mman.h>
+      #include <sys/syscall.h>
+      #include <linux/user
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-9280）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-9280)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-9280). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

@@ -1,0 +1,117 @@
+Id:
+VulnIde: 'vuln-Tss-20390'
+Name: '19. Alien Codex｜数组溢出导致可以修改任意 slot'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/books/geth/part7/storage.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】19. Alien Codex｜数组溢出导致可以修改任意 slot
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u0d8ce1b7" id="u0d8ce1b7"%3E
+  %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347431518970.png" title="19. Alien Codex｜数组溢出导致可以修改任意 slot" alt="1689901924498-c391f261-ceaf-44a3-9f8a-94940540a40e.png"%3E%3C/img%3E
+  %3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// SPDX-License-Identifier: MIT
+  pragma solidity ^0.5.0;
+  import '../helpers/Ownable-05.sol';
+  contract AlienCodex is Ownable {
+   bool public contact;
+   bytes32[] public codex;
+   modifier contacted() {
+   assert(contact);
+   _;
+   }
+   function makeContact() public {
+   contact = true;
+   }
+   function record(bytes32 _content) contacted public {
+   codex.push(_content);
+   }
+   function retract() contacted public {
+   codex.length--;
+   }
+   function revise(uint i, bytes32 _content) contacted public {
+   codex[i] = _content;
+   }
+  }%3C/pre%3E%3Ch1 data-lake-id="qejGT" id="qejGT" collapsed="true"%3E%3Cspan data-lake-id="u4fccb2f4" id="u4fccb2f4"%3EWP%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u3b546d2a" id="u3b546d2a"%
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-65247）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=165247
+  https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347431518970.png
+  https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/access/Ownable.sol
+  https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/access/Ownable.sol%3C/span%3E%3C/a%3E%3C/code%3E%3C/p%3E%3Cp
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 19. Alien Codex｜数组溢出导致可以修改任意 slot
+    Description: |
+      【语料描述】19. Alien Codex｜数组溢出导致可以修改任意 slot
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u0d8ce1b7" id="u0d8ce1b7"%3E
+      %3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250816/1755347431518970.png" title="19. Alien Codex｜数组溢出导致可以修改任意 slot" alt="1689901924498-c391f261-ceaf-44a3-9f8a-94940540a40e.png"%3E%3C/img%3E
+      %3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3E// SPDX-License-Identifier: MIT
+      pragma solidity ^0.5.0;
+      import '../helpers/Ownable-05.sol';
+      contract AlienCodex is Ownable {
+       bool public contact;
+       bytes32[] public codex;
+       modifier contacted() {
+       assert(contact);
+       _;
+       }
+       function makeContact() public {
+       contact = true;
+       }
+       function record(bytes32 _content) contacted public {
+       codex.push(_content);
+       }
+       function retract() contacted public {
+       codex.length--;
+       }
+       function revise(uint i, bytes32 _content) contacted public {
+       codex[i] = _content;
+       }
+      }%3C/pre%3E%3Ch1 data-lake-id="qejGT" id="qejGT" collapsed="true"%3E%3Cspan data-lake-id="u4fccb2f4" id="u4fccb2f4"%3EWP%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u3b546d2a" id="u3b546d2a"%
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-65247）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-65247)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-65247). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

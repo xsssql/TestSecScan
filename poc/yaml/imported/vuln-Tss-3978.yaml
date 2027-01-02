@@ -1,0 +1,101 @@
+Id:
+VulnIde: 'vuln-Tss-3978'
+Name: '用友U8C-TableInputOperServlet存在反序列化漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: false
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/service/~iufo/com.ufsoft.iuforeport.tableinput.TableInputOperServlet'
+    Headers: |-
+      X-Forwarded-For: 127.0.0.10
+      X-Originating-IP: 127.0.0.10
+      X-Remote-Addr: 127.0.0.10
+      X-Remote-IP: 127.0.0.10
+    PostData: ""
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      java.io
+      rmi://
+      ldap://
+      ClassicTransformer
+      Bindings
+      RMI
+      JNDI
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-502'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】用友U8C-TableInputOperServlet存在反序列化漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E用友U8C-TableInputOperServlet存在反序列化漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240503/6635027bd24e5.docx" title="渗透安全HackTwo-用友U8C-TableInputOperServlet存在反序列化漏洞.docx"%3E渗透安全HackTwo-用友U8C-TableInputOperServlet存在反序列化漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  用友U8C-TableInputOperServlet存在反序列化漏洞
+  FOFA：app="用友-U8-Cloud" || body="/api/uclient/public/"
+  POST /service/~iufo/com.ufsoft.iuforeport.tableinput.TableInputOperServlet HTTP/1.1
+  Host: 
+  X-Forwarded-For: 127.0.0.10
+  X-Originating-IP: 127.0.0.10
+  X-Remote-Addr: 127.0.0.10
+  X-Remote-IP: 127.0.0.10
+  （语料原始载荷为 nuclei hexdec gzip 压缩串，导入时被截断，此处省略）
+  
+  【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+  【语料来源】xsssql（xsssql/aid-2490）
+Solution: |-
+  禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102490
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 用友U8C-TableInputOperServlet存在反序列化漏洞
+    Description: |
+      【语料描述】用友U8C-TableInputOperServlet存在反序列化漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E用友U8C-TableInputOperServlet存在反序列化漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240503/6635027bd24e5.docx" title="渗透安全HackTwo-用友U8C-TableInputOperServlet存在反序列化漏洞.docx"%3E渗透安全HackTwo-用友U8C-TableInputOperServlet存在反序列化漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      用友U8C-TableInputOperServlet存在反序列化漏洞
+      FOFA：app="用友-U8-Cloud" || body="/api/uclient/public/"
+      POST /service/~iufo/com.ufsoft.iuforeport.tableinput.TableInputOperServlet HTTP/1.1
+      Host: 
+      X-Forwarded-For: 127.0.0.10
+      X-Originating-IP: 127.0.0.10
+      X-Remote-Addr: 127.0.0.10
+      X-Remote-IP: 127.0.0.10
+      
+      【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+      【语料来源】xsssql（xsssql/aid-2490）
+    Solution: |
+      禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Insecure Deserialization (xsssql aid-2490)
+    Description: |
+      [Corpus] Insecure Deserialization in the component described by the article (aid-2490). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never deserialize untrusted data; upgrade affected libraries; apply class allowlisting and runtime protection.
+    AffectedProducts: ""

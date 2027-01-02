@@ -1,0 +1,76 @@
+Id:
+VulnIde: 'vuln-Tss-3305'
+Name: '（CVE-2017-17562）GoAhead 远程命令执行漏洞'
+CVEId: 'CVE-2017-17562'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cgi-bin/indexLD_PRELOAD=/proc/self/fd/0'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2017-17562）GoAhead 远程命令执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="23c01794" data-lake-id="90111037dcbacedfe5cbe2ba75014bd3"%3E（CVE-2017-17562）GoAhead 远程命令执行漏洞%3C/h1%3E%3Cp data-lake-id="951d7b3995a159ac6c0e5752a3a8f2d9"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="357a5e5f74d90c236ab7eeff9245a5ec"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="ecc8fe3f1c16e56ebfdc1d17d4a44cb8"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="8dadf56c43b952c3e1fc298a037f6c0a"%3EGoAhead在接收到请求后，将会从URL参数中取出键和值注册进CGI程序的环境变量，且只过滤了%3Ccode%3EREMOTE_HOST%3C/code%3E和%3Ccode%3EHTTP_AUTHORIZATION%3C/code%3E。我们能够控制环境变量，就有很多攻击方式。比如在Linux中，%3Ccode%3ELD_%3C/code%3E开头的环境变量和动态链接库有关，如%3Ccode%3ELD_PRELOAD%3C/code%3E中指定的动态链接库，将会被自动加载；%3Ccode%3ELD_LIBRARY_PATH%3C/code%3E指定的路径，程序会去其中寻找动态链接库。%3C/p%3E%3Cp data-lake-id="987668ddef79e7140e322cdb5d7b4305"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="76effa12f9a7396919a1b396490f3ab6"%3E我们可以指定%3Ccode%3ELD_PRELOAD=/proc/self/fd/0%3C/code%3E，因为%3Ccode%3E/proc/self/fd/0%3C/code%3E是标准输入，而在CGI程序中，POST数据流即为标准输入流。我们编译一个动态链接库，将其放在POST%3C/p%3E%3Cp data-lake-id="0db5bda701d709722fd79006c106f4e2"%3EBody中，发送给%3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-435）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100435
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2017-17562）GoAhead 远程命令执行漏洞
+    Description: |
+      【语料描述】（CVE-2017-17562）GoAhead 远程命令执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="23c01794" data-lake-id="90111037dcbacedfe5cbe2ba75014bd3"%3E（CVE-2017-17562）GoAhead 远程命令执行漏洞%3C/h1%3E%3Cp data-lake-id="951d7b3995a159ac6c0e5752a3a8f2d9"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="357a5e5f74d90c236ab7eeff9245a5ec"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="ecc8fe3f1c16e56ebfdc1d17d4a44cb8"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="8dadf56c43b952c3e1fc298a037f6c0a"%3EGoAhead在接收到请求后，将会从URL参数中取出键和值注册进CGI程序的环境变量，且只过滤了%3Ccode%3EREMOTE_HOST%3C/code%3E和%3Ccode%3EHTTP_AUTHORIZATION%3C/code%3E。我们能够控制环境变量，就有很多攻击方式。比如在Linux中，%3Ccode%3ELD_%3C/code%3E开头的环境变量和动态链接库有关，如%3Ccode%3ELD_PRELOAD%3C/code%3E中指定的动态链接库，将会被自动加载；%3Ccode%3ELD_LIBRARY_PATH%3C/code%3E指定的路径，程序会去其中寻找动态链接库。%3C/p%3E%3Cp data-lake-id="987668ddef79e7140e322cdb5d7b4305"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="76effa12f9a7396919a1b396490f3ab6"%3E我们可以指定%3Ccode%3ELD_PRELOAD=/proc/self/fd/0%3C/code%3E，因为%3Ccode%3E/proc/self/fd/0%3C/code%3E是标准输入，而在CGI程序中，POST数据流即为标准输入流。我们编译一个动态链接库，将其放在POST%3C/p%3E%3Cp data-lake-id="0db5bda701d709722fd79006c106f4e2"%3EBody中，发送给%3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-435）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-435)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-435). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

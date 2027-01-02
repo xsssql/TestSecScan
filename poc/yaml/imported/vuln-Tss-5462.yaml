@@ -1,0 +1,143 @@
+Id:
+VulnIde: 'vuln-Tss-5462'
+Name: 'UnRAR 路径遍历漏洞（CVE-2022-30333）'
+CVEId: 'CVE-2022-30333'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/public/moo.txt'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/security/zimbra-pre-auth-rce/）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】UnRAR 路径遍历漏洞（CVE-2022-30333）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-30333-Pod%3Cbr%3E
+  ** 测试CVS-2022-30333的样本文件 **%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cp%3E[Sample.rar]（./ sample.rar）：如果您想在Linux上进行测试。当您提取时，它会在 **./../中创建 *%3Cem%3Etrav%3C/em%3E mp/traveled **。请确保目录 **../ mp/traveled ** 在提取Sample.rar之前存在%3C/p%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cp%3E[exp.rar]（./ exp.rar）：如果您想在Zimbra Mail服务器上进行测试。提取时，它会在 %3Cem%3E/opp/zimbra/jetty_base/webapps/zimbra/public/%3C/em%3E 中创建 **moo. text *。您可以访问https://zimbra_mail_domain/public/moo.txt访问此文件%3Cbr%3E
+  ##剥削步骤%3Cbr%3E
+  #Linux上的测试%3C/p%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Emkdir ../../tmp/traversed (the destination folder must exsist before unrar)
+  ls -la ../../tmp/traversed/
+  total 8
+  drwxrwxr-x 2 ubuntu ubuntu 4096 Jul 4 02:44 .
+  drwxrwxr-x 4 ubuntu ubuntu 4096 Jul 4 02:40 ..
+  unrar x exp.rar
+  UNRAR 6.10 beta 1 freeware Copyright (c) 1993-2021 Alexander Roshal
+  Corrupt header is found
+  sym - the file header is corrupt
+  Extracting from exp.rar
+  Corrupt header is found
+  sym - the file header is corrupt
+  Extracting sym OK 
+  Extracting sym/trav OK 
+  Total errors: 4
+  ls -la ../../tmp/traversed/
+  total 12
+  drwxrwxr-x 2 ubuntu ubuntu 4096 Jul 4 02:47 .
+  drwxrwxr-x 4 ubuntu ubuntu 4096 Jul 4 02:40
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9338）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109338
+  https://github.com/TheL1ghtVn/CVE-2022-30333-PoC
+  https://zimbra_mail_domain/public/moo.txt
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: UnRAR 路径遍历漏洞（CVE-2022-30333）
+    Description: |
+      【语料描述】UnRAR 路径遍历漏洞（CVE-2022-30333）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-30333-Pod%3Cbr%3E
+      ** 测试CVS-2022-30333的样本文件 **%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cp%3E[Sample.rar]（./ sample.rar）：如果您想在Linux上进行测试。当您提取时，它会在 **./../中创建 *%3Cem%3Etrav%3C/em%3E mp/traveled **。请确保目录 **../ mp/traveled ** 在提取Sample.rar之前存在%3C/p%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cp%3E[exp.rar]（./ exp.rar）：如果您想在Zimbra Mail服务器上进行测试。提取时，它会在 %3Cem%3E/opp/zimbra/jetty_base/webapps/zimbra/public/%3C/em%3E 中创建 **moo. text *。您可以访问https://zimbra_mail_domain/public/moo.txt访问此文件%3Cbr%3E
+      ##剥削步骤%3Cbr%3E
+      #Linux上的测试%3C/p%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Emkdir ../../tmp/traversed (the destination folder must exsist before unrar)
+      ls -la ../../tmp/traversed/
+      total 8
+      drwxrwxr-x 2 ubuntu ubuntu 4096 Jul 4 02:44 .
+      drwxrwxr-x 4 ubuntu ubuntu 4096 Jul 4 02:40 ..
+      unrar x exp.rar
+      UNRAR 6.10 beta 1 freeware Copyright (c) 1993-2021 Alexander Roshal
+      Corrupt header is found
+      sym - the file header is corrupt
+      Extracting from exp.rar
+      Corrupt header is found
+      sym - the file header is corrupt
+      Extracting sym OK 
+      Extracting sym/trav OK 
+      Total errors: 4
+      ls -la ../../tmp/traversed/
+      total 12
+      drwxrwxr-x 2 ubuntu ubuntu 4096 Jul 4 02:47 .
+      drwxrwxr-x 4 ubuntu ubuntu 4096 Jul 4 02:40
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9338）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9338)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9338). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

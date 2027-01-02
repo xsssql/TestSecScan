@@ -1,0 +1,145 @@
+Id:
+VulnIde: 'vuln-Tss-19167'
+Name: '汉塔科技上网行为管理系统 tracert.php 命令注入漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/p/PHP-decode/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】汉塔科技上网行为管理系统 tracert.php 命令注入漏洞
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3Eini_set('display_errors', 1);%3Cbr%3E
+  error_reporting(E_ALL ^ E_NOTICE);%3Cbr%3E
+  $trace_ip_addr = $_REQUEST['ipdm'];%3Cbr%3E
+  $maxhops = $_REQUEST['cnt'];%3Cbr%3E
+  if (get_magic_quotes_gpc()) {%3Cbr%3E
+  $trace_ip_addr = stripslashes($trace_ip_addr);%3Cbr%3E
+  }%3Cbr%3E
+  if (strlen($trace_ip_addr) <= 50) {%3Cbr%3E
+  if (1) {%3Cbr%3E
+  echo '<pre>' . "\n" .%3Cbr%3E
+  'traceroute ' . $trace_ip_addr . "<br>";%3Cbr%3E
+  system('traceroute ' . $trace_ip_addr . ' -m ' . $maxhops);%3Cbr%3E
+  echo '</pre>' . "\n" .%3Cbr%3E
+  '<p>Trace complete.</p>' . "\n";%3Cbr%3E
+  } else {%3Cbr%3E
+  echo '<p>Please enter a valid IP address.</p>' . "<br>";%3Cbr%3E
+  }%3Cbr%3E
+  } else {%3Cbr%3E
+  echo '<p>An illegal operation was encountered.</p>' . "<br>";%3Cbr%3E
+  }%3Cbr%3E
+  ?>%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E//decode("Image.class.php");%3C/p%3E
+  %3Cp%3Efunction explorerdir($dir)%3Cbr%3E
+  {%3Cbr%3E
+  $dp=opendir($dir); //打开目录句柄%3Cbr%3E
+  //echo " ".$dir."\r\n"; //输出目录%3Cbr%3E
+  while ($file = readdir($dp)) //遍历目录%3Cbr%3E
+  {%3Cbr%3E
+  if ($file !='.'&&$file !='..') //如果文件不是当前目录及父目录%3Cbr%3E
+  {%3Cbr%3E
+  $path=$dir.DIRECTORY_SEPARATOR.$file; /
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-49373）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149373
+  https://mrxn.net/tag/rce
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 汉塔科技上网行为管理系统 tracert.php 命令注入漏洞
+    Description: |
+      【语料描述】汉塔科技上网行为管理系统 tracert.php 命令注入漏洞
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3Eini_set('display_errors', 1);%3Cbr%3E
+      error_reporting(E_ALL ^ E_NOTICE);%3Cbr%3E
+      $trace_ip_addr = $_REQUEST['ipdm'];%3Cbr%3E
+      $maxhops = $_REQUEST['cnt'];%3Cbr%3E
+      if (get_magic_quotes_gpc()) {%3Cbr%3E
+      $trace_ip_addr = stripslashes($trace_ip_addr);%3Cbr%3E
+      }%3Cbr%3E
+      if (strlen($trace_ip_addr) <= 50) {%3Cbr%3E
+      if (1) {%3Cbr%3E
+      echo '<pre>' . "\n" .%3Cbr%3E
+      'traceroute ' . $trace_ip_addr . "<br>";%3Cbr%3E
+      system('traceroute ' . $trace_ip_addr . ' -m ' . $maxhops);%3Cbr%3E
+      echo '</pre>' . "\n" .%3Cbr%3E
+      '<p>Trace complete.</p>' . "\n";%3Cbr%3E
+      } else {%3Cbr%3E
+      echo '<p>Please enter a valid IP address.</p>' . "<br>";%3Cbr%3E
+      }%3Cbr%3E
+      } else {%3Cbr%3E
+      echo '<p>An illegal operation was encountered.</p>' . "<br>";%3Cbr%3E
+      }%3Cbr%3E
+      ?>%3C!-- raw HTML omitted --%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E//decode("Image.class.php");%3C/p%3E
+      %3Cp%3Efunction explorerdir($dir)%3Cbr%3E
+      {%3Cbr%3E
+      $dp=opendir($dir); //打开目录句柄%3Cbr%3E
+      //echo " ".$dir."\r\n"; //输出目录%3Cbr%3E
+      while ($file = readdir($dp)) //遍历目录%3Cbr%3E
+      {%3Cbr%3E
+      if ($file !='.'&&$file !='..') //如果文件不是当前目录及父目录%3Cbr%3E
+      {%3Cbr%3E
+      $path=$dir.DIRECTORY_SEPARATOR.$file; /
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-49373）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-49373)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-49373). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

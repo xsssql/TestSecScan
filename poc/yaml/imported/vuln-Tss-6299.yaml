@@ -1,0 +1,106 @@
+Id:
+VulnIde: 'vuln-Tss-6299'
+Name: 'WebLogic one GET request RCE 分析（CVE-2020-14882+CVE-2020-14883）'
+CVEId: 'CVE-2020-14882'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cd/E13218_01/wlp/docs81/whitepapers/netix/body.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】WebLogic one GET request RCE 分析（CVE-2020-14882+CVE-2020-14883）
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/yIiK7br7ZCaH1DsPGnTFHw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685789903492.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E这个漏洞想要挖掘出来真的挺难的，其利用的过程相当精彩，值得学习。%3C/strong%3E%3C/p%3E
+  %3Ch1%3E%3Cstrong%3E0x01 漏洞概述%3C/strong%3E%3C/h1%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685790826839.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685790444762.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3EWeblogic 官方在 10 月补丁中修复了CVE-2020-14882及CVE-2020-14883两个漏洞，这两个漏洞都位于Weblogic Console及控制台组件中，两个漏洞组合利用允许远程攻击者通过http进行网络请求，从而攻击 Weblogic 服务器，最终远程攻击者可以利用该漏洞在未授权的情况下完全接管 Weblogic 服务器。%3C/p%3E
+  %3Cp%3E在经过 diff 后，可以定位到漏洞触发点：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685792210352.jpg" alt="image"%3E%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3ECVE-2020-14883:com.bea.console.handles.HandleFactory
+  %3C/pre%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685794567982.jpg" alt="image"%3E%3C/p%3E
+  %3Cpre class="brush:bash;toolbar
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12431）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112431
+  https://mp.weixin.qq.com/s/yIiK7br7ZCaH1DsPGnTFHw
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719685789903492.gif
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WebLogic one GET request RCE 分析（CVE-2020-14882+CVE-2020-14883）
+    Description: |
+      【语料描述】WebLogic one GET request RCE 分析（CVE-2020-14882+CVE-2020-14883）
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/yIiK7br7ZCaH1DsPGnTFHw"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685789903492.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E这个漏洞想要挖掘出来真的挺难的，其利用的过程相当精彩，值得学习。%3C/strong%3E%3C/p%3E
+      %3Ch1%3E%3Cstrong%3E0x01 漏洞概述%3C/strong%3E%3C/h1%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685790826839.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685790444762.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3EWeblogic 官方在 10 月补丁中修复了CVE-2020-14882及CVE-2020-14883两个漏洞，这两个漏洞都位于Weblogic Console及控制台组件中，两个漏洞组合利用允许远程攻击者通过http进行网络请求，从而攻击 Weblogic 服务器，最终远程攻击者可以利用该漏洞在未授权的情况下完全接管 Weblogic 服务器。%3C/p%3E
+      %3Cp%3E在经过 diff 后，可以定位到漏洞触发点：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685792210352.jpg" alt="image"%3E%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3ECVE-2020-14883:com.bea.console.handles.HandleFactory
+      %3C/pre%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719685794567982.jpg" alt="image"%3E%3C/p%3E
+      %3Cpre class="brush:bash;toolbar
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12431）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12431)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12431). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

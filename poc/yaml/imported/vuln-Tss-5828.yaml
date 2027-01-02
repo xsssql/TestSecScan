@@ -1,0 +1,134 @@
+Id:
+VulnIde: 'vuln-Tss-5828'
+Name: 'Cisco IOS XE 未授权创建管理员漏洞（CVE-2023-20198）'
+CVEId: 'CVE-2023-20198'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/active-exploitation-of-cisco-ios-xe-software/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/webui/logoutconfirm.html?logon_hash=1'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login success
+      登录成功
+      admin admin
+      HTTP/1.1 200
+      token
+      session
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-287'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Cisco IOS XE 未授权创建管理员漏洞（CVE-2023-20198）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-20198%3Cbr%3E
+  UTE-2023-20198基于：https://blog.talosintelligence.com/active-exploitation-of-cisco-ios-xe-software/的检查脚本%3Cbr%3E
+  包括更新后的，其中有一个授权头来检查已知植入物。%3C/p%3E
+  %3Cp%3E!!升级以寻找升级的植入物%3C/p%3E
+  %3Cp%3E该脚本检查返回的响应的长度（代码200），并检查长度是否短于32个字符。如果设备受到损害，应检查返回长度短于32个字符的每个IP是否被打开。此脚本 * 仅 * 为您提供指标，而不是设备已受到损害的证据。%3C/p%3E
+  %3Cp%3E该脚本还检查植入物是否已升级，如Fox-IT所示https://github.com/fox-it/cisco-ios-xe-implant-detection%3C/p%3E
+  %3Cp%3E运行：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython cve-2023-20198.py
+  and enter you desired subnet to scan. For example:
+  python CVE-2023-20198
+  Enter the subnet (CIDR notation): 10.0.0.0/22
+  IP: 10.0.0.94 - Error: no reply
+  IP: 10.0.0.94 - Error: no reply
+  IP: 10.0.0.96 - Status: 200
+  IP: 10.0.0.96 - Response is a potentially suspicious: 
+  IPs with status code 200, suspicious length, should be checked:
+  ['10.0.0.96']
+  IPs with status code 200, but no IOC:
+  []
+  %3C/pre%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  import ipaddress
+  import requests
+  from concurrent.futures import ThreadPoolExecutor, as_completed
+  import re
+  success_ips = []
+  failed_ips = []
+  # checking for the original IOC from https://blog.talosintelligence.com/active-exploitation-of-cisco-ios-xe-software/
+  # This
+  
+  【判定依据】响应出现登录/授权成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-10456）
+Solution: |-
+  删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110456
+  https://github.com/Atea-Redteam/CVE-2023-20198
+  https://github.com/fox-it/cisco-ios-xe-implant-detection%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Cisco IOS XE 未授权创建管理员漏洞（CVE-2023-20198）
+    Description: |
+      【语料描述】Cisco IOS XE 未授权创建管理员漏洞（CVE-2023-20198）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-20198%3Cbr%3E
+      UTE-2023-20198基于：https://blog.talosintelligence.com/active-exploitation-of-cisco-ios-xe-software/的检查脚本%3Cbr%3E
+      包括更新后的，其中有一个授权头来检查已知植入物。%3C/p%3E
+      %3Cp%3E!!升级以寻找升级的植入物%3C/p%3E
+      %3Cp%3E该脚本检查返回的响应的长度（代码200），并检查长度是否短于32个字符。如果设备受到损害，应检查返回长度短于32个字符的每个IP是否被打开。此脚本 * 仅 * 为您提供指标，而不是设备已受到损害的证据。%3C/p%3E
+      %3Cp%3E该脚本还检查植入物是否已升级，如Fox-IT所示https://github.com/fox-it/cisco-ios-xe-implant-detection%3C/p%3E
+      %3Cp%3E运行：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython cve-2023-20198.py
+      and enter you desired subnet to scan. For example:
+      python CVE-2023-20198
+      Enter the subnet (CIDR notation): 10.0.0.0/22
+      IP: 10.0.0.94 - Error: no reply
+      IP: 10.0.0.94 - Error: no reply
+      IP: 10.0.0.96 - Status: 200
+      IP: 10.0.0.96 - Response is a potentially suspicious: 
+      IPs with status code 200, suspicious length, should be checked:
+      ['10.0.0.96']
+      IPs with status code 200, but no IOC:
+      []
+      %3C/pre%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      import ipaddress
+      import requests
+      from concurrent.futures import ThreadPoolExecutor, as_completed
+      import re
+      success_ips = []
+      failed_ips = []
+      # checking for the original IOC from https://blog.talosintelligence.com/active-exploitation-of-cisco-ios-xe-software/
+      # This
+      
+      【判定依据】响应出现登录/授权成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-10456）
+    Solution: |
+      删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Authentication Bypass / Unauthorized Access (xsssql aid-10456)
+    Description: |
+      [Corpus] Authentication Bypass / Unauthorized Access in the component described by the article (aid-10456). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove or disable default and weak credentials, enforce strong password policy; require session validation and least privilege on unauthenticated endpoints.
+    AffectedProducts: ""

@@ -1,0 +1,100 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-190
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /config/
+    Headers: |
+      Accept: application/json
+    PostData: ""
+    AdditionalParams: ""
+    Remark: Caddy v2 admin API 默认监听 localhost:2019 且无认证——暴露到外网时 /config/ 直接返回完整运行配置
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /config/apps
+    Headers: |
+      Accept: application/json
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 同上，读取 apps 段（含 HTTP 服务器/TLS 站点定义；配置里能看到证书与上游地址）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: regex
+    ResponseIndex: 0
+    Target: body
+    Condition: match
+    Content: '"admin".*"apps".*"storage"'
+    Logic: and
+    SpecialRules: []
+  - MatchType: regex
+    ResponseIndex: 1
+    Target: body
+    Condition: match
+    Content: '"apps"\s*:\s*\{.*"http"'
+    Logic: or
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: "306"
+CvssScore: "7.5"
+Fingerprint: Caddy
+Lang:
+  - all
+Tech:
+  - caddy
+Tags:
+  - unauth
+  - info-leak
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Caddy admin API 未授权访问（配置泄露）
+    Description: |
+      Caddy v2 的管理 API 默认监听 localhost:2019、**不启用认证**——一旦该端口被暴露到内网/公网（反代误配、
+      容器端口映射、云安全组放行），任何可达者可直接 GET /config/ 读取完整运行配置：站点域名、上游地址、
+      TLS 证书路径，甚至通过 POST /config/ 改写路由（流量劫持）。本模版只读探测 /config/ 与 /config/apps。
+      判定依据：① /config/ 返回含 admin/apps/storage 的配置 JSON；或 ② /config/apps 返回含 http 段的 apps JSON。
+      已知边界：admin API 若已改监听地址/启用 origin 校验则不再匿名可达；Caddy 1.x 的管理端口（2019）语义不同，
+      本模版只覆盖 v2。
+    Solution: |
+      保持 admin API 仅监听 localhost（默认），或在 admin 配置中启用 origin 白名单与前置认证；
+      不要把 2019 端口映射到公网；发现暴露后轮换站点证书与上游凭据（配置已泄露）。
+    AffectedProducts: Caddy v2（admin API 2019 暴露的部署）
+  en:
+    Name: Caddy admin API Unauthenticated Access (Configuration Disclosure)
+    Description: |
+      The Caddy v2 admin API listens on localhost:2019 with **no authentication** by default — once that port is
+      exposed (reverse-proxy misconfig, container port mapping, cloud security-group opening), any reachable peer can
+      GET /config/ to read the full running configuration: site domains, upstreams, TLS certificate paths — and even
+      POST /config/ to rewrite routes (traffic hijack). This template probes /config/ and /config/apps read-only.
+      Judgment basis: (1) /config/ returns the config JSON with admin/apps/storage; or (2) /config/apps returns apps JSON with an http section.
+      Known limitations: an admin API with a changed listen address/origin checks is no longer anonymously reachable;
+      Caddy 1.x's port 2019 has different semantics — this template covers v2 only.
+    Solution: |
+      Keep the admin API bound to localhost (default), or enable origin allowlists and fronting auth in the admin config;
+      never map port 2019 to the public internet; rotate site certificates and upstream credentials after exposure (the config leaked).
+    AffectedProducts: Caddy v2 (deployments exposing the admin API 2019)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: https://caddyserver.com/docs/api https://caddyserver.com/docs/caddyfile/options#admin
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

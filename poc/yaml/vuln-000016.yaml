@@ -1,0 +1,95 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000016
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 本模版不按模板标识符(PathTplIde)绑定，而是按「专项漏洞规则」里的 PathScanTplId 绑定目录扫描模版编号；留空或缺省时使用内置全量目录扫描模版（编号固定为 1）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: ""
+    Logic: and
+    SpecialRules:
+      - PathScanTplId: "1"
+        match: pathscan
+        remark: 绑定的目录扫描模版编号(对应 目录扫描>模版配置 列表里的 ID)，默认 1 = 内置全量目录扫描模版；编号与语言无关，改名/切换语言都不影响绑定
+TestDepth: single-dir
+Verification: unverified
+Confidence: 85
+Author: ""
+CweId: "548"
+CvssScore: "5.3"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - dir-listing
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 目录扫描探测
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：取「专项漏洞规则」中
+      PathScanTplId 指定的目录扫描模版（缺省/留空 = 内置全量目录扫描模版，编号固定为 1），
+      在扫描节点本地按 **编号** 解析出模板文件（poc/pathScanTemplate/*.json），汇总其勾选的
+      目录字典与扫描模式（webRoot 仅站点根 / recursive 逐层），先去重、再建立该域名的 404 基线，
+      然后逐层请求"基础路径 + 字典路径"，按响应特征判定目录列表类暴露（Index of /、目录超链接
+      结构、父目录链接 + 修改时间 + 大量 <a href 组合特征）。命中后完整请求/响应作为证明数据包
+      上报，响应包内命中关键字金黄高亮。
+      为什么按编号绑定：模版名称（"内置全量目录扫描模版"）走语言键，会随界面语言变化，按名称绑定
+      在切换语言后必然失效；编号是跨语言稳定值，且可在 GUI「专项漏洞规则」里随时改成自建模版。
+      已知边界：目录字典为空（用户未导入字典且无自建模版）时不发起任何请求、直接结束；
+      403/存在但不可访问类的路径不单独上报，避免高误报。
+    Solution: |
+      目录扫描模版按需绑定（专项漏洞规则 PathScanTplId），仅勾选确需探测的字典类型与路径，
+      避免对生产站点做全量字典探测；对暴露目录关闭 Web 服务器自动索引（Apache Options -Indexes、
+      Nginx autoindex off），敏感目录返回 403/404，并清理站点下的备份文件、测试目录与示例页面。
+    AffectedProducts: ""
+  en:
+    Name: Directory Scan Detection
+    Description: |
+      Built-in privileged detection on the scan node (no probing rules required; automatically routed by vulnerability template ID): takes the directory scan template specified by PathScanTplId in the "Special Vulnerability Rules"
+      (default/empty = built-in full directory scan template, with the fixed number 1),
+      resolves the template file locally on the scan node **by number** (poc/pathScanTemplate/*.json), aggregates the selected
+      directory dictionaries and scan modes (webRoot for site root only / recursive for layer by layer), deduplicates first, then builds the domain's 404 baseline,
+      then requests "base path + dictionary path" level by level, judging directory-listing-type exposure by response characteristics (Index of /, directory hyperlink
+      structure, parent directory link + modification time + a large number of <a href combined characteristics). On a hit, the full request/response is reported as proof packets,
+      with matched keywords highlighted in gold in the response packet.
+      Why bind by number: the template name ("built-in full directory scan template") goes through language keys and changes with the UI language; binding by name would inevitably break
+      after switching languages; the number is a stable cross-language value and can be changed to a custom template at any time in the GUI "Special Vulnerability Rules".
+      [Known limitations]: when the directory dictionary is empty (the user has not imported a dictionary and there is no custom template), no requests are made and the check ends directly;
+      403/existing-but-inaccessible paths are not reported separately to avoid high false positives.
+    Solution: |
+      Bind directory scan templates on demand (Special Vulnerability Rules PathScanTplId) and select only the dictionary types and paths that genuinely need probing,
+      avoiding full-dictionary probing against production sites; disable web server auto-indexing for exposed directories (Apache Options -Indexes,
+      Nginx autoindex off), return 403/404 for sensitive directories, and clean up backup files, test directories, and sample pages under the site.
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-17T00:00:00+08:00
+References: https://owasp.org/www-project-web-security-testing-guide/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

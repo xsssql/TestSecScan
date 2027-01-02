@@ -1,0 +1,55 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000018
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs: []
+MatchRules: []
+TestDepth: pack
+Verification: unverified
+Confidence: 90
+Author: ""
+CweId: "78"
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - rce
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 命令执行漏洞
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：对每个流量包的**每个可注入参数**
+      （URL 参数、表单字段、JSON 嵌套字段、表单内嵌 JSON）逐一追加"命令分隔符 + 回显标记"，
+      分隔符覆盖 sh（; && |）与 Windows cmd（& && |）两族；
+      回显标记由 shell 自身拼接（sh 写法形如 echo tss$(echo 7f)a1b，cmd 写法形如 echo tss^7fa1b），
+      期望串 tss7fa1b 不是任何载荷里的字面量 —— 因此"页面把参数原样回显"不会误报。
+      确认后再补打 whoami / id / uname -a / hostname / ver 等常见命令作为旁证，
+      并把命令输出的特征签名（uid= / Linux x 5.15 / Microsoft Windows [Version）并入命中证据。
+    Solution: |
+      禁止把用户输入拼接进系统命令；改用参数化调用（execve 数组形式 / subprocess 列表参数）并做白名单校验；
+      对命令分隔符与元字符（; | & $ ` ^ ( ) 换行）做严格过滤或转义；
+      服务进程以最小权限运行，并配合容器/沙箱隔离。
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-community/attacks/Command_Injection
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

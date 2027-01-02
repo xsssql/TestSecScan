@@ -1,0 +1,63 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-cms-fanwei-eoffice10-schema-leak
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /eoffice10/empty_scene/db/schema_mysql.sql
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 直接读取 Web 目录下遗留的数据库结构导出文件
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      CREATE TABLE
+      INSERT INTO
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: CWE-538
+CvssScore: '5.3'
+Fingerprint: 泛微e-office
+Lang: [php]
+Tags: [info-leak]
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 泛微 e-office10 schema_mysql.sql 数据库结构泄露
+    Description: |
+      泛微 e-office 10 在 /eoffice10/empty_scene/db/ 目录遗留了 schema_mysql.sql 数据库结构
+      导出文件，无需认证即可直接下载。
+      判定依据：只有真实的 SQL 导出文件才会包含 CREATE TABLE / INSERT INTO 语句，普通 404
+      或错误页不会命中，误报率低。
+      已知边界：仅覆盖 e-office 10 的该遗留路径；文件被运维删除后无法检出。
+    Solution: |
+      删除 Web 目录下的 schema_mysql.sql 等数据库导出文件；升级到官方修复版本；对静态目录
+      做访问控制。
+  en:
+    Name: Fanwei e-office10 schema_mysql.sql Database Schema Disclosure
+    Description: |
+      Fanwei e-office 10 leaves a database schema dump at /eoffice10/empty_scene/db/schema_mysql.sql,
+      downloadable without authentication.
+      Detection: only a real SQL dump contains CREATE TABLE / INSERT INTO statements; 404 or error
+      pages never match, giving low false positives.
+      Known limits: covers only this leftover path of e-office 10; undetectable if the file was removed.
+    Solution: |
+      Remove schema dumps from the web root; upgrade to the patched release; restrict access to
+      static directories.

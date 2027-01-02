@@ -1,0 +1,157 @@
+Id:
+VulnIde: 'vuln-Tss-5335'
+Name: 'CVE-2019-16113-Bludit 代码注入漏洞'
+CVEId: 'CVE-2019-16113'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: '/admin/ajax/upload-images'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:98.0) Gecko/20100101 Firefox/98.0
+      Accept: */*
+      X-Requested-With: XMLHttpRequest
+      Content-Type: multipart/form-data; boundary=---------------------------42535014607138150494112209897
+      Referer: http://10.129.95.225/admin/new-content
+      Cookie: BLUDIT-KEY=l69ss6d3gc086cskbhofvpidg6
+    PostData: |-
+      -----------------------------42535014607138150494112209897
+      Content-Disposition: form-data; name="images[]"; filename="beep1.png"
+      Content-Type: image/png
+      iVBORw0KGgoAAAANSUhEUgAAApgAAAGoCAYAAADio5X5AAAABHNCSVQICAgIfAhkiAAAABl0RVh0U29mdHdhcmUAZ25vbWUtc2NyZWVuc2hvdO8Dvz4AACAASURBVHic7N13WJXlGwfw78sBAXMLKKCAIkscCILiJotyZprmSjP7uU3NmavIFGdqqZkjsxyVIxW3OUgxFAEnCsoWZKvI5pxz//4wjhzOhgOo3Z/rOl6+77Pud56H5x1HKC4uJjDGGGOMMaYnhoFnzlR3DIwxxhhj7DUi8AgmY4wxxhjTlaGhocI8sVgMADCo6mAYY4wxxtjrjTuYjDHGGGNMr7iDyRhjjDHG9Io7mIwxxhhjTK+4g8kYY4wx
+      -----------------------------42535014607138150494112209897
+      Content-Disposition: form-data; name="uuid"
+      79487d954f16638076b9b684b930d2ff
+      -----------------------------42535014607138150494112209897
+      Content-Disposition: form-data; name="tokenCSRF"
+      ebe8889fa7d8b20a79734b4a28640ab8d05f34f6
+      -----------------------------42535014607138150494112209897--
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2019-16113-Bludit 代码注入漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EExploitDev Journey #4| UTE-2019-16113| Bludit 3.9.2 -经过验证的RCE%3C/h1%3E
+  %3Cp%3E原始漏洞 ： %3Ca href="https://www.exploit-db.com/exploits/48701"%3Ehttps://www.exploit-db.com/exploits/48701%3C/a%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cp%3E** 漏洞名称：** Bludit 3.9.2 -经过验证的RCE%3C!-- raw HTML omitted --%3E%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E
+  %3Cul%3E
+  %3Cli%3ECVE * *： 2019 - 16113%3C!-- raw HTML omitted --%3E%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3Cli%3E
+  %3Cul%3E
+  %3Cli%3E实验室 * *： Blunder-HackTheBox%3C/li%3E
+  %3C/ul%3E
+  %3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E#描述%3Cbr%3E
+  Bludit的图像上传功能配置错误，允许经过身份验证的用户上传任何类型的文件。您需要做的就是在'.htAccess '配置文件中创建一个'写入/修改'规则，允许访问具有任何扩展名的任何类型的文件：%3C!-- raw HTML omitted --%3E%3Cbr%3E
+  '上的RewriteEngine\nRewriteRule '。*$ -`%3C/p%3E
+  %3Cp%3E该漏洞不仅是因为您可以修改'.htAccess '文件，还因为应用程序对文件上传没有限制（它们有很容易绕过的客户端限制）。您可以在不编辑'.htAccess '文件的情况下上传文件，但如果不允许使用' RewriteRule '访问文件，您将无法访问它们。%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E#它是如何工作的%3Cbr%3E
+  您需要找到Bludit的管理面板，使用管理员的凭据登录，然后上传两个文件，其中一个是您的shell，另一个是“.htAccess”文件，它只是修改您可以远程访问文件的规则。%3Cbr%3E
+  您将使用多个函数将所有这些操作拆分为多个部分，这使得该漏洞更具可读性和有趣。%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E#编写漏洞利用%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3Esession = requests. Session （）%3C/p%3E
+  %3C/blockquote%3E
+  %3C
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-8931）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108931
+  https://github.com/persian64/CVE-2019-16113_
+  https://www.exploit-db.com/exploits/48701
+  https://www.exploit-db.com/exploits/48701%3C/a%3E%3C!--
+  https://httpd.apache.org/docs/current/mod/mod_rewrite.html）编写规则来访问Shell。%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2019-16113-Bludit 代码注入漏洞
+    Description: |
+      【语料描述】CVE-2019-16113-Bludit 代码注入漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EExploitDev Journey #4| UTE-2019-16113| Bludit 3.9.2 -经过验证的RCE%3C/h1%3E
+      %3Cp%3E原始漏洞 ： %3Ca href="https://www.exploit-db.com/exploits/48701"%3Ehttps://www.exploit-db.com/exploits/48701%3C/a%3E%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cp%3E** 漏洞名称：** Bludit 3.9.2 -经过验证的RCE%3C!-- raw HTML omitted --%3E%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E
+      %3Cul%3E
+      %3Cli%3ECVE * *： 2019 - 16113%3C!-- raw HTML omitted --%3E%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3Cli%3E
+      %3Cul%3E
+      %3Cli%3E实验室 * *： Blunder-HackTheBox%3C/li%3E
+      %3C/ul%3E
+      %3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E#描述%3Cbr%3E
+      Bludit的图像上传功能配置错误，允许经过身份验证的用户上传任何类型的文件。您需要做的就是在'.htAccess '配置文件中创建一个'写入/修改'规则，允许访问具有任何扩展名的任何类型的文件：%3C!-- raw HTML omitted --%3E%3Cbr%3E
+      '上的RewriteEngine\nRewriteRule '。*$ -`%3C/p%3E
+      %3Cp%3E该漏洞不仅是因为您可以修改'.htAccess '文件，还因为应用程序对文件上传没有限制（它们有很容易绕过的客户端限制）。您可以在不编辑'.htAccess '文件的情况下上传文件，但如果不允许使用' RewriteRule '访问文件，您将无法访问它们。%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E#它是如何工作的%3Cbr%3E
+      您需要找到Bludit的管理面板，使用管理员的凭据登录，然后上传两个文件，其中一个是您的shell，另一个是“.htAccess”文件，它只是修改您可以远程访问文件的规则。%3Cbr%3E
+      您将使用多个函数将所有这些操作拆分为多个部分，这使得该漏洞更具可读性和有趣。%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E#编写漏洞利用%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3Esession = requests. Session （）%3C/p%3E
+      %3C/blockquote%3E
+      %3C
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-8931）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-8931)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-8931). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

@@ -1,0 +1,149 @@
+Id:
+VulnIde: 'vuln-Tss-5308'
+Name: 'CVE-2020-0225-Android System 缓冲区错误漏洞'
+CVEId: 'CVE-2020-0225'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/platform/system/bt'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/platform/external/aac'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/platform/external/libchrome'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-0225-Android System 缓冲区错误漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#氟化物蓝牙堆栈%3C/p%3E
+  %3Cp%3E##在AOSP上构建和运行%3Cbr%3E
+  只需构建AOSP -氟化物默认存在。%3C/p%3E
+  %3Cp%3E##在Linux上构建和运行%3C/p%3E
+  %3Cp%3Eubuntu说明，在14.04和16.10和Clang上测试%3Cbr%3E
+  3.8.0%3C/p%3E
+  %3Cp%3E#下载源%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Emkdir ~/fluoride
+  cd ~/fluoride
+  git clone https://android.googlesource.com/platform/system/bt
+  %3C/pre%3E
+  %3Cp%3E安装依赖项（需要sudo访问权限）：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecd ~/fluoride/bt
+  build/install_deps.sh
+  %3C/pre%3E
+  %3Cp%3E然后获取第三方依赖项：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecd ~/fluoride/bt
+  mkdir third_party
+  cd third_party
+  git clone https://github.com/google/googletest.git
+  git clone https://android.googlesource.com/platform/external/aac
+  git clone https://android.googlesource.com/platform/external/libchrome
+  git clone https://android.googlesource.com/platform/external/libldac
+  git clone https://android.googlesource.com/platform/external/modp_b64
+  git clone https://android.googlesource.com/platform/external/tinyxml2
+  %3C/pre%3E
+  %3Cp%3E以及第三方依赖关系的第三方依赖关系：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ecd fluoride/bt/third_party/libchrome/base/third_party
+  mkdir valgrind
+  cd valgrind
+  curl https://chromium.googlesource.com
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8898）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108898
+  https://github.com/nanopathi/system_bt_AOSP10_r33_CVE-2020-0225
+  https://github.com/google/googletest.git
+  http://www.apache.org/licenses/LICENSE-2.0
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-0225-Android System 缓冲区错误漏洞
+    Description: |
+      【语料描述】CVE-2020-0225-Android System 缓冲区错误漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#氟化物蓝牙堆栈%3C/p%3E
+      %3Cp%3E##在AOSP上构建和运行%3Cbr%3E
+      只需构建AOSP -氟化物默认存在。%3C/p%3E
+      %3Cp%3E##在Linux上构建和运行%3C/p%3E
+      %3Cp%3Eubuntu说明，在14.04和16.10和Clang上测试%3Cbr%3E
+      3.8.0%3C/p%3E
+      %3Cp%3E#下载源%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Emkdir ~/fluoride
+      cd ~/fluoride
+      git clone https://android.googlesource.com/platform/system/bt
+      %3C/pre%3E
+      %3Cp%3E安装依赖项（需要sudo访问权限）：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecd ~/fluoride/bt
+      build/install_deps.sh
+      %3C/pre%3E
+      %3Cp%3E然后获取第三方依赖项：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecd ~/fluoride/bt
+      mkdir third_party
+      cd third_party
+      git clone https://github.com/google/googletest.git
+      git clone https://android.googlesource.com/platform/external/aac
+      git clone https://android.googlesource.com/platform/external/libchrome
+      git clone https://android.googlesource.com/platform/external/libldac
+      git clone https://android.googlesource.com/platform/external/modp_b64
+      git clone https://android.googlesource.com/platform/external/tinyxml2
+      %3C/pre%3E
+      %3Cp%3E以及第三方依赖关系的第三方依赖关系：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ecd fluoride/bt/third_party/libchrome/base/third_party
+      mkdir valgrind
+      cd valgrind
+      curl https://chromium.googlesource.com
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8898）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8898)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8898). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

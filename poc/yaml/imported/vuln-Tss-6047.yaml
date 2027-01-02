@@ -1,0 +1,110 @@
+Id:
+VulnIde: 'vuln-Tss-6047'
+Name: 'CVE-2024-26475-'
+CVEId: 'CVE-2024-26475'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/data/definitions/476.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-26475-
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2024-26475%3C/h1%3E
+  %3Ch3%3E作者%3C/h3%3E
+  %3Cp%3E夏洛克·方、弗拉德·特隆丘、鸡巴布%3C/p%3E
+  %3Ch3%3E描述%3C/h3%3E
+  %3Cp%3Eradareorg radare2 v.0.9.7至v.5.8.6中的一个问题并在v.5.8.8中修复，允许本地攻击者通过grub_sfs_read_extance函数导致拒绝服务。%3C/p%3E
+  %3Ch3%3E攻击载体%3C/h3%3E
+  %3Cp%3E制作一个有效负载以导致“Treebock = grub_malloc（data->blocksize）;”在内存中指向空，以便当“Treebock”的值被分配给“tree =（struct grub_sfs_btree *）tree *）tree;”时，“Treebock”也指向空。可利用性的程度取决于特定的上下文，但此类空指针反引用漏洞会导致程序失去服务，从而影响整个程序的性能。%3C/p%3E
+  %3Ch3%3E漏洞解释%3C/h3%3E
+  %3Cp%3E由于缺乏对tree_Block状态的检查，函数grub_sfs_read_extension内部存在安全漏洞。后续代码继续使用tree_Block，而不验证它是否指向有效的内存分配。当树将树块转换为结构grub_sfs_btree* 并随后在对grub_disk_read的调用中使用时，这将导致空指针的解除引用。取消引用空指针会导致C中未定义的行为，通常会导致分段错误或访问违规，导致程序崩溃。%3C/p%3E
+  %3Cp%3E[%3C!-- raw HTML omitted --%3E]（https://github.com/TronciuVlad/CVE-2024-26475/blob/main/vulnerable_function.png）%3C/p%3E
+  %3Ch3%3E解决方案%3C/h3%3E
+  %3Cp%3E我们通过添加对grub_malloc的分配状态的检查来修复该漏洞，如下所示。%3C/p%3E
+  %3Cp%3E[%3C!-- raw HTML omitted --%3E]（https://github.com/TronciuVlad/CVE-2024-26475/blob/main/solution.png）%3C/p%3E
+  %3Ch3%3E# 参考文献%3C/h3%3E
+  %3Cp%3E%3Ca href="https://cwe.mitre.org/data/definitions/476.html"%3Ehttps://cwe.mitre.org/data/definitions/476.html%3C/a%3E%3Cbr%3E
+  %3C!-- raw HTML omitted --%3E%3Cbr%3E
+  %3Ca h
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-11189）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111189
+  https://github.com/TronciuVlad/CVE-2024-26475
+  https://github.com/TronciuVlad/CVE-2024-26475/blob/main/vulnerable_function.png）%3C/p%3E
+  https://github.com/TronciuVlad/CVE-2024-26475/blob/main/solution.png）%3C/p%3E
+  https://github.com/radareorg/radare2/issues/22586
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-26475-
+    Description: |
+      【语料描述】CVE-2024-26475-
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2024-26475%3C/h1%3E
+      %3Ch3%3E作者%3C/h3%3E
+      %3Cp%3E夏洛克·方、弗拉德·特隆丘、鸡巴布%3C/p%3E
+      %3Ch3%3E描述%3C/h3%3E
+      %3Cp%3Eradareorg radare2 v.0.9.7至v.5.8.6中的一个问题并在v.5.8.8中修复，允许本地攻击者通过grub_sfs_read_extance函数导致拒绝服务。%3C/p%3E
+      %3Ch3%3E攻击载体%3C/h3%3E
+      %3Cp%3E制作一个有效负载以导致“Treebock = grub_malloc（data->blocksize）;”在内存中指向空，以便当“Treebock”的值被分配给“tree =（struct grub_sfs_btree *）tree *）tree;”时，“Treebock”也指向空。可利用性的程度取决于特定的上下文，但此类空指针反引用漏洞会导致程序失去服务，从而影响整个程序的性能。%3C/p%3E
+      %3Ch3%3E漏洞解释%3C/h3%3E
+      %3Cp%3E由于缺乏对tree_Block状态的检查，函数grub_sfs_read_extension内部存在安全漏洞。后续代码继续使用tree_Block，而不验证它是否指向有效的内存分配。当树将树块转换为结构grub_sfs_btree* 并随后在对grub_disk_read的调用中使用时，这将导致空指针的解除引用。取消引用空指针会导致C中未定义的行为，通常会导致分段错误或访问违规，导致程序崩溃。%3C/p%3E
+      %3Cp%3E[%3C!-- raw HTML omitted --%3E]（https://github.com/TronciuVlad/CVE-2024-26475/blob/main/vulnerable_function.png）%3C/p%3E
+      %3Ch3%3E解决方案%3C/h3%3E
+      %3Cp%3E我们通过添加对grub_malloc的分配状态的检查来修复该漏洞，如下所示。%3C/p%3E
+      %3Cp%3E[%3C!-- raw HTML omitted --%3E]（https://github.com/TronciuVlad/CVE-2024-26475/blob/main/solution.png）%3C/p%3E
+      %3Ch3%3E# 参考文献%3C/h3%3E
+      %3Cp%3E%3Ca href="https://cwe.mitre.org/data/definitions/476.html"%3Ehttps://cwe.mitre.org/data/definitions/476.html%3C/a%3E%3Cbr%3E
+      %3C!-- raw HTML omitted --%3E%3Cbr%3E
+      %3Ca h
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-11189）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-11189)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-11189). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

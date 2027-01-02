@@ -1,0 +1,134 @@
+Id:
+VulnIde: 'vuln-Tss-5988'
+Name: 'Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）'
+CVEId: 'CVE-2024-23897'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/security/advisory/2024-01-24/）：%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/security/advisory/2024-01-24/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2024-23897%3C/h1%3E
+  %3Cp%3E此存储库提供了UTE-2024-23897的概念验证（* 由sonarsource发现 *）%3C/p%3E
+  %3Ch3%3EUTE-2024-23897|在詹金斯中读取文件%3C/h3%3E
+  %3Ch3%3E# 免责声明%3C/h3%3E
+  %3Cp%3E此代码是该漏洞概念的证明，我不会敦促任何人在他们不拥有的融合实例上使用它。%3Cbr%3E
+  该工具仅为研究和教育目的而开发，我对您使用它的任何行为不承担任何责任。%3C/p%3E
+  %3Ch3%3E描述%3C/h3%3E
+  %3Cp%3E根据[Jenkins Security Advisory 2024-01-24 ]（https://www.jenkins.io/security/advisory/2024-01-24/）：%3Cbr%3E
+  处理CLI命令时，Jenkins使用args 4j库来解析Jenkins控制器上的命令参数和选项。此命令解析器具有一项功能，可以将参数中的@字符后面跟着文件路径替换为文件的内容（expandAtFile）。默认情况下启用该功能，Jenkins 2.441及更早版本、RTS 2.426.2及更早版本不会禁用它。这允许攻击者使用Jenkins控制器进程的默认字符编码读取Jenkins控制器文件系统上的任意文件。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E具有总体/读取权限的攻击者可以读取整个文件。%3C/li%3E
+  %3Cli%3E没有总体/读取权限的攻击者可以读取前几行文件。%3C/li%3E
+  %3C/ul%3E
+  %3Ch3%3E帮助%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ python3 CVE-2024-23897.py -h
+  usage: CVE-2024-23897.py [-h] -u URL -f FILENAME
+  This is a POC for CVE-2024-23897 (Jenkins file read)
+  options:
+   -h, --help show this help message and exit
+   -u URL Url
+   -f FILENAME Filename
+  %3C/pre%3E
+  %3Ch3%3E示例%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker pull jenkins/jenkins:2.440-jdk17
+  docker run -p 8080:8080 jenkins/jenkins:2.440-jdk17
+  %3C/pre%3E
+  %3Cpre class="brush:bash;toolb
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10998）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110998
+  https://github.com/Vozec/CVE-2024-23897
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+    Description: |
+      【语料描述】Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2024-23897%3C/h1%3E
+      %3Cp%3E此存储库提供了UTE-2024-23897的概念验证（* 由sonarsource发现 *）%3C/p%3E
+      %3Ch3%3EUTE-2024-23897|在詹金斯中读取文件%3C/h3%3E
+      %3Ch3%3E# 免责声明%3C/h3%3E
+      %3Cp%3E此代码是该漏洞概念的证明，我不会敦促任何人在他们不拥有的融合实例上使用它。%3Cbr%3E
+      该工具仅为研究和教育目的而开发，我对您使用它的任何行为不承担任何责任。%3C/p%3E
+      %3Ch3%3E描述%3C/h3%3E
+      %3Cp%3E根据[Jenkins Security Advisory 2024-01-24 ]（https://www.jenkins.io/security/advisory/2024-01-24/）：%3Cbr%3E
+      处理CLI命令时，Jenkins使用args 4j库来解析Jenkins控制器上的命令参数和选项。此命令解析器具有一项功能，可以将参数中的@字符后面跟着文件路径替换为文件的内容（expandAtFile）。默认情况下启用该功能，Jenkins 2.441及更早版本、RTS 2.426.2及更早版本不会禁用它。这允许攻击者使用Jenkins控制器进程的默认字符编码读取Jenkins控制器文件系统上的任意文件。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E具有总体/读取权限的攻击者可以读取整个文件。%3C/li%3E
+      %3Cli%3E没有总体/读取权限的攻击者可以读取前几行文件。%3C/li%3E
+      %3C/ul%3E
+      %3Ch3%3E帮助%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ python3 CVE-2024-23897.py -h
+      usage: CVE-2024-23897.py [-h] -u URL -f FILENAME
+      This is a POC for CVE-2024-23897 (Jenkins file read)
+      options:
+       -h, --help show this help message and exit
+       -u URL Url
+       -f FILENAME Filename
+      %3C/pre%3E
+      %3Ch3%3E示例%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker pull jenkins/jenkins:2.440-jdk17
+      docker run -p 8080:8080 jenkins/jenkins:2.440-jdk17
+      %3C/pre%3E
+      %3Cpre class="brush:bash;toolb
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10998）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10998)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10998). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,107 @@
+Id:
+VulnIde: 'vuln-Tss-19815'
+Name: '漏洞挖掘  编辑器漏洞之kindeditor'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/kindeditor/kindeditor.js'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】漏洞挖掘  编辑器漏洞之kindeditor
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E漏洞挖掘 | 编辑器漏洞之kindeditor%3C/h1%3E
+  %3Cp%3E原创 zkaq-master666 掌控安全EDU 2024-02-13 12:00%3C/p%3E
+  %3Cp%3E扫码领资料%3C/p%3E
+  %3Cp%3E获网安教程%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844001922626.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844001949413.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E本文由掌控安全学院 - master666 投稿%3C/p%3E
+  %3Cp%3E今天呢给大家复现一个kindeditor<=4.1.5上传漏洞。小弟能力有限，还在坚持学习的路上，还请大佬多多指教。自我感觉编辑器漏洞很容易忽视。此文章作为记录本人学习的开始，丰富自己的阅历。我们共同进步。%3C/p%3E
+  %3Ch2%3E0x00 漏洞描述%3C/h2%3E
+  %3Cp%3E一定要注意是版本小于4.1.5。可能现在同学会问我怎么看版本，后边我悄悄告诉你。漏洞主要是存在于kindeditor编辑器里。通过编辑器你能上传.txt和.html文件。并且此漏洞的优势在于使用语言广泛，支持php/asp/jsp/asp.net。%3C/p%3E
+  %3Cp%3E这里html里面可以嵌套暗链接地址以及嵌套xss。Kindeditor上的uploadbutton.html用于文件上传功能页面，直接POST到/upload_json.*?dir=file，在允许上传的文件扩展名中包含htm,txt：extTable.Add(“file”,”doc,docx,xls,xlsx,ppt,htm,html,txt,zip,rar,gz,bz2”)%3C/p%3E
+  %3Cp%3E简单理解：就是可以通过poc间接性的上传文件。uploadbutton.html直接指向/upload_json.*?dir=file不懂没关系，后边看我实战就ok了。%3C/p%3E
+  %3Ch2%3E0x01 批量搜索%3C/h2%3E
+  %3Cp%3E找漏洞最必要的还是批量，别人借助工具，咱们借助谷歌。批量可以节省你大部分的时间。那么此时的你一定在关心谷歌语法吧。下边给大家列举一下。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Einurl:/examples/uploadbutton.html
+  inurl:/php/upload_json.php
+  inurl:/asp.net/u
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-51788）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151788
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MzUyODkwNDIyMg==&mid=2247504665&idx=1&sn=eb88ca9711e95ee8851eb47959ff8a61&chksm=fa6baa68cd1c237e755037f35c6f74b3c09c92fd2373d9c07f98697ea723797b73009e872014&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzUyODkwNDIyMg==&mid=2247487576&idx=1&sn=3852f2221f6d1a492b94939f5f398034&chksm=fa686929cd1fe03fcb6d14a5a9d86c2ed750b3617bd55ad73134bd6d1397cc3ccf4a1b822bd4&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzUyODkwNDIyMg==&mid=2247520349&idx=1&sn=41b1bcd357e4178ba478e164ae531626&chksm=fa6be92ccd1c603af2d9100348600db5ed5a2284e82fd2b370e00b1138731b3cac5f83a3a542&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 漏洞挖掘  编辑器漏洞之kindeditor
+    Description: |
+      【语料描述】漏洞挖掘  编辑器漏洞之kindeditor
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E漏洞挖掘 | 编辑器漏洞之kindeditor%3C/h1%3E
+      %3Cp%3E原创 zkaq-master666 掌控安全EDU 2024-02-13 12:00%3C/p%3E
+      %3Cp%3E扫码领资料%3C/p%3E
+      %3Cp%3E获网安教程%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844001922626.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844001949413.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E本文由掌控安全学院 - master666 投稿%3C/p%3E
+      %3Cp%3E今天呢给大家复现一个kindeditor<=4.1.5上传漏洞。小弟能力有限，还在坚持学习的路上，还请大佬多多指教。自我感觉编辑器漏洞很容易忽视。此文章作为记录本人学习的开始，丰富自己的阅历。我们共同进步。%3C/p%3E
+      %3Ch2%3E0x00 漏洞描述%3C/h2%3E
+      %3Cp%3E一定要注意是版本小于4.1.5。可能现在同学会问我怎么看版本，后边我悄悄告诉你。漏洞主要是存在于kindeditor编辑器里。通过编辑器你能上传.txt和.html文件。并且此漏洞的优势在于使用语言广泛，支持php/asp/jsp/asp.net。%3C/p%3E
+      %3Cp%3E这里html里面可以嵌套暗链接地址以及嵌套xss。Kindeditor上的uploadbutton.html用于文件上传功能页面，直接POST到/upload_json.*?dir=file，在允许上传的文件扩展名中包含htm,txt：extTable.Add(“file”,”doc,docx,xls,xlsx,ppt,htm,html,txt,zip,rar,gz,bz2”)%3C/p%3E
+      %3Cp%3E简单理解：就是可以通过poc间接性的上传文件。uploadbutton.html直接指向/upload_json.*?dir=file不懂没关系，后边看我实战就ok了。%3C/p%3E
+      %3Ch2%3E0x01 批量搜索%3C/h2%3E
+      %3Cp%3E找漏洞最必要的还是批量，别人借助工具，咱们借助谷歌。批量可以节省你大部分的时间。那么此时的你一定在关心谷歌语法吧。下边给大家列举一下。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Einurl:/examples/uploadbutton.html
+      inurl:/php/upload_json.php
+      inurl:/asp.net/u
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-51788）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-51788)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-51788). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

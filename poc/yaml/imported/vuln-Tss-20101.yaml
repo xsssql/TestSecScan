@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-20101'
+Name: 'ZZCMS201910 SQL注入'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/user/advzt_manage.php'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ZZCMS201910 SQL注入
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E# ZZCMS201910 SQL Injections SQL注入%3C/h1%3E
+  %3Cblockquote%3E
+  %3Cp%3E前提是你有一个具有购买权限的VIP会员账户%3Cbr%3E
+  不然会提示："您所在的用户组没有下载此信息的权限！<br><input type=button value=升级成VIP会员 onclick=\"location.href='/one/vipuser.php'\"/>"%3C/p%3E
+  %3C/blockquote%3E
+  %3Ch3%3E注入点 user/dls_download with parameter $id%3C/h3%3E
+  %3Ch3%3E利用POC如下%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EPOST /user/dls_download.php HTTP/1.1
+  Host: test.com
+  User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:71.0) Gecko/20100101 Firefox/71.0
+  Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+  Accept-Language: zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2
+  Accept-Encoding: gzip, deflate
+  Content-Type: application/x-www-form-urlencoded
+  Content-Length: 45
+  Origin: http://test.com
+  Connection: close
+  Referer: http://test.com/user/advzt_manage.php
+  Cookie: Hm_lvt_f6f37dc3416ca514857b78d0b158037e=1576564072; Hm_lvt_520556228c0113270c0c772027905838=1576734687,1577071433; app_href_source=myapp/free; PHPSESSID=f0fb73cc2f2d41d2a3b1edb7340841a3; arrlanguage=metinfo; Hm_lpvt_520556228c0113270c0c772027905838=1577672843; acc_auth=4b90lwFZZGUdz47dUybObYz1MoB612Tg7bCn10U0P4BKoY%2FR9nnvQapvPIBF%2BB4w11K
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-64581）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164581
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://github.com/JcQSteven/blog/issues/15%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ZZCMS201910 SQL注入
+    Description: |
+      【语料描述】ZZCMS201910 SQL注入
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E# ZZCMS201910 SQL Injections SQL注入%3C/h1%3E
+      %3Cblockquote%3E
+      %3Cp%3E前提是你有一个具有购买权限的VIP会员账户%3Cbr%3E
+      不然会提示："您所在的用户组没有下载此信息的权限！<br><input type=button value=升级成VIP会员 onclick=\"location.href='/one/vipuser.php'\"/>"%3C/p%3E
+      %3C/blockquote%3E
+      %3Ch3%3E注入点 user/dls_download with parameter $id%3C/h3%3E
+      %3Ch3%3E利用POC如下%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EPOST /user/dls_download.php HTTP/1.1
+      Host: test.com
+      User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:71.0) Gecko/20100101 Firefox/71.0
+      Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+      Accept-Language: zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2
+      Accept-Encoding: gzip, deflate
+      Content-Type: application/x-www-form-urlencoded
+      Content-Length: 45
+      Origin: http://test.com
+      Connection: close
+      Referer: http://test.com/user/advzt_manage.php
+      Cookie: Hm_lvt_f6f37dc3416ca514857b78d0b158037e=1576564072; Hm_lvt_520556228c0113270c0c772027905838=1576734687,1577071433; app_href_source=myapp/free; PHPSESSID=f0fb73cc2f2d41d2a3b1edb7340841a3; arrlanguage=metinfo; Hm_lpvt_520556228c0113270c0c772027905838=1577672843; acc_auth=4b90lwFZZGUdz47dUybObYz1MoB612Tg7bCn10U0P4BKoY%2FR9nnvQapvPIBF%2BB4w11K
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-64581）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-64581)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-64581). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

@@ -1,0 +1,132 @@
+Id:
+VulnIde: 'vuln-Tss-19243'
+Name: 'Windows UAF 漏洞CVE-2021-34486分析'
+CVEId: 'CVE-2021-34486'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/advisory-cve-2021-34486.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      phpinfo()
+      uid=
+      root:x:0:0
+      eval(
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-94'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Windows UAF 漏洞CVE-2021-34486分析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EWindows UAF 漏洞CVE-2021-34486分析%3C/h1%3E
+  %3Cp%3E原创 信创安全实验室 山石网科安全技术研究院 2022-06-30 10:48%3C/p%3E
+  %3Cp%3EWindows事件跟踪 (ETW) 机制允许记录内核或应用程序定义的事件以进行调试。开发人员能够启动和停止事件跟踪会话，检测应用程序以提供跟踪事件，并通过调用 ETW 用户模式 Windows API 集来使用跟踪事件。最终的请求部分都是在内核 (ntoskrnl.exe) 模块中完成。由于该功能存在于ntoskrnl.exe，部分功能可以在沙箱中访问到，尤其受攻击者关注。%3C/p%3E
+  %3Cp%3E在%3Cbr%3E
+   EtwpUpdatePeriodicCaptureState 函数中，存在UAF漏洞，攻击者能够可控地分配一个 0x30 字节的缓冲区，释放它并随后重用该内存来执行任意代码。%3C/p%3E
+  %3Cp%3E我们可以通过%3Cbr%3E
+  NtTraceControl%3Cbr%3E
+   系统调用来触发%3Cbr%3E
+   EtwpUpdatePeriodicCaptureState %3Cbr%3E
+  函数，输入的buffer结构如下：%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E触发UAF需要3个步骤，下面我们具体来分析：%3C/p%3E
+  %3Cp%3E第一个请求中，ntoskrnl执行了这些操作，首先通过用户传入的id来获取相应的%3Cbr%3E
+   %3Cbr%3E
+  EtwpLoggerContext%3Cbr%3E
+  对象，同时回去验证用户传入的Guid数组是否具有%3Cbr%3E
+   %3Cbr%3E
+  0x80 访问权限。随后调用 %3Cbr%3E
+   %3Cbr%3E
+  ExAllocateTimer%3Cbr%3E
+  函数创建一个定时器，定时器超时的回调函数是%3Cbr%3E
+   %3Cbr%3E
+  PeriodicCaptureStateTimerCallback%3Cbr%3E
+  ，回调函数的参数类型是%3Cbr%3E
+   %3Cbr%3E
+  _WORK_QUEUE_ITEM%3Cbr%3E
+  ，你可以在msdn中找到具体定义，随后定时器被激活，等待超时时间到达后触发回调函数。%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E在第二个请求中，我们可以传入一些当前用户没有权限访问的Guid，这样就会触发如下流程：%3C/p%3E
+  %3C!-- raw HTML omitted --%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Cp%3E在我们第一步的syscall创建的定时器超时前，在第二个syscall调用操作中我们将%3
+  
+  【判定依据】代码执行回显特征即判定。
+  【语料来源】xsssql（xsssql/aid-49704）
+Solution: |-
+  避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149704
+  https://github.com/gelusus/wxvl
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Windows UAF 漏洞CVE-2021-34486分析
+    Description: |
+      【语料描述】Windows UAF 漏洞CVE-2021-34486分析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EWindows UAF 漏洞CVE-2021-34486分析%3C/h1%3E
+      %3Cp%3E原创 信创安全实验室 山石网科安全技术研究院 2022-06-30 10:48%3C/p%3E
+      %3Cp%3EWindows事件跟踪 (ETW) 机制允许记录内核或应用程序定义的事件以进行调试。开发人员能够启动和停止事件跟踪会话，检测应用程序以提供跟踪事件，并通过调用 ETW 用户模式 Windows API 集来使用跟踪事件。最终的请求部分都是在内核 (ntoskrnl.exe) 模块中完成。由于该功能存在于ntoskrnl.exe，部分功能可以在沙箱中访问到，尤其受攻击者关注。%3C/p%3E
+      %3Cp%3E在%3Cbr%3E
+       EtwpUpdatePeriodicCaptureState 函数中，存在UAF漏洞，攻击者能够可控地分配一个 0x30 字节的缓冲区，释放它并随后重用该内存来执行任意代码。%3C/p%3E
+      %3Cp%3E我们可以通过%3Cbr%3E
+      NtTraceControl%3Cbr%3E
+       系统调用来触发%3Cbr%3E
+       EtwpUpdatePeriodicCaptureState %3Cbr%3E
+      函数，输入的buffer结构如下：%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E触发UAF需要3个步骤，下面我们具体来分析：%3C/p%3E
+      %3Cp%3E第一个请求中，ntoskrnl执行了这些操作，首先通过用户传入的id来获取相应的%3Cbr%3E
+       %3Cbr%3E
+      EtwpLoggerContext%3Cbr%3E
+      对象，同时回去验证用户传入的Guid数组是否具有%3Cbr%3E
+       %3Cbr%3E
+      0x80 访问权限。随后调用 %3Cbr%3E
+       %3Cbr%3E
+      ExAllocateTimer%3Cbr%3E
+      函数创建一个定时器，定时器超时的回调函数是%3Cbr%3E
+       %3Cbr%3E
+      PeriodicCaptureStateTimerCallback%3Cbr%3E
+      ，回调函数的参数类型是%3Cbr%3E
+       %3Cbr%3E
+      _WORK_QUEUE_ITEM%3Cbr%3E
+      ，你可以在msdn中找到具体定义，随后定时器被激活，等待超时时间到达后触发回调函数。%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E在第二个请求中，我们可以传入一些当前用户没有权限访问的Guid，这样就会触发如下流程：%3C/p%3E
+      %3C!-- raw HTML omitted --%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Cp%3E在我们第一步的syscall创建的定时器超时前，在第二个syscall调用操作中我们将%3
+      
+      【判定依据】代码执行回显特征即判定。
+      【语料来源】xsssql（xsssql/aid-49704）
+    Solution: |
+      避免将不可信输入传入 eval/包含/模板引擎，使用白名单路由；升级受影响框架。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Code Injection (xsssql aid-49704)
+    Description: |
+      [Corpus] Code Injection in the component described by the article (aid-49704). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Avoid feeding untrusted input into eval/include/template engines; use allowlisted routing and upgrade affected frameworks.
+    AffectedProducts: ""

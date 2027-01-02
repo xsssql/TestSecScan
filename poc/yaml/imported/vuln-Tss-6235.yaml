@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-6235'
+Name: 'CVE-2019-0604 分析及武器化'
+CVEId: 'CVE-2019-0604'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/hackerie/article/details/107080336'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2019-0604 分析及武器化
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/cH2mgRZKxXu3k3Kg3i9swA"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E漏洞简介%3C/p%3E
+  %3Cp%3E  该漏洞可造成 Windows 系统服务器的远程命令执行，有可能完全控制服务器。攻击者可将精心构造的请求通过 ItemPickerWebForm 控件传入后端 EntityInstanceIdEncoder.DecodeEntityInstanceId(encodedId) 方法中，因为方法没有对传入的 encodedId 进行任何处理，也没有对 XmlSerializer 构造函数的类型参数进行限制，可直接通过 XmlSerializer 反序列化，造成命令执行。%3C/p%3E
+  %3Cp%3E利用条件%3C/p%3E
+  %3Cp%3E    要利用该漏洞，需要授权访问 sharepoint 提供的管理网页，授权账户可以是一个域账户。%3C/p%3E
+  %3Cp%3E漏洞复现%3C/p%3E
+  %3Cp%3E复现环境：windows server 2016、windows sharepoint 2016（no KB4462211）%3C/p%3E
+  %3Cp%3E首先登录到目标机器上面来%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680716560237.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E地址栏输入：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ehttp://<Your SharePoint Domin Or IP>:<Your SharePoint Port>/_layouts/15/Picker.aspx?PickerDialogType=<Your Microsoft.SharePoint.WebControls.ItemPickerDialog's assembly qualified name>
+  %3C/pre%3E
+  %3Cp%3E  注意，PickerDialogType 参数需要自行去进行查找，如输入错误，则会像下面这样报错：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680717667186.png" alt
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12211）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112211
+  https://mp.weixin.qq.com/s/cH2mgRZKxXu3k3Kg3i9swA
+  https://github.com/lengjibo/OffenSiveCSharp/tree/master/CVE-2019-0604%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2019-0604 分析及武器化
+    Description: |
+      【语料描述】CVE-2019-0604 分析及武器化
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/cH2mgRZKxXu3k3Kg3i9swA"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E漏洞简介%3C/p%3E
+      %3Cp%3E  该漏洞可造成 Windows 系统服务器的远程命令执行，有可能完全控制服务器。攻击者可将精心构造的请求通过 ItemPickerWebForm 控件传入后端 EntityInstanceIdEncoder.DecodeEntityInstanceId(encodedId) 方法中，因为方法没有对传入的 encodedId 进行任何处理，也没有对 XmlSerializer 构造函数的类型参数进行限制，可直接通过 XmlSerializer 反序列化，造成命令执行。%3C/p%3E
+      %3Cp%3E利用条件%3C/p%3E
+      %3Cp%3E    要利用该漏洞，需要授权访问 sharepoint 提供的管理网页，授权账户可以是一个域账户。%3C/p%3E
+      %3Cp%3E漏洞复现%3C/p%3E
+      %3Cp%3E复现环境：windows server 2016、windows sharepoint 2016（no KB4462211）%3C/p%3E
+      %3Cp%3E首先登录到目标机器上面来%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680716560237.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E地址栏输入：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ehttp://<Your SharePoint Domin Or IP>:<Your SharePoint Port>/_layouts/15/Picker.aspx?PickerDialogType=<Your Microsoft.SharePoint.WebControls.ItemPickerDialog's assembly qualified name>
+      %3C/pre%3E
+      %3Cp%3E  注意，PickerDialogType 参数需要自行去进行查找，如输入错误，则会像下面这样报错：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680717667186.png" alt
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12211）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12211)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12211). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

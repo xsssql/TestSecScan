@@ -1,0 +1,129 @@
+Id:
+VulnIde: 'vuln-Tss-5519'
+Name: 'Grafana 路径遍历漏洞（CVE-2021-43798）'
+CVEId: 'CVE-2021-43798'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/2021/12/08/an-update-on-0day-cve-2021-43798-grafana-directory-traversal/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Grafana 路径遍历漏洞（CVE-2021-43798）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2021-43798%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3EGrafana -目录访问和任意文件读取%3C/p%3E
+  %3C/blockquote%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798"%3Ehttps://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://grafana.com/blog/2021/12/08/an-update-on-0day-cve-2021-43798-grafana-directory-traversal/"%3Ehttps://grafana.com/blog/2021/12/08/an-update-on-0day-cve-2021-43798-grafana-directory-traversal/%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E##示例%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py http://127.0.0.1:3000 /etc/passwd
+  %3C/pre%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py http://127.0.0.1:3000 /appdata.db --output appdata.db 
+  %3C/pre%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2021-43798
+  > Grafana - Directory Traversal and Arbitrary File Read
+  - https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798
+  - https://grafana.com/blog/2021/12/08/an-update-on-0day-cve-2021-43798-grafana-directory-traversal/
+  ## Example
+  ```bash
+  python3 exploit.py http://127.0.0.1:3000 /etc/passwd
+  ```
+  ```bash
+  python3 exploit.py http://127.0.0.1:3000 /appdata.db --output appdata.db 
+  ```
+  #
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9511）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109511
+  https://github.com/hupe1980/CVE-2021-43798
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798%3C/a%3E%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Grafana 路径遍历漏洞（CVE-2021-43798）
+    Description: |
+      【语料描述】Grafana 路径遍历漏洞（CVE-2021-43798）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2021-43798%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3EGrafana -目录访问和任意文件读取%3C/p%3E
+      %3C/blockquote%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798"%3Ehttps://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://grafana.com/blog/2021/12/08/an-update-on-0day-cve-2021-43798-grafana-directory-traversal/"%3Ehttps://grafana.com/blog/2021/12/08/an-update-on-0day-cve-2021-43798-grafana-directory-traversal/%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E##示例%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py http://127.0.0.1:3000 /etc/passwd
+      %3C/pre%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Epython3 exploit.py http://127.0.0.1:3000 /appdata.db --output appdata.db 
+      %3C/pre%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2021-43798
+      > Grafana - Directory Traversal and Arbitrary File Read
+      - https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-43798
+      - https://grafana.com/blog/2021/12/08/an-update-on-0day-cve-2021-43798-grafana-directory-traversal/
+      ## Example
+      ```bash
+      python3 exploit.py http://127.0.0.1:3000 /etc/passwd
+      ```
+      ```bash
+      python3 exploit.py http://127.0.0.1:3000 /appdata.db --output appdata.db 
+      ```
+      #
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9511）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9511)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9511). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

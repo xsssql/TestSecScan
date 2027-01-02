@@ -1,0 +1,146 @@
+Id:
+VulnIde: 'vuln-Tss-19070'
+Name: 'CentOS下安装netspeeder加速'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/pub/epel/5/${OSB}/epel-release-5-4.noarch.rpm%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/pub/epel/6/${OSB}/epel-release-6-8.noarch.rpm%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/files/net_speeder-v0.1.tar.gz'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CentOS下安装netspeeder加速
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  %3Ch3%3ESet Linux PATH Environment Variables%3C/h3%3E
+  %3Cp%3EPATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin%3Cbr%3E
+  export PATH%3C/p%3E
+  %3Ch3%3ECheck If You Are Root%3C/h3%3E
+  %3Cp%3Eif [ $(id -u) != "0" ]; then%3Cbr%3E
+  clear%3Cbr%3E
+  echo -e "\033[31m Error: You must be root to run this script! \033[0m"%3Cbr%3E
+  exit 1%3Cbr%3E
+  fi%3C/p%3E
+  %3Cp%3Eif [ $(arch) == x86_64 ]; then%3Cbr%3E
+  OSB=x86_64%3Cbr%3E
+  elif [ $(arch) == i686 ]; then%3Cbr%3E
+  OSB=i386%3Cbr%3E
+  else%3Cbr%3E
+  echo "\033[31m Error: Unable to Determine OS Bit. \033[0m"%3Cbr%3E
+  exit 1%3Cbr%3E
+  fi%3Cbr%3E
+  if egrep -q "5.%3Cem%3E" /etc/issue; then%3Cbr%3E
+  OST=5%3Cbr%3E
+  wget http://dl.fedoraproject.org/pub/epel/5/${OSB}/epel-release-5-4.noarch.rpm%3Cbr%3E
+  elif egrep -q "6.%3C/em%3E" /etc/issue; then%3Cbr%3E
+  OST=6%3Cbr%3E
+  wget http://dl.fedoraproject.org/pub/epel/6/${OSB}/epel-release-6-8.noarch.rpm%3Cbr%3E
+  else%3Cbr%3E
+  echo "\033[31m Error: Unable to Determine OS Version. \033[0m"%3Cbr%3E
+  exit 1%3Cbr%3E
+  fi%3C/p%3E
+  %3Cp%3Erpm -Uvh epel-release*rpm%3Cbr%3E
+  yum install -y libnet libnet-devel libpcap libpcap-devel gcc%3C/p%3E
+  %3Cp%3Ewget %3Ca href="http://net-speeder.googlecode.co
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49095）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149095
+  http://net-speeder.googlecode.com/files/net_speeder-v0.1.tar.gz
+  https://github.com/snooda/net-speeder
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CentOS下安装netspeeder加速
+    Description: |
+      【语料描述】CentOS下安装netspeeder加速
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      %3Ch3%3ESet Linux PATH Environment Variables%3C/h3%3E
+      %3Cp%3EPATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin%3Cbr%3E
+      export PATH%3C/p%3E
+      %3Ch3%3ECheck If You Are Root%3C/h3%3E
+      %3Cp%3Eif [ $(id -u) != "0" ]; then%3Cbr%3E
+      clear%3Cbr%3E
+      echo -e "\033[31m Error: You must be root to run this script! \033[0m"%3Cbr%3E
+      exit 1%3Cbr%3E
+      fi%3C/p%3E
+      %3Cp%3Eif [ $(arch) == x86_64 ]; then%3Cbr%3E
+      OSB=x86_64%3Cbr%3E
+      elif [ $(arch) == i686 ]; then%3Cbr%3E
+      OSB=i386%3Cbr%3E
+      else%3Cbr%3E
+      echo "\033[31m Error: Unable to Determine OS Bit. \033[0m"%3Cbr%3E
+      exit 1%3Cbr%3E
+      fi%3Cbr%3E
+      if egrep -q "5.%3Cem%3E" /etc/issue; then%3Cbr%3E
+      OST=5%3Cbr%3E
+      wget http://dl.fedoraproject.org/pub/epel/5/${OSB}/epel-release-5-4.noarch.rpm%3Cbr%3E
+      elif egrep -q "6.%3C/em%3E" /etc/issue; then%3Cbr%3E
+      OST=6%3Cbr%3E
+      wget http://dl.fedoraproject.org/pub/epel/6/${OSB}/epel-release-6-8.noarch.rpm%3Cbr%3E
+      else%3Cbr%3E
+      echo "\033[31m Error: Unable to Determine OS Version. \033[0m"%3Cbr%3E
+      exit 1%3Cbr%3E
+      fi%3C/p%3E
+      %3Cp%3Erpm -Uvh epel-release*rpm%3Cbr%3E
+      yum install -y libnet libnet-devel libpcap libpcap-devel gcc%3C/p%3E
+      %3Cp%3Ewget %3Ca href="http://net-speeder.googlecode.co
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49095）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49095)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49095). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

@@ -1,0 +1,119 @@
+Id:
+VulnIde: 'vuln-Tss-20022'
+Name: 'ApacheSSI远程命令执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/Jigsaw/Doc/User/SSI.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ApacheSSI远程命令执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EApache SSI 远程命令执行漏洞%3C/h1%3E
+  %3Ch1%3EApache SSI 远程命令执行漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3E在测试任意文件上传漏洞的时候，目标服务端可能不允许上传php后缀的文件。如果目标服务器开启了SSI与CGI支持，我们可以上传一个shtml文件，并利用<!--#exec cmd="id" -->语法执行任意命令。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://httpd.apache.org/docs/2.4/howto/ssi.html"%3Ehttps://httpd.apache.org/docs/2.4/howto/ssi.html%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://www.w3.org/Jigsaw/Doc/User/SSI.html"%3Ehttps://www.w3.org/Jigsaw/Doc/User/SSI.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub运行一个支持SSI与CGI的Apache服务器：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E环境启动后，访问http://your-ip:8080/upload.php，即可看到一个上传表单。%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E正常上传PHP文件是不允许的，我们可以上传一个shell.shtml文件：%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102118158202.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E成功上传，然后访问shell.shtml，可见命令已执行，成功查看当前目录：%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102118239477.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E创建反弹shell，依次上传并访问shell.shtml（一共三次）%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E# 第一次
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-61311）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=161311
+  https://httpd.apache.org/docs/2.4/howto/ssi.html
+  https://httpd.apache.org/docs/2.4/howto/ssi.html%3C/a%3E%3C/li%3E
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102118158202.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ApacheSSI远程命令执行漏洞
+    Description: |
+      【语料描述】ApacheSSI远程命令执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EApache SSI 远程命令执行漏洞%3C/h1%3E
+      %3Ch1%3EApache SSI 远程命令执行漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3E在测试任意文件上传漏洞的时候，目标服务端可能不允许上传php后缀的文件。如果目标服务器开启了SSI与CGI支持，我们可以上传一个shtml文件，并利用<!--#exec cmd="id" -->语法执行任意命令。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://httpd.apache.org/docs/2.4/howto/ssi.html"%3Ehttps://httpd.apache.org/docs/2.4/howto/ssi.html%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://www.w3.org/Jigsaw/Doc/User/SSI.html"%3Ehttps://www.w3.org/Jigsaw/Doc/User/SSI.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub运行一个支持SSI与CGI的Apache服务器：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E环境启动后，访问http://your-ip:8080/upload.php，即可看到一个上传表单。%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E正常上传PHP文件是不允许的，我们可以上传一个shell.shtml文件：%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102118158202.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E成功上传，然后访问shell.shtml，可见命令已执行，成功查看当前目录：%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748102118239477.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E创建反弹shell，依次上传并访问shell.shtml（一共三次）%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E# 第一次
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-61311）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-61311)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-61311). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

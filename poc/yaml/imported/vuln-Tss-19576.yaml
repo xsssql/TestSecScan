@@ -1,0 +1,141 @@
+Id:
+VulnIde: 'vuln-Tss-19576'
+Name: '慢雾：Fiat-Shamir 冰心漏洞解析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/doc/html/rfc8235'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/2022/04/13/part-1-coordinated-disclosure-of-vulnerabilities-affecting-girault-bulletproofs-and-plonk/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】慢雾：Fiat-Shamir 冰心漏洞解析
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E慢雾：Fiat-Shamir 冰心漏洞解析%3C/h1%3E
+  %3Cp%3E原创 慢雾安全团队 慢雾科技 2023-09-24 14:59%3C/p%3E
+  %3Cp%3Eby: Johan%3C/p%3E
+  %3Cp%3E%3Cstrong%3E背景%3C/strong%3E%3C/p%3E
+  %3Cp%3EFrozen Heart “冰心”漏洞，%3Cbr%3E
+  由 %3C/p%3E
+  %3Cp%3ETrail of Bits 团队命名，%3Cbr%3E
+  其中 Frozen 代表 FoRging Of ZEro kNowledge proofs，Heart 指 Fiat-Shamir transformation 是很多 proof system 的核心。该漏洞%3Cbr%3E
+  指应用了“%3Cbr%3E
+  弱 Fiat-Shamir”变换%3Cbr%3E
+  ，只对证明者的部分消息进行散列而不散列公开信息（比如参数、公开输入等），因此出现的安全问题。%3C/p%3E
+  %3Cp%3E下面我们将对这个漏洞进行全面的解析，%3Cbr%3E
+  我们先来谈下什么是%3Cbr%3E
+   Fiat-Shamir 变换。%3C/p%3E
+  %3Ch2%3EFiat-Shamir 变换%3C/h2%3E
+  %3Cp%3EFiat-Shamir 变换，又叫 Fiat-Shamir Heuristic 或者 Fiat-Shamir Paradigm，是 Fiat 和 Shamir 在 1986 年提出的一个变换，用于将交互式零知识证明协议转化为非交互式零知识证明协议。%3Cbr%3E
+  它通过将协议中的随机挑战（challenge）替换为哈希函数的输出来实现这一转化。%3Cbr%3E
+  这样，证明者可以生成证明并将其发送给验证者，而无需进行交互式的挑战和响应。%3C/p%3E
+  %3Cp%3ESchnorr 证明是一%3Cbr%3E
+  种%3Cbr%3E
+  交互式零知识证明协议，它允许证明者向验证者证明某个陈述为真，而不需要透露陈述的细节，同时验证者可以进行交互式的验证。%3Cbr%3E
+  它通常用于证明者知道某个秘密值而不透露该秘密值的情况。%3C/p%3E
+  %3Cp%3E借助 Fiat-Shamir 变换，可以将 Schnorr 交互式证明改造成非交互式。%3C/p%3E
+  %3Cp%3ESchnorr 可以在有限域或椭圆曲线（EC）上实现，技术规范基本相同，只是底层循环群不同。下面我们主要以有限域的形式来描述这两个过程%3Cbr%3E
+  [1]%3Cbr%3E
+  ：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Ch3%3E基于有限域的实现%3C/h3%3E
+  %3Col%3E
+  %3Cli%3E交互式%3C/li%
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-50915）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150915
+  https://github.com/gelusus/wxvl
+  https://eprint.iacr.org/2023/691.pdf
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247498451&idx=1&sn=4be6dd06dd4ae64fd91d663cf3310387&chksm=fdde8454caa90d425d8fcc2e773878acf5ad860c3264404e5fbb19118d226ba79b8dffa85b05&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzU4ODQ3NTM2OA==&mid=2247498432&idx=1&sn=3238076ebd6e1f8e35f577c51f2cec88&chksm=fdde8447caa90d514fe716549885a7285d3c587da66f255f35896b3c02a800adefb67d3e6404&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 慢雾：Fiat-Shamir 冰心漏洞解析
+    Description: |
+      【语料描述】慢雾：Fiat-Shamir 冰心漏洞解析
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E慢雾：Fiat-Shamir 冰心漏洞解析%3C/h1%3E
+      %3Cp%3E原创 慢雾安全团队 慢雾科技 2023-09-24 14:59%3C/p%3E
+      %3Cp%3Eby: Johan%3C/p%3E
+      %3Cp%3E%3Cstrong%3E背景%3C/strong%3E%3C/p%3E
+      %3Cp%3EFrozen Heart “冰心”漏洞，%3Cbr%3E
+      由 %3C/p%3E
+      %3Cp%3ETrail of Bits 团队命名，%3Cbr%3E
+      其中 Frozen 代表 FoRging Of ZEro kNowledge proofs，Heart 指 Fiat-Shamir transformation 是很多 proof system 的核心。该漏洞%3Cbr%3E
+      指应用了“%3Cbr%3E
+      弱 Fiat-Shamir”变换%3Cbr%3E
+      ，只对证明者的部分消息进行散列而不散列公开信息（比如参数、公开输入等），因此出现的安全问题。%3C/p%3E
+      %3Cp%3E下面我们将对这个漏洞进行全面的解析，%3Cbr%3E
+      我们先来谈下什么是%3Cbr%3E
+       Fiat-Shamir 变换。%3C/p%3E
+      %3Ch2%3EFiat-Shamir 变换%3C/h2%3E
+      %3Cp%3EFiat-Shamir 变换，又叫 Fiat-Shamir Heuristic 或者 Fiat-Shamir Paradigm，是 Fiat 和 Shamir 在 1986 年提出的一个变换，用于将交互式零知识证明协议转化为非交互式零知识证明协议。%3Cbr%3E
+      它通过将协议中的随机挑战（challenge）替换为哈希函数的输出来实现这一转化。%3Cbr%3E
+      这样，证明者可以生成证明并将其发送给验证者，而无需进行交互式的挑战和响应。%3C/p%3E
+      %3Cp%3ESchnorr 证明是一%3Cbr%3E
+      种%3Cbr%3E
+      交互式零知识证明协议，它允许证明者向验证者证明某个陈述为真，而不需要透露陈述的细节，同时验证者可以进行交互式的验证。%3Cbr%3E
+      它通常用于证明者知道某个秘密值而不透露该秘密值的情况。%3C/p%3E
+      %3Cp%3E借助 Fiat-Shamir 变换，可以将 Schnorr 交互式证明改造成非交互式。%3C/p%3E
+      %3Cp%3ESchnorr 可以在有限域或椭圆曲线（EC）上实现，技术规范基本相同，只是底层循环群不同。下面我们主要以有限域的形式来描述这两个过程%3Cbr%3E
+      [1]%3Cbr%3E
+      ：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Ch3%3E基于有限域的实现%3C/h3%3E
+      %3Col%3E
+      %3Cli%3E交互式%3C/li%
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-50915）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-50915)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-50915). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

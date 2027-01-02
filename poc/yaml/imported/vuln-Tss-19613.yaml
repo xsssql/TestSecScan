@@ -1,0 +1,114 @@
+Id:
+VulnIde: 'vuln-Tss-19613'
+Name: '威胁分子通过多条攻击链大肆利用Progress WS_FTP漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/threat-actors-actively-exploiting-progress-ws_ftp-via-multiple-attack-chains/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】威胁分子通过多条攻击链大肆利用Progress WS_FTP漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E威胁分子通过多条攻击链大肆利用Progress WS_FTP漏洞%3C/h1%3E
+  %3Cp%3E布加迪 嘶吼专业版 2023-10-23 12:00%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840193302563.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E从2023年9月30日开始，SentinelOne观察到一伙威胁分子利用Progress的WS_FTP最近披露的漏洞，攻击运行该软件高危版本的Windows服务器。两个最严重的漏洞是CVE -2023-40044和CVE -2023-42657，CVSS评分分别为10分和9.9分。%3C/p%3E
+  %3Cp%3E我们观察到至少有三种类型的多阶段攻击链，它们从漏洞利用开始，然后下达命令从远程服务器下载攻击载荷，常常通过IP地址URL，这种活跃的漏洞利用标志着Progress Software产品在2023年遭到第三波攻击。%3C/p%3E
+  %3Cp%3E虽然漏洞利用可能是伺机下手，但信息技术托管服务提供商（IT MSP)、软件和技术、法律服务、工程和建筑、石油和天然气、医疗保健和非营利等行业部门的组织都受到了影响。%3C/p%3E
+  %3Ch1%3E技术细节%3C/h1%3E
+  %3Cp%3E漏洞利用活动可能会显示在命令日志中，比如引用父进程中应用程序池WSFTPSVR_WTM以进行后续漏洞利用活动的活动，比如：%3C/p%3E
+  %3Cp%3EC:\Windows\SysWOW64\inetsrv\w3wp.exe -ap "WSFTPSVR_WTM" -v "v4.0" -l%3C/p%3E
+  %3Cp%3E"webengine4.dll" -a \.\pipe\iisipme{GUID_String} -h%3C/p%3E
+  %3Cp%3E"C:\inetpub\temp\apppools\WSFTPSVR_WTM\WSFTPSVR_WTM.config" -w "" -m 1%3C/p%3E
+  %3Cp%3E-t 20 -ta 0%3C/p%3E
+  %3Cp%3E利用WS_FTP漏洞之后出现了几条攻击链。%3C/p%3E
+  %3Ch1%3E攻击链1：编码的PowerShell和Certutil投放Metasploit%3C/h1%3E
+  %3Cp%3E该漏洞调用的命令执行以下操作：%3C/p%3E
+  %3Cp%3E•检查系统架构是32位还是64位：脚本使用该信息从正确的路径运行PowerShell。%3C/p%3E
+  %3Cp%3E•使用经过混淆处理的字符串来禁用脚本执行时的PowerShell日志记录。%3C/p%3E
+  %3Cp%3E•解码、提取和执行由Base64编码、由Gzip压
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51028）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151028
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840193302563.gif
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840194894374.png
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745840195361276.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 威胁分子通过多条攻击链大肆利用Progress WS_FTP漏洞
+    Description: |
+      【语料描述】威胁分子通过多条攻击链大肆利用Progress WS_FTP漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E威胁分子通过多条攻击链大肆利用Progress WS_FTP漏洞%3C/h1%3E
+      %3Cp%3E布加迪 嘶吼专业版 2023-10-23 12:00%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840193302563.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E从2023年9月30日开始，SentinelOne观察到一伙威胁分子利用Progress的WS_FTP最近披露的漏洞，攻击运行该软件高危版本的Windows服务器。两个最严重的漏洞是CVE -2023-40044和CVE -2023-42657，CVSS评分分别为10分和9.9分。%3C/p%3E
+      %3Cp%3E我们观察到至少有三种类型的多阶段攻击链，它们从漏洞利用开始，然后下达命令从远程服务器下载攻击载荷，常常通过IP地址URL，这种活跃的漏洞利用标志着Progress Software产品在2023年遭到第三波攻击。%3C/p%3E
+      %3Cp%3E虽然漏洞利用可能是伺机下手，但信息技术托管服务提供商（IT MSP)、软件和技术、法律服务、工程和建筑、石油和天然气、医疗保健和非营利等行业部门的组织都受到了影响。%3C/p%3E
+      %3Ch1%3E技术细节%3C/h1%3E
+      %3Cp%3E漏洞利用活动可能会显示在命令日志中，比如引用父进程中应用程序池WSFTPSVR_WTM以进行后续漏洞利用活动的活动，比如：%3C/p%3E
+      %3Cp%3EC:\Windows\SysWOW64\inetsrv\w3wp.exe -ap "WSFTPSVR_WTM" -v "v4.0" -l%3C/p%3E
+      %3Cp%3E"webengine4.dll" -a \.\pipe\iisipme{GUID_String} -h%3C/p%3E
+      %3Cp%3E"C:\inetpub\temp\apppools\WSFTPSVR_WTM\WSFTPSVR_WTM.config" -w "" -m 1%3C/p%3E
+      %3Cp%3E-t 20 -ta 0%3C/p%3E
+      %3Cp%3E利用WS_FTP漏洞之后出现了几条攻击链。%3C/p%3E
+      %3Ch1%3E攻击链1：编码的PowerShell和Certutil投放Metasploit%3C/h1%3E
+      %3Cp%3E该漏洞调用的命令执行以下操作：%3C/p%3E
+      %3Cp%3E•检查系统架构是32位还是64位：脚本使用该信息从正确的路径运行PowerShell。%3C/p%3E
+      %3Cp%3E•使用经过混淆处理的字符串来禁用脚本执行时的PowerShell日志记录。%3C/p%3E
+      %3Cp%3E•解码、提取和执行由Base64编码、由Gzip压
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51028）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51028)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51028). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

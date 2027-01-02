@@ -1,0 +1,67 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-nats
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: NATS 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：NATS 服务器（4222）连接后主动下发 INFO JSON banner（server_id/version/auth_required 等），本模板零步纯读 banner——确认组件并提取版本号（主机扫描对该模板直接复用端口 banner，不额外发包）。
+      识别成功后资产 Service 记为 nats，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——INFO banner 的 auth_required 字段可判断是否启用认证（未启用时任意客户端可订阅/发布，属配置面问题），TLS 下的 NATS 需要证书才能完成握手（本模板 plain 模式探测不到）。
+    Solution: 组件识别本身无风险；NATS 未启用 auth_required 时务必网段限制（任何可达者都能发布/订阅消息流）。
+    AffectedProducts: NATS Server 2.x
+  en:
+    Name: NATS component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): a NATS server (4222) pushes its INFO JSON banner (server_id/version/auth_required etc.) immediately upon connect; this is a zero-step banner-only template — the component is confirmed and the version extracted (host scan reuses the already-read port banner).
+      On success the asset Service is recorded as nats; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — the INFO banner's auth_required field reveals whether authentication is enabled (without it any reachable client can subscribe/publish, a configuration-surface issue); TLS-enabled NATS needs a client certificate to complete the handshake (this plain-mode probe cannot see it).
+    Solution: Identification itself is risk-free; if auth_required is absent, restrict network reachability — anyone reachable can publish/subscribe to message streams.
+    AffectedProducts: NATS Server 2.x
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: nats
+  Network: tcp
+  TLSMode: plain
+  Ports: "4222"
+  Steps: []
+  Identify: '^INFO '
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)"'
+  VersionStep: 0

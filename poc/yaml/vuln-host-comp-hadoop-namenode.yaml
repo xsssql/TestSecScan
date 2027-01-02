@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-hadoop-namenode
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Hadoop NameNode 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /jmx?qry=Hadoop:service=NameNode,name=NameNodeInfo（NameNode 的 JMX 端点），响应 JSON 含 Hadoop:service=NameNode 确认组件并从 Version 字段提取 Hadoop 版本号（3.x）。
+      识别成功后资产 Service 记为 hadoop-namenode，同时命中「未授权」规则（识别成功即命中：JMX 端点匿名可读 = NameNode 暴露，集群拓扑/容量/路径信息全泄露）。
+      提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。HDFS 历史上未授权 RPC 端口（8020/9000）可读写文件，本模板只读探测 Web 面。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-HDFS-NAMENODE-UI，收敛 9870 到管理网并前置认证代理；对照 Hadoop 安全通告核对版本。
+    AffectedProducts: Apache Hadoop HDFS NameNode (Web UI/JMX 9870)
+  en:
+    Name: Hadoop NameNode component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /jmx?qry=Hadoop:service=NameNode,name=NameNodeInfo (the NameNode JMX endpoint); the JSON reply carrying Hadoop:service=NameNode confirms the component and the Hadoop version (3.x) is extracted from Version.
+      On success the asset Service is recorded as hadoop-namenode and the unauth rule hits (a component hit IS a finding: an anonymously readable JMX endpoint means the NameNode is exposed and cluster topology/capacity/paths leak).
+      Extracted versions are range-matched; historically the HDFS RPC ports (8020/9000) allow unauthenticated read/write — this template only probes the web surface read-only.
+    Solution: Identification itself is risk-free; if UNAUTH-HDFS-NAMENODE-UI hits, restrict 9870 to the management network behind an authenticating proxy and check the Hadoop advisories against the version.
+    AffectedProducts: Apache Hadoop HDFS NameNode (Web UI/JMX 9870)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: hadoop-namenode
+  Network: tcp
+  TLSMode: auto
+  Ports: "9870"
+  Steps:
+    - SendHex: 474554202f6a6d783f7172793d4861646f6f703a736572766963653d4e616d654e6f64652c6e616d653d4e616d654e6f6465496e666f20485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: Hadoop:service=NameNode
+  IdentifyStep: 0
+  VersionExtract: '"Version":"([0-9][0-9.]+)"'
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-HDFS-NAMENODE-UI
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: HDFS NameNode Web UI/JMX 未授权访问（集群拓扑与文件系统信息泄露）
+    FixedHint: NameNode Web UI（9870）绑定内网/管理网，前置认证代理；dfs.namenode.http-address 不要监听 0.0.0.0 公网地址
+    Match: ""

@@ -1,0 +1,102 @@
+Id:
+VulnIde: 'vuln-Tss-4790'
+Name: '微擎系统-任意文件上传-AccountEdit'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/User/AccountEdit.aspx'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.116 Safari/537.36
+    PostData: |-
+      - |
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+  - Method: GET
+    Url: '/_data/Uploads/{{path3}}.txt'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.116 Safari/537.36
+      extractors: 
+    PostData: |-
+      - type: regex
+      name: path1
+      group: 1
+      regex:
+      - 'id="__VIEWSTATE" value="(\S*)"'
+      internal: true
+      - type: regex
+      name: path2
+      group: 1
+      regex:
+      - 'id="__EVENTVALIDATION" value="(\S*)"'
+      internal: true
+      - type: regex
+      name: path3
+      group: 1
+      regex:
+      - '_data/Uploads/(\S*).txt'
+      internal: true
+      matchers:
+      - type: dsl
+      dsl:
+      - status_code==200 && contains_all(body,"Hello World!")%3C/pre%3E%3Ch2 data-lake-id="HJ7gZ" id="HJ7gZ"%3E%3Cspan data-lake-id="u626024bf" id="u626024bf"%3E0x06 修复建议 %3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"Szjoi"}"%3E%3C/card%3E%3Cp data-lake-id="u0f2a1f76" id="u0f2a1f76"%3E%3Cspan data-lake-id="ub7d0945b" id="ub7d0945b"%3E1、限制访问来源地址，如非必要，不要将系统开放在互联网上；%3C/span%3E%3C/p%3E%3Cp data-lake-id="uf092fdb2" id="uf092fdb2"%3E%3Cspan data-lake-id="u0e2dc8c7" id="u0e2dc8c7"%3E2、文件类型白名单：仅允许上传预先批准的文件类型，并拒绝所有其他文件；%3C/span%3E%3C/p%3E%3Cp data-lake-id="u82bbdf6a" id="u82bbdf6a"%3E%3Cspan data-lake-id="u08d8f2c7" id="u08d8f2c7"%3E3、定期安全更新：及时应用安全更新和补丁，以修复任何已发现的漏洞。%3C/span%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"ItkMe"}"%3E%3C/card%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】微擎系统-任意文件上传-AccountEdit
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"e1B5D"}"%3E%3C/card%3E%3Ch2 data-lake-id="DytUl" id="DytUl"%3E%3Cspan data-lake-id="u1c4fff81" id="u1c4fff81"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"YgQnG"}"%3E%3C/card%3E%3Cp data-lake-id="u8c18ecdc" id="u8c18ecdc"%3E%3Cstrong%3E%3Cspan data-lake-id="u9bb81529" id="u9bb81529" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"BFrnG"}"%3E%3C/card%3E%3Ch2 data-lake-id="yYgHf" id="yYgHf"%3E%3Cspan data-lake-id="u432ef8b4" id="u432ef8b4"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"IR6vD"}"%3E%3C/card%3E%3Cp data-lake-id="u295cef54" id="u295cef54"%3E%3Cspan data-lake-id="uf0e6dcc2" id="uf0e6dcc2"%3E 微擎是一款免费开源的微信公众号管理系统，基于目前流行的WEB2.0架构（php+mysql），支持在线升级和安装模块及模板，拥有良好的开发框架、成熟稳定的技术解决方案、活跃的第三方开发者及开发团队，依托微擎开放的生态系统，提供丰富的扩展功能。
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-5889）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105889
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 微擎系统-任意文件上传-AccountEdit
+    Description: |
+      【语料描述】微擎系统-任意文件上传-AccountEdit
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"e1B5D"}"%3E%3C/card%3E%3Ch2 data-lake-id="DytUl" id="DytUl"%3E%3Cspan data-lake-id="u1c4fff81" id="u1c4fff81"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"YgQnG"}"%3E%3C/card%3E%3Cp data-lake-id="u8c18ecdc" id="u8c18ecdc"%3E%3Cstrong%3E%3Cspan data-lake-id="u9bb81529" id="u9bb81529" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"BFrnG"}"%3E%3C/card%3E%3Ch2 data-lake-id="yYgHf" id="yYgHf"%3E%3Cspan data-lake-id="u432ef8b4" id="u432ef8b4"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"IR6vD"}"%3E%3C/card%3E%3Cp data-lake-id="u295cef54" id="u295cef54"%3E%3Cspan data-lake-id="uf0e6dcc2" id="uf0e6dcc2"%3E 微擎是一款免费开源的微信公众号管理系统，基于目前流行的WEB2.0架构（php+mysql），支持在线升级和安装模块及模板，拥有良好的开发框架、成熟稳定的技术解决方案、活跃的第三方开发者及开发团队，依托微擎开放的生态系统，提供丰富的扩展功能。
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-5889）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-5889)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-5889). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

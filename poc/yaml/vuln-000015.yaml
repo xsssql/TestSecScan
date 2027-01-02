@@ -1,0 +1,70 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000015
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules: []
+TestDepth: pack
+Verification: unverified
+Confidence: 90
+Author: ""
+CweId: "79"
+CvssScore: "8.6"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - xss
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: XSS跨站脚本-DOM型
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：向参数注入唯一随机标记
+      （纯字母数字 token），提取响应中全部内联 <script> 文本块——若标记未经编码直接出现在某个
+      脚本块的 JS 上下文中，且同一脚本块内存在危险 sink（eval / document.write / innerHTML /
+      outerHTML / location.href= / setTimeout("...") 等），可控输入进入 JS 后将被该 sink 执行，
+      判定 DOM 型 XSS；命中后响应包金黄高亮标记 token 的落点。
+      已知局限：纯前端 DOM XSS（payload 走 #fragment 不经过服务端）在黑盒下无法通过响应确认执行，
+      本检测不做上报以避免高误报启发式。
+    Solution: |
+      避免使用 location.search/hash/document.referrer 等来源数据直接拼接 HTML 或传给
+      eval/document.write/innerHTML 等 sink，改为 textContent 安全赋值；
+      对必须动态渲染的内容做上下文编码；设置 Content-Security-Policy 限制内联脚本与 eval。
+    AffectedProducts: ""
+  en:
+    Name: XSS - DOM-based
+    Description: |
+      Built-in privileged detection on the scan node (no probing rules required; automatically routed by vulnerability template ID): a unique random marker (purely alphanumeric token) is injected into the parameter,
+      then all inline <script> text blocks in the response are extracted — if the marker appears unencoded directly in the JS context of a script block,
+      and the same script block contains a dangerous sink (eval / document.write / innerHTML /
+      outerHTML / location.href= / setTimeout("...") etc.), controllable input entering JS will be executed by that sink,
+      which is judged as DOM-based XSS; on a hit, the landing point of the marker token is highlighted in gold in the response packet.
+      [Known limitations]: purely front-end DOM XSS (payload delivered via #fragment without passing through the server) cannot be confirmed as executed through the response under black-box testing,
+      so this check does not report it to avoid a high-false-positive heuristic.
+    Solution: |
+      Avoid using source data such as location.search/hash/document.referrer to directly concatenate HTML or pass it to
+      sinks such as eval/document.write/innerHTML; use safe textContent assignment instead;
+      apply context-aware encoding to content that must be rendered dynamically; set Content-Security-Policy to restrict inline scripts and eval.
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-10T00:00:00+08:00
+References: https://owasp.org/www-community/attacks/xss/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

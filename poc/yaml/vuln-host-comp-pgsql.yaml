@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-pgsql
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PostgreSQL 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-24）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——两步链：① 发 SSLRequest（回 N 表示无 TLS，续发条件）→ ② 发非法 StartupMessage 触发 FATAL 错误响应确认组件。注意：正常握手前服务器不在错误响应中回显版本号，版本提取留空（版本需认证后可得）。
+      识别成功后资产 Service 记为 pgsql，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      种子未内置任何 CVE 规则——请按官方通告整理后在此模板的「CVE 规则」中添加（格式见 md/主机漏洞模板编写指南.md），避免使用未经核实的区间造成误报。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: PostgreSQL
+  en:
+    Name: PostgreSQL component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-24): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — two-step chain: 1) send SSLRequest (an N reply means no TLS; wait condition) -> 2) send an invalid StartupMessage to trigger a FATAL response confirming the component. Note: the server does not echo its version in pre-auth error responses, so version extraction is left empty.
+      On success the asset Service is recorded as pgsql; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      No CVE rules are bundled in this seed — add them per official advisories (format in md/主机漏洞模板编写指南.md) to avoid false positives from unverified ranges.
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: PostgreSQL
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: pgsql
+  Network: tcp
+  TLSMode: auto
+  Ports: "5432"
+  Steps:
+    - SendHex: 0000000804d2162f
+      Wait: ^N
+      ReadTimeout: 2
+      DelayMs: 0
+    - SendHex: 0000000804d2162f00000000
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: FATAL|PostgreSQL
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

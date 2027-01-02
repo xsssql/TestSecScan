@@ -1,0 +1,102 @@
+Id:
+VulnIde: 'vuln-Tss-5612'
+Name: 'CVE-2022-46836-Checkmk 安全漏洞'
+CVEId: 'CVE-2022-46836'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/checkmk-rce-chain-1/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cmk/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-46836-Checkmk 安全漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-46836 -远程代码执行%3Cbr%3E
+  此漏洞利用CheckSYS <= 2.1.0p10、CheckSYS <= 2.0.0p27和CheckSYS <= 1.6.0p29中经过验证的远程代码执行CVS来创建反向Shell。%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E** UTE-2022-46836** -watolib auth. php和hosttags.php中的PHP代码注入允许我们将任意php代码写入应用程序。这种注入是可能的，因为用户配置文件中提供的设置被插入到php文件中。这些设置位于单引号之间，任何输入单引号的尝试都会由系统过滤，并在输入前加反斜线。可以通过在我们自己的反斜线前面添加来绕过这个反斜线。访问应用程序时触发注入的PHP代码。特别是应用程序的NagVis组件。这允许在系统上执行任意命令。%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E此漏洞可以与系统中的其他漏洞链接起来，以执行未经身份验证的远程代码。也许该版本会在晚些时候发布。以下文章中描述了该漏洞利用链：https://www.sonarsource.com/blog/checkmk-rce-chain-1/%3C/p%3E
+  %3Cp%3E声明：此脚本旨在审计系统的安全性。仅在您自己的系统或您拥有书面许可利用的系统上使用此脚本。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2022-46836 - Remote Code Execution
+  This exploit abuses an authenticated remote code execution CVE in Checkmk <= 2.1.0p10, Checkmk <= 2.0.0p27, and Checkmk <= 1.6.0p29 to create a reverse shell.
+  * **CVE-2022-46836** - PHP code injection in watolib auth.php and hosttags.php allows us to write arbitrary php code into the application. This injection is possible because the settings provided in the profile of a user are inserted into a php file. The settings are placed between single quotes and any attempts to enter a single quote as input is filtered by the system pre
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9746）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109746
+  https://github.com/JacobEbben/CVE-2022-46836_remote_code_execution
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-46836-Checkmk 安全漏洞
+    Description: |
+      【语料描述】CVE-2022-46836-Checkmk 安全漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-46836 -远程代码执行%3Cbr%3E
+      此漏洞利用CheckSYS <= 2.1.0p10、CheckSYS <= 2.0.0p27和CheckSYS <= 1.6.0p29中经过验证的远程代码执行CVS来创建反向Shell。%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E** UTE-2022-46836** -watolib auth. php和hosttags.php中的PHP代码注入允许我们将任意php代码写入应用程序。这种注入是可能的，因为用户配置文件中提供的设置被插入到php文件中。这些设置位于单引号之间，任何输入单引号的尝试都会由系统过滤，并在输入前加反斜线。可以通过在我们自己的反斜线前面添加来绕过这个反斜线。访问应用程序时触发注入的PHP代码。特别是应用程序的NagVis组件。这允许在系统上执行任意命令。%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E此漏洞可以与系统中的其他漏洞链接起来，以执行未经身份验证的远程代码。也许该版本会在晚些时候发布。以下文章中描述了该漏洞利用链：https://www.sonarsource.com/blog/checkmk-rce-chain-1/%3C/p%3E
+      %3Cp%3E声明：此脚本旨在审计系统的安全性。仅在您自己的系统或您拥有书面许可利用的系统上使用此脚本。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2022-46836 - Remote Code Execution
+      This exploit abuses an authenticated remote code execution CVE in Checkmk <= 2.1.0p10, Checkmk <= 2.0.0p27, and Checkmk <= 1.6.0p29 to create a reverse shell.
+      * **CVE-2022-46836** - PHP code injection in watolib auth.php and hosttags.php allows us to write arbitrary php code into the application. This injection is possible because the settings provided in the profile of a user are inserted into a php file. The settings are placed between single quotes and any attempts to enter a single quote as input is filtered by the system pre
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9746）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9746)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9746). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

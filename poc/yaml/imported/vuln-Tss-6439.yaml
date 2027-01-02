@@ -1,0 +1,132 @@
+Id:
+VulnIde: 'vuln-Tss-6439'
+Name: 'CVE-2023-2033-Chromium：UTE-2023-2033 V8中的类型混淆'
+CVEId: 'CVE-2023-2033'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/c/v8/v8/+/4454339/6/src/compiler/js-call-reducer.cc#1167'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2023-2033-Chromium：UTE-2023-2033 V8中的类型混淆
+  
+  【复现要点（语料节选）】
+  %3Cp%3EUTE-2023-2033的漏洞利用%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  Exploit for CVE-2023-2033
+  //CVE-2023-2033
+  //author: @mistymntncop
+  //based on the ITW exploit
+  //dedicated to Chrome (the band NOT the browser) and @_clem1 for finding the ITW exploit.
+  //
+  //Uses "new" (patched) typer bypass for exploiting "The Hole"
+  //
+  // 1) https://bugs.chromium.org/p/chromium/issues/detail?id=1445008
+  //    "Currently the_hole is an Oddball object (like 'null', 'undefined', 'true', 'false') and therefore looks like a
+  //     valid JSObject. For that reason, operations like ToNumber are currently possible for the_hole (and result in NaN).
+  //     The fact that this is possible by accident has led to issues with Turbofan's Typer, allowing an attacker to cause
+  //     mistyping in the JIT and subsequently memory corruption."
+  //
+  // 2) https://chromium-review.googlesource.com/c/v8/v8/+/4454339/6/src/compiler/js-call-reducer.cc#1167
+  //    [compiler] add more typer hardening
+  //  
+  //
+  //leak_hole() copied from ITW exploit (https://bugs.chromium.org/p/chromium/issues/detail?id=1432210)
+  //
+  //
+  // Build d8 using:
+  // a) Run once
+  //    git checkout f7a3499f6d7e50b227a17d2bbd96e4b59a261d3c
+  //    gclient
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13584）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113584
+  https://github.com/mistymntncop/CVE-2023-2033
+  https://bugs.chromium.org/p/chromium/issues/detail?id=1445008
+  https://bugs.chromium.org/p/chromium/issues/detail?id=1432210
+  https://bugs.chromium.org/p/v8/issues/detail?id=14015
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2023-2033-Chromium：UTE-2023-2033 V8中的类型混淆
+    Description: |
+      【语料描述】CVE-2023-2033-Chromium：UTE-2023-2033 V8中的类型混淆
+      
+      【复现要点（语料节选）】
+      %3Cp%3EUTE-2023-2033的漏洞利用%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      Exploit for CVE-2023-2033
+      //CVE-2023-2033
+      //author: @mistymntncop
+      //based on the ITW exploit
+      //dedicated to Chrome (the band NOT the browser) and @_clem1 for finding the ITW exploit.
+      //
+      //Uses "new" (patched) typer bypass for exploiting "The Hole"
+      //
+      // 1) https://bugs.chromium.org/p/chromium/issues/detail?id=1445008
+      //    "Currently the_hole is an Oddball object (like 'null', 'undefined', 'true', 'false') and therefore looks like a
+      //     valid JSObject. For that reason, operations like ToNumber are currently possible for the_hole (and result in NaN).
+      //     The fact that this is possible by accident has led to issues with Turbofan's Typer, allowing an attacker to cause
+      //     mistyping in the JIT and subsequently memory corruption."
+      //
+      // 2) https://chromium-review.googlesource.com/c/v8/v8/+/4454339/6/src/compiler/js-call-reducer.cc#1167
+      //    [compiler] add more typer hardening
+      //  
+      //
+      //leak_hole() copied from ITW exploit (https://bugs.chromium.org/p/chromium/issues/detail?id=1432210)
+      //
+      //
+      // Build d8 using:
+      // a) Run once
+      //    git checkout f7a3499f6d7e50b227a17d2bbd96e4b59a261d3c
+      //    gclient
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13584）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13584)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13584). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

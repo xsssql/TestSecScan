@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-3462'
+Name: 'Tomcat HttpServletRequest中几个解析URL的函数'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/app/test%3F/a%3F+b;jsessionid=s%3F+ID?p+1=c+d&p+2=e+f#a'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/app/test%3F/a%3F+b;jsession?id=s%3F+ID'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Tomcat HttpServletRequest中几个解析URL的函数
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cp data-lake-id="ud93bbd85" id="ud93bbd85"%3E%3Cspan data-lake-id="u672a72b5" id="u672a72b5"%3E在Servlet处理URL请求的路径时，HTTPServletRequest有如下几个常用的函数：%3C/span%3E%3C/p%3E%3Cp data-lake-id="ud9d758d5" id="ud9d758d5"%3E%3Cbr%3E%3C/p%3E%3Cul list="ucd4b8491"%3E%3Cli fid="u745aabd7" data-lake-id="u0bf654f6" id="u0bf654f6"%3E%3Cspan data-lake-id="u2547fe23" id="u2547fe23"%3Erequest.getRequestURL()：返回全路径；%3C/span%3E%3C/li%3E%3Cli fid="u745aabd7" data-lake-id="u7e15e8ea" id="u7e15e8ea"%3E%3Cspan data-lake-id="u4e143c14" id="u4e143c14"%3Erequest.getRequestURI()：返回除去Host（域名或IP）部分的路径；%3C/span%3E%3C/li%3E%3Cli fid="u745aabd7" data-lake-id="uec9b079e" id="uec9b079e"%3E%3Cspan data-lake-id="u24b0d28f" id="u24b0d28f"%3Erequest.getContextPath()：返回工程名部分，如果工程映射为%3C/span%3E%3Ccode data-lake-id="uee3dd66f" id="uee3dd66f"%3E%3Cspan data-lake-id="u96c8512a" id="u96c8512a"%3E/%3C/span%3E%3C/code%3E%3Cspan data-lake-id="uf4d86e24" id="uf4d86e24"%3E，则返回为空；%3C/span%3E%3C/li%3E%3Cli fid="u745aabd7" data-lake-id="u01cf4594" id="u01cf4594"%3E%3Cspan data-lake-id=
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-846）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100846
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Tomcat HttpServletRequest中几个解析URL的函数
+    Description: |
+      【语料描述】Tomcat HttpServletRequest中几个解析URL的函数
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cp data-lake-id="ud93bbd85" id="ud93bbd85"%3E%3Cspan data-lake-id="u672a72b5" id="u672a72b5"%3E在Servlet处理URL请求的路径时，HTTPServletRequest有如下几个常用的函数：%3C/span%3E%3C/p%3E%3Cp data-lake-id="ud9d758d5" id="ud9d758d5"%3E%3Cbr%3E%3C/p%3E%3Cul list="ucd4b8491"%3E%3Cli fid="u745aabd7" data-lake-id="u0bf654f6" id="u0bf654f6"%3E%3Cspan data-lake-id="u2547fe23" id="u2547fe23"%3Erequest.getRequestURL()：返回全路径；%3C/span%3E%3C/li%3E%3Cli fid="u745aabd7" data-lake-id="u7e15e8ea" id="u7e15e8ea"%3E%3Cspan data-lake-id="u4e143c14" id="u4e143c14"%3Erequest.getRequestURI()：返回除去Host（域名或IP）部分的路径；%3C/span%3E%3C/li%3E%3Cli fid="u745aabd7" data-lake-id="uec9b079e" id="uec9b079e"%3E%3Cspan data-lake-id="u24b0d28f" id="u24b0d28f"%3Erequest.getContextPath()：返回工程名部分，如果工程映射为%3C/span%3E%3Ccode data-lake-id="uee3dd66f" id="uee3dd66f"%3E%3Cspan data-lake-id="u96c8512a" id="u96c8512a"%3E/%3C/span%3E%3C/code%3E%3Cspan data-lake-id="uf4d86e24" id="uf4d86e24"%3E，则返回为空；%3C/span%3E%3C/li%3E%3Cli fid="u745aabd7" data-lake-id="u01cf4594" id="u01cf4594"%3E%3Cspan data-lake-id=
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-846）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-846)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-846). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

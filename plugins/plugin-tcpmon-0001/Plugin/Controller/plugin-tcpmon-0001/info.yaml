@@ -1,0 +1,58 @@
+pluginUUID: plugin-tcpmon-0001
+author: TEST安全
+website: ""
+version: "1.2.0"
+installTargets:
+  - gui
+mountPoints:
+  gui:
+    - dynamic_plugins
+vip: 0
+submitTime: "2026-09-27T21:30:00+08:00"
+injectToVulnList: false
+notes: "社区插件：TCP 数据监控器（多 Tab；tcp.monitor 全量帧捕获——**默认不捕获**、点开始捕获才订阅，停止即退订；关键字过滤+JSON 格式化；tcp.send 指令发送支持选择从 GUI/控制器/扫描节点/AiAgent 发出；--tss-* 主题跟随）"
+minGuiVersion: "1.0.1"
+minControllerVersion: "1.0.0"
+languages:
+  cn:
+    name: "TCP 数据监控器"
+    description: "捕获 GUI 与控制器之间全部收发的 TCP 指令帧（不含二进制），支持 All/关键字过滤、节点过滤、JSON 格式化预览；捕获是显式开关——默认不捕获、点「开始捕获」才订阅（不占性能）。指令发送可选择从 GUI / 控制器 / 扫描节点 / AiAgent 发出。"
+  en:
+    name: "TCP Monitor"
+    description: "Capture every TCP frame between GUI and the controller (no binary), with All/keyword filters, node filters and JSON formatting. Capture is an explicit switch — stopped by default, click \"Start capture\" to subscribe (zero overhead otherwise). Dispatch can be sent from GUI / Controller / Scan node / AiAgent."
+details:
+  cn: |
+    # TCP 数据监控器（社区第三方插件，原生 Vue3 + Vite）
+
+    在「动态插件 → TCP 数据监控器」里：
+    - **实时捕获**：基于宿主 SDK 1.2.0 的 `tss.tcp.monitor` 接口，捕获 GUI 与控制器之间的
+      全部收发帧（含主进程自身消费的帧）；**默认处于「停止捕获」**，点「开始捕获」才向宿主
+      订阅帧流，点「停止捕获」立即退订——不捕获时宿主连帧都不构造，零开销（装好插件、重启
+      GUI 都不会自己开始抓包）；关键字 `All`（或不填）= 捕获全部，否则命中任一关键字即捕获；
+      支持方向/节点过滤；环形缓冲 5000 帧；虚拟滚动 + JSON 格式化/原始数据双视图、一键复制；
+    - **指令发送**：等价 `window.api.TcpSend` 的五段参数（一~四级指令 + JSON body），
+      支持格式化/压缩/校验与常用示例；**发送来源**可选「从哪一端发出」——GUI 节点（本机）/
+      控制器 / 扫描节点 / AiAgent，自动填好一级/三级指令（GUI 角色只被放行 MainGui 与
+      ProcessedTraffic，跨端由控制器按三级指令转发，二级指令需在 GuiRelay 白名单内）；
+    - **主题跟随**：样式全部使用宿主 `--tss-*` 语义变量，主题中心切白天/夜间自动跟随。
+    本插件完全由平台公开插件接口实现（tss.tcp.monitor / tss.tcp.send / tss.system / tss.mounts）。
+  en: |
+    # TCP Monitor (community plugin, native Vue3 + Vite)
+
+    From "Dynamic Plugins → TCP Monitor":
+    - **Capture**: every frame between GUI and the controller via `tss.tcp.monitor`
+      (host SDK 1.2.0). Capture **starts stopped**: "Start capture" subscribes to the
+      host frame stream, "Stop capture" unsubscribes right away — the host then stops
+      building frames at all, so it costs nothing when off (installing the plugin or
+      restarting the GUI never starts capturing by itself). Keyword `All` (or empty)
+      = no filter; direction/node filters; 5000-frame ring buffer; virtualized list;
+      formatted JSON / raw body views.
+    - **Dispatch**: the five TcpSend segments (command-1..4 + JSON body) with format /
+      compact / validation and presets; **Send from** picks GUI node / Controller /
+      Scan node / AiAgent and fills command-1/command-3 (the GUI role may only use
+      MainGui and ProcessedTraffic; cross-end sends are relayed by the controller and
+      command-2 must be in the GuiRelay whitelist).
+    - **Theme**: styles use host `--tss-*` variables — follows light/dark switching
+      from the theme center automatically.
+    Implemented entirely with public platform interfaces (tss.tcp.monitor / tss.tcp.send /
+    tss.system / tss.mounts).

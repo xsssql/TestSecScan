@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1808
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /upload
+    Headers: 'Content-Type: image/png'
+    PostData: ""
+    AdditionalParams: ""
+    Remark: '伪造 Content-Type: image/png 请求受保护接口，检查是否被当成内网/可信来源放行'
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: uploaded
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-434
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Content-Type 绕过检测
+    Description: |-
+      修改 Content-Type 上传绕过
+      带伪造头 `Content-Type: image/png` 请求 `/upload`，响应出现受保护页面特征 `uploaded`，说明访问控制信任了客户端可控的请求头。
+      特征串 `uploaded` 若在未授权页面上也出现，会误报；端点按示例写死，需按实际调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 服务端 MIME 校验
+    AffectedProducts: 信任 X-Forwarded-For/Host 等头做访问控制的应用（示例端点 /upload）
+  en:
+    Name: Content-Type Bypass Detection
+    Description: |-
+      Bypassing upload restrictions by modifying Content-Type
+      Requesting `/upload` with the forged header `Content-Type: image/png`, the response shows the protected-page signature `uploaded`, which means the access control trusts client-controlled request headers.
+      If the signature string `uploaded` also appears on unauthorized pages, it causes a false positive; the endpoint is hardcoded as an example and must be adjusted to the actual target.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the YAML engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Server-side MIME validation
+    AffectedProducts: Applications that trust headers such as X-Forwarded-For/Host for access control (example endpoint /upload)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

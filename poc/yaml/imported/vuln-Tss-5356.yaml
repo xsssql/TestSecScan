@@ -1,0 +1,165 @@
+Id:
+VulnIde: 'vuln-Tss-5356'
+Name: 'CVE-2021-35042-djangoproject django sql命令中使用的特殊元素转义处理不恰当（sql注入）'
+CVEId: 'CVE-2021-35042'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/postgresql-tutorial/postgresql-uuid/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/wolves/%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-35042-djangoproject django sql命令中使用的特殊元素转义处理不恰当（sql注入）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2021-35042：Django SQL注入漏洞%3C/h1%3E
+  %3Ch1%3E# I.概述%3C/h1%3E
+  %3Cp%3EDjango是一个开源的Web应用程序框架，用Python编写，基于MVC（模型-视图-控制器）模型构建。它最初是为管理劳伦斯出版集团拥有的新闻内容网站而构建的，其软件是CMS（内容管理系统）。%3C/p%3E
+  %3Cp%3EDjango版本 3.1.x -> 3.1.13 和版本 3.2.x -> 3.2.5 存在 SQL 注入漏洞。%3C/p%3E
+  %3Cp%3E导致此漏洞的原因是，QuerySet.order_by（）中的用户控制的输入数据过滤器功能不足以抵御SQL注入攻击。该漏洞可被利用，使攻击者能够执行导致敏感数据泄露的未经授权的操作。%3C/p%3E
+  %3Ctable%3E
+  %3Cthead%3E
+  %3Ctr%3E
+  %3Cth%3EUTE- ID%3C/th%3E
+  %3Cth%3EUTE-2021-35042%3C/th%3E
+  %3C/tr%3E
+  %3C/thead%3E
+  %3Ctbody%3E
+  %3Ctr%3E
+  %3Ctd%3E** 严重程度 **%3C/td%3E
+  %3Ctd%3E9.8 -关键%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3E%3Cstrong%3ECWE - ID%3C/strong%3E%3C/td%3E
+  %3Ctd%3ECWE-89：SQL命令中使用的特殊元素的中和不当（“SQL注入”）%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3E** 漏洞发布日期 **%3C/td%3E
+  %3Ctd%3E2021年7月1日%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3E** 受影响的软件 **%3C/td%3E
+  %3Ctd%3E3.1.x < 3.1.13，3.2.x < 3.2.5%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3E需要身份验证%3C/td%3E
+  %3Ctd%3E没有必需的%3C/td%3E
+  %3C/tr%3E
+  %3C/tbody%3E
+  %3C/table%3E
+  %3Cp%3E二. 《联合国宪章》总经理x2%3C/p%3E
+  %3Cp%3E#0x01. Django 模型%3C/p%3E
+  %3Cp%3E在Django中，数据库中的表创建和字段定义是通过在“models.py”文件中声明一个模型类来完成的。在这个例子中，我们声明了一个名为%3Cstrong%3EWolf%3C/strong%3E的表。并且有一个名为 *%3Cstrong%3Ename%3C/strong%3E的字段。%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/im
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-8999）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108999
+  https://github.com/WynSon/CVE-2021-35042
+  https://github.com/charettes/django/commit/513948735b799239f3ef8c89397592445e1a0cd5
+  https://github.com/charettes/django/commit/513948735b799239f3ef8c89397592445e1a0cd5%3C/a%3E%3C/p%3E
+  https://github.com/django/django/commit/a34a5f724c5d5adb2109374ba3989ebb7b11f81f#diff-fd2300283d1546e36141373b0621f142ed871e3e8856e07efe5a22ecc38ad620）%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-35042-djangoproject django sql命令中使用的特殊元素转义处理不恰当（sql注入）
+    Description: |
+      【语料描述】CVE-2021-35042-djangoproject django sql命令中使用的特殊元素转义处理不恰当（sql注入）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2021-35042：Django SQL注入漏洞%3C/h1%3E
+      %3Ch1%3E# I.概述%3C/h1%3E
+      %3Cp%3EDjango是一个开源的Web应用程序框架，用Python编写，基于MVC（模型-视图-控制器）模型构建。它最初是为管理劳伦斯出版集团拥有的新闻内容网站而构建的，其软件是CMS（内容管理系统）。%3C/p%3E
+      %3Cp%3EDjango版本 3.1.x -> 3.1.13 和版本 3.2.x -> 3.2.5 存在 SQL 注入漏洞。%3C/p%3E
+      %3Cp%3E导致此漏洞的原因是，QuerySet.order_by（）中的用户控制的输入数据过滤器功能不足以抵御SQL注入攻击。该漏洞可被利用，使攻击者能够执行导致敏感数据泄露的未经授权的操作。%3C/p%3E
+      %3Ctable%3E
+      %3Cthead%3E
+      %3Ctr%3E
+      %3Cth%3EUTE- ID%3C/th%3E
+      %3Cth%3EUTE-2021-35042%3C/th%3E
+      %3C/tr%3E
+      %3C/thead%3E
+      %3Ctbody%3E
+      %3Ctr%3E
+      %3Ctd%3E** 严重程度 **%3C/td%3E
+      %3Ctd%3E9.8 -关键%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3E%3Cstrong%3ECWE - ID%3C/strong%3E%3C/td%3E
+      %3Ctd%3ECWE-89：SQL命令中使用的特殊元素的中和不当（“SQL注入”）%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3E** 漏洞发布日期 **%3C/td%3E
+      %3Ctd%3E2021年7月1日%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3E** 受影响的软件 **%3C/td%3E
+      %3Ctd%3E3.1.x < 3.1.13，3.2.x < 3.2.5%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3E需要身份验证%3C/td%3E
+      %3Ctd%3E没有必需的%3C/td%3E
+      %3C/tr%3E
+      %3C/tbody%3E
+      %3C/table%3E
+      %3Cp%3E二. 《联合国宪章》总经理x2%3C/p%3E
+      %3Cp%3E#0x01. Django 模型%3C/p%3E
+      %3Cp%3E在Django中，数据库中的表创建和字段定义是通过在“models.py”文件中声明一个模型类来完成的。在这个例子中，我们声明了一个名为%3Cstrong%3EWolf%3C/strong%3E的表。并且有一个名为 *%3Cstrong%3Ename%3C/strong%3E的字段。%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/im
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-8999）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-8999)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-8999). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

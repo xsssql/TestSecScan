@@ -1,0 +1,165 @@
+Id:
+VulnIde: 'vuln-Tss-19765'
+Name: 'API漏洞挖掘'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/auth/api/v2/users'
+    Headers: |-
+      User-Agent: 
+      Accept: application/json, text/plain, */*
+      X-Requested-With: XMLHttpRequest
+      X-Csrf-Token: [CSRF_TOKEN]
+      Authorization: Bearer [JWT_TOKEN]
+      X-Organization-Unit: [ORGANIZATION_ID]
+      Te: trailers
+    PostData: |-
+      %3C/pre%3E
+      %3Cp%3E将X-Organization-Unit Header改为另一个Organization id%3C/p%3E
+      %3Cp%3E发现这是一个IDOR问题%3C/p%3E
+      %3Cp%3E后面又将v2改成了v1,发现也出问题了%3C/p%3E
+      %3Cp%3E第二个问题:%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】API漏洞挖掘
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EAPI漏洞挖掘%3C/h1%3E
+  %3Cp%3E迪哥讲事 2024-02-17 21:43%3C/p%3E
+  %3Cp%3EAPI漏洞挖掘2个例子%3C/p%3E
+  %3Ch2%3E正文%3C/h2%3E
+  %3Cp%3E第一个漏洞:%3C/p%3E
+  %3Cp%3E在浏览bp历史记录以查看各种请求时，发现一个与组织中用户相关的一些信息%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E
+  GET /auth/api/v2/users HTTP/2
+  Host: api.redacted.com
+  User-Agent: 
+  Accept: application/json, text/plain, */*
+  Accept-Language: en-US,en;q=0.5
+  Accept-Encoding: gzip, deflate
+  X-Requested-With: XMLHttpRequest
+  X-Csrf-Token: [CSRF_TOKEN]
+  Authorization: Bearer [JWT_TOKEN]
+  X-Organization-Unit: [ORGANIZATION_ID]
+  Sec-Fetch-Dest: empty
+  Sec-Fetch-Mode: cors
+  Sec-Fetch-Site: same-site
+  Te: trailers
+  %3C/pre%3E
+  %3Cp%3E将X-Organization-Unit Header改为另一个Organization id%3C/p%3E
+  %3Cp%3E发现这是一个IDOR问题%3C/p%3E
+  %3Cp%3E后面又将v2改成了v1,发现也出问题了%3C/p%3E
+  %3Cp%3E第二个问题:%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E
+  POST /api/GetUsersById HTTP/2
+  Host: api.redacted.com
+  Cookie:  
+  User-Agent: 
+  Accept: application/json, text/javascript, */*; q=0.01
+  Accept-Language: en-US,en;q=0.5
+  Accept-Encoding: gzip, deflate
+  Content-Type: application/json; charset=utf-8
+  X-Csrf-Token: 
+  X-Requested-With: XMLHttpRequest
+  Content-Length: 
+  Sec-Fetch-Dest: empty
+  Sec-Fetch-Mode: cors
+  Sec-Fetch-Site: same-origin
+  Te: trailer
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-51620）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151620
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MzIzMTIzNTM0MA==&mid=2247487187&idx=1&sn=622438ee6492e4c639ebd8500384ab2f&chksm=e8a604b0dfd18da6c459b4705abd520cc2259a607dd9306915d845c1965224cc117207fc6236&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzIzMTIzNTM0MA==&mid=2247486912&idx=1&sn=8704ce12dedf32923c6af49f1b139470&chksm=e8a607a3dfd18eb5abc302a40da024dbd6ada779267e31c20a0fe7bbc75a5947f19ba43db9c7&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzIzMTIzNTM0MA==&mid=2247487130&idx=1&sn=e20bb0ee083d058c74b5a806c8a581b3&chksm=e8a604f9dfd18defaeb9306b89226dd3a5b776ce4fc194a699a317b29a95efd2098f386d7adb&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: API漏洞挖掘
+    Description: |
+      【语料描述】API漏洞挖掘
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EAPI漏洞挖掘%3C/h1%3E
+      %3Cp%3E迪哥讲事 2024-02-17 21:43%3C/p%3E
+      %3Cp%3EAPI漏洞挖掘2个例子%3C/p%3E
+      %3Ch2%3E正文%3C/h2%3E
+      %3Cp%3E第一个漏洞:%3C/p%3E
+      %3Cp%3E在浏览bp历史记录以查看各种请求时，发现一个与组织中用户相关的一些信息%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E
+      GET /auth/api/v2/users HTTP/2
+      Host: api.redacted.com
+      User-Agent: 
+      Accept: application/json, text/plain, */*
+      Accept-Language: en-US,en;q=0.5
+      Accept-Encoding: gzip, deflate
+      X-Requested-With: XMLHttpRequest
+      X-Csrf-Token: [CSRF_TOKEN]
+      Authorization: Bearer [JWT_TOKEN]
+      X-Organization-Unit: [ORGANIZATION_ID]
+      Sec-Fetch-Dest: empty
+      Sec-Fetch-Mode: cors
+      Sec-Fetch-Site: same-site
+      Te: trailers
+      %3C/pre%3E
+      %3Cp%3E将X-Organization-Unit Header改为另一个Organization id%3C/p%3E
+      %3Cp%3E发现这是一个IDOR问题%3C/p%3E
+      %3Cp%3E后面又将v2改成了v1,发现也出问题了%3C/p%3E
+      %3Cp%3E第二个问题:%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E
+      POST /api/GetUsersById HTTP/2
+      Host: api.redacted.com
+      Cookie:  
+      User-Agent: 
+      Accept: application/json, text/javascript, */*; q=0.01
+      Accept-Language: en-US,en;q=0.5
+      Accept-Encoding: gzip, deflate
+      Content-Type: application/json; charset=utf-8
+      X-Csrf-Token: 
+      X-Requested-With: XMLHttpRequest
+      Content-Length: 
+      Sec-Fetch-Dest: empty
+      Sec-Fetch-Mode: cors
+      Sec-Fetch-Site: same-origin
+      Te: trailer
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-51620）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-51620)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-51620). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

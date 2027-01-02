@@ -1,0 +1,185 @@
+Id:
+VulnIde: 'vuln-Tss-5226'
+Name: '海康威视IP摄像机_NVR设备固件远程代码执行漏洞(CVE-2021-36260)'
+CVEId: 'CVE-2021-36260'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/x'
+    Headers: |-
+      User-Agent: python-requests/2.31.0
+      Accept: */*
+      X-Requested-With: XMLHttpRequest
+      Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+    PostData: |-
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】海康威视IP摄像机_NVR设备固件远程代码执行漏洞(CVE-2021-36260)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E海康威视IP摄像机/NVR设备固件远程代码执行漏洞(CVE-2021-36260)%3C/h1%3E
+  %3Ch1%3E一、漏洞简介%3C/h1%3E
+  %3Cp%3E海康威视IP摄像机/NVR设备固件中发现一个未认证的远程代码执行漏洞（CVE-2021-36260）。漏洞影响IP摄像头和NVR设备固件，漏洞是因为对输入参数检验不充分，未经身份验证的攻击者通过构造恶意命令请求包发送到受影响设备，即可实现远程命令执行。%3C/p%3E
+  %3Ch1%3E二、影响版本%3C/h1%3E
+  %3Cul%3E
+  %3Cli%3E易受攻击的网络摄像机固件。
+  %3Ctable%3E
+  %3Cthead%3E
+  %3Ctr%3E
+  %3Cth%3E%3Cstrong%3E产品类型%3C/strong%3E%3C/th%3E
+  %3Cth%3E%3Cstrong%3E影响版本%3C/strong%3E%3C/th%3E
+  %3C/tr%3E
+  %3C/thead%3E
+  %3Ctbody%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_E0%3C/td%3E
+  %3Ctd%3EIPC_E0_CN_STD_5.4.6_180112%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_E1%3C/td%3E
+  %3Ctd%3E未知%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_E2%3C/td%3E
+  %3Ctd%3EIPC_E2_EN_STD_5.5.52_180620%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_E4%3C/td%3E
+  %3Ctd%3E未知%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_E6%3C/td%3E
+  %3Ctd%3EIPCK_E6_EN_STD_5.5.100_200226%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_E7%3C/td%3E
+  %3Ctd%3EIPCK_E7_EN_STD_5.5.120_200604%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_G3%3C/td%3E
+  %3Ctd%3EIPC_G3_EN_STD_5.5.160_210416%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_G5%3C/td%3E
+  %3Ctd%3EIPC_G5_EN_STD_5.5.113_210317%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3Ctd%3EIPC_H1%3C/td%3E
+  %3Ctd%3EIPC_H1_EN_STD_5.4.61_181204%3C/td%3E
+  %3C/tr%3E
+  %3Ctr%3E
+  %3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8004）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108004
+  https://www.yuque.com/attachments/yuque/0/2024/py/1622799/1709222237457-6ffbdfa8-06b2-47c4-b0a5-0576e9fd5cda.py?_lake_card=%7B%22src%22%3A%22https%3A%2F%2Fwww.yuque.com%2Fattachments%2Fyuque%2F0%2F2024%2Fpy%2F1622799%2F1709222237457-6ffbdfa8-06b2-47c4-b0a5-0576e9fd5cda.py%22%2C%22name%22%3A%22HIKVISION_CVE-2021-36260_rce.py%22%2C%22size%22%3A12014%2C%22ext%22%3A%22py%22%2C%22source%22%3A%22%22%2C%22status%22%3A%22done%22%2C%22download%22%3Atrue%2C%22taskId%22%3A%22u6129e448-a8a4-4986-a5bf-2294d4d8718%22%2C%22taskType%22%3A%22upload%22%2C%22type%22%3A%22text%2Fx-python-script%22%2C%22__spacing%22%3A%22both%22%2C%22mode%22%3A%22title%22%2C%22id%22%3A%22u2d527ce3%22%2C%22margin%22%3A%7B%22top%22%3Atrue%2C%22bottom%22%3Atrue%7D%2C%22card%22%3A%22file%22%7D
+  https://www.yuque.com/xiaokp7/ocvun2/ph37hx0zftramet9
+  https://www.yuque.com/xiaokp7/ocvun2/ph37hx0zftramet9%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 海康威视IP摄像机_NVR设备固件远程代码执行漏洞(CVE-2021-36260)
+    Description: |
+      【语料描述】海康威视IP摄像机_NVR设备固件远程代码执行漏洞(CVE-2021-36260)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E海康威视IP摄像机/NVR设备固件远程代码执行漏洞(CVE-2021-36260)%3C/h1%3E
+      %3Ch1%3E一、漏洞简介%3C/h1%3E
+      %3Cp%3E海康威视IP摄像机/NVR设备固件中发现一个未认证的远程代码执行漏洞（CVE-2021-36260）。漏洞影响IP摄像头和NVR设备固件，漏洞是因为对输入参数检验不充分，未经身份验证的攻击者通过构造恶意命令请求包发送到受影响设备，即可实现远程命令执行。%3C/p%3E
+      %3Ch1%3E二、影响版本%3C/h1%3E
+      %3Cul%3E
+      %3Cli%3E易受攻击的网络摄像机固件。
+      %3Ctable%3E
+      %3Cthead%3E
+      %3Ctr%3E
+      %3Cth%3E%3Cstrong%3E产品类型%3C/strong%3E%3C/th%3E
+      %3Cth%3E%3Cstrong%3E影响版本%3C/strong%3E%3C/th%3E
+      %3C/tr%3E
+      %3C/thead%3E
+      %3Ctbody%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_E0%3C/td%3E
+      %3Ctd%3EIPC_E0_CN_STD_5.4.6_180112%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_E1%3C/td%3E
+      %3Ctd%3E未知%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_E2%3C/td%3E
+      %3Ctd%3EIPC_E2_EN_STD_5.5.52_180620%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_E4%3C/td%3E
+      %3Ctd%3E未知%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_E6%3C/td%3E
+      %3Ctd%3EIPCK_E6_EN_STD_5.5.100_200226%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_E7%3C/td%3E
+      %3Ctd%3EIPCK_E7_EN_STD_5.5.120_200604%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_G3%3C/td%3E
+      %3Ctd%3EIPC_G3_EN_STD_5.5.160_210416%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_G5%3C/td%3E
+      %3Ctd%3EIPC_G5_EN_STD_5.5.113_210317%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3Ctd%3EIPC_H1%3C/td%3E
+      %3Ctd%3EIPC_H1_EN_STD_5.4.61_181204%3C/td%3E
+      %3C/tr%3E
+      %3Ctr%3E
+      %3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8004）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8004)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8004). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

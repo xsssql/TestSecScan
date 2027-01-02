@@ -1,0 +1,62 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv2-cms-jde-filedownloader-pwd-leak
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /manage/fileDownloader?sec=1
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: 未授权调用 fileDownloader 拉取加密的管理员凭证串
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: regex
+    ResponseIndex: -100
+    Target: body
+    Condition: regex
+    Content: '[A-P]{200,}'
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: '8.6'
+Fingerprint: Oracle JDEdwards
+Lang: []
+Tags: [info-leak]
+TagStatus: auto
+TagSource: auto
+CvssVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Oracle JD Edwards EnterpriseOne fileDownloader 未授权管理员凭证泄露
+    Description: |
+      Oracle JD Edwards EnterpriseOne Tools /manage/fileDownloader 接口未鉴权，
+      sec=1 参数直接返回加密的管理员凭据串；该串使用 A-P 专用字符集编码（showBuffer 格式），
+      离线可按公开算法解密出明文密码。
+      判定依据（编码特征）：只有响应主体为长串 A-P 字符（200 位以上）才判定泄露，
+      正常页面/错误页不会出现该编码形态，误报率低。
+      已知边界：无法在扫描器内完成解密，仅判定加密串可获取。
+    Solution: |
+      升级 Oracle 官方安全补丁；/manage/ 管理接口禁止对外网暴露。
+  en:
+    Name: Oracle JD Edwards EnterpriseOne fileDownloader Unauthenticated Credential Disclosure
+    Description: |
+      The unauthenticated /manage/fileDownloader endpoint of JD Edwards EnterpriseOne Tools returns
+      an encrypted administrator credential blob when sec=1; the blob uses the A-P showBuffer
+      character set and can be decrypted offline with a public algorithm.
+      Detection (encoding signature): a hit requires a long (200+ chars) A-P-only string in the
+      body, a form normal pages never produce.
+      Known limits: decryption is out of scanner scope; only the retrievability of the blob is
+      verified.
+    Solution: |
+      Apply Oracle security patches; do not expose /manage/ endpoints to the internet.

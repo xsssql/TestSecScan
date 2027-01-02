@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-19839'
+Name: 'JetBrains TeamCity权限绕过（CVE-2024-27198）分析与利用'
+CVEId: 'CVE-2024-27198'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/issue/TW-85379'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】JetBrains TeamCity权限绕过（CVE-2024-27198）分析与利用
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EJetBrains TeamCity权限绕过（CVE-2024-27198）分析与利用%3C/h1%3E
+  %3Cp%3E原创 W01fh4cker 追梦信安 2024-03-12 00:01%3C/p%3E
+  %3Ch1%3E一、环境搭建%3C/h1%3E
+  %3Cp%3E单纯的验证的话，使用docker就可以了：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Esudo docker pull jetbrains/teamcity-server:2023.11.3
+  sudo docker run -it -d --name teamcity -u root -p 8111:8111 jetbrains/teamcity-server:2023.11.3
+  # sudo ufw disable
+  %3C/pre%3E
+  %3Cp%3E这里我们使用windows+IDEA远程调试的方式来调试代码。%3C/p%3E
+  %3Cp%3E先去官方下载exe文件：%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3E%3Ca href="https://www.jetbrains.com/teamcity/download/other.html"%3Ehttps://www.jetbrains.com/teamcity/download/other.html%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E我选择的版本是2023.11.3，如果是2023.05.x的版本的话，一些文件位置会不对，一些文件会没有（例如web-openapi.jar）。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844418704883.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E然后直接解压，并拖到IDEA里面打开：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844418603844.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E在conf文件夹下新建server.xml：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E<?xml version='1.0' encoding='utf-8'?>
+  <Server port="8105" shutdown="SHUTDOWN">
+      <Listener className="org.apache.catalina.startup.VersionLoggerLi
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51876）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151876
+  https://github.com/gelusus/wxvl
+  https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/viewresolver.html
+  https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/viewresolver.html%3C/a%3E%3C/p%3E
+  https://github.com/W01fh4cker/CVE-2024-27198-RCE
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: JetBrains TeamCity权限绕过（CVE-2024-27198）分析与利用
+    Description: |
+      【语料描述】JetBrains TeamCity权限绕过（CVE-2024-27198）分析与利用
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EJetBrains TeamCity权限绕过（CVE-2024-27198）分析与利用%3C/h1%3E
+      %3Cp%3E原创 W01fh4cker 追梦信安 2024-03-12 00:01%3C/p%3E
+      %3Ch1%3E一、环境搭建%3C/h1%3E
+      %3Cp%3E单纯的验证的话，使用docker就可以了：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Esudo docker pull jetbrains/teamcity-server:2023.11.3
+      sudo docker run -it -d --name teamcity -u root -p 8111:8111 jetbrains/teamcity-server:2023.11.3
+      # sudo ufw disable
+      %3C/pre%3E
+      %3Cp%3E这里我们使用windows+IDEA远程调试的方式来调试代码。%3C/p%3E
+      %3Cp%3E先去官方下载exe文件：%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3E%3Ca href="https://www.jetbrains.com/teamcity/download/other.html"%3Ehttps://www.jetbrains.com/teamcity/download/other.html%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E我选择的版本是2023.11.3，如果是2023.05.x的版本的话，一些文件位置会不对，一些文件会没有（例如web-openapi.jar）。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844418704883.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E然后直接解压，并拖到IDEA里面打开：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745844418603844.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E在conf文件夹下新建server.xml：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E<?xml version='1.0' encoding='utf-8'?>
+      <Server port="8105" shutdown="SHUTDOWN">
+          <Listener className="org.apache.catalina.startup.VersionLoggerLi
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51876）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51876)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51876). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

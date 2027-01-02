@@ -1,0 +1,77 @@
+Id:
+VulnIde: 'vuln-Tss-11595'
+Name: 'thinkfic - Open Redirect'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/api/sso/v2/sso/jwt?goto=https://rdf.pwn'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: 'nuclei 语料路径请求（已归一化）'
+  - Method: GET
+    Url: '/api/sso/v2/sso/jwt?error_url=https://rdf.pwn'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: 'nuclei 语料路径请求（已归一化）'
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: status
+    Condition: contains_any
+    Content: |-
+      302
+  - MatchType: text
+    ResponseIndex: -1
+    Target: header
+    Condition: contains_any
+    Content: |-
+      Location: https://rdf.pwn
+      Location: https://www.rdf.pwn
+      <a href="https://rdf.com?kind=jwt&amp;message=Nil+JSON+token"
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】thinkfic - Open Redirect
+  
+  【复现要点】附件为 nuclei 格式 POC（xsssql/aid-24085），请求与匹配规则由 nuclei 模板归一化转换：请求序列 2 步，匹配规则 2 条。标签：r,e,d,i,r,e,c,t
+  
+  【判定依据】nuclei matchers 转换，命中条件见 MatchRules。
+  【语料来源】xsssql（xsssql/aid-24085）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=124085
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: thinkfic - Open Redirect
+    Description: |
+      【语料描述】thinkfic - Open Redirect
+      
+      【复现要点】附件为 nuclei 格式 POC（xsssql/aid-24085），请求与匹配规则由 nuclei 模板归一化转换：请求序列 2 步，匹配规则 2 条。标签：r,e,d,i,r,e,c,t
+      
+      【判定依据】nuclei matchers 转换，命中条件见 MatchRules。
+      【语料来源】xsssql（xsssql/aid-24085）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: thinkfic - Open Redirect
+    Description: |
+      [Corpus] thinkfic - Open Redirect (xsssql aid-24085). Converted from a nuclei-format POC attached to the article; 2 normalized request step(s) and 2 matcher rule(s). Tags: r,e,d,i,r,e,c,t.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

@@ -1,0 +1,78 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1102
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求接口，按 JSON 路径读取字段并与期望值比对
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: expr
+    ResponseIndex: 0
+    Target: body
+    Condition: ""
+    Content: $hit == true
+    Logic: ""
+    AdditionalParams: |-
+      $v=jsonGet(GetRespBody(0), numExecutors)
+      $hit=contains($v, executors)
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "8.8"
+Fingerprint: ""
+Lang:
+  - java
+Tech:
+  - jenkins
+Tags:
+  - info-leak
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Jenkins 未授权接口
+    Description: |-
+      Jenkins API 未授权访问
+      从响应里按 JSON 路径 `numExecutors` 取值，值中包含 `executors` 即判定为未授权/信息泄露。
+      响应不是合法 JSON 时 jsonGet 取不到值 → 不命中（不会误报）；字段名随应用不同，示例路径 `numExecutors` 需按实际接口调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 开启 CSRF 与认证
+    AffectedProducts: 暴露 JSON 接口的应用（示例字段 numExecutors）
+  en:
+    Name: Jenkins Unauthorized API
+    Description: |-
+      Unauthorized access to the Jenkins API
+      Reads the value at JSON path `numExecutors` from the response; if the value contains `executors`, it is judged as unauthorized access/information disclosure.
+      If the response is not valid JSON, jsonGet gets no value → no match (no false positives); field names vary between applications, and the sample path `numExecutors` needs to be adjusted to the actual API.
+      Migrated from Go hot-load POC (2026-09-20): the same detection logic has been reimplemented with the yaml engine; loading and execution no longer go through the yaegi interpreter.
+    Solution: Enable CSRF protection and authentication
+    AffectedProducts: 'Applications exposing JSON APIs (sample field: numExecutors)'
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

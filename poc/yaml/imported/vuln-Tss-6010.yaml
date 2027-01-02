@@ -1,0 +1,107 @@
+Id:
+VulnIde: 'vuln-Tss-6010'
+Name: 'Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）'
+CVEId: 'CVE-2024-23897'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/excessive-expansion-uncovering-critical-security-vulnerabilities-in-jenkins/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+  
+  【复现要点（语料节选）】
+  %3Cp%3EJenkins是一款开源自动化服务器。它有助于自动化与构建、测试和部署相关的软件开发部分，促进持续集成和持续交付。%3C/p%3E
+  %3Cp%3E** UTE-2024-23897（任意文件读取漏洞）**%3Cbr%3E
+  Jenkins 2.441及更早版本、RTS 2.426.2及更早版本没有禁用其CLI命令解析器的功能，该功能将参数中后面跟着文件路径的“@”字符替换为文件内容，从而允许未经身份验证的攻击者读取Jenkins控制器文件系统上的任意文件。%3C/p%3E
+  %3Cp%3E** 受影响的版本：** Jenkins 2.441及更早版本、RTS 2.426.2及更早版本%3C/p%3E
+  %3Cp%3E此漏洞利用会扫描提供的目标是否容易受到UTE-2024-23897的攻击，并从远程有漏洞的服务器读取提供的文件。%3C/p%3E
+  %3Cp%3E** 用法：** python3 CVE-2024-23897.py-u http://localhost:8888/ -f /etc/passWD%3C/p%3E
+  %3Cp%3E为了使此漏洞发挥作用，必须至少满足以下条件之一：%3Cbr%3E
+  1.已启用遗留模式授权。%3Cbr%3E
+  2.在“登录用户可以做任何事情”授权模式下检查配置“允许匿名读访问”。%3Cbr%3E
+  3.已启用注册功能。%3C/p%3E
+  %3Cp%3E** 注意：** 如果该漏洞利用所需时间太长才能完成/仅读取文件的前几个字节，请终止该漏洞利用并再次运行它。此外，此漏洞仅在易受攻击的Jenkins instace配置了默认设置时有效%3C/p%3E
+  %3Cp%3E您还可以使用jenkins-cli.jar手动执行该漏洞利用。要了解更多信息，请参阅下面的链接%3Cbr%3E
+  %3Ca href="https://github.com/vulhub/vulhub/tree/master/jenkins/CVE-2024-23897"%3Ehttps://github.com/vulhub/vulhub/tree/master/jenkins/CVE-2024-23897%3C/a%3E%3C/p%3E
+  %3Cp%3E** 参考资料：**%3Cbr%3E
+  %3Ca href="https://www.sonarsource.com/blog/excessive-expansion-uncovering-critical-security-vulnerabilities-in-jenkins/"%3Ehttps://www.sonarsource.com/blog/excessive-expansion-uncovering-critical-security-vulnerabilities-in-jenkins/%3C/a%3E%
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-11065）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111065
+  https://github.com/Praison001/CVE-2024-23897-Jenkins-Arbitrary-Read-File-Vulnerability
+  https://github.com/vulhub/vulhub/tree/master/jenkins/CVE-2024-23897
+  https://github.com/vulhub/vulhub/tree/master/jenkins/CVE-2024-23897%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+    Description: |
+      【语料描述】Jenkins CLI 任意文件读取漏洞（CVE-2024-23897）
+      
+      【复现要点（语料节选）】
+      %3Cp%3EJenkins是一款开源自动化服务器。它有助于自动化与构建、测试和部署相关的软件开发部分，促进持续集成和持续交付。%3C/p%3E
+      %3Cp%3E** UTE-2024-23897（任意文件读取漏洞）**%3Cbr%3E
+      Jenkins 2.441及更早版本、RTS 2.426.2及更早版本没有禁用其CLI命令解析器的功能，该功能将参数中后面跟着文件路径的“@”字符替换为文件内容，从而允许未经身份验证的攻击者读取Jenkins控制器文件系统上的任意文件。%3C/p%3E
+      %3Cp%3E** 受影响的版本：** Jenkins 2.441及更早版本、RTS 2.426.2及更早版本%3C/p%3E
+      %3Cp%3E此漏洞利用会扫描提供的目标是否容易受到UTE-2024-23897的攻击，并从远程有漏洞的服务器读取提供的文件。%3C/p%3E
+      %3Cp%3E** 用法：** python3 CVE-2024-23897.py-u http://localhost:8888/ -f /etc/passWD%3C/p%3E
+      %3Cp%3E为了使此漏洞发挥作用，必须至少满足以下条件之一：%3Cbr%3E
+      1.已启用遗留模式授权。%3Cbr%3E
+      2.在“登录用户可以做任何事情”授权模式下检查配置“允许匿名读访问”。%3Cbr%3E
+      3.已启用注册功能。%3C/p%3E
+      %3Cp%3E** 注意：** 如果该漏洞利用所需时间太长才能完成/仅读取文件的前几个字节，请终止该漏洞利用并再次运行它。此外，此漏洞仅在易受攻击的Jenkins instace配置了默认设置时有效%3C/p%3E
+      %3Cp%3E您还可以使用jenkins-cli.jar手动执行该漏洞利用。要了解更多信息，请参阅下面的链接%3Cbr%3E
+      %3Ca href="https://github.com/vulhub/vulhub/tree/master/jenkins/CVE-2024-23897"%3Ehttps://github.com/vulhub/vulhub/tree/master/jenkins/CVE-2024-23897%3C/a%3E%3C/p%3E
+      %3Cp%3E** 参考资料：**%3Cbr%3E
+      %3Ca href="https://www.sonarsource.com/blog/excessive-expansion-uncovering-critical-security-vulnerabilities-in-jenkins/"%3Ehttps://www.sonarsource.com/blog/excessive-expansion-uncovering-critical-security-vulnerabilities-in-jenkins/%3C/a%3E%
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-11065）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-11065)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-11065). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

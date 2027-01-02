@@ -1,0 +1,71 @@
+Id:
+VulnIde: 'vuln-Tss-18847'
+Name: 'Argo CD未授权访问漏洞(CVE-2024-40634)'
+CVEId: 'CVE-2024-40634'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/api/webhook'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      login success
+      登录成功
+      admin admin
+      HTTP/1.1 200
+      token
+      session
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-287'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Argo CD未授权访问漏洞(CVE-2024-40634)
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="paragraphSpacing" content="relax"/%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="7910223f264ea35d9ae1610a5d3818ad" id="lx3XV"%3E漏洞描述%3C/h2%3E%3Cp data-lake-id="2c4034a72ebcb15558cf4b6f40db75c0"%3EArgo CD 是一个用于Kubernetes的声明式GitOps持续交付工具。未经验证的攻击者可以向/api/webhook端点发送特别构建的大型JSON负载，导致过多的内存分配并触发内存溢出（OOM）杀死，从而导致服务中断。这个问题对Argo CD部署的可用性构成高风险。此漏洞已在2.11.6、2.10.15和2.9.20版本中修复。%3C/p%3E%3Ch2 data-lake-id="7c106342b1de622463e78f2a714ab937" id="A4yur"%3E漏洞POC%3C/h2%3E%3Cp data-lake-id="67e2089493a80a2ef75a9cdf42359355"%3E端口转发到argocd-server服务，如下所示:%3C/p%3E%3Cp data-lake-id="10cd930c66272641849f979c5c8aec67"%3Ekubectl port-forward svc/argocd-server -n argocd 8080:443%3C/p%3E%3Cp data-lake-id="5c5a26993adcfb1fa14fe2820fe2adaf"%3E运行以下代码%3C/p%3E%3Ccard type="block" name="table" value=""%3E%3Ccolgroup%3E%3Ccol%3E%3C/colgroup%3E%3Ctbody%3E%3Ctr style="height: 33px;"%3E%3Ctd%3E%3Cp data-lake-id="c222a2f53429f1fb6c4faba77026d5db"%3Epackage main%3C/p%3E%3Cp data-lake-id="006864ae64c97f97448b8751a8261481"%3Eimport (%3C/p%3E%3Cp data-lake-id="df900e784f3e05281abb0e1213
+  
+  【判定依据】响应出现登录/授权成功特征即判定。
+  【语料来源】xsssql（xsssql/aid-41169）
+Solution: |-
+  删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=141169
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Argo CD未授权访问漏洞(CVE-2024-40634)
+    Description: |
+      【语料描述】Argo CD未授权访问漏洞(CVE-2024-40634)
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="paragraphSpacing" content="relax"/%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch2 data-lake-id="7910223f264ea35d9ae1610a5d3818ad" id="lx3XV"%3E漏洞描述%3C/h2%3E%3Cp data-lake-id="2c4034a72ebcb15558cf4b6f40db75c0"%3EArgo CD 是一个用于Kubernetes的声明式GitOps持续交付工具。未经验证的攻击者可以向/api/webhook端点发送特别构建的大型JSON负载，导致过多的内存分配并触发内存溢出（OOM）杀死，从而导致服务中断。这个问题对Argo CD部署的可用性构成高风险。此漏洞已在2.11.6、2.10.15和2.9.20版本中修复。%3C/p%3E%3Ch2 data-lake-id="7c106342b1de622463e78f2a714ab937" id="A4yur"%3E漏洞POC%3C/h2%3E%3Cp data-lake-id="67e2089493a80a2ef75a9cdf42359355"%3E端口转发到argocd-server服务，如下所示:%3C/p%3E%3Cp data-lake-id="10cd930c66272641849f979c5c8aec67"%3Ekubectl port-forward svc/argocd-server -n argocd 8080:443%3C/p%3E%3Cp data-lake-id="5c5a26993adcfb1fa14fe2820fe2adaf"%3E运行以下代码%3C/p%3E%3Ccard type="block" name="table" value=""%3E%3Ccolgroup%3E%3Ccol%3E%3C/colgroup%3E%3Ctbody%3E%3Ctr style="height: 33px;"%3E%3Ctd%3E%3Cp data-lake-id="c222a2f53429f1fb6c4faba77026d5db"%3Epackage main%3C/p%3E%3Cp data-lake-id="006864ae64c97f97448b8751a8261481"%3Eimport (%3C/p%3E%3Cp data-lake-id="df900e784f3e05281abb0e1213
+      
+      【判定依据】响应出现登录/授权成功特征即判定。
+      【语料来源】xsssql（xsssql/aid-41169）
+    Solution: |
+      删除/禁用默认与弱口令账户，强制强密码策略；未登录接口做会话校验与权限最小化。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Authentication Bypass / Unauthorized Access (xsssql aid-41169)
+    Description: |
+      [Corpus] Authentication Bypass / Unauthorized Access in the component described by the article (aid-41169). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove or disable default and weak credentials, enforce strong password policy; require session validation and least privilege on unauthenticated endpoints.
+    AffectedProducts: ""

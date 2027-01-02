@@ -1,0 +1,101 @@
+Checked: false
+Id: 7
+VulnIde: vuln-go-1007
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求站点首页，读取响应体检查是否出现报错/框架特征
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /_nodes/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测请求（GET /）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_all
+    Content: |-
+      cluster_name
+      You Know, for Search
+      version
+    Logic: and
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains_all
+    Content: |-
+      build_hash
+      gateway
+      nodes
+      roles
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "8.1"
+Fingerprint: ""
+Lang:
+  - java
+Tech:
+  - elasticsearch
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Elasticsearch 未授权
+    Description: |-
+      检测 ES 集群未授权访问
+      首页响应体命中以下任一特征即判定：
+        cluster_name
+        You Know, for Search
+        version
+      这是**特征匹配**而非注入验证：只要页面本身就带这些字符串（例如调试页、文档、示例代码）就会命中；特征词命中不等于注入成立，需人工确认。站点首页不反射组件信息时漏报。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 开启认证与网络隔离
+    AffectedProducts: 通用 Web 应用（响应中出现所选组件/数据库的报错特征）
+  en:
+    Name: Elasticsearch Unauthorized Access
+    Description: |-
+      Detects unauthorized access to the Elasticsearch cluster
+      Flagged if the homepage response body matches any of the following signatures:
+        cluster_name
+        You Know, for Search
+        version
+      This is **signature matching** rather than injection verification: it matches whenever the page itself already contains these strings (e.g., debug pages, documentation, sample code); a signature hit does not prove injection succeeded and requires manual confirmation. False negatives occur when the site homepage does not reflect component information.
+      Migrated from Go hot-load POC (2026-09-20): the same detection logic has been reimplemented with the yaml engine; loading and execution no longer go through the yaegi interpreter.
+    Solution: Enable authentication and network isolation
+    AffectedProducts: General web applications (error signatures of the selected component/database appear in the response)
+PocType: yaml
+AddTime: 2026-10-23T11:29:11.3962065+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: 61837cafb560370cc360593130814463
+Vip: 0

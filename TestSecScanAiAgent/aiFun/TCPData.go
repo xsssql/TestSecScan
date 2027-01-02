@@ -185,6 +185,8 @@ func (fun *AiFunClient) TcpData(conn net.Conn, tcpData conf.TcpDataType) {
 		aiAgent.ResolveOobResponse(tcpData.Command4Str, tcpData.JsonCommandAndData.Data)
 	case conf.AiCmdNetworkAccessResult: //范围申请应答（2026-12-19）→ 唤醒挂起的 network_access 工具
 		aiAgent.ResolveOobResponse(tcpData.Command4Str, tcpData.JsonCommandAndData.Data)
+	case conf.AiCmdTrafficInterceptResult: //流量拦截审批回执（2027-01-02）→ 唤醒挂起的被拦截工具调用
+		aiAgent.ResolveOobResponse(tcpData.Command4Str, tcpData.JsonCommandAndData.Data)
 	case conf.AiCmdSideQuestion: //支线提问（2026-12-19，R10）：对当前对话做深拷贝，用一次无工具补全回答，不打断主会话
 		var sq conf.AiSideQuestionRequest
 		if err := json.Unmarshal(tcpData.JsonCommandAndData.Data, &sq); err == nil {

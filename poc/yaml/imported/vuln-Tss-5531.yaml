@@ -1,0 +1,141 @@
+Id:
+VulnIde: 'vuln-Tss-5531'
+Name: 'CVE-2018-14847- 安全绕过任意文件读取漏洞'
+CVEId: 'CVE-2018-14847'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/security/winbox-vulnerability.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2018-14847- 安全绕过任意文件读取漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#顺便说一句%3C/p%3E
+  %3Cp%3E顺便说一句，这是一种在运行RouterOS版本的Mikrotik设备上启用根shell的漏洞：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E长期：6.30.1 - 6.40.7%3C/li%3E
+  %3Cli%3E稳定：6.29 - 6.42.0%3C/li%3E
+  %3Cli%3E贝塔 ： 6.29rc1 — 6.43rc3%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E该漏洞利用路径穿越漏洞UTE-2018-14847提取管理员密码并创建一个“选项”包来启用开发人员后门。利用后，攻击者可以使用根用户“Devel”和管理员密码连接到NPS或SSH。%3C/p%3E
+  %3Cp%3EMikrotik早在四月份就修补了UTE-2018-14847。然而，在这份收件箱写出来之前，我不相信攻击可以被公开披露来写文件。您可以在这里找到Mikrotik的建议：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://blog.mikrotik.com/security/winbox-vulnerability.html"%3Ehttps://blog.mikrotik.com/security/winbox-vulnerability.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E请注意，虽然此漏洞是针对Winbox编写的，但只要您事先了解管理员凭据，它就可以移植到HTTP。%3C/p%3E
+  %3Cp%3E##附属机构%3Cbr%3E
+  此收件箱依赖于：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E升压 1.66%3C/li%3E
+  %3Cli%3Epthread%3C/li%3E
+  %3Cli%3ECMake%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E##构建安装%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Emkdir build
+  cd build
+  cmake ..
+  make
+  %3C/pre%3E
+  %3Cp%3E##使用示例%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ealbinolobster@ubuntu:~/mikrotik/poc/bytheway/build$ telnet -l devel 192.168.1.251
+  Trying 192.168.1.251...
+  Connected to 192.168.1.251.
+  Escape character is '^]'.
+  Password: 
+  Login failed, incorrect username or password
+  Conn
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-9541）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109541
+  https://github.com/babyshen/routeros-CVE-2018-14847-bytheway
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2018-14847- 安全绕过任意文件读取漏洞
+    Description: |
+      【语料描述】CVE-2018-14847- 安全绕过任意文件读取漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#顺便说一句%3C/p%3E
+      %3Cp%3E顺便说一句，这是一种在运行RouterOS版本的Mikrotik设备上启用根shell的漏洞：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E长期：6.30.1 - 6.40.7%3C/li%3E
+      %3Cli%3E稳定：6.29 - 6.42.0%3C/li%3E
+      %3Cli%3E贝塔 ： 6.29rc1 — 6.43rc3%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E该漏洞利用路径穿越漏洞UTE-2018-14847提取管理员密码并创建一个“选项”包来启用开发人员后门。利用后，攻击者可以使用根用户“Devel”和管理员密码连接到NPS或SSH。%3C/p%3E
+      %3Cp%3EMikrotik早在四月份就修补了UTE-2018-14847。然而，在这份收件箱写出来之前，我不相信攻击可以被公开披露来写文件。您可以在这里找到Mikrotik的建议：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://blog.mikrotik.com/security/winbox-vulnerability.html"%3Ehttps://blog.mikrotik.com/security/winbox-vulnerability.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E请注意，虽然此漏洞是针对Winbox编写的，但只要您事先了解管理员凭据，它就可以移植到HTTP。%3C/p%3E
+      %3Cp%3E##附属机构%3Cbr%3E
+      此收件箱依赖于：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E升压 1.66%3C/li%3E
+      %3Cli%3Epthread%3C/li%3E
+      %3Cli%3ECMake%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E##构建安装%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Emkdir build
+      cd build
+      cmake ..
+      make
+      %3C/pre%3E
+      %3Cp%3E##使用示例%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ealbinolobster@ubuntu:~/mikrotik/poc/bytheway/build$ telnet -l devel 192.168.1.251
+      Trying 192.168.1.251...
+      Connected to 192.168.1.251.
+      Escape character is '^]'.
+      Password: 
+      Login failed, incorrect username or password
+      Conn
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-9541）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-9541)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-9541). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

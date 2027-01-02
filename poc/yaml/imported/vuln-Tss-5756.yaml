@@ -1,0 +1,112 @@
+Id:
+VulnIde: 'vuln-Tss-5756'
+Name: 'GPAC 代码问题漏洞(CVE-2023-4683)'
+CVEId: 'CVE-2023-4683'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/webm/libwebp/），'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】GPAC 代码问题漏洞(CVE-2023-4683)
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2023-4683-测试%3C/p%3E
+  %3Cp%3E该仓库包含一个易于使用的COG-2023-4683。只需git克隆这个仓库并提取webp-Test或运行setup-webp-test.sh即可。%3C/p%3E
+  %3Cp%3Ewebp-Test已经拥有必要的文件（git commit 7 ba 44 f80 f3 b 94 fc 0138 db 159 afea 770 ef 06532 a0，https://chromium.googlesource.com/webm/libwebp/），以及位于webp_Test/examples文件夹中的特制bad.webp和bad.webp.png文件。它还有一个非精心制作的png文件。%3C/p%3E
+  %3Cp%3Esetup-webp-test.sh将安装webp的依赖项、下载易受攻击的webp源代码、编译webp、下载Pod注入器来制作坏文件，并创建该文件。%3C/p%3E
+  %3Cp%3E用途：%3Cbr%3E
+  CD webp_Test/示例%3C/p%3E
+  %3Cp%3E#测试OK。输出：已保存文件：test.png%3Cbr%3E
+  ./ dwebp测试.webp -o test.png%3C/p%3E
+  %3Cp%3E#测试失败。输出：==6475==错误：AddressSanitizer：地址上的堆缓冲区溢出.%3Cbr%3E
+  ./dwebp bad.webp -o test.png%3Cbr%3E
+  ./ dwebp bad.webp.png -o test.png%3C/p%3E
+  %3Cp%3E#这是什么意思？%3Cbr%3E
+  这意味着服务器可能容易受到此UTE的攻击。攻击者可以将特制的文件上传到服务器，如果该服务器通过libwebp处理该文件（无论文件扩展名如何），则此UTE将执行。%3C/p%3E
+  %3Cp%3E#特别感谢%3Cbr%3E
+  我要感谢以下人士：%3C/p%3E
+  %3Cp%3E%3Ca href="https://github.com/mistymntncop"%3Ehttps://github.com/mistymntncop%3C/a%3E - %3Ca href="https://github.com/mistymntncop/CVE-2023-4863"%3Ehttps://github.com/mistymntncop/CVE-2023-4863%3C/a%3E - 创建了注入所需数据文件的工艺文件以测试此POC%3Cbr%3E
+  Ben Hawkes - %3Ca href="https://blog.isosceles.com/the-webp-0day/"%3Ehttps://blog.isosceles.com/the-webp-0day/%
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10163）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110163
+  https://github.com/Songg45/CVE-2023-4683-Test
+  https://github.com/mistymntncop
+  https://github.com/mistymntncop%3C/a%3E
+  https://github.com/mistymntncop/CVE-2023-4863
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: GPAC 代码问题漏洞(CVE-2023-4683)
+    Description: |
+      【语料描述】GPAC 代码问题漏洞(CVE-2023-4683)
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2023-4683-测试%3C/p%3E
+      %3Cp%3E该仓库包含一个易于使用的COG-2023-4683。只需git克隆这个仓库并提取webp-Test或运行setup-webp-test.sh即可。%3C/p%3E
+      %3Cp%3Ewebp-Test已经拥有必要的文件（git commit 7 ba 44 f80 f3 b 94 fc 0138 db 159 afea 770 ef 06532 a0，https://chromium.googlesource.com/webm/libwebp/），以及位于webp_Test/examples文件夹中的特制bad.webp和bad.webp.png文件。它还有一个非精心制作的png文件。%3C/p%3E
+      %3Cp%3Esetup-webp-test.sh将安装webp的依赖项、下载易受攻击的webp源代码、编译webp、下载Pod注入器来制作坏文件，并创建该文件。%3C/p%3E
+      %3Cp%3E用途：%3Cbr%3E
+      CD webp_Test/示例%3C/p%3E
+      %3Cp%3E#测试OK。输出：已保存文件：test.png%3Cbr%3E
+      ./ dwebp测试.webp -o test.png%3C/p%3E
+      %3Cp%3E#测试失败。输出：==6475==错误：AddressSanitizer：地址上的堆缓冲区溢出.%3Cbr%3E
+      ./dwebp bad.webp -o test.png%3Cbr%3E
+      ./ dwebp bad.webp.png -o test.png%3C/p%3E
+      %3Cp%3E#这是什么意思？%3Cbr%3E
+      这意味着服务器可能容易受到此UTE的攻击。攻击者可以将特制的文件上传到服务器，如果该服务器通过libwebp处理该文件（无论文件扩展名如何），则此UTE将执行。%3C/p%3E
+      %3Cp%3E#特别感谢%3Cbr%3E
+      我要感谢以下人士：%3C/p%3E
+      %3Cp%3E%3Ca href="https://github.com/mistymntncop"%3Ehttps://github.com/mistymntncop%3C/a%3E - %3Ca href="https://github.com/mistymntncop/CVE-2023-4863"%3Ehttps://github.com/mistymntncop/CVE-2023-4863%3C/a%3E - 创建了注入所需数据文件的工艺文件以测试此POC%3Cbr%3E
+      Ben Hawkes - %3Ca href="https://blog.isosceles.com/the-webp-0day/"%3Ehttps://blog.isosceles.com/the-webp-0day/%
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10163）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10163)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10163). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

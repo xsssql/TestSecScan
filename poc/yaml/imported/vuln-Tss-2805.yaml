@@ -1,0 +1,91 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2805
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第1步：产品指纹识别（响应需包含产品标识，否则第2步不发送）
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/user/login?username=admin&password=21232f297a57a5a743894a0e4a801fc3
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 第2步：使用语料记载的默认口令单次登录（指纹通过才发送，非爆破）
+    ExecuteCondition: contains(GetRespBody(0), "摄像头管理平台")
+MatchRules:
+  - MatchType: text
+    ResponseIndex: 0
+    Target: body
+    Condition: contains
+    Content: 摄像头管理平台
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 1
+    Target: body
+    Condition: contains
+    Content: admin
+    Logic: and
+    SpecialRules: []
+  - MatchType: status
+    ResponseIndex: 1
+    Target: status
+    Condition: equals
+    Content: "200"
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-798
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - weak-password
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: '[默认口令] WVP-GB28181摄像头管理平台存在弱口令'
+    Description: |-
+      WVWVP-GB28181摄像头管理平台存在弱口令，攻击者可利用此漏洞收集敏感信息，从而为下一步攻击做准备。
+      默认口令探测：第 1 步识别产品（响应含「摄像头管理平台」），识别通过才发送第 2 步登录；使用语料记载的默认口令对（admin/******）单次登录，响应回显登录名 admin 且状态 200 即判定。非爆破行为。
+      产品标识未出现在首页/登录页时第 2 步不发送（漏报）；登录响应以表单回显用户名、返回 200 JSON 错误结构时可能误报——命中后必须人工复核。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: '[默认口令] WVP-GB28181摄像头管理平台存在弱口令'
+  en:
+    Name: WVP-GB28181 Default Credential
+    Description: |-
+      Default-credential probe: step 1 fingerprints the product (response must contain the product marker), step 2 (gated by ExecuteCondition) logs in once with the corpus-documented pair; the response echoing the login name with status 200 confirms it. No brute force.
+      Misses when the marker is absent from the landing page; possible false positives when failed logins re-render the form with the username — manual review required.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: WVP-GB28181
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://www.yuque.com/lemonlove7/wiki/godzpl393aupbcgg
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 2
+SearchText: ""
+Hash: ""
+Vip: 0

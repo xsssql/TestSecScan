@@ -1,0 +1,127 @@
+Id:
+VulnIde: 'vuln-Tss-6435'
+Name: 'Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）'
+CVEId: 'CVE-2022-26134'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/@th3b3ginn3r/hunting-for-cve-2022-26134-confluence-rce-on-linux-server-ae9ce0176b4a）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/blog/confluence-vulnerability-overview-and-remediation/）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）
+  
+  【复现要点（语料节选）】
+  %3Cp%3EConfluence通过OGNL注入预授权远程代码执行（UTE-2022-26134）%3C/p%3E
+  %3Cp%3E2022年5月30日，一个名为Volexity的组织在Atlassian的Confluence服务器和数据中心版本（https://www.atlassian.com/software/confluence）中发现了一个未经验证的RCE漏洞（在NIH上评分为9.8）。%3C/p%3E
+  %3Cp%3EConfluence是一个面向团队的协作文档和项目管理框架。Confluence通过为成员提供集中工作空间来帮助跟踪项目状态。%3C/p%3E
+  %3Cp%3E以下版本的Confluence容易受到此UTE的攻击：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E1.3.0 -> 7.4.17%3C/li%3E
+  %3Cli%3E7.13.0 -> 7.13.7%3C/li%3E
+  %3Cli%3E7.14.0 -> 7.14.3%3C/li%3E
+  %3Cli%3E7.15.0 -> 7.15.2%3C/li%3E
+  %3Cli%3E7.16.0 -> 7.16.4%3C/li%3E
+  %3Cli%3E7.17.0 -> 7.17.4%3C/li%3E
+  %3Cli%3E7.18.0 -> 7.18.1%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E您可以在此处查看UTE-2022-26134的DID条目（https://nvd.nist.gov/vuln/detail/CVE-2022-26134）。%3C/p%3E
+  %3Cp%3E此UTE使用了Java的OGNL（对象图形导航语言）表达语言中的漏洞。OGNL用于获取和设置Java对象的属性等。%3C/p%3E
+  %3Cp%3E例如，OGNL用于将文本框等前端元素绑定到后台对象，并可用于Confluence等基于Java的Web应用程序中。我们可以在下面的屏幕截图中看到OGNL是如何使用的。值被输入到Web表单，其中这些值将存储在应用程序内的对象中。%3C/p%3E
+  %3Cp%3E剥削%3Cbr%3E
+  我们可以滥用OGNL可以被修改的事实;我们可以创建一个有效负载来测试和检查漏洞利用。%3C/p%3E
+  %3Cp%3E为了利用OGNL中的此漏洞，我们需要发出一个HTTHEET请求并将有效负载放置在URL中。例如，我们可以指示Java运行时执行命令，例如在服务器上创建文件：“${@java.lang.@ getspel（）.exec（“touch /mp/thm/”）}/”。%3C/p%3E
+  %3Cp%3E这需要进行URL编码。您可以使用此网站帮助URL编码您的有效负载（请注意，您的curl有效负载需要以尾随/结尾，而不是$2F）。%3Cbr%3E
+  命令 ：%3Cbr%3E
+  user@Host
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13566）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113566
+  https://github.com/Muhammad-Ali007/Atlassian_CVE-2022-26134
+  https://nvd.nist.gov/vuln/detail/CVE-2022-26134）。%3C/p%3E
+  https://github.com/h3v0x/CVE-2022-26134）。%3C/p%3E
+  https://github.com/volexity/threat-intel/blob/main/2022/2022-06-02%20Active%20Exploitation%20Of%20Confluence%200-day/indicators/yara.yar）。%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）
+    Description: |
+      【语料描述】Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）
+      
+      【复现要点（语料节选）】
+      %3Cp%3EConfluence通过OGNL注入预授权远程代码执行（UTE-2022-26134）%3C/p%3E
+      %3Cp%3E2022年5月30日，一个名为Volexity的组织在Atlassian的Confluence服务器和数据中心版本（https://www.atlassian.com/software/confluence）中发现了一个未经验证的RCE漏洞（在NIH上评分为9.8）。%3C/p%3E
+      %3Cp%3EConfluence是一个面向团队的协作文档和项目管理框架。Confluence通过为成员提供集中工作空间来帮助跟踪项目状态。%3C/p%3E
+      %3Cp%3E以下版本的Confluence容易受到此UTE的攻击：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E1.3.0 -> 7.4.17%3C/li%3E
+      %3Cli%3E7.13.0 -> 7.13.7%3C/li%3E
+      %3Cli%3E7.14.0 -> 7.14.3%3C/li%3E
+      %3Cli%3E7.15.0 -> 7.15.2%3C/li%3E
+      %3Cli%3E7.16.0 -> 7.16.4%3C/li%3E
+      %3Cli%3E7.17.0 -> 7.17.4%3C/li%3E
+      %3Cli%3E7.18.0 -> 7.18.1%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E您可以在此处查看UTE-2022-26134的DID条目（https://nvd.nist.gov/vuln/detail/CVE-2022-26134）。%3C/p%3E
+      %3Cp%3E此UTE使用了Java的OGNL（对象图形导航语言）表达语言中的漏洞。OGNL用于获取和设置Java对象的属性等。%3C/p%3E
+      %3Cp%3E例如，OGNL用于将文本框等前端元素绑定到后台对象，并可用于Confluence等基于Java的Web应用程序中。我们可以在下面的屏幕截图中看到OGNL是如何使用的。值被输入到Web表单，其中这些值将存储在应用程序内的对象中。%3C/p%3E
+      %3Cp%3E剥削%3Cbr%3E
+      我们可以滥用OGNL可以被修改的事实;我们可以创建一个有效负载来测试和检查漏洞利用。%3C/p%3E
+      %3Cp%3E为了利用OGNL中的此漏洞，我们需要发出一个HTTHEET请求并将有效负载放置在URL中。例如，我们可以指示Java运行时执行命令，例如在服务器上创建文件：“${@java.lang.@ getspel（）.exec（“touch /mp/thm/”）}/”。%3C/p%3E
+      %3Cp%3E这需要进行URL编码。您可以使用此网站帮助URL编码您的有效负载（请注意，您的curl有效负载需要以尾随/结尾，而不是$2F）。%3Cbr%3E
+      命令 ：%3Cbr%3E
+      user@Host
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13566）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13566)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13566). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

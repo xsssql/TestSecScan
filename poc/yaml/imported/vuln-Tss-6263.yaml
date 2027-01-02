@@ -1,0 +1,117 @@
+Id:
+VulnIde: 'vuln-Tss-6263'
+Name: 'CVE-2021-22986 F5 BIG-IP-BIG-IQ RCE'
+CVEId: 'CVE-2021-22986'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/mgmt/tm/access/bundle-install-tasks'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/mgmt/shared/authz/users/admin'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2021-22986 F5 BIG-IP-BIG-IQ RCE
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/djS7ZGLPO7yJIcH752OUag"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681475649439.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E        此漏洞允许未经身份验证的攻击者通过 BIG-IP 管理界面和自身 IP 地址对 iControl REST 接口进行网络访问，以执行任意系统命令，创建或删除文件以及禁用服务。此漏洞只能通过控制平面利用，而不能通过数据平面利用。剥削可能导致完全的系统危害。设备模式下的 BIG-IP 系统也容易受到攻击。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681476700829.png" alt="image"%3E%3C/p%3E
+  %3Ch1%3ECVE-2021-22986%3C/h1%3E
+  %3Cp%3E        从补丁分析和测试来看，此漏洞似乎涉及某种身份验证绕过甚至 SSRF。下面的完整上下文修补程序已对其行号进行了调整，以供在调试器中使用。%3C/p%3E
+  %3Ch2%3ERCE%3C/h2%3E
+  %3Cp%3E        这是命令中的认证后根命令注入tar(1)%3C/p%3E
+  %3Ch3%3E修补%3C/h3%3E
+  %3Cp%3E        过滤将应用于用户控制的taskState.filePath参数%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E[snip]
+  + private static final Pattern validFilePathChars = Pattern.compile("(^[a-zA-Z][a-zA-Z0-9_.\\-\\s()]*)\\.([tT][aA][rR]\\.[gG][zZ])$");
+  [snip]
+   private void validateGzipBundle(final IAppBundleInstallTaskState taskState) {
+   if (Utilities.isNullOrEmpty(taskState.filePath)) {
+   File agcUseCasePackDir = new
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12285）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112285
+  https://mp.weixin.qq.com/s/djS7ZGLPO7yJIcH752OUag
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719681475649439.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2021-22986 F5 BIG-IP-BIG-IQ RCE
+    Description: |
+      【语料描述】CVE-2021-22986 F5 BIG-IP-BIG-IQ RCE
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/djS7ZGLPO7yJIcH752OUag"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681475649439.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E        此漏洞允许未经身份验证的攻击者通过 BIG-IP 管理界面和自身 IP 地址对 iControl REST 接口进行网络访问，以执行任意系统命令，创建或删除文件以及禁用服务。此漏洞只能通过控制平面利用，而不能通过数据平面利用。剥削可能导致完全的系统危害。设备模式下的 BIG-IP 系统也容易受到攻击。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719681476700829.png" alt="image"%3E%3C/p%3E
+      %3Ch1%3ECVE-2021-22986%3C/h1%3E
+      %3Cp%3E        从补丁分析和测试来看，此漏洞似乎涉及某种身份验证绕过甚至 SSRF。下面的完整上下文修补程序已对其行号进行了调整，以供在调试器中使用。%3C/p%3E
+      %3Ch2%3ERCE%3C/h2%3E
+      %3Cp%3E        这是命令中的认证后根命令注入tar(1)%3C/p%3E
+      %3Ch3%3E修补%3C/h3%3E
+      %3Cp%3E        过滤将应用于用户控制的taskState.filePath参数%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E[snip]
+      + private static final Pattern validFilePathChars = Pattern.compile("(^[a-zA-Z][a-zA-Z0-9_.\\-\\s()]*)\\.([tT][aA][rR]\\.[gG][zZ])$");
+      [snip]
+       private void validateGzipBundle(final IAppBundleInstallTaskState taskState) {
+       if (Utilities.isNullOrEmpty(taskState.filePath)) {
+       File agcUseCasePackDir = new
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12285）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12285)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12285). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

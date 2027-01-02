@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-bacnet
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+  - ics
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: BACnet 组件探测（UDP）
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27；UDP 直发 47808）：主机扫描发送 BACnet/IP Who-Is 广播报文（BVLC 0x81 0x0b + NPDU + Unconfirmed-Request/Who-Is），楼宇自控设备（DDC 控制器/网关/BACnet 路由器）回 I-Am（BVLC 前导 0x81 0x0b 0x00 + 设备实例号），确认组件。
+      识别成功后资产 Service 记为 bacnet；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——BACnet 协议设计上无认证，I-Am 响应即说明设备可被任意 UDP 查询者枚举（设备实例/厂商 ID 已随响应入资产）；楼宇控制面严禁直连公网。
+    Solution: 组件识别本身无风险；BACnet 47808/UDP 用防火墙收敛到楼控专网，公网暴露的楼控设备会被远程枚举与操作。
+    AffectedProducts: 楼宇自控 BACnet/IP 设备（DDC 控制器、网关、VAV、传感器）
+  en:
+    Name: BACnet component probe (UDP)
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27; UDP direct to 47808): the host scan sends a BACnet/IP Who-Is broadcast (BVLC 0x81 0x0b + NPDU + Unconfirmed-Request/Who-Is); building-automation devices (DDC controllers, gateways, BACnet routers) answer I-Am (BVLC prefix 0x81 0x0b 0x00 + device instance), confirming the component.
+      On success the asset Service is recorded as bacnet; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — BACnet has no authentication by design; an I-Am reply proves the device is enumerable by any UDP querier (device instance / vendor ID land on the asset); building control planes must never face the public internet.
+    Solution: Identification itself is risk-free; firewall 47808/UDP to the building-automation network only — publicly exposed BACnet devices can be remotely enumerated and actuated.
+    AffectedProducts: Building automation BACnet/IP devices (DDC controllers, gateways, VAV, sensors)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: bacnet
+  Network: udp
+  TLSMode: plain
+  Ports: "47808"
+  Steps:
+    - SendHex: 810b000c0120ffff00ff
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: ^\x81\x0b\x00
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

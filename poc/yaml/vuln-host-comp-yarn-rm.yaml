@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-yarn-rm
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Hadoop YARN ResourceManager 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /ws/v1/cluster/info（YARN RM 公开 REST API），响应 JSON 的 clusterInfo 含 hadoopVersion 确认组件并提取 Hadoop 版本号。
+      识别成功后资产 Service 记为 yarn-rm，同时命中「未授权」规则（识别成功即命中：RM REST API 匿名可读 = 集群作业/队列/节点信息泄露，且未开 ACL 时可通过 REST 提交作业）。
+      提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-YARN-RM-API，8088 收敛管理网并启用 Hadoop 认证/ACL，对照安全通告核对版本。
+    AffectedProducts: Apache Hadoop YARN ResourceManager (8088)
+  en:
+    Name: Hadoop YARN ResourceManager component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /ws/v1/cluster/info (the YARN RM public REST API); clusterInfo's hadoopVersion confirms the component and the Hadoop version is extracted.
+      On success the asset Service is recorded as yarn-rm and the unauth rule hits (a component hit IS a finding: the RM REST API is anonymously readable = cluster jobs/queues/nodes leak, and without ACLs jobs can even be submitted via REST).
+      Extracted versions are range-matched; see the bundled rule.
+    Solution: Identification itself is risk-free; if UNAUTH-YARN-RM-API hits, restrict 8088 to the management network, enable Hadoop authentication/ACLs and check advisories against the version.
+    AffectedProducts: Apache Hadoop YARN ResourceManager (8088)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: yarn-rm
+  Network: tcp
+  TLSMode: auto
+  Ports: "8088"
+  Steps:
+    - SendHex: 474554202f77732f76312f636c75737465722f696e666f20485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"hadoopVersion"'
+  IdentifyStep: 0
+  VersionExtract: '"hadoopVersion":"([0-9][0-9.]+)"'
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-YARN-RM-API
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: YARN ResourceManager API 未授权访问（集群作业信息泄露）
+    FixedHint: RM Web/API（8088）绑定内网并启用 Hadoop 认证（Simple/Kerberos + ACL），禁止公网监听
+    Match: ""

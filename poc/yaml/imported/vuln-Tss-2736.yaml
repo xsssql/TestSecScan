@@ -1,0 +1,78 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2736
+CVEId: CVE-2021-29442
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /zh-cn/docs/v2/guide/user/auth.html
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 弱判定探测：访问敏感端点，按状态 200 且响应非 HTML 页面判定（软 404 防护）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: not_contains
+    Content: <html
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - rce
+  - info-leak
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Nacos 未授权接口命令执行漏洞 CVE-2021-29442
+    Description: |-
+      Nacos 是一个设计用于动态服务发现、配置和服务管理的易于使用的平台。 在 Nacos 1.4.1 之前的版本中，一些 API 端点（如 /nacos/v1/cs/ops/derby）可以默认没有鉴权，可以被未经身份验证的用户公开访问。攻击者可以利用该漏洞执行任意 Derby SQL 语句和 Java 代码。 参考链接： + https://github.com/advisories/GHSA-xv5h-v7jh-p2qh + https://github.com/alibaba/nacos/issues/4463 + http://www.lvyyevd.cn/archives/derby-shu-ju-ku-ru-he-shi-xian-rce + https://nacos-group.github.io/blog/announcement-derby-ops-api/?sourc
+      未授权访问/敏感信息探测：端点返回状态 200 且响应体不是 HTML 页面（排除 SPA 兜底与统一错误页）即判定。弱判定规则，命中后必须人工复核。
+      误报率高于其他类型：端点存在但需鉴权时可能仍返回 200 JSON；防护按 UA/来源差异化时漏报。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: Nacos 未授权接口命令执行漏洞 CVE-2021-29442
+  en:
+    Name: Nacos Unauthorized Access (Soft-404 Guarded)
+    Description: |-
+      Loose unauthorized-access probe: status 200 with a non-HTML body (soft-404 guarded) suggests the endpoint is exposed. Weak rule — manual review required after a hit.
+      Higher false-positive risk than other rules; misses when the endpoint differentiates by UA/source or returns HTML error pages.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: Nacos
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://nvd.nist.gov/vuln/detail/CVE-2021-29442
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

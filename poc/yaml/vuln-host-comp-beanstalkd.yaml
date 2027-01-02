@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-beanstalkd
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Beanstalkd 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 Beanstalkd 文本命令 stats\r\n，响应 OK <len> + 统计块（current-jobs-urgent/version 等）确认组件并从 version 行提取版本号。
+      识别成功后资产 Service 记为 beanstalkd，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——beanstalkd 协议本身无认证（任意可达者可生产/消费/删除任务），属配置面问题；11300 端口不应暴露公网。
+    Solution: 组件识别本身无风险；11300/TCP 收敛到内网（beanstalkd 无内置认证，暴露即等于任务队列完全开放）。
+    AffectedProducts: Beanstalkd
+  en:
+    Name: Beanstalkd component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends the Beanstalkd text command stats\r\n; the reply OK <len> plus the stats block (current-jobs-urgent/version etc.) confirms the component and the version is extracted from the version line.
+      On success the asset Service is recorded as beanstalkd; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — the Beanstalkd protocol has no authentication (any reachable peer can produce/consume/delete jobs), a configuration-surface issue; port 11300 must not be exposed publicly.
+    Solution: Identification itself is risk-free; firewall 11300/TCP to the internal network (beanstalkd has no built-in auth — exposure equals a fully open job queue).
+    AffectedProducts: Beanstalkd
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: beanstalkd
+  Network: tcp
+  TLSMode: plain
+  Ports: "11300"
+  Steps:
+    - SendHex: 73746174730d0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: current-jobs-urgent
+  IdentifyStep: 0
+  VersionExtract: 'version: ([0-9][0-9.]+)'
+  VersionStep: 0

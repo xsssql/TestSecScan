@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-apisix
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: APISIX 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /apisix/admin/routes 并携带 APISIX 出厂默认 X-API-KEY（edd1c9f034335f136f87ad84b625c8f1），响应 JSON 含 "apisix" 路径键确认组件（服务器配置信息里也可能回显版本）。
+      识别成功后资产 Service 记为 apisix，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-APISIX-ADMIN：Match 限定响应含 "count"——**默认 key 通过鉴权**才会命中；改过 key 的实例返回 401 不识别、不误报）。默认 key 可访问 Admin API = 任何可达者可改写全部路由（流量劫持/RCE 面，CVE-2020-13945 等的配置前提）。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-APISIX-ADMIN，立即更换 admin_key、把 9180 绑定 127.0.0.1 或加防火墙白名单；对照版本核对 CVE-2022-24112 等通告。
+    AffectedProducts: Apache APISIX (Admin API 9180/9181)
+  en:
+    Name: APISIX component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /apisix/admin/routes carrying APISIX's factory-default X-API-KEY (edd1c9f034335f136f87ad84b625c8f1); the JSON reply's "apisix" path keys confirm the component (the server info block may also echo the version).
+      On success the asset Service is recorded as apisix; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      Bundled 1 rule (UNAUTH-APISIX-ADMIN: gated by a Match regex for "count" — hits only when the **default key passes authentication**; instances with a rotated key answer 401 and are not identified, no false positives). A working default key on the Admin API means any reachable peer can rewrite every route (traffic hijack / RCE surface, the precondition of CVE-2020-13945 etc.).
+    Solution: Identification itself is risk-free; if UNAUTH-APISIX-ADMIN hits, rotate admin_key immediately, bind 9180 to 127.0.0.1 or firewall it, and check CVE-2022-24112 etc. against the asset version.
+    AffectedProducts: Apache APISIX (Admin API 9180/9181)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: apisix
+  Network: tcp
+  TLSMode: auto
+  Ports: 9180,9080
+  Steps:
+    - SendHex: 474554202f6170697369782f61646d696e2f726f7574657320485454502f312e310d0a486f73743a206c6f63616c686f73740d0a582d4150492d4b45593a206564643163396630333433333335663133366638376164383462363235633866310d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: apisix
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)"'
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-APISIX-ADMIN
+    MinVer: ""
+    MaxVer: ""
+    Level: critical
+    Title: APISIX Admin API 使用默认 X-API-KEY 可访问
+    FixedHint: 修改默认 admin key（deploy.admin.admin_key，出厂值 edd1c9f034335f136f87ad84b625c8f1），Admin API 端口（9180）绑定 127.0.0.1 并加网络隔离
+    Match: '"count"'

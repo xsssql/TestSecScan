@@ -1,0 +1,145 @@
+Id:
+VulnIde: 'vuln-Tss-6389'
+Name: 'Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）'
+CVEId: 'CVE-2022-26134'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/zh/software/confluence'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE—2022 — 26134—PoC%3C/h1%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  from collections import OrderedDict
+  from pocsuite3.api import (
+      Output,
+      POCBase,
+      POC_CATEGORY,
+      register_poc,
+      requests,
+      VUL_TYPE,
+      get_listener_ip,
+      get_listener_port,
+  )
+  import argparse
+  import textwrap
+  import requests
+  import sys
+  requests.packages.urllib3.disable_warnings()
+  from pocsuite3.modules.listener import REVERSE_PAYLOAD
+  class OGNLPOC(POCBase):
+      vulID = ""  # ssvid ID 如果是提交漏洞的同时提交 PoC,则写成 0
+      version = "1"  # 默认为1
+      author = "Ninggo"  # PoC作者的大名
+      vulDate = "2022-7-13"  # 漏洞公开的时间,不知道就写今天
+      createDate = "2022-7-13"  # 编写 PoC 的日期
+      updateDate = "2022-7-13"  # PoC 更新的时间,默认和编写时间一样
+      references = ["https://www.atlassian.com/zh/software/confluence"]  # 漏洞地址来源,0day不用写
+      name = "CVE-2022-26134 Confluence OGNL-RCE POC"  # PoC 名称
+      appPowerLink = "https://www.atlassian.com/zh/software/confluence"  # 漏洞厂商主页地址
+      appName = "CVE-2022-26134 RCE漏洞"  # 漏洞应用名称
+      appVersion = "all"  # 漏洞影响版本
+      vulType = VUL_TYPE.COMMAND_EXECUTION  # 漏洞类型,类型参考见 漏洞类型规范表
+      category = POC_CATEGORY.EXPLOITS.WEBAPP
+      samples = []  # 测试样列,就是用 PoC 测试成功的网站
+      install_requires = []  # PoC 第三方模块依赖，请尽量不
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13149）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113149
+  https://github.com/twoning/CVE-2022-26134-PoC
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）
+    Description: |
+      【语料描述】Atlassian Confluence 远程代码执行漏洞（CVE-2022-26134）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE—2022 — 26134—PoC%3C/h1%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      from collections import OrderedDict
+      from pocsuite3.api import (
+          Output,
+          POCBase,
+          POC_CATEGORY,
+          register_poc,
+          requests,
+          VUL_TYPE,
+          get_listener_ip,
+          get_listener_port,
+      )
+      import argparse
+      import textwrap
+      import requests
+      import sys
+      requests.packages.urllib3.disable_warnings()
+      from pocsuite3.modules.listener import REVERSE_PAYLOAD
+      class OGNLPOC(POCBase):
+          vulID = ""  # ssvid ID 如果是提交漏洞的同时提交 PoC,则写成 0
+          version = "1"  # 默认为1
+          author = "Ninggo"  # PoC作者的大名
+          vulDate = "2022-7-13"  # 漏洞公开的时间,不知道就写今天
+          createDate = "2022-7-13"  # 编写 PoC 的日期
+          updateDate = "2022-7-13"  # PoC 更新的时间,默认和编写时间一样
+          references = ["https://www.atlassian.com/zh/software/confluence"]  # 漏洞地址来源,0day不用写
+          name = "CVE-2022-26134 Confluence OGNL-RCE POC"  # PoC 名称
+          appPowerLink = "https://www.atlassian.com/zh/software/confluence"  # 漏洞厂商主页地址
+          appName = "CVE-2022-26134 RCE漏洞"  # 漏洞应用名称
+          appVersion = "all"  # 漏洞影响版本
+          vulType = VUL_TYPE.COMMAND_EXECUTION  # 漏洞类型,类型参考见 漏洞类型规范表
+          category = POC_CATEGORY.EXPLOITS.WEBAPP
+          samples = []  # 测试样列,就是用 PoC 测试成功的网站
+          install_requires = []  # PoC 第三方模块依赖，请尽量不
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13149）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13149)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13149). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

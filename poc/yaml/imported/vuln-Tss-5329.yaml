@@ -1,0 +1,152 @@
+Id:
+VulnIde: 'vuln-Tss-5329'
+Name: 'SAP NetWeaver等多组件请求走私漏洞（CVE-2022-22536）'
+CVEId: 'CVE-2022-22536'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/{{any-nonexisting-path}}'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    PostData: |-
+      %3C/pre%3E
+      %3Cp%3E#重要%3Cbr%3E
+      此漏洞仅旨在促进研究人员演示该漏洞。我不赞成非法行为，并且对任何恶意使用此脚本不承担任何责任。此存储库中演示的概念证明不会公开任何主机，并且是在获得许可的情况下执行的。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # SAP-memory-pipes-desynchronization-vulnerability-MPI-CVE-2022-22536
+      ### What is the vulnerability about?
+      SAP NetWeaver Application Server ABAP, SAP NetWeaver Application Server Java, ABAP Platform, SAP Content Server 7.53 and SAP Web Dispatcher are vulnerable for request smuggling and request concatenation. An unauthenticated attacker can prepend a victim's request with arbitrary data. This way, the attacker can execute functions impersonating the victim or poison intermediary Web caches. A successful attack could result in complete compromise of Confidentiality, Integrity and Availability of the system.
+      ### Detailed Explanation about the attack scenario?
+      What an attacker is doing here to exploit this vulnerability is abusing a Desynchronization in the way the SAP application server processes and stores requests called memory pipes.
+      Essentially the attacker can send a set of HTTP requests without authentication through the proxy, to the SAP server.
+      And it creates a Desynchronization in the responses in a way that the attacker can poison the cache
+      Of the proxy that's in between.
+      The next time that a valid end user requests that URL from the system, the proxy would actually deliver the malicious payload that was modified or implemented by the attacker.
+      An easy way to think about this: An attacker could modify the SAP log in screen, and the next time a
+      Valid SAP user tries to log into the system, they would be putting their credentials in a website controlled
+      by the attacker and the attacker will be able to exfiltrate these credentials.
+      If an unauthenticated attacker is able to successfully exploit the ICMAD vulnerabilities, the impact to the business could be critical.
+      ### How to verify the issue?
+      Personally, what I think the best option to verify the vulnerability is Burpsuite > checking request smuggling manually. There are limited python scripts available out in the wild but it seems to be caching the issue, not sure why.
+      #### What python scripts are avalaible, to verify?
+      These scripts are really nice but personally I would recommend Burpsuite > Manually verifying Request Smuggling.
+      https://github.com/Onapsis/onapsis_icmad_scanner/blob/master/src/ICMAD_scanner.py @Onapsis
+      https://github.com/antx-code/CVE-2022-22536/blob/main/CVE-2022-22536.py @antx-code
+      ### What is the python script basically doing?
+      The python script is basically exploiting the vulnerability and it is not something which is scanning and telling you if it’s just vulnerable or not vulnerable.
+      The script sends multiple requests containing the payload which will causes “Desynchronization” on proxy server and when next request is made the script verifies the bad request response which proves the existence of the vulnerability.
+      ### PROOF-OF-CONCEPT:-
+      sap_path you can test:
+      `/sap/admin/public/default.html` &
+      `/sap/public/bc/ur/Login/assets/corbu/sap_logo.png`
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+  - Method: GET
+    Url: '/sap/admin/public/default.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    PostData: |-
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SAP NetWeaver等多组件请求走私漏洞（CVE-2022-22536）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#SAP-内存-管道-去同步化-可扩展性-MPI-UTE-2022-22536%3C/p%3E
+  %3Cp%3E#该漏洞是关于什么的？%3Cbr%3E
+  SAP NetWeaver应用程序服务器ABAP、SAP NetWeaver应用程序服务器Java、ABAP平台、SAP Content服务器7.53和SAP Web Dispatcher容易受到请求走私和请求级联的攻击。未经身份验证的攻击者可以在受害者的请求前添加任意数据。这样，攻击者就可以执行模仿受害者或毒害中间Web缓存的函数。成功的攻击可能会导致系统的机密性、完整性和可用性完全受损。%3C/p%3E
+  %3Cp%3E#关于攻击场景的详细解释？%3C/p%3E
+  %3Cp%3E攻击者为了利用此漏洞而在这里所做的是以SAP应用服务器处理和存储称为内存管道的请求的方式滥用去规模化。%3C/p%3E
+  %3Cp%3E本质上，攻击者可以通过代理向SAP服务器发送一组无需身份验证的HTTP请求。%3C/p%3E
+  %3Cp%3E它会在响应中创建去规模化，攻击者可以毒害缓存%3Cbr%3E
+  介于两者之间的代理的。%3C/p%3E
+  %3Cp%3E下一次有效最终用户从系统请求该URL时，代理实际上将交付由攻击者修改或实现的恶意有效负载。%3C/p%3E
+  %3Cp%3E思考这个问题的一个简单方法：攻击者可以修改SAP登录屏幕，下次%3Cbr%3E
+  有效的SAP用户尝试登录系统，他们将将其凭据放入受控制的网站中%3Cbr%3E
+  并且攻击者将能够泄露这些凭据。%3C/p%3E
+  %3Cp%3E如果未经身份验证的攻击者能够成功利用ICMAD漏洞，那么对业务的影响可能非常严重。%3C/p%3E
+  %3Cp%3E#如何验证问题？%3C/p%3E
+  %3Cp%3E就我个人而言，我认为验证该漏洞的最佳选择是Burpsuite >手动检查请求走私。野外可用的Python脚本有限，但它似乎正在缓存这个问题，不知道为什么。%3C/p%3E
+  %3Cp%3E#可以验证哪些Python脚本？%3C/p%3E
+  %3Cp%3E这些脚本真的很好，但就我个人而言，我建议Burpsuite >手动验证请求走私。%3C/p%3E
+  %3Cp%3E%3Ca href="https://github.com/Onapsis/onapsis_icmad_scanner/blob/master/src/ICMAD_scanner.pyBB@Onapsis"%3Ehttps://github.com/Onapsis/onapsis_icmad_scanner/blob/master/src/ICMAD_scanner.pyBB@Onapsis%3C/a%3E%3C/p%3E
+  %3Cp%3E%3Ca href="https://github.com/antx-code/CV
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-8912）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108912
+  https://github.com/asurti6783/SAP-memory-pipes-desynchronization-vulnerability-MPI-CVE-2022-22536
+  https://github.com/Onapsis/onapsis_icmad_scanner/blob/master/src/ICMAD_scanner.pyBB@Onapsis
+  https://github.com/Onapsis/onapsis_icmad_scanner/blob/master/src/ICMAD_scanner.pyBB@Onapsis%3C/a%3E%3C/p%3E
+  https://github.com/antx-code/CVE-2022-22536/blob/main/CVE-2022-22536.py
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SAP NetWeaver等多组件请求走私漏洞（CVE-2022-22536）
+    Description: |
+      【语料描述】SAP NetWeaver等多组件请求走私漏洞（CVE-2022-22536）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#SAP-内存-管道-去同步化-可扩展性-MPI-UTE-2022-22536%3C/p%3E
+      %3Cp%3E#该漏洞是关于什么的？%3Cbr%3E
+      SAP NetWeaver应用程序服务器ABAP、SAP NetWeaver应用程序服务器Java、ABAP平台、SAP Content服务器7.53和SAP Web Dispatcher容易受到请求走私和请求级联的攻击。未经身份验证的攻击者可以在受害者的请求前添加任意数据。这样，攻击者就可以执行模仿受害者或毒害中间Web缓存的函数。成功的攻击可能会导致系统的机密性、完整性和可用性完全受损。%3C/p%3E
+      %3Cp%3E#关于攻击场景的详细解释？%3C/p%3E
+      %3Cp%3E攻击者为了利用此漏洞而在这里所做的是以SAP应用服务器处理和存储称为内存管道的请求的方式滥用去规模化。%3C/p%3E
+      %3Cp%3E本质上，攻击者可以通过代理向SAP服务器发送一组无需身份验证的HTTP请求。%3C/p%3E
+      %3Cp%3E它会在响应中创建去规模化，攻击者可以毒害缓存%3Cbr%3E
+      介于两者之间的代理的。%3C/p%3E
+      %3Cp%3E下一次有效最终用户从系统请求该URL时，代理实际上将交付由攻击者修改或实现的恶意有效负载。%3C/p%3E
+      %3Cp%3E思考这个问题的一个简单方法：攻击者可以修改SAP登录屏幕，下次%3Cbr%3E
+      有效的SAP用户尝试登录系统，他们将将其凭据放入受控制的网站中%3Cbr%3E
+      并且攻击者将能够泄露这些凭据。%3C/p%3E
+      %3Cp%3E如果未经身份验证的攻击者能够成功利用ICMAD漏洞，那么对业务的影响可能非常严重。%3C/p%3E
+      %3Cp%3E#如何验证问题？%3C/p%3E
+      %3Cp%3E就我个人而言，我认为验证该漏洞的最佳选择是Burpsuite >手动检查请求走私。野外可用的Python脚本有限，但它似乎正在缓存这个问题，不知道为什么。%3C/p%3E
+      %3Cp%3E#可以验证哪些Python脚本？%3C/p%3E
+      %3Cp%3E这些脚本真的很好，但就我个人而言，我建议Burpsuite >手动验证请求走私。%3C/p%3E
+      %3Cp%3E%3Ca href="https://github.com/Onapsis/onapsis_icmad_scanner/blob/master/src/ICMAD_scanner.pyBB@Onapsis"%3Ehttps://github.com/Onapsis/onapsis_icmad_scanner/blob/master/src/ICMAD_scanner.pyBB@Onapsis%3C/a%3E%3C/p%3E
+      %3Cp%3E%3Ca href="https://github.com/antx-code/CV
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-8912）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-8912)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-8912). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

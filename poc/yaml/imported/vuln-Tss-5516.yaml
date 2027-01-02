@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-5516'
+Name: 'Moodle 代码问题漏洞（CVE-2022-30600）'
+CVEId: 'CVE-2022-30600'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/gw?p=moodle.git;a=commitdiff;h=59b5858da200f63ecb59a9113af2b99ef1496fe5;hp=a0f47c8bc4d6f5971025de7d63f22475701d2f86'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Moodle 代码问题漏洞（CVE-2022-30600）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-30600的概念证明%3C/p%3E
+  %3Cp%3E##概览%3C/p%3E
+  %3Cp%3E此存储库包含2个利用UTE-2022-30600的概念证明的实现。%3C/p%3E
+  %3Cp%3EUTE-2022-30600是一个安全漏洞，允许攻击者绕过Moodle Web应用程序中的帐户锁定阈值。%3C/p%3E
+  %3Cp%3E如NVD数据库https://nvd.nist.gov/vuln/detail/CVE-2022-30600,中的以下条目所概述，已知以下版本容易受到此漏洞利用。%3C/p%3E
+  %3Cp%3E3.9 3.9.13%3C/p%3E
+  %3Cp%3E3.10-3.10.10%3C/p%3E
+  %3Cp%3E3.11 3.11.6%3C/p%3E
+  %3Ch1%3E# 攻击详情%3C/h1%3E
+  %3Cp%3E正如用于修补此漏洞的提交中所概述的那样，问题在于用于访问和增加数据库中entry_fail_call值的逻辑。%3C/p%3E
+  %3Cp%3E%3Ca href="https://git.moodle.org/gw?p=moodle.git;a=commitdiff;h=59b5858da200f63ecb59a9113af2b99ef1496fe5;hp=a0f47c8bc4d6f5971025de7d63f22475701d2f86"%3Ehttps://git.moodle.org/gw?p=moodle.git;a=commitdiff;h=59b5858da200f63ecb59a9113af2b99ef1496fe5;hp=a0f47c8bc4d6f5971025de7d63f22475701d2f86%3C/a%3E%3C/p%3E
+  %3Cp%3E如果出现超过1个并发登录请求，那么Moodle Web应用程序可能无法正确检查和更新应用程序内的登录值。这导致2次或以上登录失败仅算作1次登录失败。%3C/p%3E
+  %3Cp%3E为了更好地理解这一点，下图是从客户端、网络应用程序和数据库角度对失败的登录请求的高级分解。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EsequenceDiagram 
+   participant C as Client 
+   participant W as Webapp 
+   participant D as Database 
+   C->>W: Login Request 
+   W->>D: Requests failed_login_attempt 
+   D->>W: failed_login_attempt = 0 
+   W->>W: local failed_login_attempt = 0 
+   W->>
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-9503）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109503
+  https://github.com/Boonjune/POC-CVE-2022-30600
+  https://nvd.nist.gov/vuln/detail/CVE-2022-30600,中的以下条目所概述，已知以下版本容易受到此漏洞利用。%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Moodle 代码问题漏洞（CVE-2022-30600）
+    Description: |
+      【语料描述】Moodle 代码问题漏洞（CVE-2022-30600）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-30600的概念证明%3C/p%3E
+      %3Cp%3E##概览%3C/p%3E
+      %3Cp%3E此存储库包含2个利用UTE-2022-30600的概念证明的实现。%3C/p%3E
+      %3Cp%3EUTE-2022-30600是一个安全漏洞，允许攻击者绕过Moodle Web应用程序中的帐户锁定阈值。%3C/p%3E
+      %3Cp%3E如NVD数据库https://nvd.nist.gov/vuln/detail/CVE-2022-30600,中的以下条目所概述，已知以下版本容易受到此漏洞利用。%3C/p%3E
+      %3Cp%3E3.9 3.9.13%3C/p%3E
+      %3Cp%3E3.10-3.10.10%3C/p%3E
+      %3Cp%3E3.11 3.11.6%3C/p%3E
+      %3Ch1%3E# 攻击详情%3C/h1%3E
+      %3Cp%3E正如用于修补此漏洞的提交中所概述的那样，问题在于用于访问和增加数据库中entry_fail_call值的逻辑。%3C/p%3E
+      %3Cp%3E%3Ca href="https://git.moodle.org/gw?p=moodle.git;a=commitdiff;h=59b5858da200f63ecb59a9113af2b99ef1496fe5;hp=a0f47c8bc4d6f5971025de7d63f22475701d2f86"%3Ehttps://git.moodle.org/gw?p=moodle.git;a=commitdiff;h=59b5858da200f63ecb59a9113af2b99ef1496fe5;hp=a0f47c8bc4d6f5971025de7d63f22475701d2f86%3C/a%3E%3C/p%3E
+      %3Cp%3E如果出现超过1个并发登录请求，那么Moodle Web应用程序可能无法正确检查和更新应用程序内的登录值。这导致2次或以上登录失败仅算作1次登录失败。%3C/p%3E
+      %3Cp%3E为了更好地理解这一点，下图是从客户端、网络应用程序和数据库角度对失败的登录请求的高级分解。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EsequenceDiagram 
+       participant C as Client 
+       participant W as Webapp 
+       participant D as Database 
+       C->>W: Login Request 
+       W->>D: Requests failed_login_attempt 
+       D->>W: failed_login_attempt = 0 
+       W->>W: local failed_login_attempt = 0 
+       W->>
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-9503）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-9503)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-9503). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

@@ -1,0 +1,155 @@
+Id:
+VulnIde: 'vuln-Tss-6001'
+Name: 'cve-2023-32784-KeePass 信息泄露漏洞(CVE-2023-32784)'
+CVEId: 'cve-2023-32784'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/static/schema.json'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】cve-2023-32784-KeePass 信息泄露漏洞(CVE-2023-32784)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023 - 32784%3C/h1%3E
+  %3Cp%3EKeePass 2.X <版本2.54容易受到漏洞的影响，其中主密码可以从未锁定的KeePass数据库的内存转储中检索。这被指定[UTE-2023-32784]（https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2023-32784）%3C/p%3E
+  %3Cp%3E该程序旨在从正在运行的KeePass进程的内存转储中检索主密码。它按位置输出潜在字符、一行上的潜在密码短语和JohnTheRipper面具。%3C/p%3E
+  %3Ch3%3E# 安装%3C/h3%3E
+  %3Ch3%3E已安装go%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ go install github.com/mister-turtle/cve-2023-32784@latest
+  %3C/pre%3E
+  %3Ch3%3E预构建二进制文件%3C/h3%3E
+  %3Cp%3E前往[版本页面]（https://github.com/mister-turtle/cve-2023-32784/releases）并获取您系统的最新预构建二进制文件。%3C/p%3E
+  %3Ch3%3E从源代码构建%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ git clone github.com/mister-turtle/cve-2023-32784
+  $ cd cve-2023-32784
+  $ go buid .
+  %3C/pre%3E
+  %3Ch3%3E用途%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ go run . --help
+  Usage of ./cve-2023-32784:
+   -d string
+   Path to the memory dump
+  %3C/pre%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  name: goreleaser
+  on:
+    push:
+      tags:
+        - '*'
+  permissions:
+    contents: write
+  jobs:
+    goreleaser:
+      runs-on: ubuntu-latest
+      steps:
+        -
+          name: Checkout
+          uses: actions/checkout@v4
+          with:
+            fetch-depth: 0
+        -
+          name: Set up Go
+          uses:
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-11032）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111032
+  https://github.com/mister-turtle/cve-2023-32784
+  https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2023-32784）%3C/p%3E
+  https://github.com/mister-turtle/cve-2023-32784/releases）并获取您系统的最新预构建二进制文件。%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: cve-2023-32784-KeePass 信息泄露漏洞(CVE-2023-32784)
+    Description: |
+      【语料描述】cve-2023-32784-KeePass 信息泄露漏洞(CVE-2023-32784)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023 - 32784%3C/h1%3E
+      %3Cp%3EKeePass 2.X <版本2.54容易受到漏洞的影响，其中主密码可以从未锁定的KeePass数据库的内存转储中检索。这被指定[UTE-2023-32784]（https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2023-32784）%3C/p%3E
+      %3Cp%3E该程序旨在从正在运行的KeePass进程的内存转储中检索主密码。它按位置输出潜在字符、一行上的潜在密码短语和JohnTheRipper面具。%3C/p%3E
+      %3Ch3%3E# 安装%3C/h3%3E
+      %3Ch3%3E已安装go%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ go install github.com/mister-turtle/cve-2023-32784@latest
+      %3C/pre%3E
+      %3Ch3%3E预构建二进制文件%3C/h3%3E
+      %3Cp%3E前往[版本页面]（https://github.com/mister-turtle/cve-2023-32784/releases）并获取您系统的最新预构建二进制文件。%3C/p%3E
+      %3Ch3%3E从源代码构建%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ git clone github.com/mister-turtle/cve-2023-32784
+      $ cd cve-2023-32784
+      $ go buid .
+      %3C/pre%3E
+      %3Ch3%3E用途%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ go run . --help
+      Usage of ./cve-2023-32784:
+       -d string
+       Path to the memory dump
+      %3C/pre%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      name: goreleaser
+      on:
+        push:
+          tags:
+            - '*'
+      permissions:
+        contents: write
+      jobs:
+        goreleaser:
+          runs-on: ubuntu-latest
+          steps:
+            -
+              name: Checkout
+              uses: actions/checkout@v4
+              with:
+                fetch-depth: 0
+            -
+              name: Set up Go
+              uses:
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-11032）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Sensitive Information Disclosure (xsssql aid-11032)
+    Description: |
+      [Corpus] Sensitive Information Disclosure in the component described by the article (aid-11032). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

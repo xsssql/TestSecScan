@@ -1,0 +1,137 @@
+Id:
+VulnIde: 'vuln-Tss-6361'
+Name: 'Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）'
+CVEId: 'CVE-2022-22965'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/handling-form-submission-complete/greeting]（http://localhost:8080/handling-form-submission-complete/greeting）%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/handling-form-submission-complete/rce.jsp]（http://localhost:8080/handling-form-submission-complete/rce.jsp）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE—2022—22965 小%3C/h1%3E
+  %3Cp%3EUTE-2022-22965 poc，包括反向shell和密码支持。%3Cbr%3E
+  随时添加更多内容：）%3C/p%3E
+  %3Ch3%3E如何测试？%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$ docker run -p 9090:8080 vulfocus/spring-core-rce-2022-03-29 # run vulnerable docker
+  $ python3 exploit.py -c id --password 1234 --shell_name big0us
+  $ python3 exploit.py --help # for more usages
+  %3C/pre%3E
+  %3Ch3%3E信用%3C/h3%3E
+  %3Cp%3E我重构了[原始漏洞利用]（https://github.com/craig/SpringCore0day）的代码并添加了一些功能%3C/p%3E
+  %3Ch3%3E变化%3C/h3%3E
+  %3Cul%3E
+  %3Cli%3E反向壳支撑%3C/li%3E
+  %3Cli%3E密码支持%3C/li%3E
+  %3Cli%3EShell名称支持%3C/li%3E
+  %3C/ul%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E%3Ch1%3ECVE — 2022 — 22965 PoC%3C/h1%3E
+  %3Cp%3E如何复制UTE-2022-22965 Spring RCE的最小示例。%3C/p%3E
+  %3Ch3%3E使用docker compose运行%3C/h3%3E
+  %3Cp%3E1.使用Docker compose构建应用程序%3Cbr%3E
+  shell docker-compose up --build %3Cbr%3E
+  2.要测试应用程序，请浏览至[http://localhost:8080/handling-form-submission-complete/greeting]（http://localhost:8080/handling-form-submission-complete/greeting）%3Cbr%3E
+  3.运行该漏洞利用%3Cbr%3E
+  shell ./exploits/run.sh %3Cbr%3E
+  4.该漏洞将在Web服务器上的“webapps/handling-form-submission-full”中创建“rce.jSP”文件。%3Cbr%3E
+  5. 使用该漏洞%3Cbr%3E
+  浏览至[http://localhost:8080/handling-form-submission-complete/rce.jsp]（http:/
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-12713）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112713
+  https://github.com/Kirill89/CVE-2022-22965-PoC
+  https://github.com/craig/SpringCore0day）的代码并添加了一些功能%3C/p%3E
+  https://github.com/spring-projects/spring-framework/blob/8baf404893037951ac29393a41d40af4fa11775b/spring-beans/src/main/java/org/springframework/beans/AbstractNestablePropertyAccessor.java#L622）以获取参考。%3Cbr%3E
+  https://github.com/spring-projects/spring-framework/commit/002546b3e4b8d791ea6acccb81eb3168f51abb15）中，我们可以看到主要变化是限制对大多数Class对象属性的访问，包括“模块”属性。%3Cbr%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+    Description: |
+      【语料描述】Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE—2022—22965 小%3C/h1%3E
+      %3Cp%3EUTE-2022-22965 poc，包括反向shell和密码支持。%3Cbr%3E
+      随时添加更多内容：）%3C/p%3E
+      %3Ch3%3E如何测试？%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$ docker run -p 9090:8080 vulfocus/spring-core-rce-2022-03-29 # run vulnerable docker
+      $ python3 exploit.py -c id --password 1234 --shell_name big0us
+      $ python3 exploit.py --help # for more usages
+      %3C/pre%3E
+      %3Ch3%3E信用%3C/h3%3E
+      %3Cp%3E我重构了[原始漏洞利用]（https://github.com/craig/SpringCore0day）的代码并添加了一些功能%3C/p%3E
+      %3Ch3%3E变化%3C/h3%3E
+      %3Cul%3E
+      %3Cli%3E反向壳支撑%3C/li%3E
+      %3Cli%3E密码支持%3C/li%3E
+      %3Cli%3EShell名称支持%3C/li%3E
+      %3C/ul%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E%3Ch1%3ECVE — 2022 — 22965 PoC%3C/h1%3E
+      %3Cp%3E如何复制UTE-2022-22965 Spring RCE的最小示例。%3C/p%3E
+      %3Ch3%3E使用docker compose运行%3C/h3%3E
+      %3Cp%3E1.使用Docker compose构建应用程序%3Cbr%3E
+      shell docker-compose up --build %3Cbr%3E
+      2.要测试应用程序，请浏览至[http://localhost:8080/handling-form-submission-complete/greeting]（http://localhost:8080/handling-form-submission-complete/greeting）%3Cbr%3E
+      3.运行该漏洞利用%3Cbr%3E
+      shell ./exploits/run.sh %3Cbr%3E
+      4.该漏洞将在Web服务器上的“webapps/handling-form-submission-full”中创建“rce.jSP”文件。%3Cbr%3E
+      5. 使用该漏洞%3Cbr%3E
+      浏览至[http://localhost:8080/handling-form-submission-complete/rce.jsp]（http:/
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-12713）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-12713)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-12713). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

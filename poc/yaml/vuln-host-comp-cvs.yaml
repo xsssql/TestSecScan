@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-cvs
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVS 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 cvs 文本命令 version\n，响应 "Concurrent Versions System (CVS) x.y.z" 确认组件并提取版本号。
+      识别成功后资产 Service 记为 cvs，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板内置 2 条「CVE 规则」（CVE-2004-0416 堆溢出，按 1.11.x/1.12.x 两条版本线各一段区间，整理自 NVD 通告）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理（升级 CVS）。
+    AffectedProducts: CVS / CVSNT
+  en:
+    Name: CVS component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends the cvs text command version\n; the reply "Concurrent Versions System (CVS) x.y.z" confirms the component and carries the version.
+      On success the asset Service is recorded as cvs; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable), reported at the rule's severity.
+      Bundled 2 "CVE rules" (CVE-2004-0416 heap overflow, one range per version line 1.11.x/1.12.x, compiled from NVD advisories).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules (upgrade CVS).
+    AffectedProducts: CVS / CVSNT
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: cvs
+  Network: tcp
+  TLSMode: plain
+  Ports: "2401"
+  Steps:
+    - SendHex: 76657273696f6e0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: Concurrent Versions System
+  IdentifyStep: 0
+  VersionExtract: Concurrent Versions System \(CVS\) ([0-9][0-9.]*)
+  VersionStep: 0
+HostRules:
+  - CVEId: CVE-2004-0416
+    MinVer: ""
+    MaxVer: 1.11.16
+    Level: high
+    Title: CVS 服务器堆溢出/信息泄露（CVE-2004-0416，1.11.x）
+    FixedHint: 升级到 1.11.16 及以上
+    Match: ""
+  - CVEId: CVE-2004-0416
+    MinVer: "1.12"
+    MaxVer: 1.12.7
+    Level: high
+    Title: CVS 服务器堆溢出/信息泄露（CVE-2004-0416，1.12.x）
+    FixedHint: 升级到 1.12.7 及以上
+    Match: ""

@@ -1,0 +1,74 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1711
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /login?role=$payload
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 发送编码/绕过形态的 payload，检查响应是否回显执行结果
+    ExecuteCondition: ""
+    Payloads:
+      - admin
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: admin
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-235
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - parameter-pollution
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 参数污染 HPP 检测
+    Description: |-
+      重复参数导致逻辑绕过
+      payload `admin` 发出后响应出现回显特征 `admin`，说明绕过生效、输入到达了执行/回显层。
+      端点与 payload 按示例写死，需按实际目标调整；回显特征过短（如 `uid=`）时可能被正常页面命中，建议人工复核证据。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 服务端合并参数策略
+    AffectedProducts: 对输入做编码/黑名单过滤但仍可绕过的应用（示例端点 /login）
+  en:
+    Name: HTTP Parameter Pollution (HPP) Detection
+    Description: |-
+      Duplicate parameters cause logic bypass
+      After the payload `admin` is sent, the response shows the echo signature `admin`, which means the bypass is effective and the input reached the execution/echo layer.
+      The endpoint and payload are hardcoded as examples and must be adjusted to the actual target; when the echo signature is too short (e.g., `uid=`), it may also be matched by normal pages, so manual review of the evidence is recommended.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the YAML engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Server-side parameter merging policy
+    AffectedProducts: Applications that apply encoding/blacklist filtering to input but remain bypassable (example endpoint /login)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

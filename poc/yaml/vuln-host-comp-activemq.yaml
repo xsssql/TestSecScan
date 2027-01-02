@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-activemq
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ActiveMQ OpenWire 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 OpenWire 魔数 "ACTIVEMQ\0"，broker 回 "ACTIVEMQ\0" + WireFormatInfo 帧确认组件。
+      识别成功后资产 Service 记为 activemq；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——OpenWire 握手响应的版本字段是协议协商版本（int，非产品版本），产品版本（如 5.18.x）需经 HTTP console 8161（由通用 HTTP 模板兜底）确认；高危 CVE-2023-46604（Transport 描述符堆溢出 RCE）影响 5.15.x~5.18.x，请对照产品版本人工核对。
+    Solution: 组件识别本身无风险；对照产品版本核对 CVE-2023-46604 等通告，broker 端口不暴露公网。
+    AffectedProducts: Apache ActiveMQ / ActiveMQ Artemis
+  en:
+    Name: ActiveMQ OpenWire component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends the OpenWire magic "ACTIVEMQ\0"; the broker replies "ACTIVEMQ\0" + a WireFormatInfo frame, confirming the component.
+      On success the asset Service is recorded as activemq; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — the version field in the OpenWire handshake is the negotiated protocol version (an int, not the product version); the product version (e.g. 5.18.x) must be confirmed via the HTTP console 8161 (covered by the generic HTTP template). High-impact CVE-2023-46604 (transport descriptor heap overflow RCE) affects 5.15.x~5.18.x — check against the product version manually.
+    Solution: Identification itself is risk-free; verify advisories such as CVE-2023-46604 against the product version and never expose broker ports publicly.
+    AffectedProducts: Apache ActiveMQ / ActiveMQ Artemis
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: activemq
+  Network: tcp
+  TLSMode: plain
+  Ports: "61616"
+  Steps:
+    - SendHex: 4143544956454d5100
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^ACTIVEMQ\x00
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

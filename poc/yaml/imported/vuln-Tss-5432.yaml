@@ -1,0 +1,138 @@
+Id:
+VulnIde: 'vuln-Tss-5432'
+Name: 'CVE-2022-30075-TP-Link AX50 安全漏洞'
+CVEId: 'CVE-2022-30075'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cgi-bin/luci/;stok=%s%s'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-30075-TP-Link AX50 安全漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-30075%3Cbr%3E
+  Tp-Link路由器中的验证远程代码执行%3C/p%3E
+  %3Cp%3E#受影响的设备%3Cbr%3E
+  如果您的Tp-Link路由器具有备份和恢复功能，并且硬件旧于2022年6月，那么它可能存在漏洞%3C/p%3E
+  %3Cp%3E#测试使用%3Cbr%3E
+  Tp-Link Archer AX 50、其他Tplink路由器可能使用不同格式的备份，需要修改漏洞利用%3C/p%3E
+  %3Ch1%3EPoC%3C/h1%3E
+  %3Cp%3E使用漏洞启动路由器上的远程登录守护程序%3Cbr%3E
+  %3Cimg src="/ueditor/php/upload/image/20240623/1719143619113538.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E#手动利用%3Cbr%3E
+  1.登录路由器Web界面%3Cbr%3E
+  2.转到高级->系统->备份设置%3Cbr%3E
+  3.解密和卸载备份文件%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E如果您的路由器使用不同格式的备份文件，您可以修改漏洞代码（类BackupParser）或简单地使用github中的一些工具：%3Cbr%3E
+  %3Ca href="https://github.com/stdnoerr/tp_link_credentials_harvester/blob/master/decrypt.py"%3Ehttps://github.com/stdnoerr/tp_link_credentials_harvester/blob/master/decrypt.py%3C/a%3E%3Cbr%3E
+  %3Ca href="https://github.com/ret5et/tplink_backup_decrypt_2022.bin"%3Ehttps://github.com/ret5et/tplink_backup_decrypt_2022.bin%3C/a%3E%3Cbr%3E
+  ...%3Cbr%3E
+  4.在解密的html文件中，您可以找到这样的内容：%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E<button name="led_switch">
+   <action>pressed</action>
+   <button>ledswitch</button>
+   <handler>/lib/led_switch</handler>
+  </button>
+  %3C/pre%3E
+  %3Cul%3E
+  %3Cli%3E用这些线替换它%3C/li%3E
+  %3C/ul%3E
+  %3Cpre class="brush:bash;toolbar:f
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9233）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109233
+  https://github.com/aaronsvk/CVE-2022-30075
+  https://github.com/stdnoerr/tp_link_credentials_harvester/blob/master/decrypt.py
+  https://github.com/stdnoerr/tp_link_credentials_harvester/blob/master/decrypt.py%3C/a%3E%3Cbr%3E
+  https://github.com/ret5et/tplink_backup_decrypt_2022.bin
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-30075-TP-Link AX50 安全漏洞
+    Description: |
+      【语料描述】CVE-2022-30075-TP-Link AX50 安全漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-30075%3Cbr%3E
+      Tp-Link路由器中的验证远程代码执行%3C/p%3E
+      %3Cp%3E#受影响的设备%3Cbr%3E
+      如果您的Tp-Link路由器具有备份和恢复功能，并且硬件旧于2022年6月，那么它可能存在漏洞%3C/p%3E
+      %3Cp%3E#测试使用%3Cbr%3E
+      Tp-Link Archer AX 50、其他Tplink路由器可能使用不同格式的备份，需要修改漏洞利用%3C/p%3E
+      %3Ch1%3EPoC%3C/h1%3E
+      %3Cp%3E使用漏洞启动路由器上的远程登录守护程序%3Cbr%3E
+      %3Cimg src="/ueditor/php/upload/image/20240623/1719143619113538.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E#手动利用%3Cbr%3E
+      1.登录路由器Web界面%3Cbr%3E
+      2.转到高级->系统->备份设置%3Cbr%3E
+      3.解密和卸载备份文件%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E如果您的路由器使用不同格式的备份文件，您可以修改漏洞代码（类BackupParser）或简单地使用github中的一些工具：%3Cbr%3E
+      %3Ca href="https://github.com/stdnoerr/tp_link_credentials_harvester/blob/master/decrypt.py"%3Ehttps://github.com/stdnoerr/tp_link_credentials_harvester/blob/master/decrypt.py%3C/a%3E%3Cbr%3E
+      %3Ca href="https://github.com/ret5et/tplink_backup_decrypt_2022.bin"%3Ehttps://github.com/ret5et/tplink_backup_decrypt_2022.bin%3C/a%3E%3Cbr%3E
+      ...%3Cbr%3E
+      4.在解密的html文件中，您可以找到这样的内容：%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E<button name="led_switch">
+       <action>pressed</action>
+       <button>ledswitch</button>
+       <handler>/lib/led_switch</handler>
+      </button>
+      %3C/pre%3E
+      %3Cul%3E
+      %3Cli%3E用这些线替换它%3C/li%3E
+      %3C/ul%3E
+      %3Cpre class="brush:bash;toolbar:f
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9233）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9233)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9233). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

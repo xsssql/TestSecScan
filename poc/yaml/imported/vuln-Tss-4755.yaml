@@ -1,0 +1,123 @@
+Id:
+VulnIde: 'vuln-Tss-4755'
+Name: '东方通应用服务器TongWeb 前台未授权反序列化漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/console/service'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.128 Safari/537.36
+      Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9
+      Cookie: console-e-48f7-b=07F91E2C5AA902156361C77603BF61A2
+      Content-Type: application/octet-stream
+    PostData: |-
+      Step1生成的反序列化数据
+      代码执行成功：
+      收起
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】东方通应用服务器TongWeb 前台未授权反序列化漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E东方通应用服务器TongWeb 前台未授权反序列化漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u4e1c\u65b9\u901a\u5e94\u7528\u670d\u52a1\u5668TongWeb\u524d\u53f0\u672a\u6388\u6743\u53cd\u5e8f\u5217\u5316\u6f0f\u6d1e.docx" title="东方通应用服务器TongWeb 前台未授权反序列化漏洞.docx"%3E东方通应用服务器TongWeb 前台未授权反序列化漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  代码分析
+  console目录service-remotecall.xml 存在未授权访问的接口，配置如下：
+  通过service-remotecall.xml看到remoteCall调用的为spring的
+  org.springframework.remoting.httpinvoker.HttpInvokerServiceExporter。
+  该方法通过readRemoteInvocation方法将传入的请求转换成Objectinputstream，然后调用doReadRemoteInvocation。具体代码如下：
+  最终在doReadRemoteInvocation方法将传入的InputStream进行readobject反序列化操作。
+  寻找反序列化漏洞操作（CC链在会被黑名单中），所以依赖使用CB链即可。
+  收起
+  漏洞利用与分析
+  Step1：使用工具 ysoserial 生成反序列化数据：payload目的向css目录下写test.jsp文件，jsp执行echo test123。
+  Step2：发送反序列化数据
+                  POST /console/service HTTP/1.1  
+                  Host: 192.168.62.86:9060  
+                  Cache-Control: max-age=0  
+                  Upgrade-Insecure-Requests: 1  
+                  User-Agent:
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-5627）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105627
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 东方通应用服务器TongWeb 前台未授权反序列化漏洞
+    Description: |
+      【语料描述】东方通应用服务器TongWeb 前台未授权反序列化漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E东方通应用服务器TongWeb 前台未授权反序列化漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u4e1c\u65b9\u901a\u5e94\u7528\u670d\u52a1\u5668TongWeb\u524d\u53f0\u672a\u6388\u6743\u53cd\u5e8f\u5217\u5316\u6f0f\u6d1e.docx" title="东方通应用服务器TongWeb 前台未授权反序列化漏洞.docx"%3E东方通应用服务器TongWeb 前台未授权反序列化漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      代码分析
+      console目录service-remotecall.xml 存在未授权访问的接口，配置如下：
+      通过service-remotecall.xml看到remoteCall调用的为spring的
+      org.springframework.remoting.httpinvoker.HttpInvokerServiceExporter。
+      该方法通过readRemoteInvocation方法将传入的请求转换成Objectinputstream，然后调用doReadRemoteInvocation。具体代码如下：
+      最终在doReadRemoteInvocation方法将传入的InputStream进行readobject反序列化操作。
+      寻找反序列化漏洞操作（CC链在会被黑名单中），所以依赖使用CB链即可。
+      收起
+      漏洞利用与分析
+      Step1：使用工具 ysoserial 生成反序列化数据：payload目的向css目录下写test.jsp文件，jsp执行echo test123。
+      Step2：发送反序列化数据
+                      POST /console/service HTTP/1.1  
+                      Host: 192.168.62.86:9060  
+                      Cache-Control: max-age=0  
+                      Upgrade-Insecure-Requests: 1  
+                      User-Agent:
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-5627）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-5627)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-5627). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,125 @@
+Id:
+VulnIde: 'vuln-Tss-5974'
+Name: 'SiteCore sitecore_xaml 远程代码执行漏洞（CVE-2023-35813）'
+CVEId: 'CVE-2023-35813'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/exploiting-asp.net-templateparser-part-1/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SiteCore sitecore_xaml 远程代码执行漏洞（CVE-2023-35813）
+  
+  【复现要点（语料节选）】
+  %3Cp%3ESitecore 远程代码执行漏洞%3C/p%3E
+  %3Cp%3EUTE：2023-35813（由@mwulftange发现）%3Cbr%3E
+  CVD评分：9.8%3Cbr%3E
+  严重程度：危急%3C/p%3E
+  %3Cp%3E这是发现它的研究人员撰写的精彩博客文章：%3Cbr%3E
+  %3Ca href="https://code-white.com/blog/exploiting-asp.net-templateparser-part-1/"%3Ehttps://code-white.com/blog/exploiting-asp.net-templateparser-part-1/%3C/a%3E%3C/p%3E
+  %3Cp%3E弄清楚要使用哪个命令，并将其放入名为command.url的文件中%3Cbr%3E
+  然后运行command.py对其进行编码%3C/p%3E
+  %3Cp%3E编码后，以目标主机名作为参数运行exploit.py脚本%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  Sitecore Remote Code Execution Vulnerability
+  CVE: 2023-35813 (discovered by @mwulftange)
+  CVSS Score: 9.8
+  Severity: Critical 
+  This is the fantastic blog post from the researchers that found it:
+  https://code-white.com/blog/exploiting-asp.net-templateparser-part-1/
+  Figure out what command you want to use, and put it in a file called command.txt
+  then run command.py to encode it
+  after it's encoded run the exploit.py script with the hostname of the target as the arg
+  import urllib.parse
+  def url_encode_file(input_file_path, output_file_path):
+      with open(input_file_path, 'r', encoding='utf-8') as file:
+          content = file.read()
+      # Custom encoding: leave letters and periods as is, URL encode everything else
+      encoded_conte
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10935）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110935
+  https://github.com/BagheeraAltered/CVE-2023-35813-PoC
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SiteCore sitecore_xaml 远程代码执行漏洞（CVE-2023-35813）
+    Description: |
+      【语料描述】SiteCore sitecore_xaml 远程代码执行漏洞（CVE-2023-35813）
+      
+      【复现要点（语料节选）】
+      %3Cp%3ESitecore 远程代码执行漏洞%3C/p%3E
+      %3Cp%3EUTE：2023-35813（由@mwulftange发现）%3Cbr%3E
+      CVD评分：9.8%3Cbr%3E
+      严重程度：危急%3C/p%3E
+      %3Cp%3E这是发现它的研究人员撰写的精彩博客文章：%3Cbr%3E
+      %3Ca href="https://code-white.com/blog/exploiting-asp.net-templateparser-part-1/"%3Ehttps://code-white.com/blog/exploiting-asp.net-templateparser-part-1/%3C/a%3E%3C/p%3E
+      %3Cp%3E弄清楚要使用哪个命令，并将其放入名为command.url的文件中%3Cbr%3E
+      然后运行command.py对其进行编码%3C/p%3E
+      %3Cp%3E编码后，以目标主机名作为参数运行exploit.py脚本%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      Sitecore Remote Code Execution Vulnerability
+      CVE: 2023-35813 (discovered by @mwulftange)
+      CVSS Score: 9.8
+      Severity: Critical 
+      This is the fantastic blog post from the researchers that found it:
+      https://code-white.com/blog/exploiting-asp.net-templateparser-part-1/
+      Figure out what command you want to use, and put it in a file called command.txt
+      then run command.py to encode it
+      after it's encoded run the exploit.py script with the hostname of the target as the arg
+      import urllib.parse
+      def url_encode_file(input_file_path, output_file_path):
+          with open(input_file_path, 'r', encoding='utf-8') as file:
+              content = file.read()
+          # Custom encoding: leave letters and periods as is, URL encode everything else
+          encoded_conte
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10935）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10935)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10935). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

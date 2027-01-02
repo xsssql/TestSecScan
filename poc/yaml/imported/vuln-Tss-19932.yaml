@@ -1,0 +1,117 @@
+Id:
+VulnIde: 'vuln-Tss-19932'
+Name: 'Gitea1.4.0目录穿越导致命令执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/PENETRATION/gitea-remote-command-execution.html'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Gitea1.4.0目录穿越导致命令执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EGitea 1.4.0 目录穿越导致命令执行漏洞%3C/h1%3E
+  %3Ch1%3EGitea 1.4.0 目录穿越导致命令执行漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EGitea是从gogs衍生出的一个开源项目，是一个类似于Github、Gitlab的多用户Git仓库管理平台。其1.4.0版本中有一处逻辑错误，导致未授权用户可以穿越目录，读写任意文件，最终导致执行任意命令。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://security.szurek.pl/gitea-1-4-0-unauthenticated-rce.html"%3Ehttps://security.szurek.pl/gitea-1-4-0-unauthenticated-rce.html%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://www.leavesongs.com/PENETRATION/gitea-remote-command-execution.html"%3Ehttps://www.leavesongs.com/PENETRATION/gitea-remote-command-execution.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub执行如下命令启动启动漏洞环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E环境启动后，访问http://you-ip:3000，将进入安装页面，填写管理员账号密码，并修改网站URL，其他的用默认配置安装即可。（不要修改端口号）%3C/p%3E
+  %3Cp%3E安装完成后，新建一个用户test，创建一个公开的仓库，随便添加点文件进去（比如使用选定的文件和模板初始化仓库）：%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101627713281.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E然后，需要执行一次docker-compose restart重启gitea服务。（原因详见第二个参考链接）%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3E如果不重启的话，session是存储在内存里的。只有第一次重启后，才会使用文件session，这一点需要注意。%3C/p%3E
+  %
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-60731）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=160731
+  http://you-ip:3000，将进入安装页面，填写管理员账号密码，并修改网站URL，其他的用默认配置安装即可。（不要修改端口号）%3C/p%3E
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101627713281.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101627294060.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Gitea1.4.0目录穿越导致命令执行漏洞
+    Description: |
+      【语料描述】Gitea1.4.0目录穿越导致命令执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EGitea 1.4.0 目录穿越导致命令执行漏洞%3C/h1%3E
+      %3Ch1%3EGitea 1.4.0 目录穿越导致命令执行漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EGitea是从gogs衍生出的一个开源项目，是一个类似于Github、Gitlab的多用户Git仓库管理平台。其1.4.0版本中有一处逻辑错误，导致未授权用户可以穿越目录，读写任意文件，最终导致执行任意命令。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://security.szurek.pl/gitea-1-4-0-unauthenticated-rce.html"%3Ehttps://security.szurek.pl/gitea-1-4-0-unauthenticated-rce.html%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://www.leavesongs.com/PENETRATION/gitea-remote-command-execution.html"%3Ehttps://www.leavesongs.com/PENETRATION/gitea-remote-command-execution.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub执行如下命令启动启动漏洞环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E环境启动后，访问http://you-ip:3000，将进入安装页面，填写管理员账号密码，并修改网站URL，其他的用默认配置安装即可。（不要修改端口号）%3C/p%3E
+      %3Cp%3E安装完成后，新建一个用户test，创建一个公开的仓库，随便添加点文件进去（比如使用选定的文件和模板初始化仓库）：%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101627713281.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E然后，需要执行一次docker-compose restart重启gitea服务。（原因详见第二个参考链接）%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3E如果不重启的话，session是存储在内存里的。只有第一次重启后，才会使用文件session，这一点需要注意。%3C/p%3E
+      %
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-60731）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-60731)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-60731). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

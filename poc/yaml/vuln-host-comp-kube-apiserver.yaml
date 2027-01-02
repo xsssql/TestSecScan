@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-kube-apiserver
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Kubernetes API 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 HTTP GET /version（TLSMode=auto：6443/8443 TLS、8080 明文 insecure 端口自动适配），响应 JSON gitVersion 确认组件并提取版本号（/version 是公开端点，不产生误报）。
+      识别成功后资产 Service 记为 kube-apiserver，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」（K8s 漏洞多依赖特定 API/配置而非纯版本，避免区间误报；版本已入资产供人工核对）。
+    Solution: 组件识别本身无风险；API server 不应暴露公网，启用 RBAC 并收紧 --anonymous-auth。
+    AffectedProducts: Kubernetes API Server
+  en:
+    Name: Kubernetes API component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends HTTP GET /version (TLSMode=auto: 6443/8443 TLS, 8080 plaintext insecure port). The JSON gitVersion reply confirms the component and carries the version (/version is a public endpoint — no false positives).
+      On success the asset Service is recorded as kube-apiserver; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer)), reported at the rule's severity.
+      No bundled "CVE rules" (most K8s advisories depend on specific APIs/configuration rather than version alone; the version is stored on the asset).
+    Solution: Identification itself is risk-free; do not expose the API server publicly, enable RBAC and restrict --anonymous-auth.
+    AffectedProducts: Kubernetes API Server
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: kube-apiserver
+  Network: tcp
+  TLSMode: auto
+  Ports: 6443,8443,8080
+  Steps:
+    - SendHex: 474554202f76657273696f6e20485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: gitVersion
+  IdentifyStep: 0
+  VersionExtract: gitVersion.{1,4}v([0-9][0-9.]*)
+  VersionStep: 0

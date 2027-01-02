@@ -1,0 +1,66 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000003
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules: []
+TestDepth: pack
+Verification: unverified
+Confidence: 85
+Author: ""
+CweId: "306"
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 未授权访问漏洞
+    Description: |
+      扫描节点内置特权检测（无需编写探测规则，按漏洞模板ID自动路由）：对当前流量包构造"移除认证信息"
+      的重放请求（移除 token/cookie/authorization 等认证头与 Body 中的凭证参数），将重放响应与原始响应
+      做 n-gram 相似度对比——两者高度一致即判定接口存在未授权访问；自动排除与 404 基线相似的响应，
+      避免把"未认证返回404"误报为未授权。
+      判定还要求认证响应与无认证响应的状态码均为 200 且响应体非空：401/403 本身就是服务端拒绝访问
+      （鉴权生效）的证据，一律过滤，避免统一的 401 提示页被误判为未授权访问。
+    Solution: |
+      服务端对所有接口默认强制鉴权（默认拒绝），鉴权逻辑在服务端执行而非依赖前端隐藏入口；
+      会话令牌设置合理过期时间并与用户绑定；对敏感接口增加二次校验（签名/验证码/操作确认）。
+    AffectedProducts: ""
+  en:
+    Name: Unauthorized Access Vulnerability
+    Description: |
+      Built-in privileged detection of the scan node (no probe rules required; automatically routed by vulnerability template ID): constructs a replay request with "authentication information removed"
+      for the current traffic sample (removing authentication headers such as token/cookie/authorization and credential parameters in the Body), then compares the replayed response with the original response
+      using n-gram similarity — if the two are highly consistent, the endpoint is judged to have unauthorized access; responses similar to the 404 baseline are automatically excluded,
+      to avoid false positives where "unauthenticated requests that return 404" are misreported as unauthorized access.
+      The verdict also requires both the authenticated and unauthenticated responses to have status code 200 with a non-empty body:
+      401/403 are themselves evidence that authentication is enforced and are always filtered out, so a shared 401 hint page is not misreported as unauthorized access.
+    Solution: |
+      The server enforces authentication on all endpoints by default (deny by default); authentication logic is executed on the server side rather than relying on hidden frontend entry points;
+      session tokens are given a reasonable expiration time and bound to the user; sensitive endpoints add secondary verification (signature/CAPTCHA/action confirmation).
+    AffectedProducts: ""
+PocType: yaml
+AddTime: 2026-09-07T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

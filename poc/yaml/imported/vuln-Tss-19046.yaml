@@ -1,0 +1,128 @@
+Id:
+VulnIde: 'vuln-Tss-19046'
+Name: 'Apache Struts2 S2-007 远程代码执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/xwork/xwork-validator-1.0.2.dtd'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Apache Struts2 S2-007 远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EApache Struts2 S2-007 远程代码执行漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3E参考 %3Ca href="http://rickgray.me/2016/05/06/review-struts2-remote-command-execution-vulnerabilities.html"%3Ehttp://rickgray.me/2016/05/06/review-struts2-remote-command-execution-vulnerabilities.html%3C/a%3E%3C/p%3E
+  %3Cp%3E当配置了验证规则 <ActionName>-validation.xml 时，若类型验证转换出错，后端默认会将用户提交的表单值通过字符串拼接，然后执行一次 OGNL 表达式解析并返回。例如这里有一个 UserAction：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E(...)
+  public class UserAction extends ActionSupport {
+   private Integer age;
+   private String name;
+   private String email;
+  (...)
+  %3C/pre%3E
+  %3Cp%3E然后配置有 UserAction-validation.xml：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E<?xml version="1.0" encoding="UTF-8" ?>
+  <!DOCTYPE validators PUBLIC
+   "-//OpenSymphony Group//XWork Validator 1.0//EN"
+   "http://www.opensymphony.com/xwork/xwork-validator-1.0.2.dtd">
+  <validators>
+   <field name="age">
+   <field-validator type="int">
+   <param name="min">1</param>
+   <param name="max">150</param>
+   </field-validator>
+   </field>
+  </validators>
+  %3C/pre%3E
+  %3Cp%3E当用户提交 age 为字符串而非整形数值时，后端用代码拼接 "'" + value + "'" 然后对其进行 OGNL 表达式解析。要成功利用，只需要找到一个配置了类似验证规则的表单字段使之转换出错，借助类似 SQLi 注入单引号拼接的方式即可注入任意 OGNL 表达式。%3C/p%3E
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-49023）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149023
+  http://struts.apache.org/docs/s2-007.html
+  http://struts.apache.org/docs/s2-007.html%3C/a%3E%3C/li%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Apache Struts2 S2-007 远程代码执行漏洞
+    Description: |
+      【语料描述】Apache Struts2 S2-007 远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EApache Struts2 S2-007 远程代码执行漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3E参考 %3Ca href="http://rickgray.me/2016/05/06/review-struts2-remote-command-execution-vulnerabilities.html"%3Ehttp://rickgray.me/2016/05/06/review-struts2-remote-command-execution-vulnerabilities.html%3C/a%3E%3C/p%3E
+      %3Cp%3E当配置了验证规则 <ActionName>-validation.xml 时，若类型验证转换出错，后端默认会将用户提交的表单值通过字符串拼接，然后执行一次 OGNL 表达式解析并返回。例如这里有一个 UserAction：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E(...)
+      public class UserAction extends ActionSupport {
+       private Integer age;
+       private String name;
+       private String email;
+      (...)
+      %3C/pre%3E
+      %3Cp%3E然后配置有 UserAction-validation.xml：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E<?xml version="1.0" encoding="UTF-8" ?>
+      <!DOCTYPE validators PUBLIC
+       "-//OpenSymphony Group//XWork Validator 1.0//EN"
+       "http://www.opensymphony.com/xwork/xwork-validator-1.0.2.dtd">
+      <validators>
+       <field name="age">
+       <field-validator type="int">
+       <param name="min">1</param>
+       <param name="max">150</param>
+       </field-validator>
+       </field>
+      </validators>
+      %3C/pre%3E
+      %3Cp%3E当用户提交 age 为字符串而非整形数值时，后端用代码拼接 "'" + value + "'" 然后对其进行 OGNL 表达式解析。要成功利用，只需要找到一个配置了类似验证规则的表单字段使之转换出错，借助类似 SQLi 注入单引号拼接的方式即可注入任意 OGNL 表达式。%3C/p%3E
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-49023）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-49023)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-49023). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

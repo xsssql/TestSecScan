@@ -1,0 +1,97 @@
+Id:
+VulnIde: 'vuln-Tss-20097'
+Name: 'Wordpress 4.9.6 任意文件删除漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/2018/wordpress-file-delete-to-code-execution/#fn:2'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/2018/wordpress-file-delete-to-code-execution/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      alert(1)
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-79'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Wordpress 4.9.6 任意文件删除漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E0x01 Wordpress简介%3C/h1%3E
+  %3Cp%3EWordPress是网络上最受欢迎的CMS。根据%3Cem%3Ew3tech%3C/em%3E，大约30％的网站使用它%3Ca href="https://blog.ripstech.com/2018/wordpress-file-delete-to-code-execution/#fn:2"%3E1%3C/a%3E。这种广泛的采用使其成为网络罪犯的一个有趣目标。在这篇博文中，我们将介绍WordPress核心中经过身份验证的任意文件删除漏洞，该漏洞可能导致攻击者执行任意代码。7个月前，该漏洞已报告给WordPress安全团队，但仍未修补。自首次报告以来已经过去很长时间没有任何补丁或具体计划，这使我们决定将其公之于众。%3C/p%3E
+  %3Cp%3E%3Cstrong%3E0x02 漏洞分析%3C/strong%3E%3C/p%3E
+  %3Cp%3E%3Cstrong%3E近日RIPS团队 ( 作者：Karim El Ouerghemmi ) 公开了一个Wordpress的%3Ca href="https://blog.ripstech.com/2018/wordpress-file-delete-to-code-execution/"%3E任意文件删除漏洞%3C/a%3E（需要登录），目前该漏洞仍然未修复（2018年06月27日），该漏洞影响 Wordpress 最新版 4.9.6.%3C/strong%3E%3C/p%3E
+  %3Cp%3E文件wp-includes/post.php中：%3C/p%3E
+  %3Cp%3E%3Ca href=""%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270455390920.gif" alt="image"%3E%3C/a%3E%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Efunction wp_delete_attachment( $post_id, $force_delete = false ) {
+   ...
+   $meta = wp_get_attachment_metadata( $post_id );
+   ...
+   if ( ! empty($meta['thumb']) ) {
+   // Don't delete the thumb if another attachment uses it.
+   if (! $wpdb->get_row( $wpdb->prepare( "SELECT meta_id FROM $wpdb->postmeta WHERE meta_key =
+  
+  【判定依据】payload 原样回显于响应即判定。
+  【语料来源】xsssql（xsssql/aid-64568）
+Solution: |-
+  对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164568
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270455390920.gif
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Wordpress 4.9.6 任意文件删除漏洞
+    Description: |
+      【语料描述】Wordpress 4.9.6 任意文件删除漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E0x01 Wordpress简介%3C/h1%3E
+      %3Cp%3EWordPress是网络上最受欢迎的CMS。根据%3Cem%3Ew3tech%3C/em%3E，大约30％的网站使用它%3Ca href="https://blog.ripstech.com/2018/wordpress-file-delete-to-code-execution/#fn:2"%3E1%3C/a%3E。这种广泛的采用使其成为网络罪犯的一个有趣目标。在这篇博文中，我们将介绍WordPress核心中经过身份验证的任意文件删除漏洞，该漏洞可能导致攻击者执行任意代码。7个月前，该漏洞已报告给WordPress安全团队，但仍未修补。自首次报告以来已经过去很长时间没有任何补丁或具体计划，这使我们决定将其公之于众。%3C/p%3E
+      %3Cp%3E%3Cstrong%3E0x02 漏洞分析%3C/strong%3E%3C/p%3E
+      %3Cp%3E%3Cstrong%3E近日RIPS团队 ( 作者：Karim El Ouerghemmi ) 公开了一个Wordpress的%3Ca href="https://blog.ripstech.com/2018/wordpress-file-delete-to-code-execution/"%3E任意文件删除漏洞%3C/a%3E（需要登录），目前该漏洞仍然未修复（2018年06月27日），该漏洞影响 Wordpress 最新版 4.9.6.%3C/strong%3E%3C/p%3E
+      %3Cp%3E文件wp-includes/post.php中：%3C/p%3E
+      %3Cp%3E%3Ca href=""%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270455390920.gif" alt="image"%3E%3C/a%3E%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Efunction wp_delete_attachment( $post_id, $force_delete = false ) {
+       ...
+       $meta = wp_get_attachment_metadata( $post_id );
+       ...
+       if ( ! empty($meta['thumb']) ) {
+       // Don't delete the thumb if another attachment uses it.
+       if (! $wpdb->get_row( $wpdb->prepare( "SELECT meta_id FROM $wpdb->postmeta WHERE meta_key =
+      
+      【判定依据】payload 原样回显于响应即判定。
+      【语料来源】xsssql（xsssql/aid-64568）
+    Solution: |
+      对所有用户可控输出按上下文转义（HTML/属性/JS 编码）；富文本走服务端白名单净化；配置 CSP。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Cross-Site Scripting (xsssql aid-64568)
+    Description: |
+      [Corpus] Cross-Site Scripting in the component described by the article (aid-64568). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Escape all user-controlled output by context (HTML/attribute/JS encoding); sanitize rich text with server-side allowlists; configure CSP.
+    AffectedProducts: ""

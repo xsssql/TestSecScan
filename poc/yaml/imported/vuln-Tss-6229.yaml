@@ -1,0 +1,130 @@
+Id:
+VulnIde: 'vuln-Tss-6229'
+Name: 'BlueCMS_V1-6：审计过程与漏洞分析'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/ad_js.php?ad_id=1'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】BlueCMS_V1-6：审计过程与漏洞分析
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/C6SXz61DsKeNiIwgevSp7w"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E菜鸟入坑代码审计，听说 BlueCMS 比较合适初学者，特此学习，大佬勿喷%3C/p%3E
+  %3Ch1%3E漏洞环境 & 搭建%3C/h1%3E
+  %3Cp%3E本地环境搭建，使用 phpstudy 集成系统，CMS 版本为BlueCMS_v1.6%3C/p%3E
+  %3Cp%3E访问install目录%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680335769111.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E下一步，查看数据库文件有没有生成%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680336883901.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E数据库有数据表显示，安装成功！%3C/p%3E
+  %3Ch1%3E漏洞分析%3C/h1%3E
+  %3Cp%3E丢进 seay 里面（新建项目 -> 选择 bluecms 安装目录 -> 自动审计 -> 开始）%3C/p%3E
+  %3Col%3E
+  %3Cli%3E数字型 SQL 注入%3C/li%3E
+  %3C/ol%3E
+  %3Chr%3E
+  %3Cp%3E产生此漏洞的文件为ad_js.php%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680336590761.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Eseay 显示 19 行的$ad_id变量存在 sql 注入，而变量$ad_id是从$_GET['ad_id']中来的, 且只经过了trim。%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3Etrim()：函数移除字符串两侧的空白字符或其他预定义字符。%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E而在 ad_js.php 文件的开头（第 10 行）引入了过滤文件require_once dirname(__FILE__) . '/include/common.inc.php';%3C/p%3E
+  %3Cp%3E查
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-12198）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112198
+  https://mp.weixin.qq.com/s/C6SXz61DsKeNiIwgevSp7w
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719680335769111.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: BlueCMS_V1-6：审计过程与漏洞分析
+    Description: |
+      【语料描述】BlueCMS_V1-6：审计过程与漏洞分析
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/C6SXz61DsKeNiIwgevSp7w"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E菜鸟入坑代码审计，听说 BlueCMS 比较合适初学者，特此学习，大佬勿喷%3C/p%3E
+      %3Ch1%3E漏洞环境 & 搭建%3C/h1%3E
+      %3Cp%3E本地环境搭建，使用 phpstudy 集成系统，CMS 版本为BlueCMS_v1.6%3C/p%3E
+      %3Cp%3E访问install目录%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680335769111.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E下一步，查看数据库文件有没有生成%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680336883901.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E数据库有数据表显示，安装成功！%3C/p%3E
+      %3Ch1%3E漏洞分析%3C/h1%3E
+      %3Cp%3E丢进 seay 里面（新建项目 -> 选择 bluecms 安装目录 -> 自动审计 -> 开始）%3C/p%3E
+      %3Col%3E
+      %3Cli%3E数字型 SQL 注入%3C/li%3E
+      %3C/ol%3E
+      %3Chr%3E
+      %3Cp%3E产生此漏洞的文件为ad_js.php%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719680336590761.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Eseay 显示 19 行的$ad_id变量存在 sql 注入，而变量$ad_id是从$_GET['ad_id']中来的, 且只经过了trim。%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3Etrim()：函数移除字符串两侧的空白字符或其他预定义字符。%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E而在 ad_js.php 文件的开头（第 10 行）引入了过滤文件require_once dirname(__FILE__) . '/include/common.inc.php';%3C/p%3E
+      %3Cp%3E查
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-12198）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-12198)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-12198). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

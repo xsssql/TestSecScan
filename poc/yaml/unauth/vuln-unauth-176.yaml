@@ -1,0 +1,115 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-176
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/clusters
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /api/clusters
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /ui/clusters
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /ui/clusters
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /api/topics
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /api/topics
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      Kafka UI
+      clusterName
+      brokers
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Kafka UI 管理界面暴露
+    Description: |-
+      检测 Kafka UI 管理界面暴露 的未授权访问 / 暴露面。
+
+      判定依据：按测试深度 single-domain（**域名扫描**）直接对站点根目录
+      **逐条请求**下列探测路径（/ / /api/clusters / /ui/clusters / /api/topics）；响应状态码为 200 且响应体命中下列任一特征关键字即判定存在暴露：
+      Kafka UI / clusterName / brokers
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: Kafka UI (provectus) 0.4-0.7（默认可读写 topic 与消息）
+  en:
+    Name: Kafka UI Exposure
+    Description: |-
+      Detects unauthorized access / exposure of Kafka UI Exposure.
+
+      Judgment basis: with TestDepth single-domain (**domain scan**) every probe path below is **requested
+      one by one** against the site root (/ / /api/clusters / /ui/clusters / /api/topics);
+      a hit requires HTTP 200 plus the response body matching any of these signatures:
+      Kafka UI / clusterName / brokers
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: Kafka UI Exposure (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 4
+SearchText: ""
+Hash: ""
+Vip: 0

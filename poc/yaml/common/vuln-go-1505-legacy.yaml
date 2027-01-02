@@ -1,0 +1,83 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1505-legacy
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /greet?name=$payload
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 对 name 参数枚举注入 payload（每条一趟），检查响应是否回显数据库报错
+    ExecuteCondition: ""
+    Payloads:
+      - '{{7*7}}'
+      - '{{7*7}}'
+      - ${{7*7}}
+      - '#{7*7}'
+      - <%= 7*7 %>
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      49
+      7*7
+      Error
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-1336
+CvssScore: "9.8"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - ssti
+  - blind-sqli
+  - command-injection
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: "[旧版](cn) SSTI（迁移）"
+    Description: |-
+      模板注入 payload fuzz
+      payload 注入后响应出现数据库/运行时报错特征（49、7*7、Error）即判定——报错说明注入内容进入了语法层且应用未屏蔽错误。
+      端点与参数名按示例写死，需按实际目标调整；应用屏蔽报错（统一错误页）时不命中，应改用布尔/时间盲注类模版。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 输入白名单
+    AffectedProducts: 存在 SQL/命令注入点的 Web 应用（示例端点 /greet?name=）
+  en:
+    Name: "[旧版](en) SSTI - Template Injection"
+    Description: |-
+      Template injection payload fuzz
+      A hit is judged when the response after payload injection shows database/runtime error signatures (49, 7*7, Error) — errors indicate the injected content reached the syntax layer and the application does not suppress errors.
+      Endpoints and parameter names are hardcoded as examples and must be adjusted for the actual target; no hit occurs when the application suppresses errors (uniform error page) — switch to boolean/time-based blind injection templates instead.
+      Migrated from Go hot-load POC (2026-09-20): the same detection logic was reimplemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Input whitelist
+    AffectedProducts: Web applications with SQL/command injection points (example endpoint /greet?name=)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

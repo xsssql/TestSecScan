@@ -1,0 +1,55 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv4-goip-smsstore-leak
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: "/default/en_US/include/sms_store.html"
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: "未授权访问短信存储页面（含收发件箱内容）"
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SMS InBox
+      sms_store_tab
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: '5.3'
+Fingerprint: ''
+Lang: []
+Tags: [infoleak]
+TagStatus: auto
+TagSource: auto
+CvssVector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: "Dbltek GoIP 短信存储未授权访问"
+    Description: |
+      Dbltek GoIP 语音网关 /default/en_US/include/sms_store.html 页面无需登录即可访问，可直接查看设备收发短信内容。
+      判定依据：该页面为固定功能页，响应必含 SMS InBox 或 sms_store_tab 特征；未授权状态下返回该页面即证明泄露，误报率低。
+    Solution: |
+      升级固件；Web 管理页统一加鉴权；限制 443/80 管理口来源。
+  en:
+    Name: "Dbltek GoIP SMS Store Unauthenticated Access"
+    Description: |
+      The /default/en_US/include/sms_store.html page of Dbltek GoIP gateways requires no login, exposing sent/received SMS content.
+      Detection: the fixed page always contains SMS InBox or sms_store_tab; seeing it without auth proves the leak.
+    Solution: |
+      Upgrade firmware; enforce auth on all web admin pages; restrict management access.

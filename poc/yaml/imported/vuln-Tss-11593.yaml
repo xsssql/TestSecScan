@@ -1,0 +1,138 @@
+Id:
+VulnIde: 'vuln-Tss-11593'
+Name: 'SSH 主机密钥 &lt;2048 位被认为较弱ssh-weak-public-key_SSH Host Keys &lt; 2048 Bits Considered Weak'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/plugins/nessus/153954'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      secret
+      private key
+      BEGIN RSA
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-321'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SSH 主机密钥 &lt;2048 位被认为较弱ssh-weak-public-key_SSH Host Keys &lt; 2048 Bits Considered Weak
+  
+  【复现要点（语料节选）】
+  %3Cbr%3ESSH 主机密钥 %3C2048 位被认为较弱ssh-weak-public-key_SSH Host Keys %3C 2048 Bits Considered Weak%3Cbr%3E%3Cbr%3E
+  在执行本协定过程中，如果缔约方之间发生任何争端，应通过协商和谈判解决。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: ssh-weak-public-key
+  info:
+   name: SSH Host Keys %3C 2048 Bits Considered Weak
+   author: pussycat0x
+   severity: low
+   description: |
+   SSH host keys with a bit length below 2048 are deemed weak, posing an increased vulnerability to security threats. Employing robust key lengths is crucial for fortifying the integrity of encrypted communication and thwarting potential exploits.
+   reference:
+   - https://www.tenable.com/plugins/nessus/153954
+   metadata:
+   verified: true
+   max-request: 1
+   shodan-query: product:"OpenSSH"
+   tags: javascript,ssh,misconfig,network
+  variables:
+   ecdsa_bit: '256' # 256 bytes = 2048 bits
+   rsa_bit: '2048' # 2048 bits
+  javascript:
+   - code: |
+   let m = require("nuclei/ssh");
+   let c = m.SSHClient();
+   let response = c.ConnectSSHInfoMode(Host, Port);
+   to_json(response);
+   args:
+   Host: "{{Host}}"
+   Port: "22"
+   matchers-condition: and
+   matchers:
+   - type: word
+   words:
+   - "server_host_key"
+   - type: dsl
+   dsl:
+   - 'len(ecdsa_keylen) != 0 && ecdsa_keylen %3C ecdsa_bit'
+   - 'len(rsa_keyl
+  
+  【判定依据】响应泄露密钥/敏感算法信息即判定。
+  【语料来源】xsssql（xsssql/aid-24081）
+Solution: |-
+  移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=124081
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SSH 主机密钥 &lt;2048 位被认为较弱ssh-weak-public-key_SSH Host Keys &lt; 2048 Bits Considered Weak
+    Description: |
+      【语料描述】SSH 主机密钥 &lt;2048 位被认为较弱ssh-weak-public-key_SSH Host Keys &lt; 2048 Bits Considered Weak
+      
+      【复现要点（语料节选）】
+      %3Cbr%3ESSH 主机密钥 %3C2048 位被认为较弱ssh-weak-public-key_SSH Host Keys %3C 2048 Bits Considered Weak%3Cbr%3E%3Cbr%3E
+      在执行本协定过程中，如果缔约方之间发生任何争端，应通过协商和谈判解决。%3Cbr%3E%3Cbr%3E%3Cpre class="brush:bash;toolbar:false"%3Eid: ssh-weak-public-key
+      info:
+       name: SSH Host Keys %3C 2048 Bits Considered Weak
+       author: pussycat0x
+       severity: low
+       description: |
+       SSH host keys with a bit length below 2048 are deemed weak, posing an increased vulnerability to security threats. Employing robust key lengths is crucial for fortifying the integrity of encrypted communication and thwarting potential exploits.
+       reference:
+       - https://www.tenable.com/plugins/nessus/153954
+       metadata:
+       verified: true
+       max-request: 1
+       shodan-query: product:"OpenSSH"
+       tags: javascript,ssh,misconfig,network
+      variables:
+       ecdsa_bit: '256' # 256 bytes = 2048 bits
+       rsa_bit: '2048' # 2048 bits
+      javascript:
+       - code: |
+       let m = require("nuclei/ssh");
+       let c = m.SSHClient();
+       let response = c.ConnectSSHInfoMode(Host, Port);
+       to_json(response);
+       args:
+       Host: "{{Host}}"
+       Port: "22"
+       matchers-condition: and
+       matchers:
+       - type: word
+       words:
+       - "server_host_key"
+       - type: dsl
+       dsl:
+       - 'len(ecdsa_keylen) != 0 && ecdsa_keylen %3C ecdsa_bit'
+       - 'len(rsa_keyl
+      
+      【判定依据】响应泄露密钥/敏感算法信息即判定。
+      【语料来源】xsssql（xsssql/aid-24081）
+    Solution: |
+      移除硬编码密钥，改用密钥管理服务；升级 JWT 等实现并校验算法白名单。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Hardcoded Cryptographic Key (xsssql aid-24081)
+    Description: |
+      [Corpus] Hardcoded Cryptographic Key in the component described by the article (aid-24081). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Remove hardcoded keys and use a key management service; upgrade JWT implementations and enforce algorithm allowlists.
+    AffectedProducts: ""

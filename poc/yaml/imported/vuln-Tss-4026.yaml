@@ -1,0 +1,100 @@
+Id:
+VulnIde: 'vuln-Tss-4026'
+Name: '无字母数字RCE'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/qq_61778128/article/details/127063407'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】无字母数字RCE
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u56feed67" id="u56feed67"%3E%3Cspan data-lake-id="u32fa7c35" id="u32fa7c35"%3E %3C/span%3E%3Cbr%3E%3C/p%3E%3Ch1 data-lake-id="T5Eb2" id="T5Eb2"%3E%3Cspan data-lake-id="u1cfa97db" id="u1cfa97db"%3E基础知识%3C/span%3E%3C/h1%3E%3Ch2 data-lake-id="aiIA1" id="aiIA1"%3E%3Cspan data-lake-id="u359221b3" id="u359221b3"%3E异或%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3E<?php 
+  function p(){
+   echo "这是异或的p";
+  }
+  $_++; //自增
+  var_dump($_++);
+  $__="1" ^ "a"; //这是异或 然后赋值给$__
+  var_dump($__);
+  $__(); //调用$__ 他们异或后的值是p 
+  ?>%3C/pre%3E%3Cp data-lake-id="u030b1333" id="u030b1333"%3E
+  %3Cimg src="/ueditor/php/upload/image/20240229/1709214666955359.png" title="无字母数字RCE" alt="1706446644282-2ff35058-d64b-4397-b025-0354e34b922e.png"%3E%3C/img%3E
+  %3C/p%3E%3Cp data-lake-id="ud318db46" id="ud318db46"%3E%3Cspan data-lake-id="u52bef7a2" id="u52bef7a2"%3E当调用 $__ 的时候 方法p 会执行 ，并输出 这是异或的p%3C/span%3E%3C/p%3E%3Cp data-lake-id="u3f427670" id="u3f427670"%3E%3Cspan data-lake-id="ucbee5a7e" id="u
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2218）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102218
+  https://www.freebuf.com/articles/network/279563.html
+  https://www.freebuf.com/favicon.ico
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 无字母数字RCE
+    Description: |
+      【语料描述】无字母数字RCE
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Cp data-lake-id="u56feed67" id="u56feed67"%3E%3Cspan data-lake-id="u32fa7c35" id="u32fa7c35"%3E %3C/span%3E%3Cbr%3E%3C/p%3E%3Ch1 data-lake-id="T5Eb2" id="T5Eb2"%3E%3Cspan data-lake-id="u1cfa97db" id="u1cfa97db"%3E基础知识%3C/span%3E%3C/h1%3E%3Ch2 data-lake-id="aiIA1" id="aiIA1"%3E%3Cspan data-lake-id="u359221b3" id="u359221b3"%3E异或%3C/span%3E%3C/h2%3E %3Cpre class="brush:bash;toolbar:false"%3E<?php 
+      function p(){
+       echo "这是异或的p";
+      }
+      $_++; //自增
+      var_dump($_++);
+      $__="1" ^ "a"; //这是异或 然后赋值给$__
+      var_dump($__);
+      $__(); //调用$__ 他们异或后的值是p 
+      ?>%3C/pre%3E%3Cp data-lake-id="u030b1333" id="u030b1333"%3E
+      %3Cimg src="/ueditor/php/upload/image/20240229/1709214666955359.png" title="无字母数字RCE" alt="1706446644282-2ff35058-d64b-4397-b025-0354e34b922e.png"%3E%3C/img%3E
+      %3C/p%3E%3Cp data-lake-id="ud318db46" id="ud318db46"%3E%3Cspan data-lake-id="u52bef7a2" id="u52bef7a2"%3E当调用 $__ 的时候 方法p 会执行 ，并输出 这是异或的p%3C/span%3E%3C/p%3E%3Cp data-lake-id="u3f427670" id="u3f427670"%3E%3Cspan data-lake-id="ucbee5a7e" id="u
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2218）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2218)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2218). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

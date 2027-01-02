@@ -1,0 +1,82 @@
+Id:
+VulnIde: 'vuln-Tss-5042'
+Name: 'SPON-IP网络对讲广播系统-任意文件上传-addscenedata'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/images/scene/{{filename}}.php'
+    Headers: |-
+      Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0a/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36
+      matchers: 
+    PostData: |-
+      - type: dsl
+      dsl:
+      - 'status_code == 200 && contains(body_2, "PHP Version")'%3C/pre%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】SPON-IP网络对讲广播系统-任意文件上传-addscenedata
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"hEQOl"}"%3E%3C/card%3E%3Ch2 data-lake-id="M1a7M" id="M1a7M"%3E%3Cspan data-lake-id="ubf58a3ef" id="ubf58a3ef"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"dcpZl"}"%3E%3C/card%3E%3Cp data-lake-id="u9c5ea590" id="u9c5ea590"%3E%3Cstrong%3E%3Cspan data-lake-id="ufd1c0063" id="ufd1c0063" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"Fcdfh"}"%3E%3C/card%3E%3Ch2 data-lake-id="h3vgm" id="h3vgm"%3E%3Cspan data-lake-id="u579436ce" id="u579436ce"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"Y9qUS"}"%3E%3C/card%3E%3Cp data-lake-id="u1538aea9" id="u1538aea9"%3E%3Cspan data-lake-id="u3ef033f3" id="u3ef033f3"%3ESPON世邦IP网络对讲广播系统是一种先进的通信解决方案，旨在提供高效的网络对讲和广播功能。%3C/span%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"WL90s"}"
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6625）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106625
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SPON-IP网络对讲广播系统-任意文件上传-addscenedata
+    Description: |
+      【语料描述】SPON-IP网络对讲广播系统-任意文件上传-addscenedata
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"hEQOl"}"%3E%3C/card%3E%3Ch2 data-lake-id="M1a7M" id="M1a7M"%3E%3Cspan data-lake-id="ubf58a3ef" id="ubf58a3ef"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"dcpZl"}"%3E%3C/card%3E%3Cp data-lake-id="u9c5ea590" id="u9c5ea590"%3E%3Cstrong%3E%3Cspan data-lake-id="ufd1c0063" id="ufd1c0063" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"Fcdfh"}"%3E%3C/card%3E%3Ch2 data-lake-id="h3vgm" id="h3vgm"%3E%3Cspan data-lake-id="u579436ce" id="u579436ce"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"Y9qUS"}"%3E%3C/card%3E%3Cp data-lake-id="u1538aea9" id="u1538aea9"%3E%3Cspan data-lake-id="u3ef033f3" id="u3ef033f3"%3ESPON世邦IP网络对讲广播系统是一种先进的通信解决方案，旨在提供高效的网络对讲和广播功能。%3C/span%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"WL90s"}"
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6625）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6625)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6625). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

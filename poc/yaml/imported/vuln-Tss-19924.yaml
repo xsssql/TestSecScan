@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-19924'
+Name: 'Aria2任意文件写入漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/reverse_shell.sh%EF%BC%89%E4%B8%8B%E8%BD%BD%E5%88%B0/etc/cron.d/%E7%9B%AE%E5%BD%95%E4%B8%8B%EF%BC%8C%E6%96%87%E4%BB%B6%E5%90%8D%E4%B8%BAshell%E3%80%82%E8%80%8C%E5%9C%A8debian%E4%B8%AD%EF%BC%8C/etc/cron.d%E7%9B%AE%E5%BD%95%E4%B8%8B%E7%9A%84%E6%89%80%E6%9C%89%E6%96%87%E4%BB%B6%E5%B0%86%E8%A2%AB%E4%BD%9C%E4%B8%BA%E8%AE%A1%E5%88%92%E4%BB%BB%E5%8A%A1%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6%EF%BC%88%E7%B1%BB%E4%BC%BCcrontab%EF%BC%89%E8%AF%BB%E5%8F%96%EF%BC%8C%E7%AD%89%E5%BE%85%E4%B8%80%E5%88%86%E9%92%9F%E4%B8%8D%E5%88%B0%E5%8D%B3%E6%88%90%E5%8A%9F%E5%8F%8D%E5%BC%B9shell%EF%BC%9A'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Aria2任意文件写入漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EAria2 任意文件写入漏洞%3C/h1%3E
+  %3Ch1%3EAria2 任意文件写入漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EAria2是一个命令行下轻量级、多协议、多来源的下载工具（支持 HTTP/HTTPS、FTP、BitTorrent、Metalink），内建XML-RPC和JSON-RPC接口。在有权限的情况下，我们可以使用RPC接口来操作aria2来下载文件，将文件下载至任意目录，造成一个任意文件写入漏洞。%3C/p%3E
+  %3Cp%3E参考阅读：%3Ca href="https://paper.seebug.org/120/"%3Ehttps://paper.seebug.org/120/%3C/a%3E%3C/p%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub启动漏洞环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E6800是aria2的rpc服务的默认端口，环境启动后，访问http://your-ip:6800/，发现服务已启动并且返回404页面。%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E因为rpc通信需要使用json或者xml，不太方便，所以我们可以借助第三方UI来和目标通信，如 %3Ca href="http://binux.github.io/yaaw/demo/"%3Ehttp://binux.github.io/yaaw/demo/%3C/a%3E 。%3C/p%3E
+  %3Cp%3E打开yaaw，点击配置按钮，填入运行aria2的目标域名：http://your-ip:6800/jsonrpc%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101584469914.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E然后点击Add，增加一个新的下载任务，将另一台VPS服务器上的反弹shell脚本下载至/etc/cron.d。%3C/p%3E
+  %3Cp%3E在Dir的位置填写下载至的目录，File Name处填写文件名。比如，我们通过写入一个crond任务来反弹shell：%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101585725189.png" alt="image"%3E%3C/p%3E
+  %
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-60661）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=160661
+  https://paper.seebug.org/120/
+  https://paper.seebug.org/120/%3C/a%3E%3C/p%3E
+  http://binux.github.io/yaaw/demo/
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Aria2任意文件写入漏洞
+    Description: |
+      【语料描述】Aria2任意文件写入漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EAria2 任意文件写入漏洞%3C/h1%3E
+      %3Ch1%3EAria2 任意文件写入漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EAria2是一个命令行下轻量级、多协议、多来源的下载工具（支持 HTTP/HTTPS、FTP、BitTorrent、Metalink），内建XML-RPC和JSON-RPC接口。在有权限的情况下，我们可以使用RPC接口来操作aria2来下载文件，将文件下载至任意目录，造成一个任意文件写入漏洞。%3C/p%3E
+      %3Cp%3E参考阅读：%3Ca href="https://paper.seebug.org/120/"%3Ehttps://paper.seebug.org/120/%3C/a%3E%3C/p%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub启动漏洞环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E6800是aria2的rpc服务的默认端口，环境启动后，访问http://your-ip:6800/，发现服务已启动并且返回404页面。%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E因为rpc通信需要使用json或者xml，不太方便，所以我们可以借助第三方UI来和目标通信，如 %3Ca href="http://binux.github.io/yaaw/demo/"%3Ehttp://binux.github.io/yaaw/demo/%3C/a%3E 。%3C/p%3E
+      %3Cp%3E打开yaaw，点击配置按钮，填入运行aria2的目标域名：http://your-ip:6800/jsonrpc%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101584469914.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E然后点击Add，增加一个新的下载任务，将另一台VPS服务器上的反弹shell脚本下载至/etc/cron.d。%3C/p%3E
+      %3Cp%3E在Dir的位置填写下载至的目录，File Name处填写文件名。比如，我们通过写入一个crond任务来反弹shell：%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101585725189.png" alt="image"%3E%3C/p%3E
+      %
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-60661）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-60661)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-60661). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

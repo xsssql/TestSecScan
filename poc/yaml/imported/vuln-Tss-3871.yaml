@@ -1,0 +1,103 @@
+Id:
+VulnIde: 'vuln-Tss-3871'
+Name: 'DeDecms远程写入漏洞webshell (dedecms漏洞)'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/gr/latexupdateHost**%20%E6%8E%A7%E5%88%B6%E7%9A%84%EF%BC%8C%E9%82%A3%E6%88%91%E4%BB%AC%E9%A6%96%E5%85%88%E5%88%A9%E7%94%A8%E4%BB%A3%E7%A0%81%E6%9D%A5%E6%94%B9%E5%86%99%0A**..%2Fdata%2Fadmin%2Fconfig_update.php**%20%E8%BF%99%E4%B8%AA%E6%96%87%E4%BB%B6%EF%BC%8C%E4%BD%BF%E6%88%91%E4%BB%AC%E5%8F%AF%E4%BB%A5%E8%87%AA%E5%AE%9A%E4%B9%89%0A'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/dedecms/demodata.a.txt'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      upload success
+      上传成功
+      save path
+      文件上传成功
+      shell.jpg
+      /scripts/
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-434'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】DeDecms远程写入漏洞webshell (dedecms漏洞)
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cp%3E%3Ca href="https://www.cnblogs.com/feixiablog/p/10399438.html" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E解释下Apache解析文件的流程：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E当Apache检测到一个文件有多个扩展名时，如1.php.bak，会从右向左判断，直到有一个Apache认识的扩展名。如果所有的扩展名Apache都不认识，那么变会按照httpd.conf配置中所指定的方式展示这个问题，一般默认情况下是“text/plain”这种方式。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E那么这样的话，像1.php.bak这样的文件名就会被当做php文件所解析。这也就是传说中的Apache解析漏洞。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E利用条件：首先，是目标站安装完cms后并没有删除install文件夹，漏洞文件为\install\index.php.bak 。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E目标站点的Apache存在文件解析漏洞。即index.php.bak文件会被当做PHP脚本解析，代码如下：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eelse if($step==11)
+  {
+   require_once('../data/admin/config_update.php');
+   $rmurl = $updateHost."dedecms/demodata.{$s_lang}.txt";
+   $sql_content = file_get_contents($rmurl);
+   $fp = fopen($install_demo_name,'w');
+   if(fwrite($fp,$sql_content))
+   echo ' <font color="green">[√]</font> 存在(您可以选择安装进行体验)';
+   else
+   echo ' <font color="red">[×]</font> 远程获取失败';
+   unset($sql_content);
+   fclose($fp);
+   exit();
+  }%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E原理：由于 %3Cstrong%3E远
+  
+  【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+  【语料来源】xsssql（xsssql/aid-2098）
+Solution: |-
+  上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102098
+  https://www.cnblogs.com/feixiablog/p/10399438.html
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: DeDecms远程写入漏洞webshell (dedecms漏洞)
+    Description: |
+      【语料描述】DeDecms远程写入漏洞webshell (dedecms漏洞)
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cp%3E%3Ca href="https://www.cnblogs.com/feixiablog/p/10399438.html" target="_blank" rel="noopener noreferrer"%3E原文链接%3C/a%3E%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E解释下Apache解析文件的流程：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E当Apache检测到一个文件有多个扩展名时，如1.php.bak，会从右向左判断，直到有一个Apache认识的扩展名。如果所有的扩展名Apache都不认识，那么变会按照httpd.conf配置中所指定的方式展示这个问题，一般默认情况下是“text/plain”这种方式。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E那么这样的话，像1.php.bak这样的文件名就会被当做php文件所解析。这也就是传说中的Apache解析漏洞。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E利用条件：首先，是目标站安装完cms后并没有删除install文件夹，漏洞文件为\install\index.php.bak 。%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E目标站点的Apache存在文件解析漏洞。即index.php.bak文件会被当做PHP脚本解析，代码如下：%3C/p%3E%3Cp%3E%3Cbr /%3E%3C/p%3E %3Cpre class="brush:bash;toolbar:false"%3Eelse if($step==11)
+      {
+       require_once('../data/admin/config_update.php');
+       $rmurl = $updateHost."dedecms/demodata.{$s_lang}.txt";
+       $sql_content = file_get_contents($rmurl);
+       $fp = fopen($install_demo_name,'w');
+       if(fwrite($fp,$sql_content))
+       echo ' <font color="green">[√]</font> 存在(您可以选择安装进行体验)';
+       else
+       echo ' <font color="red">[×]</font> 远程获取失败';
+       unset($sql_content);
+       fclose($fp);
+       exit();
+      }%3C/pre%3E%3Cp%3E%3Cbr /%3E%3C/p%3E%3Cp%3E原理：由于 %3Cstrong%3E远
+      
+      【判定依据】上传请求返回成功特征即判定（后续需人工确认落盘路径）。
+      【语料来源】xsssql（xsssql/aid-2098）
+    Solution: |
+      上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Upload (xsssql aid-2098)
+    Description: |
+      [Corpus] Arbitrary File Upload in the component described by the article (aid-2098). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Rename and isolate uploaded files, validate type/content against an allowlist, and disable execution on upload directories.
+    AffectedProducts: ""

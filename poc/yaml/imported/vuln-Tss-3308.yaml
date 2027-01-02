@@ -1,0 +1,81 @@
+Id:
+VulnIde: 'vuln-Tss-3308'
+Name: '（CVE-2019-11231）GetSimple CMS 远程命令执行'
+CVEId: 'CVE-2019-11231'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/getsimplecms/data/users/admin.xml'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/getsimplecms/data/other/authorization.xml'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2019-11231）GetSimple CMS 远程命令执行
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="8891a480" data-lake-id="00789ac93ceb23b5ef48199666ddfb7a"%3E（CVE-2019-11231）GetSimple CMS 远程命令执行%3C/h1%3E%3Cp data-lake-id="25e476e4c39346f7ec44137945deab9a"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="ab8a476099cbd05edd0d10b1d2943379"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="e27e1d5de25a43fcce27cd099ff815cd"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="b7dd691269218e6ac63523fb83e2b83e"%3E在GetSimple%3C/p%3E%3Cp data-lake-id="25865b699c564cb58541ae5f28510d4b"%3E3.3.15版本中，攻击者可以通过伪造管理员cookie，绕过身份验证登陆后台，进而通过后台编辑模板功能模块写入php代码，造成远程代码执行漏洞。%3C/p%3E%3Cp data-lake-id="93857bad4d97f593eb2089a70af5c475"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="999f352e623c08c2b84a5d57d8cf6628"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="5c3fc2fd6866300b25071f4b5b54bbb1"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="fc083378101df5e401b6be952db2a519"%3EGetSimple<=3.3.15%3C/p%3E%3Cp data-lake-id="497d97a6194cdff4ac8dad2d4066b236"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90" data-lake-id="1428eb405cf327e6dc8755c49511f5cf"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="f5a
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-447）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100447
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2019-11231）GetSimple CMS 远程命令执行
+    Description: |
+      【语料描述】（CVE-2019-11231）GetSimple CMS 远程命令执行
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="8891a480" data-lake-id="00789ac93ceb23b5ef48199666ddfb7a"%3E（CVE-2019-11231）GetSimple CMS 远程命令执行%3C/h1%3E%3Cp data-lake-id="25e476e4c39346f7ec44137945deab9a"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="ab8a476099cbd05edd0d10b1d2943379"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="e27e1d5de25a43fcce27cd099ff815cd"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="b7dd691269218e6ac63523fb83e2b83e"%3E在GetSimple%3C/p%3E%3Cp data-lake-id="25865b699c564cb58541ae5f28510d4b"%3E3.3.15版本中，攻击者可以通过伪造管理员cookie，绕过身份验证登陆后台，进而通过后台编辑模板功能模块写入php代码，造成远程代码执行漏洞。%3C/p%3E%3Cp data-lake-id="93857bad4d97f593eb2089a70af5c475"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="4cc3b3fb" data-lake-id="999f352e623c08c2b84a5d57d8cf6628"%3E二、漏洞影响%3C/h2%3E%3Cp data-lake-id="5c3fc2fd6866300b25071f4b5b54bbb1"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="fc083378101df5e401b6be952db2a519"%3EGetSimple<=3.3.15%3C/p%3E%3Cp data-lake-id="497d97a6194cdff4ac8dad2d4066b236"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="82e09e90" data-lake-id="1428eb405cf327e6dc8755c49511f5cf"%3E三、复现过程%3C/h2%3E%3Cp data-lake-id="f5a
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-447）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-447)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-447). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

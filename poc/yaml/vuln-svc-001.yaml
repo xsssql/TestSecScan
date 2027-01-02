@@ -1,0 +1,73 @@
+Checked: false
+Id: 0
+VulnIde: vuln-svc-001
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains_any
+    Content: ""
+    Logic: ""
+    SpecialRules:
+      - describe: 探测端口（默认 21；扫非默认端口改这里）
+        port: "21"
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: FTP 未授权访问（协议级）
+    Description: |-
+      协议级未授权访问检测（扫描节点内置检测器，按漏洞模板ID路由，**不依赖 yaml 探测规则**）。
+
+      判定依据：FTP 匿名登录：读 220 欢迎串 → USER anonymous → PASS 任意邮箱，回 230 即登录成功。
+      本检测器只做**只读握手**，不发任何写操作指令；探测端口默认 21，可在本模板「匹配规则 → 专项规则」里改 `port` 键扫非默认端口。
+      命中证据 = 服务返回的协议原文（漏洞详情里高亮）。
+    Solution: |-
+      关闭匿名登录（anonymous_enable=NO）并给 FTP 目录去掉写权限。
+      修复后复测：本模板应不再命中。
+    AffectedProducts: vsftpd / ProFTPD / Serv-U / FileZilla Server 等
+  en:
+    Name: FTP Unauthorized Access (protocol-level)
+    Description: |-
+      Protocol-level unauthorized-access detection (a built-in scanner-node detector routed by template ID; **no YAML probe rules involved**).
+
+      Judgment basis: FTP anonymous login: read the 220 banner → USER anonymous → PASS any e-mail; a 230 reply means login succeeded.
+      The detector performs a **read-only handshake** and never sends write commands; the probe port defaults to 21 and can be changed via the `port` key in this template's MatchRules → SpecialRules.
+      Evidence = the raw protocol response from the service (highlighted in the finding detail).
+    Solution: |-
+      Disable anonymous login (anonymous_enable=NO) and remove write permission from the FTP root.
+      Re-test after fixing: this template should no longer hit.
+    AffectedProducts: FTP Unauthorized Access (protocol-level) — vsftpd / ProFTPD / Serv-U / FileZilla Server 等
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0

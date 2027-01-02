@@ -1,0 +1,108 @@
+Id:
+VulnIde: 'vuln-Tss-20113'
+Name: 'CVE-2020-7471 Django SQL注入漏洞 '
+CVEId: 'CVE-2020-7471'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/en/3.0/ref/contrib/postgres/aggregates/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2020-7471 Django SQL注入漏洞 
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE-2020-7471 漏洞%3C/h1%3E
+  %3Ch3%3E漏洞原因%3C/h3%3E
+  %3Cp%3E摘录 CVE-2020-7471 对这个漏洞的描述：%3C/p%3E
+  %3Cblockquote%3E
+  %3Cp%3EDjango 1.11 before 1.11.28, 2.2 before 2.2.10, and 3.0 befor%3Cbr%3E
+  %3Ca href="https://xzfile.aliyuncs.com/media/upload/picture/20200211220845-04159e5a-4cd8-1.png"%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270512556400.png" alt="image"%3E%3C/a%3E%3Cbr%3E
+  e 3.0.3 allows SQL Injection if untrusted data is used as a StringAgg delimiter (e.g., in Django applications that offer downloads of data as a series of rows with a user-specified column delimiter). By passing a suitably crafted delimiter to a contrib.postgres.aggregates.StringAgg instance, it was possible to break escaping and inject malicious SQL.%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E可以看见这个漏洞的核心是 StringAgg 聚合函数的 delimiter 参数存在 SQL 注入漏洞。但是很快，为什么存在漏洞？怎么利用这个漏洞？二个问题在我心中油然而生，好奇心驱使我继续往下探索：%3C/p%3E
+  %3Ch3%3E官方修复%3C/h3%3E
+  %3Cp%3E首先在 Github 仓库查找 django 的 commit 记录，在这里不难发现官方对其的修复：%3C/p%3E
+  %3Cp%3E%3Ca href="https://github.com/django/django/commit/eb31d845323618d688ad429479c6dda973056136"%3Ehttps://github.com/django/django/commit/eb31d845323618d688ad429479c6dda973056136%3C/a%3E%3C/p%3E
+  %3Cp%
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-64622）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=164622
+  https://github.com/BaizeSec/bylibrary/tree/main/docs
+  https://xzfile.aliyuncs.com/media/upload/picture/20200211220845-04159e5a-4cd8-1.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270512556400.png
+  https://github.com/django/django/commit/eb31d845323618d688ad429479c6dda973056136
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2020-7471 Django SQL注入漏洞 
+    Description: |
+      【语料描述】CVE-2020-7471 Django SQL注入漏洞 
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE-2020-7471 漏洞%3C/h1%3E
+      %3Ch3%3E漏洞原因%3C/h3%3E
+      %3Cp%3E摘录 CVE-2020-7471 对这个漏洞的描述：%3C/p%3E
+      %3Cblockquote%3E
+      %3Cp%3EDjango 1.11 before 1.11.28, 2.2 before 2.2.10, and 3.0 befor%3Cbr%3E
+      %3Ca href="https://xzfile.aliyuncs.com/media/upload/picture/20200211220845-04159e5a-4cd8-1.png"%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250526/1748270512556400.png" alt="image"%3E%3C/a%3E%3Cbr%3E
+      e 3.0.3 allows SQL Injection if untrusted data is used as a StringAgg delimiter (e.g., in Django applications that offer downloads of data as a series of rows with a user-specified column delimiter). By passing a suitably crafted delimiter to a contrib.postgres.aggregates.StringAgg instance, it was possible to break escaping and inject malicious SQL.%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E可以看见这个漏洞的核心是 StringAgg 聚合函数的 delimiter 参数存在 SQL 注入漏洞。但是很快，为什么存在漏洞？怎么利用这个漏洞？二个问题在我心中油然而生，好奇心驱使我继续往下探索：%3C/p%3E
+      %3Ch3%3E官方修复%3C/h3%3E
+      %3Cp%3E首先在 Github 仓库查找 django 的 commit 记录，在这里不难发现官方对其的修复：%3C/p%3E
+      %3Cp%3E%3Ca href="https://github.com/django/django/commit/eb31d845323618d688ad429479c6dda973056136"%3Ehttps://github.com/django/django/commit/eb31d845323618d688ad429479c6dda973056136%3C/a%3E%3C/p%3E
+      %3Cp%
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-64622）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-64622)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-64622). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

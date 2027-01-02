@@ -1,0 +1,115 @@
+Id:
+VulnIde: 'vuln-Tss-19997'
+Name: 'Struts2S2-009远程代码执行漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/ajax/example5.action'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Struts2S2-009远程代码执行漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EStruts2 S2-009 远程代码执行漏洞%3C/h1%3E
+  %3Ch1%3EStruts2 S2-009 远程代码执行漏洞%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cblockquote%3E
+  %3Cp%3E前置阅读： 这个漏洞再次来源于s2-003、s2-005。了解该漏洞原理，需要先阅读s2-005的说明：%3Ca href="https://github.com/phith0n/vulhub/blob/master/struts2/s2-005/README.md"%3Ehttps://github.com/phith0n/vulhub/blob/master/struts2/s2-005/README.md%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E参考%3Ca href="https://www.t00ls.net/viewthread.php?tid=21197"%3EStruts2漏洞分析之Ognl表达式特性引发的新思路%3C/a%3E，文中说到，该引入ognl的方法不光可能出现在这个漏洞中，也可能出现在其他java应用中。%3C/p%3E
+  %3Cp%3EStruts2对s2-003的修复方法是禁止静态方法调用，在s2-005中可直接通过OGNL绕过该限制，对于#号，同样使用编码\u0023或\43进行绕过；于是Struts2对s2-005的修复方法是禁止\等特殊符号，使用户不能提交反斜线。%3C/p%3E
+  %3Cp%3E但是，如果当前action中接受了某个参数example，这个参数将进入OGNL的上下文。所以，我们可以将OGNL表达式放在example参数中，然后使用/helloword.acton?example=<OGNL statement>&(example)('xxx')=1的方法来执行它，从而绕过官方对#、\等特殊字符的防御。%3C/p%3E
+  %3Cp%3E漏洞详情:%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="http://struts.apache.org/docs/s2-009.html"%3Ehttp://struts.apache.org/docs/s2-009.html%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E漏洞影响%3C/h2%3E
+  %3Cp%3E影响版本: 2.1.0 - 2.3.1.1%3C/p%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub执行以下命令启动s2-009测试环境：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose build
+  docker-
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-61164）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=161164
+  https://github.com/phith0n/vulhub/blob/master/struts2/s2-005/README.md
+  https://github.com/phith0n/vulhub/blob/master/struts2/s2-005/README.md%3C/a%3E%3C/p%3E
+  http://struts.apache.org/docs/s2-009.html
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Struts2S2-009远程代码执行漏洞
+    Description: |
+      【语料描述】Struts2S2-009远程代码执行漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EStruts2 S2-009 远程代码执行漏洞%3C/h1%3E
+      %3Ch1%3EStruts2 S2-009 远程代码执行漏洞%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cblockquote%3E
+      %3Cp%3E前置阅读： 这个漏洞再次来源于s2-003、s2-005。了解该漏洞原理，需要先阅读s2-005的说明：%3Ca href="https://github.com/phith0n/vulhub/blob/master/struts2/s2-005/README.md"%3Ehttps://github.com/phith0n/vulhub/blob/master/struts2/s2-005/README.md%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E参考%3Ca href="https://www.t00ls.net/viewthread.php?tid=21197"%3EStruts2漏洞分析之Ognl表达式特性引发的新思路%3C/a%3E，文中说到，该引入ognl的方法不光可能出现在这个漏洞中，也可能出现在其他java应用中。%3C/p%3E
+      %3Cp%3EStruts2对s2-003的修复方法是禁止静态方法调用，在s2-005中可直接通过OGNL绕过该限制，对于#号，同样使用编码\u0023或\43进行绕过；于是Struts2对s2-005的修复方法是禁止\等特殊符号，使用户不能提交反斜线。%3C/p%3E
+      %3Cp%3E但是，如果当前action中接受了某个参数example，这个参数将进入OGNL的上下文。所以，我们可以将OGNL表达式放在example参数中，然后使用/helloword.acton?example=<OGNL statement>&(example)('xxx')=1的方法来执行它，从而绕过官方对#、\等特殊字符的防御。%3C/p%3E
+      %3Cp%3E漏洞详情:%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="http://struts.apache.org/docs/s2-009.html"%3Ehttp://struts.apache.org/docs/s2-009.html%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E漏洞影响%3C/h2%3E
+      %3Cp%3E影响版本: 2.1.0 - 2.3.1.1%3C/p%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub执行以下命令启动s2-009测试环境：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose build
+      docker-
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-61164）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-61164)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-61164). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

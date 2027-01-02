@@ -1,0 +1,79 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-socks
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SOCKS5 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送 SOCKS5 方法协商（05 01 00，仅提议 NO-AUTH），响应 05 xx 确认组件；服务器选中 NO-AUTH（05 00）表示无需认证即可代理，命中「开放代理」规则（Match 正则精确限定 05 00，要求认证的 05 02 不误报）。
+      识别成功后资产 Service 记为 socks；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板内置 1 条「CVE 规则」（UNAUTH-SOCKS5）。SOCKS 协议不回显产品版本。
+    Solution: 组件识别本身无风险；若命中 UNAUTH-SOCKS5，启用认证并限制访问来源。
+    AffectedProducts: Dante / 3proxy / 各类代理软件
+  en:
+    Name: SOCKS5 component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends a SOCKS5 method negotiation (05 01 00, NO-AUTH only). A 05 xx reply confirms the component; the server choosing NO-AUTH (05 00) means proxying works without credentials and hits the open-proxy rule (Match regex gated to 05 00 exactly; an auth-required 05 02 is not a finding).
+      On success the asset Service is recorded as socks; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      Bundled 1 "CVE rule" (UNAUTH-SOCKS5). The SOCKS protocol does not echo product versions.
+    Solution: Identification itself is risk-free; if UNAUTH-SOCKS5 hits, enable authentication and restrict sources.
+    AffectedProducts: Dante / 3proxy / misc proxy software
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: socks
+  Network: tcp
+  TLSMode: plain
+  Ports: "1080"
+  Steps:
+    - SendHex: "050100"
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^\x05
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-SOCKS5
+    MinVer: ""
+    MaxVer: ""
+    Level: medium
+    Title: SOCKS5 代理无需认证（开放代理）
+    FixedHint: 启用用户名/密码认证并限制访问来源；公网开放代理会被滥用于中转攻击
+    Match: ^\x05\x00

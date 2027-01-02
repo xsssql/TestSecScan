@@ -1,0 +1,70 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv4-docker-daemon-version-unauth
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /version
+    Headers: ''
+    PostData: ''
+    AdditionalParams: ''
+    Remark: Docker daemon 2375 端口未授权访问探测（只读 /version 元信息）
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: |-
+      ApiVersion
+      MinAPIVersion
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: '10.0'
+Fingerprint: ''
+Lang: [go]
+Tags: [unauth, info-leak]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Docker daemon API 未授权访问漏洞
+    Description: |
+      Docker daemon 以 tcp 方式监听（默认 2375/2376）且未启用 TLS 客户端
+      认证时，攻击者可未经授权调用 HTTP API，进而创建挂载宿主机根目录的
+      容器实现宿主机完全控制。
+      判定依据：GET /version 返回包含 ApiVersion 与 MinAPIVersion 字段的
+      JSON（Docker Engine 专属字段组合），两个关键字同时出现才判定，
+      误报率低；本探测只读元信息，不创建容器、无破坏性。已知边界：
+      需要目标将 daemon 以 TCP 方式暴露；启用了 TLS 双向认证时不可达。
+    Solution: |
+      禁止 Docker daemon 以 0.0.0.0 TCP 方式监听；必须远程访问时启用
+      TLS 双向认证（2376）；用防火墙限制 2375/2376 端口来源。
+  en:
+    Name: Docker Daemon API Unauthorized Access
+    Description: |
+      When Docker daemon listens over TCP (default 2375/2376) without TLS
+      client authentication, attackers can call the HTTP API
+      unauthenticated and mount the host root filesystem into a container
+      for full host takeover.
+      Detection: GET /version returns JSON containing both ApiVersion and
+      MinAPIVersion (Docker Engine specific fields), matched together for a
+      low false positive; the probe is read-only and creates nothing.
+      Known limitation: requires the daemon to be exposed over TCP; TLS
+      mutual auth deployments are not reachable.
+    Solution: |
+      Do not expose Docker daemon over 0.0.0.0 TCP; use TLS mutual
+      authentication (2376) when remote access is required; restrict
+      2375/2376 via firewall rules.

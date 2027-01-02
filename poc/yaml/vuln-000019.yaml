@@ -1,0 +1,114 @@
+Checked: false
+Id: 0
+VulnIde: vuln-000019
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs: []
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: ""
+    Logic: and
+    SpecialRules:
+      - remark: 相似度阈值（百分比）：高权限基线与"换成低权限认证"的响应相似度 ≥ 该值 ⇒ 疑似越权
+        similarity: "80"
+      - maxlow: "8"
+        remark: 每个高权限数据包最多对比几个低权限标记包（防标记过多时请求量放大）
+TestDepth: pack
+Verification: unverified
+Confidence: 70
+Author: ""
+CweId: "639"
+CvssScore: "8.1"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 越权访问（高/低权限会话对比）
+    Description: |-
+      扫描节点内置特权检测（按漏洞模板ID自动路由，**不依赖 yaml 探测规则**）。
+
+      【前置条件】任务里必须有**权限标记**：在「新建Web任务 > 扫描URL」表格中右键把数据包标记为
+      「高权限账号 / 低权限账号」（随任务配置持久化）。本检测器只由**高权限标记包**驱动，
+      且必须至少有一个低权限标记包，否则跳过且不发请求。
+
+      【判定方式】每个高权限标记包发三个请求：r0 高权限原会话（基线）→ r1 把认证头整组换成
+      低权限包的 → r2 清空全部认证头。
+      ① 若 r1 与 r0 状态码一致、r0 为 2xx 且有内容、相似度 ≥ 阈值（默认 80%）⇒ 疑似越权；
+      ② 若 r2 与 r1 相似度也 ≥ 阈值 ⇒ **判为误报不上报**（无认证也能访问 ⇒ 该接口本不需要权限；
+      也顺带兜住"三份响应都是登录页/404"这类因为都一样而相似的情形）。
+
+      相似度 = 响应体 4-gram Jaccard（与"未授权访问"检测同一套，对动态内容鲁棒）。
+      静态资源（.js/.css/图片/字体/媒体）一律排除；低权限包无认证信息则跳过；DELETE 不重放。
+
+      【已知边界】相似度是线索而非利用证明（两个标记包若是同一账号的抓包，会误判为越权
+      —— 那是标记用错）；重放写请求（POST/PUT/PATCH）有副作用风险，建议配合「扫描过滤规则」；
+      同一高权限包在一个任务里只对比一次。
+    Solution: |-
+      服务端对每一次请求独立鉴权：按会话/令牌解析出的身份判断其是否有权访问该资源与操作
+      （资源级授权，而不是只在登录时校验一次）；水平越权校验资源归属，垂直越权校验角色/权限点；
+      统一收敛到服务端授权中间件，越权时返回 403 且不返回任何业务数据。
+    AffectedProducts: 存在越权（访问控制缺失）的 Web 应用与 API
+  en:
+    Name: Broken Access Control (High/Low Privilege Session Comparison)
+    Description: |-
+      Scanner-node built-in privileged detection (routed by template ID, **not driven by yaml rules**).
+
+      [Preconditions] The task must contain **privilege marks**: right-click a packet in
+      "New Web Task > Scan URLs" and mark it as "High-Privilege Account" / "Low-Privilege Account"
+      (marks are persisted with the task config). This detector is driven only by
+      **high-privilege marked packets** and requires at least one low-privilege marked packet;
+      otherwise it skips without sending any request.
+
+      [Method] For each high-privilege marked packet three requests are sent: r0 the original
+      high-privilege session (baseline) → r1 with all credential headers replaced by the
+      low-privilege packet's → r2 with every credential header cleared.
+      (1) If r1 matches r0 in status code, r0 is 2xx with real content, and similarity >= the
+      threshold (80% by default) => suspected broken access control.
+      (2) If the similarity between r2 and r1 is also >= the threshold => reported as a
+      **false positive and suppressed** (reachable without any credential means the endpoint
+      needs no authorization; this also covers the "all three responses are the login page / 404"
+      case, where everything looks similar because it is all the same page).
+
+      Similarity = 4-gram Jaccard over the response body (same metric as the built-in
+      unauthorized-access detection; robust to dynamic content).
+      Static resources (.js/.css/images/fonts/media) are excluded; a low-privilege packet without
+      credentials is skipped; DELETE is never replayed.
+
+      [Known limits] Similarity is a lead, not proof of exploitability (marking two captures of the
+      same account would be reported as broken access control - that is a marking mistake);
+      replaying write requests (POST/PUT/PATCH) may have side effects, so constrain the scope with
+      the scan filter rules; the same high-privilege packet is compared only once per task.
+    Solution: |-
+      Authorize every single request on the server: derive the identity from the session/token and
+      check whether that identity may access the resource and operation (resource-level
+      authorization instead of a one-time check at login); enforce ownership checks for horizontal
+      issues and role/permission checks for vertical ones; centralize this in server-side
+      authorization middleware and answer 403 without any business data on denial.
+    AffectedProducts: Web applications and APIs with broken access control
+PocType: yaml
+AddTime: 2026-10-16T00:00:00+08:00
+References: https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

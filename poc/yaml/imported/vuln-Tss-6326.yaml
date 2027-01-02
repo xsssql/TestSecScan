@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-6326'
+Name: '代码审计：BlueCMS v1.6'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/s/79b5df8108f240'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】代码审计：BlueCMS v1.6
+  
+  【复现要点（语料节选）】
+  %3Cblockquote%3E
+  %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/vvUqVi5VIaYavEK38SgBwg"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+  %3C/blockquote%3E
+  %3Cp%3E  发现公众号上好像没什么代码审计的文章，于是便把之前自己的笔记拿过来给大家分享一下，这个 cms 基本已经被玩烂了，但是还是有一些学习意义的。%3C/p%3E
+  %3Cp%3E源码下载地址：https://cowtransfer.com/s/79b5df8108f240%3C/p%3E
+  %3Cp%3E目录结构如下%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689519480328.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E搭建过程不再赘述。%3C/p%3E
+  %3Cp%3E对于这类比较小的 cms，可以通过 seay 代码审计工具快速审计。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689520418516.png" alt="image"%3E%3C/p%3E
+  %3Cp%3ESQL 注入漏洞：%3C/p%3E
+  %3Cp%3E第一处、ad_js.php：%3C/p%3E
+  %3Cp%3E代码逻辑很简单，如下：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689521676227.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E而这个代码基本上可以说是没有任何防护的直接将传递的字符串带入到了 SQL 语句进行查询，而在这之前，文件的开始，会包含一个 common.inc.php 文件，%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689522192078.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E我们跟进看一下。其内容需要我们注意的是：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689523948912.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Emagic_quotes_gpc 函数在 ph
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-12526）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=112526
+  https://mp.weixin.qq.com/s/vvUqVi5VIaYavEK38SgBwg
+  https://poc.xsssql.com/ueditor/php/upload/image/20240630/1719689519480328.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 代码审计：BlueCMS v1.6
+    Description: |
+      【语料描述】代码审计：BlueCMS v1.6
+      
+      【复现要点（语料节选）】
+      %3Cblockquote%3E
+      %3Cp%3E本文由 %3Ca href="http://ksria.com/simpread/"%3E简悦 SimpRead%3C/a%3E 转码， 原文地址 %3Ca href="https://mp.weixin.qq.com/s/vvUqVi5VIaYavEK38SgBwg"%3Emp.weixin.qq.com%3C/a%3E%3C/p%3E
+      %3C/blockquote%3E
+      %3Cp%3E  发现公众号上好像没什么代码审计的文章，于是便把之前自己的笔记拿过来给大家分享一下，这个 cms 基本已经被玩烂了，但是还是有一些学习意义的。%3C/p%3E
+      %3Cp%3E源码下载地址：https://cowtransfer.com/s/79b5df8108f240%3C/p%3E
+      %3Cp%3E目录结构如下%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689519480328.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E搭建过程不再赘述。%3C/p%3E
+      %3Cp%3E对于这类比较小的 cms，可以通过 seay 代码审计工具快速审计。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689520418516.png" alt="image"%3E%3C/p%3E
+      %3Cp%3ESQL 注入漏洞：%3C/p%3E
+      %3Cp%3E第一处、ad_js.php：%3C/p%3E
+      %3Cp%3E代码逻辑很简单，如下：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689521676227.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E而这个代码基本上可以说是没有任何防护的直接将传递的字符串带入到了 SQL 语句进行查询，而在这之前，文件的开始，会包含一个 common.inc.php 文件，%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689522192078.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E我们跟进看一下。其内容需要我们注意的是：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240630/1719689523948912.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Emagic_quotes_gpc 函数在 ph
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-12526）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-12526)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-12526). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

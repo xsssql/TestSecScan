@@ -1,0 +1,129 @@
+Id:
+VulnIde: 'vuln-Tss-4763'
+Name: '用友U8 cloud ESBInvokerServlet 反序列化漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/servlet/ESBInvokerServlet'
+    Headers: |-
+      Accept: */*
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.5112.102 Safari/537.36
+      Content-Type: application/x-www-form-urlencoded
+    PostData: |-
+      漏洞复现成功
+      收起
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      java.io
+      rmi://
+      ldap://
+      ClassicTransformer
+      Bindings
+      RMI
+      JNDI
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-502'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】用友U8 cloud ESBInvokerServlet 反序列化漏洞
+  
+  【复现要点（语料节选）】
+  %3Cbr%3E用友U8 cloud ESBInvokerServlet 反序列化漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+   %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u7528\u53cbU8cloudESBInvokerServlet\u53cd\u5e8f\u5217\u5316\u6f0f\u6d1e.docx" title="用友U8 cloud ESBInvokerServlet 反序列化漏洞.docx"%3E用友U8 cloud ESBInvokerServlet 反序列化漏洞.docx%3C/a%3E %3C/img%3E
+  %3C/p%3E
+  %3Cbr%3E%3Cbr%3E
+  
+  代码分析
+  通过分析程序的web.xml可以得知所有以/service和servlet开头的路用都是有NCInvokerServlet处理
+  跟进该类后发现，无论是get还是post都由doAction方法处理
+  通过分析该方法发现，支持两种路由。
+  分别是/~开头的，可以传入模块和具体服务名进行调用。另一种则是直接调用
+  继续往下走发现，把获取到的，模块名和服务名传入了getServiceObject方法进行处理
+  进来后，会对模块为空进行单独处理
+  getInstance方法会获取到一个默认实例。
+  随后调研对应的lookup方法获取对应的service对象。
+  用友所有的组件(服务)都是写在upm文件里面，有项目启动时扫描注册。Upm文件里面包括了模块和服务。
+  访问时，会通过lookup方法在上下文中查找对应的对象。
+  通过upm可以找到漏洞对应的服务名和对应的类
+  即可拼出路由/servlet/ESBInvokerServlet。漏洞很简单，获取到数据流就直接进行了反序列化。
+  收起
+  漏洞利用与分析
+  通过burp发包
+  POST /servlet/ESBInvokerServlet HTTP/1.1
+  Host: 192.168.0.100:8088
+  Accept-Encoding: gzip, deflate
+  Accept: */*
+  Accept-Language: en-US;q=0.9,en;q=0.8
+  User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Geck
+  
+  【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+  【语料来源】xsssql（xsssql/aid-5639）
+Solution: |-
+  禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=105639
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 用友U8 cloud ESBInvokerServlet 反序列化漏洞
+    Description: |
+      【语料描述】用友U8 cloud ESBInvokerServlet 反序列化漏洞
+      
+      【复现要点（语料节选）】
+      %3Cbr%3E用友U8 cloud ESBInvokerServlet 反序列化漏洞，当前文章暂无详细信息,具体详细信息请参考附件内容%3Cbr%3E%3Cbr%3E%3Cp style="line-height: 20px;"%3E
+       %3Cimg style="vertical-align: middle; margin-right: 20px;" src="/css/img/unknown.png"/%3E%3Ca style="font-size:20px; color:#0066cc;" href="/file/file/2024/20240516/\u7528\u53cbU8cloudESBInvokerServlet\u53cd\u5e8f\u5217\u5316\u6f0f\u6d1e.docx" title="用友U8 cloud ESBInvokerServlet 反序列化漏洞.docx"%3E用友U8 cloud ESBInvokerServlet 反序列化漏洞.docx%3C/a%3E %3C/img%3E
+      %3C/p%3E
+      %3Cbr%3E%3Cbr%3E
+      
+      代码分析
+      通过分析程序的web.xml可以得知所有以/service和servlet开头的路用都是有NCInvokerServlet处理
+      跟进该类后发现，无论是get还是post都由doAction方法处理
+      通过分析该方法发现，支持两种路由。
+      分别是/~开头的，可以传入模块和具体服务名进行调用。另一种则是直接调用
+      继续往下走发现，把获取到的，模块名和服务名传入了getServiceObject方法进行处理
+      进来后，会对模块为空进行单独处理
+      getInstance方法会获取到一个默认实例。
+      随后调研对应的lookup方法获取对应的service对象。
+      用友所有的组件(服务)都是写在upm文件里面，有项目启动时扫描注册。Upm文件里面包括了模块和服务。
+      访问时，会通过lookup方法在上下文中查找对应的对象。
+      通过upm可以找到漏洞对应的服务名和对应的类
+      即可拼出路由/servlet/ESBInvokerServlet。漏洞很简单，获取到数据流就直接进行了反序列化。
+      收起
+      漏洞利用与分析
+      通过burp发包
+      POST /servlet/ESBInvokerServlet HTTP/1.1
+      Host: 192.168.0.100:8088
+      Accept-Encoding: gzip, deflate
+      Accept: */*
+      Accept-Language: en-US;q=0.9,en;q=0.8
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Geck
+      
+      【判定依据】反序列化利用特征（rmi/ldap 调用迹象）即判定。
+      【语料来源】xsssql（xsssql/aid-5639）
+    Solution: |
+      禁止反序列化不可信数据，升级组件版本，采用白名单类过滤与运行时防护。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Insecure Deserialization (xsssql aid-5639)
+    Description: |
+      [Corpus] Insecure Deserialization in the component described by the article (aid-5639). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never deserialize untrusted data; upgrade affected libraries; apply class allowlisting and runtime protection.
+    AffectedProducts: ""

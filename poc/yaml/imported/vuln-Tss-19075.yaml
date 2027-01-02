@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-19075'
+Name: 'emlog pro 后台邮件通知不支持 Outlook 邮箱修复'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/posts/m8B3'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】emlog pro 后台邮件通知不支持 Outlook 邮箱修复
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  <h1>emlog pro 后台邮件通知不支持 Outlook 邮箱修复</h1><div class="line-numbers my-3 article-content markdown">
+                      <h2>前言</h2>
+  <p>缘起是博客的邮件通知插件突然挂掉了，在修的过程中，发现后台有个邮件通知功能，主要是用于找回密码，注册验证这类作用，测试了下也不行，就顺手修复了在此小计（<del>水文</del>）一篇</p>
+  <h2>问题&amp;解决</h2>
+  <p>主要是 Outlook 邮箱的 SMTP 使用的是 STARTTLS：</p>
+  <pre><code>STARTTLS，是一种明文通信协议的扩展，能够让明文的通信连线直接成为加密连线（使用SSL或TLS加密），而不需要使用另一个特别的端口来进行加密通信，属于机会性加密。</code></pre>
+  <p>此种协议的安全相关参考此文: <a href="https://www.4hou.com/posts/m8B3">电子邮件环境下STARTTLS的安全性分析</a></p>
+  <p>邮件通知功能原来的关键代码如下：</p>
+  <pre><code class="language-php">$mail = new PHPMailer(true);
+  $mail-&gt;IsSMTP();                                       // SMTP 使用smtp鉴权方式发送邮件
+  $mail-&gt;CharSet = 'UTF-8';                              // 字符编码
+  $mail-&gt;SMTPAuth = true;                                // 开启认证
+  $mail-&gt;SMTPSecure = 'ssl';                             // 设置使用 ssl 加密方式登录鉴权
+  $mail-&gt;Port = $data["smtp_port"];                      // 端口
+  $mail-&gt;Host = $data["smtp_server"];                    // STMP 服务器地址
+  $mail-&gt;Username = $data["smtp_mail"];                  // 邮箱账号
+  $mail-&gt;Password = $data["smtp_pw"];                    // SMTP 授权码
+  $mail-&gt;From = $data["smtp_m
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49112）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149112
+  https://github.com/emlog/emlog/blob/0d5995798d6389743d5312db77169c709cfd0c8c/admin/setting.php#L308
+  https://mrxn.net/content/uploadfile/202206/d8151655650494.jpg
+  https://mrxn.net/content/uploadfile/202206/thum-d8151655650494.jpg
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: emlog pro 后台邮件通知不支持 Outlook 邮箱修复
+    Description: |
+      【语料描述】emlog pro 后台邮件通知不支持 Outlook 邮箱修复
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      <h1>emlog pro 后台邮件通知不支持 Outlook 邮箱修复</h1><div class="line-numbers my-3 article-content markdown">
+                          <h2>前言</h2>
+      <p>缘起是博客的邮件通知插件突然挂掉了，在修的过程中，发现后台有个邮件通知功能，主要是用于找回密码，注册验证这类作用，测试了下也不行，就顺手修复了在此小计（<del>水文</del>）一篇</p>
+      <h2>问题&amp;解决</h2>
+      <p>主要是 Outlook 邮箱的 SMTP 使用的是 STARTTLS：</p>
+      <pre><code>STARTTLS，是一种明文通信协议的扩展，能够让明文的通信连线直接成为加密连线（使用SSL或TLS加密），而不需要使用另一个特别的端口来进行加密通信，属于机会性加密。</code></pre>
+      <p>此种协议的安全相关参考此文: <a href="https://www.4hou.com/posts/m8B3">电子邮件环境下STARTTLS的安全性分析</a></p>
+      <p>邮件通知功能原来的关键代码如下：</p>
+      <pre><code class="language-php">$mail = new PHPMailer(true);
+      $mail-&gt;IsSMTP();                                       // SMTP 使用smtp鉴权方式发送邮件
+      $mail-&gt;CharSet = 'UTF-8';                              // 字符编码
+      $mail-&gt;SMTPAuth = true;                                // 开启认证
+      $mail-&gt;SMTPSecure = 'ssl';                             // 设置使用 ssl 加密方式登录鉴权
+      $mail-&gt;Port = $data["smtp_port"];                      // 端口
+      $mail-&gt;Host = $data["smtp_server"];                    // STMP 服务器地址
+      $mail-&gt;Username = $data["smtp_mail"];                  // 邮箱账号
+      $mail-&gt;Password = $data["smtp_pw"];                    // SMTP 授权码
+      $mail-&gt;From = $data["smtp_m
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49112）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49112)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49112). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

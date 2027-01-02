@@ -1,0 +1,118 @@
+Id:
+VulnIde: 'vuln-Tss-4027'
+Name: '无参数RCE'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/b.php?code=eval'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】无参数RCE
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="D7S0F" id="D7S0F"%3E%3Cspan data-lake-id="ud411cfdb" id="ud411cfdb"%3E函数名称解析%3C/span%3E%3C/h1%3E %3Cpre class="brush:bash;toolbar:false"%3Earray_reverse()
+  将整个数组倒过来，有的时候当我们想读的文件比较靠后时，就可以用这个函数把它倒过来，
+  就可以少用几个next()
+  highlight_file()
+  打印输出或者返回 filename 文件中语法高亮版本的代码，相当于就是用来读取文件的
+  chdir()
+  这个函数是用来跳目录的，有时想读的文件不在当前目录下就用这个来切换，
+  因为scandir()会将这个目录下的文件和目录都列出来，那么利用操作数组的函数将内部指针移到
+  我们想要的目录上然后直接用chdir切就好了，如果要向上跳就要构造chdir('..')
+  current(pos) 
+  current()函数，这个函数的作用是返回数组中的当前单元，而它的默认是第一个单元%3C/pre%3E %3Cpre class="brush:bash;toolbar:false"%3E可以配合 数组的指针，倒序，等各种方式找到我们的文件。
+  getcwd()：取得当前工作目录，成功则返回当前工作目录，失败返回 FALSE。
+  dirname()：返回路径中的目录部分，返回 path 的父目录。 如果在 path 中没有斜线，
+   则返回一个点（’.‘），表示当前目录。否则返回的是把 path 中结尾的 /component（最后一个斜线以及后面部分）
+   去掉之后的字符串(也就是上级目录的文件路径)。
+  chdir()：改变目录，成功时返回 TRUE， 或者在失败时返回 FALSE。
+  scandir()：列出指定路径中的文件和目录。成功则返回包含有文件名的数组，如果失败则返回 FALSE。
+   如果 directory 不是个目录，则返回布尔值 FALSE 并生成一条 E_WARNING 级的错误。
+  array_flip()：交换数组中的键和值，成功时返回交换后的数组，如果失败返回 NULL。
+  array_rand()：从数组中随机取出一个或多个单元，如果只取出一个(默认为1)，
+  array_
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-2219）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=102219
+  https://xz.aliyun.com/t/9360?time__1311=n4%2BxuDgD9DyiGQYDQNDsR3hoaKD%3DkDcDGquuwD&alichlgref=https%3A%2F%2Fwww.baidu.com%2Flink%3Furl%3DFp1Z5x2fpVbCvJUJ8f3aU8ewElWBZR9xYIRp-GuaLNg2Sgpn3QMNJA__p4bOh3QF%26wd%3D%26eqid%3D9cc6beea000bb4b80000000665b4c92c
+  https://xz.aliyun.com/t/10780?time__1311=mq%2BxB7DQ0QnDRDBdPoGkbDk8PD%3DN0tx&alichlgref=https%3A%2F%2Fwww.google.com%2F#toc-19%3C/pre%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 无参数RCE
+    Description: |
+      【语料描述】无参数RCE
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="D7S0F" id="D7S0F"%3E%3Cspan data-lake-id="ud411cfdb" id="ud411cfdb"%3E函数名称解析%3C/span%3E%3C/h1%3E %3Cpre class="brush:bash;toolbar:false"%3Earray_reverse()
+      将整个数组倒过来，有的时候当我们想读的文件比较靠后时，就可以用这个函数把它倒过来，
+      就可以少用几个next()
+      highlight_file()
+      打印输出或者返回 filename 文件中语法高亮版本的代码，相当于就是用来读取文件的
+      chdir()
+      这个函数是用来跳目录的，有时想读的文件不在当前目录下就用这个来切换，
+      因为scandir()会将这个目录下的文件和目录都列出来，那么利用操作数组的函数将内部指针移到
+      我们想要的目录上然后直接用chdir切就好了，如果要向上跳就要构造chdir('..')
+      current(pos) 
+      current()函数，这个函数的作用是返回数组中的当前单元，而它的默认是第一个单元%3C/pre%3E %3Cpre class="brush:bash;toolbar:false"%3E可以配合 数组的指针，倒序，等各种方式找到我们的文件。
+      getcwd()：取得当前工作目录，成功则返回当前工作目录，失败返回 FALSE。
+      dirname()：返回路径中的目录部分，返回 path 的父目录。 如果在 path 中没有斜线，
+       则返回一个点（’.‘），表示当前目录。否则返回的是把 path 中结尾的 /component（最后一个斜线以及后面部分）
+       去掉之后的字符串(也就是上级目录的文件路径)。
+      chdir()：改变目录，成功时返回 TRUE， 或者在失败时返回 FALSE。
+      scandir()：列出指定路径中的文件和目录。成功则返回包含有文件名的数组，如果失败则返回 FALSE。
+       如果 directory 不是个目录，则返回布尔值 FALSE 并生成一条 E_WARNING 级的错误。
+      array_flip()：交换数组中的键和值，成功时返回交换后的数组，如果失败返回 NULL。
+      array_rand()：从数组中随机取出一个或多个单元，如果只取出一个(默认为1)，
+      array_
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-2219）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-2219)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-2219). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

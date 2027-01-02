@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-snmp
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SNMP 组件探测（UDP）
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-24）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——发送 SNMPv1 community=public 的 sysDescr.0 GET 请求，收到响应即确认（默认团体名可用本身即风险，可在此模板添加无区间规则上报「SNMP 默认团体名」类漏洞）；版本从 sysDescr 文本提取（留空待整理）。
+      识别成功后资产 Service 记为 snmp，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      种子未内置任何 CVE 规则——请按官方通告整理后在此模板的「CVE 规则」中添加（格式见 md/主机漏洞模板编写指南.md），避免使用未经核实的区间造成误报。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: net-snmp / 各网络设备
+  en:
+    Name: SNMP component probe (UDP)
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-24): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — send an SNMPv1 sysDescr.0 GET with community=public; any response confirms the component (a working default community is itself a risk — add a no-range rule for a "SNMP default community" finding); version from sysDescr text (left empty).
+      On success the asset Service is recorded as snmp; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      No CVE rules are bundled in this seed — add them per official advisories (format in md/主机漏洞模板编写指南.md) to avoid false positives from unverified ranges.
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: net-snmp / 各网络设备
+PocType: yaml
+AddTime: 2026-10-24T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: snmp
+  Network: udp
+  TLSMode: plain
+  Ports: "161"
+  Steps:
+    - SendHex: 302602010004067075626c6963a019020101020100020100300e300c06082b0601020101010500
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: \x02\x01\x00
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

@@ -121,6 +121,8 @@ type Session struct {
 	trafficApproved map[string]bool
 	judgeCache      map[string]llmJudgeVerdict
 	browserReqSeq   map[string]int // 浏览器 CDP RequestID → 流水序号（回填状态码用）
+	trafficBuf      []trafficEntry  // 待推送 GUI 的流水批次缓冲（2027-01-02，见 trafficEmitLocked）
+	trafficTimer    *time.Timer     // 批量推送的延时器（nil = 没有待推的）
 
 	// 会话沙盒权限（2026-09-05 新增，GUI 交互引导切换，运行时可变）：
 	// full=完全访问（危险动作自动放行留痕）/ safe=安全模式（强制危险动作确认）/

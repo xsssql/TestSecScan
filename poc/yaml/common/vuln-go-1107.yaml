@@ -1,0 +1,76 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-1107
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求接口，按 JSON 路径读取字段并与期望值比对
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: expr
+    ResponseIndex: 0
+    Target: body
+    Condition: ""
+    Content: $hit == true
+    Logic: ""
+    AdditionalParams: |-
+      $v=jsonGet(GetRespBody(0), status)
+      $hit=contains($v, OK)
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-306
+CvssScore: "8.1"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: MinIO 控制台未授权
+    Description: |-
+      MinIO 管理接口暴露
+      从响应里按 JSON 路径 `status` 取值，值中包含 `OK` 即判定为未授权/信息泄露。
+      响应不是合法 JSON 时 jsonGet 取不到值 → 不命中（不会误报）；字段名随应用不同，示例路径 `status` 需按实际接口调整。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 开启认证与安全配置
+    AffectedProducts: 暴露 JSON 接口的应用（示例字段 status）
+  en:
+    Name: MinIO Console Unauthorized Access
+    Description: |-
+      MinIO management API exposed
+      Reads the value at JSON path `status` from the response; if the value contains `OK`, it is judged as unauthorized access/information disclosure.
+      If the response is not valid JSON, jsonGet gets no value → no match (no false positives); field names vary between applications, and the sample path `status` needs to be adjusted to the actual API.
+      Migrated from Go hot-load POC (2026-09-20): the same detection logic has been reimplemented with the yaml engine; loading and execution no longer go through the yaegi interpreter.
+    Solution: Enable authentication and secure configuration
+    AffectedProducts: 'Applications exposing JSON APIs (sample field: status)'
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

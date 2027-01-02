@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-ssdp
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: SSDP 组件探测（UDP）
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26；UDP 直发 1900）：主机扫描发送 SSDP M-SEARCH（ST=ssdp:all），UPnP 设备回 HTTP/1.1 200 OK 描述报文确认组件；SERVER 头（如 "Linux/5.15.0, UPnP/1.0, MiniUPnPd/2.2.1"）作为版本信息提取入资产。
+      识别成功后资产 Service 记为 ssdp；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——SSDP 应答是协议设计行为（报"未授权"无意义），但公网开放 1900 是经典 DDoS 反射放大源（上限约 30 倍），仅作攻击面提示；设备详情可从 LOCATION 描述文件深查。
+    Solution: 组件识别本身无风险；网关/路由器无需 UPnP 时关闭 SSDP/UPnP，公网接口封禁 1900/UDP。
+    AffectedProducts: 路由器 / 摄像头 / NAS / MiniUPnPd / Windows SSDP Discovery
+  en:
+    Name: SSDP component probe (UDP)
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26; UDP direct to 1900): the host scan sends an SSDP M-SEARCH (ST=ssdp:all); UPnP devices reply with an HTTP/1.1 200 OK description, confirming the component. The SERVER header (e.g. "Linux/5.15.0, UPnP/1.0, MiniUPnPd/2.2.1") is stored on the asset as version info.
+      On success the asset Service is recorded as ssdp; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — answering M-SEARCH is the designed behavior (an "unauth" report would be meaningless), but a publicly open 1900/UDP is a classic DDoS reflection/amplification source (up to ~30x) — surface context only; device details can be pulled from the LOCATION descriptor.
+    Solution: Identification itself is risk-free; disable SSDP/UPnP when not needed and block 1900/UDP on public interfaces.
+    AffectedProducts: routers / cameras / NAS / MiniUPnPd / Windows SSDP Discovery
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: ssdp
+  Network: udp
+  TLSMode: plain
+  Ports: "1900"
+  Steps:
+    - SendHex: 4d2d534541524348202a20485454502f312e310d0a484f53543a203233392e3235352e3235352e3235303a313930300d0a4d414e3a2022737364703a646973636f766572220d0a4d583a20310d0a53543a20737364703a616c6c0d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: (?i)^HTTP/1\.[01] 200
+  IdentifyStep: 0
+  VersionExtract: (?i)server:\s*([^\r\n]{1,64})
+  VersionStep: 0

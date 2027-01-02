@@ -1,0 +1,79 @@
+Id:
+VulnIde: 'vuln-Tss-3811'
+Name: 'fastjson 反序列化漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/jinzezhi/article/details/124274123'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】fastjson 反序列化漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="piC8a" id="piC8a"%3E%3Cspan data-lake-id="u5719b1c5" id="u5719b1c5"%3E一、漏洞原理%3C/span%3E%3C/h1%3E%3Cp data-lake-id="uf1e3c20e" id="uf1e3c20e" style="text-indent: 2em"%3E%3Cspan data-lake-id="u1c3d1be9" id="u1c3d1be9" class="lake-fontsize-14"%3Efastjson是阿里巴巴开源的一个Java库，用来完成Java的序列化和反序列化操作。序列化时会调用成员变量的get方法，私有成员变量不会被序列化；反序列化时会调用成员变量的set方法，public修改的成员变量全部自动赋值。如果一个类的子类中包含接口或抽象类的时候，在反序列化时类型会丢失，fastjson提供了一个AutoType自省的功能，在反序列化的字符串中设置@type=类名即可在反序列化后还原出原本的类型。@type可控的时候，我们就可以指定任意类名进行反序列化，恰好有个jdbcRowSetImpl的类，它里面有两个属性dataSourceName和autoCommit，dataSourceName支持传入一个JNDI格式的数据，autoCommit最终会调用lookup方法去查找这个dataSourceName资源，所以我们如果给dataSourceName传入恶意的payload，此时就会被执行。%3C/span%3E%3C/p%3E%3Ch1 data-lake-id="SG0se" id="SG0se"%3E%3Cspan data-lake-id="u258c8f59" id="u258c8f59"%3E二、影响版本%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u99dc981c" id="u99dc981c" style="text-indent: 2em"%3E%3Cspan data-lake-id="u39328566" id="u39328566" class="lake-fontsize-14" style="color: rgb(0, 0, 0)"%3Efastjson
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-1986）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=101986
+  https://github.com/mbechler/marshalsec
+  https://github.com/mbechler/marshalsec%3C/span%3E%3C/a%3E%3C/p%3E%3C/blockquote%3E%3Col
+  https://www.yuque.com/attachments/yuque/0/2023/zip/27636723/1682689596591-047472ec-bd51-40e8-b5e9-e4eb52cffc8b.zip
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: fastjson 反序列化漏洞
+    Description: |
+      【语料描述】fastjson 反序列化漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ch1 data-lake-id="piC8a" id="piC8a"%3E%3Cspan data-lake-id="u5719b1c5" id="u5719b1c5"%3E一、漏洞原理%3C/span%3E%3C/h1%3E%3Cp data-lake-id="uf1e3c20e" id="uf1e3c20e" style="text-indent: 2em"%3E%3Cspan data-lake-id="u1c3d1be9" id="u1c3d1be9" class="lake-fontsize-14"%3Efastjson是阿里巴巴开源的一个Java库，用来完成Java的序列化和反序列化操作。序列化时会调用成员变量的get方法，私有成员变量不会被序列化；反序列化时会调用成员变量的set方法，public修改的成员变量全部自动赋值。如果一个类的子类中包含接口或抽象类的时候，在反序列化时类型会丢失，fastjson提供了一个AutoType自省的功能，在反序列化的字符串中设置@type=类名即可在反序列化后还原出原本的类型。@type可控的时候，我们就可以指定任意类名进行反序列化，恰好有个jdbcRowSetImpl的类，它里面有两个属性dataSourceName和autoCommit，dataSourceName支持传入一个JNDI格式的数据，autoCommit最终会调用lookup方法去查找这个dataSourceName资源，所以我们如果给dataSourceName传入恶意的payload，此时就会被执行。%3C/span%3E%3C/p%3E%3Ch1 data-lake-id="SG0se" id="SG0se"%3E%3Cspan data-lake-id="u258c8f59" id="u258c8f59"%3E二、影响版本%3C/span%3E%3C/h1%3E%3Cp data-lake-id="u99dc981c" id="u99dc981c" style="text-indent: 2em"%3E%3Cspan data-lake-id="u39328566" id="u39328566" class="lake-fontsize-14" style="color: rgb(0, 0, 0)"%3Efastjson
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-1986）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-1986)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-1986). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

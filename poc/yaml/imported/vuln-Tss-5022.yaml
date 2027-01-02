@@ -1,0 +1,96 @@
+Id:
+VulnIde: 'vuln-Tss-5022'
+Name: '蓝凌EIS智慧协同平台-任意文件上传-frm-form-upload'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/frm/frm_pics/{{url}}'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:120.0) Gecko/20100101 Firefox/120.0
+      extractors: 
+    PostData: |-
+      - type: xpath
+      name: VIEWSTAT
+      part: body_1
+      internal: true
+      group: 1
+      xpath:
+      - "//input[@id='__VIEWSTATE']/@value"
+      - type: regex
+      name: url
+      part: body_2
+      internal: true
+      group: 1
+      regex:
+      - "'frm_pics/(.*?)'"
+      matchers:
+      - type: dsl
+      dsl:
+      - status_code_3==200 && contains_all(body_3,"12321")%3C/pre%3E
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】蓝凌EIS智慧协同平台-任意文件上传-frm-form-upload
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"iKvJ3"}"%3E%3C/card%3E%3Ch2 data-lake-id="JX2et" id="JX2et"%3E%3Cspan data-lake-id="u01075456" id="u01075456"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"MTwFV"}"%3E%3C/card%3E%3Cp data-lake-id="u3c6aaf1c" id="u3c6aaf1c"%3E%3Cstrong%3E%3Cspan data-lake-id="u6e8f1368" id="u6e8f1368" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"vhhYT"}"%3E%3C/card%3E%3Ch2 data-lake-id="v7cLF" id="v7cLF"%3E%3Cspan data-lake-id="uf08fd7bd" id="uf08fd7bd"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"aaxwX"}"%3E%3C/card%3E%3Cp data-lake-id="u92209129" id="u92209129"%3E%3Cspan data-lake-id="uf22161fe" id="uf22161fe"%3E蓝凌EIS智慧协同平台是个自动化办公OA，具有多端同步、无缝协作,提供移动端（蓝凌KK、阿里钉钉、微信企业号）、桌面端、网页端多端应用统一入口、跨屏操作、信息同步知识云服务集成、学习与创新应用、企业2.0应用、跨系统整合等优点，并且在诸多公司也采
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-6567）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=106567
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 蓝凌EIS智慧协同平台-任意文件上传-frm-form-upload
+    Description: |
+      【语料描述】蓝凌EIS智慧协同平台-任意文件上传-frm-form-upload
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="paragraphSpacing" content="relax" /%3E%3Ccard type="block" name="hr" value="data:{"id":"iKvJ3"}"%3E%3C/card%3E%3Ch2 data-lake-id="JX2et" id="JX2et"%3E%3Cspan data-lake-id="u01075456" id="u01075456"%3E免责声明%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"MTwFV"}"%3E%3C/card%3E%3Cp data-lake-id="u3c6aaf1c" id="u3c6aaf1c"%3E%3Cstrong%3E%3Cspan data-lake-id="u6e8f1368" id="u6e8f1368" style="color: #fe2c24"%3E此内容仅供技术交流与学习，请勿用于未经授权的场景。请遵循相关法律与道德规范。任何因使用本文所述技术而引发的法律责任，与本文作者及发布平台无关。如有内容争议或侵权，请及时私信我们！%3C/span%3E%3C/strong%3E%3C/p%3E%3Ccard type="block" name="hr" value="data:{"id":"vhhYT"}"%3E%3C/card%3E%3Ch2 data-lake-id="v7cLF" id="v7cLF"%3E%3Cspan data-lake-id="uf08fd7bd" id="uf08fd7bd"%3E0x01 产品简介%3C/span%3E%3C/h2%3E%3Ccard type="block" name="hr" value="data:{"id":"aaxwX"}"%3E%3C/card%3E%3Cp data-lake-id="u92209129" id="u92209129"%3E%3Cspan data-lake-id="uf22161fe" id="uf22161fe"%3E蓝凌EIS智慧协同平台是个自动化办公OA，具有多端同步、无缝协作,提供移动端（蓝凌KK、阿里钉钉、微信企业号）、桌面端、网页端多端应用统一入口、跨屏操作、信息同步知识云服务集成、学习与创新应用、企业2.0应用、跨系统整合等优点，并且在诸多公司也采
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-6567）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-6567)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-6567). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

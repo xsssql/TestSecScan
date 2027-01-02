@@ -1,0 +1,124 @@
+Id:
+VulnIde: 'vuln-Tss-19278'
+Name: '对一个随身WIFI设备的漏洞挖掘尝试'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/file_list.json?dir='
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】对一个随身WIFI设备的漏洞挖掘尝试
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E对一个随身WIFI设备的漏洞挖掘尝试%3C/h1%3E
+  %3Cp%3EokCryingFish 看雪学苑 2022-08-21 17:59%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745834466272786.jpg" alt="image"%3E%3C/p%3E
+  %3Cp%3E本文为看雪论坛精华文章%3C/p%3E
+  %3Cp%3E看雪论坛作者ID：okCryingFish%3C/p%3E
+  %3Ch1%3E%3C/h1%3E
+  %3Ch1%3E%3C/h1%3E
+  %3Cp%3E最近买了一个随时WIFI设备，正好自己在学习漏洞挖掘，于是拿这个练练手。%3C/p%3E
+  %3Cp%3E设备版本信息：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Esoftware_version = V4565R03C01S61
+  hardware_version = M2V1
+  product_model = ES06W
+  upgrade_version = V4565R03C01S61
+  %3C/pre%3E
+  %3Cp%3E首先扫描了下设备开放的端口。设备开放了22、80、443、5555、8080、9090等多个端口。SSH爆破测试了下，密码不是弱密码没什么突破。%3Cimg src="/ueditor/php/upload/image/20250428/1745834466491648.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E443、9090端口访问会返回404，可能需要其他参数，没什么突破。%3Cimg src="/ueditor/php/upload/image/20250428/1745834466246877.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E设备开放了5555调试端口，可以直接通过adb连接获取设备权限。继续查找有没有其可利用的点。访问8080端口默认跳转到了%3Cbr%3E
+  http://192.168.0.1:8080/vad_update.html%3Cbr%3E
+  页面。该页面提供了设备升级、日志下载和APN设置功能。%3Cimg src="/ueditor/php/upload/image/20250428/1745834468969428.png" alt="image"%3E%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+  %3Cp%3E查看BurpSuite历史记录，发现http://192.168.0.1/file_list.json?dir=请求比较有意思，dir
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-49799）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149799
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458458572&idx=3&sn=f4516c969b2a0919f9ed1d3053ca6f0a&chksm=b18e294686f9a050bd0e9d9ca8309de05ae9c06af6c162ba1fa2f1e98ddeb7407fa81b3b4e57&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458460264&idx=1&sn=52e25757888a3df53e8c6d01c7a0229d&chksm=b18e10e286f999f4d1377a09747bfcb8f2ec5dc8ee757c1e69d5b198403571dd9b5386531ad9&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MjM5NTc2MDYxMw==&mid=2458460061&idx=1&sn=ce272d6b2b2f839d7eeeb2896eb90ee5&chksm=b18e2f1786f9a60139d90f95e9442cc01b6f218f6bd47045dbdeb25d946d7427ba16c9c24cd9&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 对一个随身WIFI设备的漏洞挖掘尝试
+    Description: |
+      【语料描述】对一个随身WIFI设备的漏洞挖掘尝试
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E对一个随身WIFI设备的漏洞挖掘尝试%3C/h1%3E
+      %3Cp%3EokCryingFish 看雪学苑 2022-08-21 17:59%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745834466272786.jpg" alt="image"%3E%3C/p%3E
+      %3Cp%3E本文为看雪论坛精华文章%3C/p%3E
+      %3Cp%3E看雪论坛作者ID：okCryingFish%3C/p%3E
+      %3Ch1%3E%3C/h1%3E
+      %3Ch1%3E%3C/h1%3E
+      %3Cp%3E最近买了一个随时WIFI设备，正好自己在学习漏洞挖掘，于是拿这个练练手。%3C/p%3E
+      %3Cp%3E设备版本信息：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Esoftware_version = V4565R03C01S61
+      hardware_version = M2V1
+      product_model = ES06W
+      upgrade_version = V4565R03C01S61
+      %3C/pre%3E
+      %3Cp%3E首先扫描了下设备开放的端口。设备开放了22、80、443、5555、8080、9090等多个端口。SSH爆破测试了下，密码不是弱密码没什么突破。%3Cimg src="/ueditor/php/upload/image/20250428/1745834466491648.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E443、9090端口访问会返回404，可能需要其他参数，没什么突破。%3Cimg src="/ueditor/php/upload/image/20250428/1745834466246877.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E设备开放了5555调试端口，可以直接通过adb连接获取设备权限。继续查找有没有其可利用的点。访问8080端口默认跳转到了%3Cbr%3E
+      http://192.168.0.1:8080/vad_update.html%3Cbr%3E
+      页面。该页面提供了设备升级、日志下载和APN设置功能。%3Cimg src="/ueditor/php/upload/image/20250428/1745834468969428.png" alt="image"%3E%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E%3C/pre%3E
+      %3Cp%3E查看BurpSuite历史记录，发现http://192.168.0.1/file_list.json?dir=请求比较有意思，dir
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-49799）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-49799)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-49799). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

@@ -1,0 +1,164 @@
+Id:
+VulnIde: 'vuln-Tss-5318'
+Name: 'CVE-2017-0037-Microsoft 浏览器内存损坏漏洞'
+CVEId: 'CVE-2017-0037'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/news/google-outs-microsoft-security-flaw-once-again-this-time-an-ieedge-browser-vulnerability）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cyber-hub/cyber-security/what-is-remote-code-execution-rce/#:~:text=In%20an%20injection%20attack%2C%20the%20attacker%20deliberately%20provides%20malformed%20input%20that%20causes%20part%20of%20their%20input%20to%20be%20interpreted%20as%20part%20of%20the%20command'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2017-0037-Microsoft 浏览器内存损坏漏洞
+  
+  【复现要点（语料节选）】
+  %3Cp%3E** UTE-2017-0037（Microsoft浏览器内存损坏漏洞）**%3C/p%3E
+  %3Cp%3E本文档是关于 ** UTE-2017-0037- Microsoft浏览器内存%3Cbr%3E
+  腐败漏洞 %3Cstrong%3E。它将首先介绍什么是 ** 远程代码%3Cbr%3E
+  执行（RCE）%3C/strong%3E 是然后查看一些技术细节。%3C/p%3E
+  %3Cp%3E** 什么是远程代码执行？**%3C/p%3E
+  %3Cp%3E攻击者可能远程执行命令的网络攻击%3Cbr%3E
+  另一台计算机称为远程代码执行。远程代码%3Cbr%3E
+  执行（RCE）最常见是由有害软件引起的%3Cbr%3E
+  由主机下载，并且可以独立于系统发生%3Cbr%3E
+  位置.%3C/p%3E
+  %3Cp%3E要实现RCE，可以使用以下方法-%3C/p%3E
+  %3Cp%3E1)** 注入攻击 **：在这里，攻击者提供错误的输入%3Cbr%3E
+  目的是将其中一部分作为%3Cbr%3E
+  命令%3C/p%3E
+  %3Cp%3E2)** 虚拟化攻击 **：虚拟化程序可能会阅读%3Cbr%3E
+  在序列化数据中精心制定用户输入，%3Cbr%3E
+  可执行代码。%3C/p%3E
+  %3Cp%3E3)** 越界写入 **：攻击者可能能够构建%3Cbr%3E
+  如果内存分配为%3Cbr%3E
+  做得不好。由于可执行代码也保存在内存中，因此%3Cbr%3E
+  如果写入用户提供的数据，程序可能能够运行该数据%3Cbr%3E
+  正确的位置。%3C/p%3E
+  %3Cp%3E4)** 类型混淆攻击 **：当出现类型混淆时，存在类型混淆的威胁%3Cbr%3E
+  源代码并没有真正采取任何操作来验证%3Cbr%3E
+  提供给它的实体的真实性。因为类型%3Cbr%3E
+  混乱允许黑客走私可以随机运行的代码%3Cbr%3E
+  仅仅通过引起对象类型的差异来执行指令，%3Cbr%3E
+  冒险了%3C/p%3E
+  %3Cp%3E** 执行RCE攻击 **%3C/p%3E
+  %3Cp%3ERCE攻击序列很容易执行。首先，威胁行为者%3Cbr%3E
+  在互联网上搜索可能被利用的常见漏洞%3Cbr%3E
+  进行有效的攻击。识别特定漏洞后，%3Cbr%3E
+  黑客利用该漏洞获取访问权限。既然他们已经获得了%3Cbr%3E
+  访问时，他们可能会使用恶意脚本来完成他们的%3Cbr%3E
+  目标，包括数据泄露、洗钱、%3Cbr%3E
+  全面的监控和服务中断。%3C/p%3E
+  %3Cp%3E预期应用程序的语言经常用于注入%3Cbr%3E
+  代码.然后该语言由服务器端处理器执行。%3Cbr%3E
+  Python、Java、Perl、Ruby和PHP是常见的编程语言。代码%3Cbr%3E
+  注入在未经验证立即分析的平台中很常见%3Cbr%3E
+  输入.公共在线应用程序确
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-8884）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=108884
+  https://github.com/chattopadhyaykittu/CVE-2017-0037
+  https://msrc.microsoft.com/update-guide/vulnerability/CVE-2017-0037）%3C/p%3E
+  https://bugs.chromium.org/p/project-zero/issues/detail?id=1011）%3C/p%3E
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2017-0037-Microsoft 浏览器内存损坏漏洞
+    Description: |
+      【语料描述】CVE-2017-0037-Microsoft 浏览器内存损坏漏洞
+      
+      【复现要点（语料节选）】
+      %3Cp%3E** UTE-2017-0037（Microsoft浏览器内存损坏漏洞）**%3C/p%3E
+      %3Cp%3E本文档是关于 ** UTE-2017-0037- Microsoft浏览器内存%3Cbr%3E
+      腐败漏洞 %3Cstrong%3E。它将首先介绍什么是 ** 远程代码%3Cbr%3E
+      执行（RCE）%3C/strong%3E 是然后查看一些技术细节。%3C/p%3E
+      %3Cp%3E** 什么是远程代码执行？**%3C/p%3E
+      %3Cp%3E攻击者可能远程执行命令的网络攻击%3Cbr%3E
+      另一台计算机称为远程代码执行。远程代码%3Cbr%3E
+      执行（RCE）最常见是由有害软件引起的%3Cbr%3E
+      由主机下载，并且可以独立于系统发生%3Cbr%3E
+      位置.%3C/p%3E
+      %3Cp%3E要实现RCE，可以使用以下方法-%3C/p%3E
+      %3Cp%3E1)** 注入攻击 **：在这里，攻击者提供错误的输入%3Cbr%3E
+      目的是将其中一部分作为%3Cbr%3E
+      命令%3C/p%3E
+      %3Cp%3E2)** 虚拟化攻击 **：虚拟化程序可能会阅读%3Cbr%3E
+      在序列化数据中精心制定用户输入，%3Cbr%3E
+      可执行代码。%3C/p%3E
+      %3Cp%3E3)** 越界写入 **：攻击者可能能够构建%3Cbr%3E
+      如果内存分配为%3Cbr%3E
+      做得不好。由于可执行代码也保存在内存中，因此%3Cbr%3E
+      如果写入用户提供的数据，程序可能能够运行该数据%3Cbr%3E
+      正确的位置。%3C/p%3E
+      %3Cp%3E4)** 类型混淆攻击 **：当出现类型混淆时，存在类型混淆的威胁%3Cbr%3E
+      源代码并没有真正采取任何操作来验证%3Cbr%3E
+      提供给它的实体的真实性。因为类型%3Cbr%3E
+      混乱允许黑客走私可以随机运行的代码%3Cbr%3E
+      仅仅通过引起对象类型的差异来执行指令，%3Cbr%3E
+      冒险了%3C/p%3E
+      %3Cp%3E** 执行RCE攻击 **%3C/p%3E
+      %3Cp%3ERCE攻击序列很容易执行。首先，威胁行为者%3Cbr%3E
+      在互联网上搜索可能被利用的常见漏洞%3Cbr%3E
+      进行有效的攻击。识别特定漏洞后，%3Cbr%3E
+      黑客利用该漏洞获取访问权限。既然他们已经获得了%3Cbr%3E
+      访问时，他们可能会使用恶意脚本来完成他们的%3Cbr%3E
+      目标，包括数据泄露、洗钱、%3Cbr%3E
+      全面的监控和服务中断。%3C/p%3E
+      %3Cp%3E预期应用程序的语言经常用于注入%3Cbr%3E
+      代码.然后该语言由服务器端处理器执行。%3Cbr%3E
+      Python、Java、Perl、Ruby和PHP是常见的编程语言。代码%3Cbr%3E
+      注入在未经验证立即分析的平台中很常见%3Cbr%3E
+      输入.公共在线应用程序确
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-8884）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-8884)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-8884). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

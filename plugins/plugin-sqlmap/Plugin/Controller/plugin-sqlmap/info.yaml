@@ -1,0 +1,92 @@
+pluginUUID: plugin-sqlmap1
+author: TEST安全
+version: 1.0.3
+mountPoints:
+    gui:
+        - dynamic_plugins
+    scan:
+        - task_start
+        - task_packet
+        - task_throttle
+        - task_end
+installTargets:
+    - gui
+    - scan
+vip: 0
+injectToVulnList: false
+vuln:
+    name: ""
+    level: ""
+    cveId: ""
+    author: ""
+    confidence: ""
+    verification: ""
+    fingerprint: ""
+    description: ""
+    solution: ""
+    references: ""
+languages:
+    cn:
+        name: SqlmapApi检测插件
+        description: 随扫描任务自动拉起插件自带 sqlmapapi，把任务内每个流量数据包转发给 sqlmap 做注入检测，确认的注入自动上报漏洞列表（高危）。
+    en:
+        name: Sqlmap detection
+        description: Starts the bundled sqlmapapi on task start, forwards every packet to sqlmap and reports findings.
+details:
+    cn: |
+        # Sqlmap 检测插件
+
+        本插件随扫描任务自动运行，无需手动操作。
+
+        ## 工作方式
+        1. 任务启动时，扫描节点自动检测并拉起插件**自带的 sqlmapapi.py**（python 取「设置 > 高级设置 > 外部工具环境」下发的环境）；
+        2. 任务扫描的每个流量数据包都会转发给 sqlmap 进行注入检测（**不丢包**：执行位占满时进待提交队列，队列占满自动扩容，随检测进度逐个提交）；转发前会先过滤**静态资源**（js/css/图片/字体/音视频/压缩包/Office 文档/html 等），这类 URL 不存在 SQL 注入点，直接跳过不提交（跳过数量随插件运行状态上报）；
+        3. sqlmap 确认注入后，漏洞自动上报并出现在漏洞列表（等级：高危）；
+        4. 任务完成前节点会**等所有数据包提交并检测完毕**，再自动关闭 sqlmapapi 进程。
+        5. 任务配了「安全测试代理设置」时，sqlmap 的检测请求**经同一个上游代理发出**（作为 sqlmap 的 proxy 参数提交给 sqlmapapi），可在 burp / 代理上直接观察与拦截注入探测流量；未配置则直连目标。
+        6. 任务因目标连续失败或响应持续变慢触发**自适应并发**时，插件同步降低提交并发；降并发冷却（60 秒）与任务挂起期间只入待提交队列、不提交给 sqlmapapi，目标恢复后自动续跑（**不丢包**）。
+
+        ## 配置与监控
+        在「动态插件 → Sqlmap 检测」（插件自带页面）里可以：启用/停用、设置监听端口、检测强度（level/risk/technique）、同时检测数（执行位上限，超出部分排队不丢弃）等。
+        配置保存到控制器 `CtlConfig/plugins/plugin-sqlmap/plugin.config.json` 并自动下发扫描节点。
+        页面的「运行状态」会显示各节点的 检测中 / **待提交**（队列深度） / 已完成 / 发现注入；
+        「最近任务」以表格展示每条检测结果的状态、URL、归属任务、节点与时间。
+
+        ## 运维操作（2026-10-22）
+        页面右上角提供「刷新 / 重启 / 停止」：
+        - **刷新**：立即重新读取插件配置并拉取各节点最新运行快照；
+        - **重启**：停止当前 sqlmapapi 进程后重新拉起并等待就绪，适用于启动失败、端口被占用或需要重新加载 python 环境的情况；
+        - **停止**：停止 sqlmapapi 进程。**如果当前有数据包正在检测/待提交，页面会先弹确认框并显示具体数量**；
+          停止/重启会中断在途检测（结果无法回收），但**待提交队列会保留**，重启后由后续数据包钩子继续提交。
+        运行状态表每一行还提供该节点独立的「重启 / 停止」按钮；工具栏按钮按「目标节点」下拉选择（全部在线节点 / 具体节点）执行。
+        指令通过公开 SDK `tss.plugin.command(...)`（通用插件指令通道，平台不内置任何 sqlmap 语义）
+        下发到扫描节点上本插件的 `应用_OnPluginCommand`，节点结果实时回显在页面上。
+
+        ## 挂载点
+        本插件声明挂载于：节点 task_start（拉起 sqlmapapi）/ task_packet（流量转发）/ task_end（等待与关闭）；GUI dynamic_plugins（配置入口）。
+    en: |
+        # Sqlmap detection plugin
+
+        Runs automatically with scan tasks.
+
+        ## How it works
+        1. On task start the node starts the **bundled sqlmapapi.py** (python from External Tools env);
+        2. Every captured packet is forwarded to sqlmap for injection testing (**nothing is dropped**: when all execution slots are busy the packet goes to a pending queue, which grows automatically and is submitted as slots free up). **Static resources** (js/css/images/fonts/media/archives/Office documents/html, etc.) are filtered out before forwarding — such URLs cannot carry SQL injection, so they are skipped (the "skipped static resources" counter is shown in the plugin panel);
+        3. Confirmed injections are reported to the vulnerability list (rank: high);
+        4. Before a task finishes, the node waits until **every packet has been submitted and tested**, then closes the process.
+        5. If the task has a Security Test Proxy configured, sqlmap's requests go **through that same upstream proxy** (passed to sqlmapapi as sqlmap's proxy option), so the injection traffic is visible/interceptable in burp; otherwise sqlmap connects directly.
+        6. When the task triggers **adaptive concurrency** (a domain keeps failing or responses stay slow), the plugin lowers its own submission concurrency accordingly. During the 60-second cooldown and while the task is suspended, packets only enter the pending queue and are **not** submitted to sqlmapapi; scanning resumes automatically once the target recovers (**nothing is dropped**).
+
+        ## Operations (2026-10-22)
+        The runtime card provides **Refresh / Restart / Stop**:
+        - **Refresh**: re-read the plugin config and pull the latest runtime snapshot from every node;
+        - **Restart**: stop the current sqlmapapi process and start it again, waiting until it is ready — useful when startup failed, the port is occupied or the python environment changed;
+        - **Stop**: stop the sqlmapapi process. **If packets are being detected or are pending, a confirmation dialog shows the exact counts first**;
+          Stop/Restart interrupt in-flight detections (their results cannot be recovered), but the **pending queue is kept** and submitted by later packet hooks after a restart.
+        Each runtime-table row also has per-node **Restart / Stop** buttons; the toolbar buttons follow the **Target node** dropdown (all online nodes / a specific node).
+        Commands go through the public SDK `tss.plugin.command(...)` (generic plugin-command channel; the platform
+        contains no sqlmap-specific semantics) to this plugin's `应用_OnPluginCommand` on the scan node, and
+        results are shown on the page.
+
+        ## Mount points
+        Declared at: scan task_start / task_packet / task_end; GUI dynamic_plugins.

@@ -1,0 +1,133 @@
+Id:
+VulnIde: 'vuln-Tss-5970'
+Name: 'CVE-2024-20656-Visual Studio 特权提升漏洞'
+CVEId: 'CVE-2024-20656'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/2024/01/cve-2024-20656-local-privilege-escalation-in-vsstandardcollectorservice150-service/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2024-20656-Visual Studio 特权提升漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2024-20656%3C/h1%3E
+  %3Cp%3EVS StandardCollectorService 150服务中EoP的收件箱%3C/p%3E
+  %3Cp%3E%3Ca href="https://www.mdsec.co.uk/2024/01/cve-2024-20656-local-privilege-escalation-in-vsstandardcollectorservice150-service/"%3Ehttps://www.mdsec.co.uk/2024/01/cve-2024-20656-local-privilege-escalation-in-vsstandardcollectorservice150-service/%3C/a%3E%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  
+  #include "FileOpLock.h"
+  #include <threadpoolapiset.h>
+  
+  
+  
+  FileOpLock::FileOpLock(UserCallback cb) :
+   g_inputBuffer({ 0 }), g_outputBuffer({ 0 }), g_o({ 0 }), g_hFile(INVALID_HANDLE_VALUE), g_hLockCompleted(nullptr), g_wait(nullptr), _cb(cb)
+  {
+   g_inputBuffer.StructureVersion = REQUEST_OPLOCK_CURRENT_VERSION;
+   g_inputBuffer.StructureLength = sizeof(g_inputBuffer);
+   g_inputBuffer.RequestedOplockLevel = OPLOCK_LEVEL_CACHE_READ | OPLOCK_LEVEL_CACHE_HANDLE;
+   g_inputBuffer.Flags = REQUEST_OPLOCK_INPUT_FLAG_REQUEST;
+   g_outputBuffer.StructureVersion = REQUEST_OPLOCK_CURRENT_VERSION;
+   g_outputBuffer.StructureLength = sizeof(g_outputBuffer);
+  }
+  
+  
+  FileOpLock::~FileOpLock()
+  {
+   if (g_wait)
+   {
+    SetThreadpoolWait(g_wait, nullptr, nullptr);
+    CloseThreadpoolWait(g_wait);
+    g_wait = nullptr;
+   }
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-10924）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110924
+  https://github.com/Wh04m1001/CVE-2024-20656
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2024-20656-Visual Studio 特权提升漏洞
+    Description: |
+      【语料描述】CVE-2024-20656-Visual Studio 特权提升漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2024-20656%3C/h1%3E
+      %3Cp%3EVS StandardCollectorService 150服务中EoP的收件箱%3C/p%3E
+      %3Cp%3E%3Ca href="https://www.mdsec.co.uk/2024/01/cve-2024-20656-local-privilege-escalation-in-vsstandardcollectorservice150-service/"%3Ehttps://www.mdsec.co.uk/2024/01/cve-2024-20656-local-privilege-escalation-in-vsstandardcollectorservice150-service/%3C/a%3E%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      
+      #include "FileOpLock.h"
+      #include <threadpoolapiset.h>
+      
+      
+      
+      FileOpLock::FileOpLock(UserCallback cb) :
+       g_inputBuffer({ 0 }), g_outputBuffer({ 0 }), g_o({ 0 }), g_hFile(INVALID_HANDLE_VALUE), g_hLockCompleted(nullptr), g_wait(nullptr), _cb(cb)
+      {
+       g_inputBuffer.StructureVersion = REQUEST_OPLOCK_CURRENT_VERSION;
+       g_inputBuffer.StructureLength = sizeof(g_inputBuffer);
+       g_inputBuffer.RequestedOplockLevel = OPLOCK_LEVEL_CACHE_READ | OPLOCK_LEVEL_CACHE_HANDLE;
+       g_inputBuffer.Flags = REQUEST_OPLOCK_INPUT_FLAG_REQUEST;
+       g_outputBuffer.StructureVersion = REQUEST_OPLOCK_CURRENT_VERSION;
+       g_outputBuffer.StructureLength = sizeof(g_outputBuffer);
+      }
+      
+      
+      FileOpLock::~FileOpLock()
+      {
+       if (g_wait)
+       {
+        SetThreadpoolWait(g_wait, nullptr, nullptr);
+        CloseThreadpoolWait(g_wait);
+        g_wait = nullptr;
+       }
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-10924）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-10924)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-10924). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

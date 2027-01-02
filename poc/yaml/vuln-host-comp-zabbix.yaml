@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-zabbix
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Zabbix Agent 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：主机扫描对开放端口发送被动 agent 明文命令 agent.version\n，响应 ZBXD 包头 + JSON {"version":"x.y.z"}（5.4+）或明文版本串（老版本）确认组件并提取版本号。
+      识别成功后资产 Service 记为 zabbix，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——agent.version 是 Zabbix 官方命令（非漏洞），agent 暴露面管控属网络策略；版本已入资产。
+    Solution: 组件识别本身无风险；agent 端口建议用防火墙仅放行 Zabbix server 地址。
+    AffectedProducts: Zabbix Agent / Zabbix Agent 2
+  en:
+    Name: Zabbix Agent component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): the host scan sends the passive-agent plaintext command agent.version\n; the reply is a ZBXD header + JSON {"version":"x.y.z"} (5.4+) or a plaintext version string (older agents), confirming the component and carrying the version.
+      On success the asset Service is recorded as zabbix; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — agent.version is an official Zabbix command (not a vulnerability); agent exposure is a network-policy matter; the version is stored on the asset.
+    Solution: Identification itself is risk-free; firewall the agent port to allow only the Zabbix server address.
+    AffectedProducts: Zabbix Agent / Zabbix Agent 2
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: zabbix
+  Network: tcp
+  TLSMode: plain
+  Ports: "10050"
+  Steps:
+    - SendHex: 6167656e742e76657273696f6e0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ZBXD|version|^[0-9]
+  IdentifyStep: 0
+  VersionExtract: ([0-9]+\.[0-9]+\.[0-9]+)
+  VersionStep: 0

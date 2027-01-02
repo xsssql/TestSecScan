@@ -1,0 +1,67 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-tarantool
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Tarantool 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：Tarantool 实例（3301）连接后主动下发 64 字节 greeting（"Tarantool x.y.z (Binary) <UUID>"），本模板零步纯读 banner——确认组件并提取版本号（主机扫描对该模板直接复用端口 banner，不额外发包）。
+      识别成功后资产 Service 记为 tarantool，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」（版本号已入资产，供人工/后续规则核对）。
+    Solution: 组件识别本身无风险；Tarantool 暴露公网请配置认证与网段限制。
+    AffectedProducts: Tarantool
+  en:
+    Name: Tarantool component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): a Tarantool instance (3301) pushes a 64-byte greeting ("Tarantool x.y.z (Binary) <UUID>") immediately upon connect; this is a zero-step banner-only template — the component is confirmed and the version extracted (host scan reuses the already-read port banner, no extra packets).
+      On success the asset Service is recorded as tarantool; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" (the version is stored on the asset for manual/future rule checks).
+    Solution: Identification itself is risk-free; configure authentication and network restrictions for public Tarantool instances.
+    AffectedProducts: Tarantool
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: tarantool
+  Network: tcp
+  TLSMode: plain
+  Ports: "3301"
+  Steps: []
+  Identify: '^Tarantool '
+  IdentifyStep: 0
+  VersionExtract: Tarantool ([0-9][0-9.]+)
+  VersionStep: 0

@@ -1,0 +1,133 @@
+Id:
+VulnIde: 'vuln-Tss-19624'
+Name: '通过文件上传所获取的RCE'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/Graphics/SVG/1.1/DTD/svg11.dtd'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/storage/2022/10/07/fdd8123d3472face5167b9bd9147d9102594fde9.php?cmd=pwd'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】通过文件上传所获取的RCE
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E通过文件上传所获取的RCE%3C/h1%3E
+  %3Cp%3EMostafa 迪哥讲事 2023-10-24 12:01%3C/p%3E
+  %3Ch2%3E正文%3C/h2%3E
+  %3Cp%3E本文主要解释的是如何通过文件上传来获取存储类型的XSS和RCE%3C/p%3E
+  %3Ch2%3E复现过程%3C/h2%3E
+  %3Cp%3E首先以医生的身份创建电子邮件，确认电子邮件并登陆之后，其将我重定向到主页%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840354917052.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E注意到有个上传功能，可以上传头像%3C/p%3E
+  %3Cp%3E这里我们上传头像，使用 Burpsuit 拦截上传过程并将请求发送到中继器(repeater)来查看响应%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840354477971.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E这里创建一个包含xss payload的SVG文件:%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E<?xml version=”1.0" standalone=”no”?>
+  <!DOCTYPE svg PUBLIC “-//W3C//DTD SVG 1.1//EN” “http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+  <svg version=”1.1" baseProfile=”full” xmlns=”http://www.w3.org/2000/svg">
+  <polygon id=”triangle” points=”0,0 0,50 50,0" fill=”#009900" stroke=”#004400"/>
+  <script type=”text/javascript”>
+  alert(“xss”);
+  </script>
+  </svg>
+  %3C/pre%3E
+  %3Cp%3E在站点中上传.svg文件，获取路径并粘贴到浏览器中。请注意上图中的url参数，它是可控的！%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840355804248.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E这里发现了一个xss%3C/p%3E
+  %3Cp%3E下面将尝试上传一个php文件以获取RCE%3C/p%3E
+  %3Cpre class="
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51063）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151063
+  https://github.com/gelusus/wxvl
+  http://mp.weixin.qq.com/s?__biz=MzIzMTIzNTM0MA==&mid=2247489122&idx=1&sn=a022eae85e06e46d769c60b2f608f2b8&chksm=e8a61c01dfd195170a090bce3e27dffdc123af1ca06d196aa1c7fe623a8957755f0cc67fe004&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzIzMTIzNTM0MA==&mid=2247487187&idx=1&sn=622438ee6492e4c639ebd8500384ab2f&chksm=e8a604b0dfd18da6c459b4705abd520cc2259a607dd9306915d845c1965224cc117207fc6236&scene=21#wechat_redirect
+  http://mp.weixin.qq.com/s?__biz=MzIzMTIzNTM0MA==&mid=2247486912&idx=1&sn=8704ce12dedf32923c6af49f1b139470&chksm=e8a607a3dfd18eb5abc302a40da024dbd6ada779267e31c20a0fe7bbc75a5947f19ba43db9c7&scene=21#wechat_redirect
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 通过文件上传所获取的RCE
+    Description: |
+      【语料描述】通过文件上传所获取的RCE
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E通过文件上传所获取的RCE%3C/h1%3E
+      %3Cp%3EMostafa 迪哥讲事 2023-10-24 12:01%3C/p%3E
+      %3Ch2%3E正文%3C/h2%3E
+      %3Cp%3E本文主要解释的是如何通过文件上传来获取存储类型的XSS和RCE%3C/p%3E
+      %3Ch2%3E复现过程%3C/h2%3E
+      %3Cp%3E首先以医生的身份创建电子邮件，确认电子邮件并登陆之后，其将我重定向到主页%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840354917052.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E注意到有个上传功能，可以上传头像%3C/p%3E
+      %3Cp%3E这里我们上传头像，使用 Burpsuit 拦截上传过程并将请求发送到中继器(repeater)来查看响应%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840354477971.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E这里创建一个包含xss payload的SVG文件:%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E<?xml version=”1.0" standalone=”no”?>
+      <!DOCTYPE svg PUBLIC “-//W3C//DTD SVG 1.1//EN” “http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+      <svg version=”1.1" baseProfile=”full” xmlns=”http://www.w3.org/2000/svg">
+      <polygon id=”triangle” points=”0,0 0,50 50,0" fill=”#009900" stroke=”#004400"/>
+      <script type=”text/javascript”>
+      alert(“xss”);
+      </script>
+      </svg>
+      %3C/pre%3E
+      %3Cp%3E在站点中上传.svg文件，获取路径并粘贴到浏览器中。请注意上图中的url参数，它是可控的！%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745840355804248.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E这里发现了一个xss%3C/p%3E
+      %3Cp%3E下面将尝试上传一个php文件以获取RCE%3C/p%3E
+      %3Cpre class="
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51063）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51063)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51063). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

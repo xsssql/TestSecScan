@@ -1,0 +1,123 @@
+Id:
+VulnIde: 'vuln-Tss-6409'
+Name: 'Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）'
+CVEId: 'CVE-2022-22965'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/helloworld/greeting'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/helloworld/greeting”'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ESpring 4Shell-SYS应用程序%3C/h1%3E
+  %3Cp%3E此应用程序已容器化，容易受到Spring 4Shell缺陷（UTE-2022-22965）的影响。这场战争的完整Java源代码是可用的且可更改的;每次创建docker镜像时都可能会重建它。然后，山猫将开始加载创建的WAR。该应用程序是一个简单的hello world，基于[Spring教程]（https://spring.io/guides/gs/handling-form-submission/）。它没有什么特别的可提供的。%3C/p%3E
+  %3Ch3%3E要求%3C/h3%3E
+  %3Cp%3E1.码头%3Cbr%3E
+  2. Python 3+请求库%3C/p%3E
+  %3Ch3%3E说明%3C/h3%3E
+  %3Cp%3E1.克隆存储库%3Cbr%3E
+  2.构建并运行容器：' docker Build。-t spring4shell & docker run -p 8080：8080 spring4shell &%3Cbr%3E
+  3.应用程序现在应该可以在http://localhost:8080/helloworld/greeting上使用%3Cbr%3E
+  4.运行exploit.py脚本：%3Cbr%3E
+  ' python exploit.py--url“http://localhost:8080/helloworld/greeting”'%3Cbr%3E
+  5.访问创建的webshell！修改命令的“sid”GET参数。（默认情况下' http://localhost:8080/shell.jsp`）%3C/p%3E
+  %3Cp%3E添加了解释完整漏洞利用细节的文档。%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E%3Ch1%3E检测%3C/h1%3E
+  %3Ch3%3E麻省理工学院ATT&CK - TTP%3C/h3%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719835646629727.png" alt="image"%3E%3C/p%3E
+  %3Ch3%3E# 瓜约约队%3C/h3%3E
+  %3Cp%3E团队内部致力于制定检测规则。您可以在文件 %3Ca href="https://github.com/GuayoyoCyber/CVE-2022-22965/blob/main/detection/wazuh%20detection/rule_Spring4Shell.xml"%3Erule_Spring4Shell.xml%3C/a%3E 中查阅该规则。%3C/p%3E
+  %3Ch3%3E# Wazuh 团队%3C/h3%3E
+  %3Cp%3EWazuh团队发布了一篇关于规则
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13365）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113365
+  https://github.com/devengpk/CVE-2022-22965
+  https://spring.io/guides/gs/handling-form-submission/）。它没有什么特别的可提供的。%3C/p%3E
+  https://github.com/GuayoyoCyber/CVE-2022-22965/blob/main/detection/wazuh%20detection/rule_Spring4Shell.xml
+  https://github.com/reznok/Spring4Shell-POC/blob/master/exploit.py
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+    Description: |
+      【语料描述】Spring Framework JDK &gt;= 9 远程代码执行漏洞（CVE-2022-22965）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ESpring 4Shell-SYS应用程序%3C/h1%3E
+      %3Cp%3E此应用程序已容器化，容易受到Spring 4Shell缺陷（UTE-2022-22965）的影响。这场战争的完整Java源代码是可用的且可更改的;每次创建docker镜像时都可能会重建它。然后，山猫将开始加载创建的WAR。该应用程序是一个简单的hello world，基于[Spring教程]（https://spring.io/guides/gs/handling-form-submission/）。它没有什么特别的可提供的。%3C/p%3E
+      %3Ch3%3E要求%3C/h3%3E
+      %3Cp%3E1.码头%3Cbr%3E
+      2. Python 3+请求库%3C/p%3E
+      %3Ch3%3E说明%3C/h3%3E
+      %3Cp%3E1.克隆存储库%3Cbr%3E
+      2.构建并运行容器：' docker Build。-t spring4shell & docker run -p 8080：8080 spring4shell &%3Cbr%3E
+      3.应用程序现在应该可以在http://localhost:8080/helloworld/greeting上使用%3Cbr%3E
+      4.运行exploit.py脚本：%3Cbr%3E
+      ' python exploit.py--url“http://localhost:8080/helloworld/greeting”'%3Cbr%3E
+      5.访问创建的webshell！修改命令的“sid”GET参数。（默认情况下' http://localhost:8080/shell.jsp`）%3C/p%3E
+      %3Cp%3E添加了解释完整漏洞利用细节的文档。%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E%3Ch1%3E检测%3C/h1%3E
+      %3Ch3%3E麻省理工学院ATT&CK - TTP%3C/h3%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719835646629727.png" alt="image"%3E%3C/p%3E
+      %3Ch3%3E# 瓜约约队%3C/h3%3E
+      %3Cp%3E团队内部致力于制定检测规则。您可以在文件 %3Ca href="https://github.com/GuayoyoCyber/CVE-2022-22965/blob/main/detection/wazuh%20detection/rule_Spring4Shell.xml"%3Erule_Spring4Shell.xml%3C/a%3E 中查阅该规则。%3C/p%3E
+      %3Ch3%3E# Wazuh 团队%3C/h3%3E
+      %3Cp%3EWazuh团队发布了一篇关于规则
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13365）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13365)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13365). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

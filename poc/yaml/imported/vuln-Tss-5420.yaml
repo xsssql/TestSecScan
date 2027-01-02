@@ -1,0 +1,127 @@
+Id:
+VulnIde: 'vuln-Tss-5420'
+Name: 'OpenSSL 操作系统命令注入漏洞（CVE-2022-1292）'
+CVEId: 'CVE-2022-1292'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/cve/CVE-2022-1292/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/gitweb/?p=openssl.git;a=commitdiff;h=1ad73b4d27bd8c1b369a3cd453681d3a4f1bb9b2'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】OpenSSL 操作系统命令注入漏洞（CVE-2022-1292）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3ECVE — 2022 — 1292 POC%3C/h1%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719140431264448.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E##描述%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3EThe c_rehash script does not properly sanitise shell metacharacters to prevent command injection. 
+  This script is distributed by some operating systems in a manner where it is automatically executed.
+  On such operating systems, an attacker could execute arbitrary commands with the privileges of the script.
+  Use of the c_rehash script is considered obsolete and should be replaced by the OpenSSL rehash command line tool.
+  This script is executed by update-ca-certificates, from
+  ca-certificates, to re-hash certificates in /etc/ssl/certs/. An attacker able
+  to place files in this directory could execute arbitrary commands with the
+  privileges of the script.
+  %3C/pre%3E
+  %3Cp%3E由于文件名没有得到正确清理，命令注入会发生：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E$fname =~ s/'/'\\''/g;%3C/li%3E
+  %3Cli%3Emy ($hash, $fprint) = `"$openssl" crl $crlhash -fingerprint -noout -in '$fname'`;%3C/li%3E
+  %3C/ul%3E
+  %3Cp%3E脚本的这一部分是令人难以忍受的，因为关闭反勾允许执行命令，例如，名为：MyCert.crt`whoami`的文件将运行“whoami”。%3C/p%3E
+  %3Cp%3EPOC 编号%3Cbr%3E
+  1.导航到'/et/ssl/certs/'（默
+  
+  【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+  【语料来源】xsssql（xsssql/aid-9194）
+Solution: |-
+  使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109194
+  https://github.com/alcaparra/CVE-2022-1292
+  https://www.debian.org/security/2022/dsa-5139
+  https://www.debian.org/security/2022/dsa-5139%3C/a%3E%3C/li%3E
+  https://lists.debian.org/debian-lts-announce/2022/05/msg00019.html
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: OpenSSL 操作系统命令注入漏洞（CVE-2022-1292）
+    Description: |
+      【语料描述】OpenSSL 操作系统命令注入漏洞（CVE-2022-1292）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3ECVE — 2022 — 1292 POC%3C/h1%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719140431264448.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E##描述%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3EThe c_rehash script does not properly sanitise shell metacharacters to prevent command injection. 
+      This script is distributed by some operating systems in a manner where it is automatically executed.
+      On such operating systems, an attacker could execute arbitrary commands with the privileges of the script.
+      Use of the c_rehash script is considered obsolete and should be replaced by the OpenSSL rehash command line tool.
+      This script is executed by update-ca-certificates, from
+      ca-certificates, to re-hash certificates in /etc/ssl/certs/. An attacker able
+      to place files in this directory could execute arbitrary commands with the
+      privileges of the script.
+      %3C/pre%3E
+      %3Cp%3E由于文件名没有得到正确清理，命令注入会发生：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E$fname =~ s/'/'\\''/g;%3C/li%3E
+      %3Cli%3Emy ($hash, $fprint) = `"$openssl" crl $crlhash -fingerprint -noout -in '$fname'`;%3C/li%3E
+      %3C/ul%3E
+      %3Cp%3E脚本的这一部分是令人难以忍受的，因为关闭反勾允许执行命令，例如，名为：MyCert.crt`whoami`的文件将运行“whoami”。%3C/p%3E
+      %3Cp%3EPOC 编号%3Cbr%3E
+      1.导航到'/et/ssl/certs/'（默
+      
+      【判定依据】注入 payload 使数据库报错，响应体出现数据库报错特征即判定。
+      【语料来源】xsssql（xsssql/aid-9194）
+    Solution: |
+      使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: SQL Injection (xsssql aid-9194)
+    Description: |
+      [Corpus] SQL Injection in the component described by the article (aid-9194). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Use parameterized queries / prepared statements and strictly validate user input; apply least-privilege DB accounts; disable verbose error output.
+    AffectedProducts: ""

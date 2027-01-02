@@ -1,0 +1,11 @@
+{
+ "engine": "external-tools",
+ "mountPoints": {
+  "scan": [
+   "task_start",
+   "task_packet",
+   "task_end"
+  ]
+ },
+ "description": "本插件 scan 挂载由自带 wasm（build/plugin-exttools.wasm，纯公开接口实现）承担。task_start：读插件配置，**有流量重放代理的工具优先启动**，按命令模板（18 占位符，含 app_free_port 分配的 {port} 空闲端口）经 app_spawn_tool 拉起 tools/ 下工具进程（key 支持一工具多进程），随后按 app_http_request 做重放代理就绪探测（先监听后重放），并把本任务状态写入 data/exttools-state-<taskIde>.json（**按任务隔离**，并发任务互不覆盖）。task_packet：只把数据包重放给**本任务里配了重放代理的工具**（每工具一个代理，可多个），经 app_http_replay 后台发送。task_end：drain 阶段用 app_tool_status 等自退进程退出 → 按结果收集相对路径（或回退整目录）app_read_file 读取 → SaveScanVuln 上报（漏洞名取「结果级 VulnName > 工具级 VulnName > 结果文件名」；2026-09-27 起漏洞描述/修复建议取工具级配置（中英），描述留空回退结果文件内容原文），close 阶段用 app_stop_tool 关闭未保留进程并清本任务状态。全程在启动/扫描（节流）/收口时经 PluginStatusReport 上报运行状况（进程存活/端口/任务归属），供 GUI 插件页展示各扫描节点各工具状态。"
+}

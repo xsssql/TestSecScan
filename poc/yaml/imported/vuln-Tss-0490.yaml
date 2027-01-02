@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-0490
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /cgi-bin/gateway/agentinfo
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 请求企业微信网关 agentinfo 接口，验证是否未授权返回应用 Secret
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: '"secret"'
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "9.1"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 企业微信 cgi-bin/gateway/agentinfo Secret 信息泄露
+    Description: |-
+      企业微信私有化部署的 /cgi-bin/gateway/agentinfo 接口在部分版本（2.5.x、2.6.930000 及以下）
+      未授权即可访问，返回应用 AgentId 与 Secret：拿到 Secret 即可换取管理员 token，进而操作企业微信
+      全部 API（读取通讯录/文件、以轻应用名义对内发送钓鱼消息）。
+      （**Secret 字段判定**）：未认证 GET 返回 200 且响应体含 "secret" 字段（JSON 键名）即判定。
+      已知边界：2.7.x 及以上不受影响；网关返回统一错误 JSON（不含 secret 键）不会命中；
+      命中后应立即在企业管理后台重置 Secret。
+    Solution: 升级企业微信私有化部署到不受影响版本（2.7.x+）；WAF/网关封禁 /cgi-bin/gateway/agentinfo；命中后重置全部应用 Secret 并审计 token 使用记录。
+    AffectedProducts: 企业微信私有化部署 2.5.x / 2.6.930000 及以下
+  en:
+    Name: WeCom gateway agentinfo Secret Disclosure
+    Description: |-
+      The /cgi-bin/gateway/agentinfo endpoint of self-hosted WeCom (versions 2.5.x and
+      2.6.930000 and below) is accessible without authentication and returns the application AgentId and Secret:
+      with the Secret an attacker obtains an admin token and operates the full WeCom API (reading contacts/files,
+      sending phishing messages via mini-apps).
+      Judgment basis (**secret field judgment**): an unauthenticated GET returning 200 with a "secret" JSON key
+      in the body confirms the leak.
+      Known limitations: 2.7.x and above are unaffected; a unified gateway error JSON without the secret key
+      does not match; reset all application Secrets immediately after a hit.
+    Solution: Upgrade self-hosted WeCom to unaffected versions (2.7.x+); block /cgi-bin/gateway/agentinfo at the WAF/gateway; rotate all application Secrets and audit token usage after a hit.
+    AffectedProducts: WeCom (WeChat Work) self-hosted deployment 2.5.x / 2.6.930000 and below
+PocType: yaml
+AddTime: 2026-09-28T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

@@ -1,0 +1,86 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-memcached
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Memcached 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-25）：主机扫描对开放端口（UDP 按建议端口）执行下方「协议解析」探针——发送 version 命令，响应 VERSION x.y.z，从中提取版本号。（各步骤无条件顺序发送。）
+      识别成功后资产 Service 记为 memcached，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板已内置 2 条「CVE 规则」（区间整理自厂商/NVD 通告；多产品模板以 Match 产品特征区分，未授权/明文类为无区间规则——组件识别成功即命中）。版本区间规则仅在提取到版本号时判定，取不到不命中；可在「CVE 规则」页签核对与增删（格式见 md/主机漏洞模板编写指南.md）。
+    Solution: 组件识别本身无风险；按命中的 CVE 规则修复建议处理。
+    AffectedProducts: Memcached
+  en:
+    Name: Memcached component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-25): host scan runs the "Protocol parsing" probe below against open ports (UDP: template-suggested ports) — send the version command; the response VERSION x.y.z carries the version. (steps are sent unconditionally in order.)
+      On success the asset Service is recorded as memcached; if a version is extracted, the "CVE rules" are range-matched ([MinVer, MaxVer), no hit when the version is unavailable), and hits are reported at the rule's severity.
+      Bundled 2 "CVE rules" (ranges compiled from vendor/NVD advisories; multi-product templates discriminated by Match signatures; unauth/cleartext findings are no-range rules — a component hit is a finding). Range rules only match when a version is extracted; review and edit them in the "CVE rules" tab (format in md/主机漏洞模板编写指南.md).
+    Solution: Component identification is risk-free; follow the fix advice of matched CVE rules.
+    AffectedProducts: Memcached
+PocType: yaml
+AddTime: 2026-10-25T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: memcached
+  Network: tcp
+  TLSMode: plain
+  Ports: "11211"
+  Steps:
+    - SendHex: 76657273696f6e0d0a
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: '^VERSION '
+  IdentifyStep: 0
+  VersionExtract: VERSION ([0-9][0-9A-Za-z.\-]+)
+  VersionStep: 0
+HostRules:
+  - CVEId: UNAUTH-MEMCACHED
+    MinVer: ""
+    MaxVer: ""
+    Level: high
+    Title: Memcached 未授权访问（version/stats 无认证可读）
+    FixedHint: 启用 SASL 认证，绑定内网地址；UDP 反射放大场景同时禁用 -U 或置 0
+    Match: ""
+  - CVEId: CVE-2016-8704
+    MinVer: 1.4.0
+    MaxVer: 1.4.33
+    Level: high
+    Title: Memcached append/prepend 整数溢出（CVE-2016-8704）
+    FixedHint: 升级到 1.4.33 及以上（修复版本）
+    Match: ""

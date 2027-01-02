@@ -1,0 +1,111 @@
+Id:
+VulnIde: 'vuln-Tss-19044'
+Name: 'ImageMagick任意文件读取漏洞 CVE-2022-44268'
+CVEId: 'CVE-2022-44268'
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/en/latest/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      root:x:0:0:root:
+      root:!:0:0:
+      root:*:0:0:
+      daemon:x:1:1
+      [boot loader]
+      [extensions]
+      ; for 16-bit app support
+      WINDOWS=
+      /etc/passwd
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-22'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】ImageMagick任意文件读取漏洞 CVE-2022-44268
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EImageMagick任意文件读取漏洞 CVE-2022-44268%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3EImageMagick是一款使用量很广的图片处理程序，很多厂商都调用了这个程序进行图片处理，包括图片的伸缩、切割、水印、格式转换等等。%3C/p%3E
+  %3Cp%3E在ImageMagick 7.1.0-51版本及以前，其处理PNG文件的代码中存在一处功能，会导致转换图片时读取到当前操作系统上的任意文件，并将文件内容输出在图片内容中。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://www.metabaseq.com/imagemagick-zero-days/"%3Ehttps://www.metabaseq.com/imagemagick-zero-days/%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://github.com/ImageMagick/Website/blob/main/ChangeLog.md#710-52---2022-11-06"%3Ehttps://github.com/ImageMagick/Website/blob/main/ChangeLog.md#710-52---2022-11-06%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub执行如下命令启动一个Web服务器，这个服务器的功能是将用户上传的任意图片缩小成50x50的PNG图片。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+  %3C/pre%3E
+  %3Cp%3E服务启动后，访问http://your-ip:8080可以看到图片上传框：%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602237703750.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Ca href="#%E5%90%8E%E7%AB%AF%E6%9C%8D%E5%8A%A1%E4%BB%A3%E7%A0%81"%3E后端服务%3C/a%3E的代码十分简单：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E$newname = uniqid() . '.png';
+  shell_exec("convert -resize 50x50 {$_FILES['file_upload']['tmp_
+  
+  【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+  【语料来源】xsssql（xsssql/aid-49001）
+Solution: |-
+  对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149001
+  https://github.com/ImageMagick/Website/blob/main/ChangeLog.md#710-52---2022-11-06
+  https://github.com/ImageMagick/Website/blob/main/ChangeLog.md#710-52---2022-11-06%3C/a%3E%3C/li%3E
+  http://your-ip:8080可以看到图片上传框：%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: ImageMagick任意文件读取漏洞 CVE-2022-44268
+    Description: |
+      【语料描述】ImageMagick任意文件读取漏洞 CVE-2022-44268
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EImageMagick任意文件读取漏洞 CVE-2022-44268%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3EImageMagick是一款使用量很广的图片处理程序，很多厂商都调用了这个程序进行图片处理，包括图片的伸缩、切割、水印、格式转换等等。%3C/p%3E
+      %3Cp%3E在ImageMagick 7.1.0-51版本及以前，其处理PNG文件的代码中存在一处功能，会导致转换图片时读取到当前操作系统上的任意文件，并将文件内容输出在图片内容中。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://www.metabaseq.com/imagemagick-zero-days/"%3Ehttps://www.metabaseq.com/imagemagick-zero-days/%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://github.com/ImageMagick/Website/blob/main/ChangeLog.md#710-52---2022-11-06"%3Ehttps://github.com/ImageMagick/Website/blob/main/ChangeLog.md#710-52---2022-11-06%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub执行如下命令启动一个Web服务器，这个服务器的功能是将用户上传的任意图片缩小成50x50的PNG图片。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker-compose up -d
+      %3C/pre%3E
+      %3Cp%3E服务启动后，访问http://your-ip:8080可以看到图片上传框：%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250414/1744602237703750.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Ca href="#%E5%90%8E%E7%AB%AF%E6%9C%8D%E5%8A%A1%E4%BB%A3%E7%A0%81"%3E后端服务%3C/a%3E的代码十分简单：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E$newname = uniqid() . '.png';
+      shell_exec("convert -resize 50x50 {$_FILES['file_upload']['tmp_
+      
+      【判定依据】读取目标敏感文件成功，响应体出现 passwd 类文件内容特征即判定。
+      【语料来源】xsssql（xsssql/aid-49001）
+    Solution: |
+      对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Arbitrary File Read / Path Traversal (xsssql aid-49001)
+    Description: |
+      [Corpus] Arbitrary File Read / Path Traversal in the component described by the article (aid-49001). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Canonicalize and allowlist file paths, forbid traversal sequences and absolute reads; restrict web service account filesystem permissions.
+    AffectedProducts: ""

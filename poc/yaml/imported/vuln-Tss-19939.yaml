@@ -1,0 +1,120 @@
+Id:
+VulnIde: 'vuln-Tss-19939'
+Name: 'JetbrainsTeamCity认证绕过导致远程命令执行漏洞CVE-2023-42793'
+CVEId: 'CVE-2023-42793'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/teamcity-vulnerability/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cve-2023-42793-vulnerability-in-jetbrains-teamcity/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】JetbrainsTeamCity认证绕过导致远程命令执行漏洞CVE-2023-42793
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EJetbrains TeamCity 认证绕过导致远程命令执行漏洞 CVE-2023-42793%3C/h1%3E
+  %3Ch1%3EJetbrains TeamCity 认证绕过导致远程命令执行漏洞 CVE-2023-42793%3C/h1%3E
+  %3Ch2%3E漏洞描述%3C/h2%3E
+  %3Cp%3ETeamCity 是 JetBrains 的构建管理和持续集成服务器。%3C/p%3E
+  %3Cp%3E在 TeamCity 2023.05.3 版本及以前，存在一处由于逻辑错误导致的认证绕过漏洞，攻击者利用该漏洞最终可以在目标服务器上执行任意命令。%3C/p%3E
+  %3Cp%3E参考链接：%3C/p%3E
+  %3Cul%3E
+  %3Cli%3E%3Ca href="https://www.sonarsource.com/blog/teamcity-vulnerability/"%3Ehttps://www.sonarsource.com/blog/teamcity-vulnerability/%3C/a%3E%3C/li%3E
+  %3Cli%3E%3Ca href="https://blog.projectdiscovery.io/cve-2023-42793-vulnerability-in-jetbrains-teamcity/"%3Ehttps://blog.projectdiscovery.io/cve-2023-42793-vulnerability-in-jetbrains-teamcity/%3C/a%3E%3C/li%3E
+  %3C/ul%3E
+  %3Ch2%3E环境搭建%3C/h2%3E
+  %3Cp%3EVulhub 执行如下命令启动一个 TeamCity 2023.05.3 服务器：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Edocker compose up -d
+  %3C/pre%3E
+  %3Cp%3E服务启动后，需要打开 http://your-vps-ip:8111/ 并执行一系列初始化操作，创建一个管理员账户。%3C/p%3E
+  %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101658781526.png" alt="image"%3E%3C/p%3E
+  %3Ch2%3E漏洞复现%3C/h2%3E
+  %3Cp%3E造成这个漏洞的原因是 TeamCity 内部对于所有以 /RPC2 为后缀结尾的请求都不认证权限。%3C/p%3E
+  %3Cp%3E而正好添加 API Token 的请求的结尾参数是 Token 的名字，我们可以添加一个名字为 RPC2 的 API To
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-60772）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=160772
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101658781526.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101658448965.png
+  https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101658985167.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: JetbrainsTeamCity认证绕过导致远程命令执行漏洞CVE-2023-42793
+    Description: |
+      【语料描述】JetbrainsTeamCity认证绕过导致远程命令执行漏洞CVE-2023-42793
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EJetbrains TeamCity 认证绕过导致远程命令执行漏洞 CVE-2023-42793%3C/h1%3E
+      %3Ch1%3EJetbrains TeamCity 认证绕过导致远程命令执行漏洞 CVE-2023-42793%3C/h1%3E
+      %3Ch2%3E漏洞描述%3C/h2%3E
+      %3Cp%3ETeamCity 是 JetBrains 的构建管理和持续集成服务器。%3C/p%3E
+      %3Cp%3E在 TeamCity 2023.05.3 版本及以前，存在一处由于逻辑错误导致的认证绕过漏洞，攻击者利用该漏洞最终可以在目标服务器上执行任意命令。%3C/p%3E
+      %3Cp%3E参考链接：%3C/p%3E
+      %3Cul%3E
+      %3Cli%3E%3Ca href="https://www.sonarsource.com/blog/teamcity-vulnerability/"%3Ehttps://www.sonarsource.com/blog/teamcity-vulnerability/%3C/a%3E%3C/li%3E
+      %3Cli%3E%3Ca href="https://blog.projectdiscovery.io/cve-2023-42793-vulnerability-in-jetbrains-teamcity/"%3Ehttps://blog.projectdiscovery.io/cve-2023-42793-vulnerability-in-jetbrains-teamcity/%3C/a%3E%3C/li%3E
+      %3C/ul%3E
+      %3Ch2%3E环境搭建%3C/h2%3E
+      %3Cp%3EVulhub 执行如下命令启动一个 TeamCity 2023.05.3 服务器：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Edocker compose up -d
+      %3C/pre%3E
+      %3Cp%3E服务启动后，需要打开 http://your-vps-ip:8111/ 并执行一系列初始化操作，创建一个管理员账户。%3C/p%3E
+      %3Cp%3E%3Cimg src="https://file.xsssql.com/ueditor/php/upload/image/20250524/1748101658781526.png" alt="image"%3E%3C/p%3E
+      %3Ch2%3E漏洞复现%3C/h2%3E
+      %3Cp%3E造成这个漏洞的原因是 TeamCity 内部对于所有以 /RPC2 为后缀结尾的请求都不认证权限。%3C/p%3E
+      %3Cp%3E而正好添加 API Token 的请求的结尾参数是 Token 的名字，我们可以添加一个名字为 RPC2 的 API To
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-60772）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-60772)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-60772). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-19397'
+Name: '在阿里云PostgreSQL数据库中发现安全漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/brokensesame-accidental-write-permissions-to-private-registry-allowed-potential-r'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】在阿里云PostgreSQL数据库中发现安全漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E在阿里云PostgreSQL数据库中发现安全漏洞%3C/h1%3E
+  %3Cp%3Eang010ela 嘶吼专业版 2023-04-24 12:51%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836650125281.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E研究人员在阿里云PostgreSQL数据库中发现2个安全漏洞。%3C/p%3E
+  %3Cp%3EApsaraDB RDS for PostgreSQL和AnalyticDB for PostgreSQL是阿里的两个云服务。ApsaraDB RDS是管理数据库托管服务，具有自动监控、备份、灾备功能。ApsaraDB RDS是管理数据仓库服务。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836651571204.png" alt="image"%3E%3Cbr%3E
+     %3C/p%3E
+  %3Cp%3E   BrokenSesame漏洞概述%3C/p%3E
+  %3Cp%3EWiz 研究人员在阿里云PostgreSQL数据库中发现2个安全漏洞——#BrokenSesame：一个AnalyticDB中的权限提升漏洞和一个ApsaraDB RDS中的远程代码执行漏洞。攻击者利用这两个漏洞可以实现容器内的root权限提升，绕过租户隔离保护，实现Kubernetes节点逃逸，最终获得API服务器的非授权访问，并访问属于其他用户的敏感数据。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836651571204.png" alt="image"%3E%3Cbr%3E
+     %3C/p%3E
+  %3Cp%3E   AnalyticDB for PostgreSQL 攻击流%3C/p%3E
+  %3Cp%3E研究人员利用cronjob任务中的权限提升漏洞来在容器内实现root权限提升；%3C/p%3E
+  %3Cp%3E然后利用共享的PID命名空间来实现底层主机（k8s节点）的逃逸；%3C/p%3E
+  %3Cp%3E然后利用kubelet凭证访问敏感资源，包括服务账户、pods等；%3C/p%3E
+  %3Cp%3E研究人员在分析pod列表时发现了属于同一集群的其他租户的pods。这表明阿里云将该集群用于多租户，即可以获得这些pods的跨租户访问；%3C/p%3E
+  %3Cp%3E因为阿里云使用私有的容器镜像库，因此研究人员需要对应的凭证信息才能访问；%3C/p%3E
+  %3Cp%3E在测试容器镜像注册表的凭证时，研究人员发现不仅有读权限还有
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-50257）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150257
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745836650125281.gif
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745836651571204.png
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 在阿里云PostgreSQL数据库中发现安全漏洞
+    Description: |
+      【语料描述】在阿里云PostgreSQL数据库中发现安全漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E在阿里云PostgreSQL数据库中发现安全漏洞%3C/h1%3E
+      %3Cp%3Eang010ela 嘶吼专业版 2023-04-24 12:51%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836650125281.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E研究人员在阿里云PostgreSQL数据库中发现2个安全漏洞。%3C/p%3E
+      %3Cp%3EApsaraDB RDS for PostgreSQL和AnalyticDB for PostgreSQL是阿里的两个云服务。ApsaraDB RDS是管理数据库托管服务，具有自动监控、备份、灾备功能。ApsaraDB RDS是管理数据仓库服务。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836651571204.png" alt="image"%3E%3Cbr%3E
+         %3C/p%3E
+      %3Cp%3E   BrokenSesame漏洞概述%3C/p%3E
+      %3Cp%3EWiz 研究人员在阿里云PostgreSQL数据库中发现2个安全漏洞——#BrokenSesame：一个AnalyticDB中的权限提升漏洞和一个ApsaraDB RDS中的远程代码执行漏洞。攻击者利用这两个漏洞可以实现容器内的root权限提升，绕过租户隔离保护，实现Kubernetes节点逃逸，最终获得API服务器的非授权访问，并访问属于其他用户的敏感数据。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745836651571204.png" alt="image"%3E%3Cbr%3E
+         %3C/p%3E
+      %3Cp%3E   AnalyticDB for PostgreSQL 攻击流%3C/p%3E
+      %3Cp%3E研究人员利用cronjob任务中的权限提升漏洞来在容器内实现root权限提升；%3C/p%3E
+      %3Cp%3E然后利用共享的PID命名空间来实现底层主机（k8s节点）的逃逸；%3C/p%3E
+      %3Cp%3E然后利用kubelet凭证访问敏感资源，包括服务账户、pods等；%3C/p%3E
+      %3Cp%3E研究人员在分析pod列表时发现了属于同一集群的其他租户的pods。这表明阿里云将该集群用于多租户，即可以获得这些pods的跨租户访问；%3C/p%3E
+      %3Cp%3E因为阿里云使用私有的容器镜像库，因此研究人员需要对应的凭证信息才能访问；%3C/p%3E
+      %3Cp%3E在测试容器镜像注册表的凭证时，研究人员发现不仅有读权限还有
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-50257）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-50257)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-50257). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

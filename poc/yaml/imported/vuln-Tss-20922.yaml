@@ -1,0 +1,117 @@
+Id:
+VulnIde: 'vuln-Tss-20922'
+Name: '瑞友天翼应用虚拟化系统存在SQL注入漏洞1（CVE-2022-1388）（同结构参数变体合并 x5）'
+CVEId: 'CVE-2022-1388'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: POST
+    Url: '/index.php?s=$payload'
+    Headers: |-
+      Content-Type: application/x-www-form-urlencoded
+    Payloads:
+      - '/Index/dologin/name'
+      - '/Scekill/load_gps_goodslist'
+      - '%2FHome%2FFile%2Fupload%2Fsession_id%2Fscevs8hub3m5ogla05a421hb42.html'
+      - '/home/page/uploadImg'
+      - 'captcha'
+    PayloadVar: payload
+    Remark: '同 URL 结构多参数变体合并（5 个 payload 枚举，命中即停）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      SQL syntax
+      mysql_fetch
+      ORA-01756
+      ORA-00933
+      ORA-00921
+      syntax error at or near
+      Microsoft OLE DB
+      Unclosed quotation mark
+      SQLite3::
+      You have an error in your SQL syntax
+      XPATH syntax error
+      PostgreSQL
+      pg_query()
+      Warning: mysqli
+      System.Data.SqlClient
+      PHP Version
+      phpinfo()
+      Configuration File (php.ini) Path
+      uid=
+      gid=
+      nt authority\
+      nt authority\system
+      nt-authority
+      Windows IP Configuration
+      Ethernet adapter
+      PPP adapter
+      root:x:0:0
+      Linux version
+      total
+      Directory of
+      root:
+      :0:0:
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-89'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '多参数变体合并模板（成员见合并报告）'
+Description: |-
+  【合并说明】本模板由 9 个"同请求结构、不同参数值"的语料模板合并而来，共用请求路径 /index.php，参数值差异以 Payloads 枚举（$payload 变量）多轮请求，命中即停。
+  【原始成员】
+  - vuln-cve-2022-1388-2.yaml | 瑞友天翼应用虚拟化系统存在SQL注入漏洞1（CVE-2022-1388）
+  - vuln-Tss-1121-2.yaml | 狮子鱼CMSSQL注入漏洞3
+  - vuln-Tss-2427.yaml | 
+  - vuln-Tss-2587.yaml | 
+  - vuln-Tss-2588.yaml | 
+  - vuln-Tss-2647.yaml | 
+  - vuln-Tss-2764.yaml | 
+  - vuln-Tss-2976.yaml | 
+  - vuln-Tss-2977.yaml | 
+  
+  【语料来源】xsssql 合并优化（合并报告见 merge_report.json）
+Solution: |-
+  使用参数化查询/预编译语句；关闭数据库详细错误回显，生产环境返回统一错误页。
+AddTime: 2026-11-15T00:00:00+08:00
+References: |-
+  https://nvd.nist.gov/vuln/detail/CVE-2022-1388 http://127.0.0.1/
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 瑞友天翼应用虚拟化系统存在SQL注入漏洞1（CVE-2022-1388）（同结构参数变体合并 x5）
+    Description: |
+      【合并说明】本模板由 9 个"同请求结构、不同参数值"的语料模板合并而来，共用请求路径 /index.php，参数值差异以 Payloads 枚举（$payload 变量）多轮请求，命中即停。
+      【原始成员】
+      - vuln-cve-2022-1388-2.yaml | 瑞友天翼应用虚拟化系统存在SQL注入漏洞1（CVE-2022-1388）
+      - vuln-Tss-1121-2.yaml | 狮子鱼CMSSQL注入漏洞3
+      - vuln-Tss-2427.yaml | 
+      - vuln-Tss-2587.yaml | 
+      - vuln-Tss-2588.yaml | 
+      - vuln-Tss-2647.yaml | 
+      - vuln-Tss-2764.yaml | 
+      - vuln-Tss-2976.yaml | 
+      - vuln-Tss-2977.yaml | 
+      
+      【语料来源】xsssql 合并优化（合并报告见 merge_report.json）
+      【判定依据】响应体命中 MatchRules 特征组合（见判定规则留痕）即判定存在漏洞。
+    Solution: |
+      使用参数化查询/预编译语句；关闭数据库详细错误回显，生产环境返回统一错误页。
+    AffectedProducts: 多参数变体合并模板
+  en:
+    Name: Merged parameter-variant template (x5)
+    Description: |
+      Merged from 5 corpus templates sharing the same request structure with different parameter values; parameter differences are enumerated via Payloads ($payload), stop on hit.
+    Solution: |
+      Upgrade and harden the affected component.
+    AffectedProducts: ""

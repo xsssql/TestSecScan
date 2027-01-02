@@ -1,0 +1,78 @@
+Id:
+VulnIde: 'vuln-Tss-3792'
+Name: 'Spring框架远程命令执行漏洞（CVE-2022-22965、CNVD-2022-23942）分析及复现'
+CVEId: 'CVE-2022-22965'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/qq_45813980/article/details/118491915'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Spring框架远程命令执行漏洞（CVE-2022-22965、CNVD-2022-23942）分析及复现
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Ch2 data-lake-id="HrVHl" id="HrVHl"%3E%3Cspan data-lake-id="u1576d351" id="u1576d351"%3E漏洞描述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u6ce17d01" id="u6ce17d01"%3E%3Cspan data-lake-id="uacae5d73" id="uacae5d73"%3E3月29日，有研究人员公开了Spring Core Java框架中的一个0 day安全漏洞——Spring4Shell，漏洞CVE编号为CVE-2022-22963。该漏洞是由于传递的参数的不安全反序列化引发的，攻击者利用该漏洞可以在应用中实现远程代码执行。%3C/span%3E%3C/p%3E%3Cp data-lake-id="uc20b1058" id="uc20b1058"%3E%3Cspan data-lake-id="u373c4505" id="u373c4505"%3E该漏洞影响所有运行在Java 9及以上版本的Spring 应用，但漏洞利用需要满足特定的条件，CERT/CC漏洞分析研究人员称受影响的应用必须使用Spring Beans，且Spring参数绑定必须使用非基本的参数类型，如POJOs。网络安全公司Praetorian也确认该漏洞的利用需要依赖特定配置，如终端必须启用DataBinder，且依赖servlet 容器。比如Spring部署在Apache Tomcat上，并且可以访问WebAppClassLoader，那么攻击者就可以调用setters and getters来写入恶意JSP文件到硬盘中。但如果使用Embedded Tomcat Servlet Container部署Spring，那么classloder就是LaunchedURLClassLoader，只有有限的访问权限。%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="Fe3NA" id="Fe3NA"%3E%3Cspan data-lake-id="ucbe5de38" id="ucbe5de38" style="color: rgb(77, 77, 77)"%3E漏洞影响范围%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u1df6e4a8" id="u1df6e4a8"%3E%3Cspa
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-1908）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=101908
+  https://www.yuque.com/attachments/yuque/0/2022/pdf/23172921/1648718520697-ce70dce2-5191-4e67-9790-a8b618826cdb.pdf
+  https://spring.io/blog/2022/03/31/spring-framework-rce-early-announcement%3C/span%3E%3C/p%3E%3Ch3
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Spring框架远程命令执行漏洞（CVE-2022-22965、CNVD-2022-23942）分析及复现
+    Description: |
+      【语料描述】Spring框架远程命令执行漏洞（CVE-2022-22965、CNVD-2022-23942）分析及复现
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="typography" content="classic" /%3E%3Cmeta name="viewport" content="fixed" /%3E%3Ch2 data-lake-id="HrVHl" id="HrVHl"%3E%3Cspan data-lake-id="u1576d351" id="u1576d351"%3E漏洞描述%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u6ce17d01" id="u6ce17d01"%3E%3Cspan data-lake-id="uacae5d73" id="uacae5d73"%3E3月29日，有研究人员公开了Spring Core Java框架中的一个0 day安全漏洞——Spring4Shell，漏洞CVE编号为CVE-2022-22963。该漏洞是由于传递的参数的不安全反序列化引发的，攻击者利用该漏洞可以在应用中实现远程代码执行。%3C/span%3E%3C/p%3E%3Cp data-lake-id="uc20b1058" id="uc20b1058"%3E%3Cspan data-lake-id="u373c4505" id="u373c4505"%3E该漏洞影响所有运行在Java 9及以上版本的Spring 应用，但漏洞利用需要满足特定的条件，CERT/CC漏洞分析研究人员称受影响的应用必须使用Spring Beans，且Spring参数绑定必须使用非基本的参数类型，如POJOs。网络安全公司Praetorian也确认该漏洞的利用需要依赖特定配置，如终端必须启用DataBinder，且依赖servlet 容器。比如Spring部署在Apache Tomcat上，并且可以访问WebAppClassLoader，那么攻击者就可以调用setters and getters来写入恶意JSP文件到硬盘中。但如果使用Embedded Tomcat Servlet Container部署Spring，那么classloder就是LaunchedURLClassLoader，只有有限的访问权限。%3C/span%3E%3C/p%3E%3Ch2 data-lake-id="Fe3NA" id="Fe3NA"%3E%3Cspan data-lake-id="ucbe5de38" id="ucbe5de38" style="color: rgb(77, 77, 77)"%3E漏洞影响范围%3C/span%3E%3C/h2%3E%3Cp data-lake-id="u1df6e4a8" id="u1df6e4a8"%3E%3Cspa
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-1908）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-1908)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-1908). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

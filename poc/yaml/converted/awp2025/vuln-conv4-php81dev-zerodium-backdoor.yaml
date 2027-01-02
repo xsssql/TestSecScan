@@ -1,0 +1,70 @@
+Checked: false
+Id: 0
+VulnIde: vuln-conv4-php81dev-zerodium-backdoor
+CVEId: ''
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: /index.php
+    Headers: 'User-Agent: zerodiumvar_dump("ts7f3a9c2e8b1d4p6");'
+    PostData: ''
+    AdditionalParams: ''
+    Remark: zerodium 后门以 User-Agent 前缀触发，var_dump 固定标记（无命令执行）
+    ExecuteCondition: ''
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains
+    Content: string(18) "ts7f3a9c2e8b1d4p6"
+    Logic: ''
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 85
+Author: TestSecScan
+CweId: CWE-506
+CvssScore: '10.0'
+Fingerprint: ''
+Lang: [php]
+Tags: [rce, backdoor]
+TagStatus: auto
+TagSource: auto
+CvssVector: ''
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: PHP 8.1.0-dev 开发版本 zerodium 后门远程代码执行漏洞
+    Description: |
+      PHP 8.1.0-dev（2021-03-20 至 2021-03-28 的 git master 源码构建）在
+      zend_eval_string 处被植入 zerodium 后门：User-Agent 以 zerodium 开头
+      时其后的内容会被 eval 执行，等效于任意代码执行。
+      判定依据：User-Agent 中传入 var_dump("ts7f3a9c2e8b1d4p6")，仅当
+      后门真实执行时响应体会包含 var_dump 的固定输出
+      string(18) "ts7f3a9c2e8b1d4p6"，普通页面不会回显该格式串，误报率低。
+      已知边界：仅命中使用被污染源码构建的 8.1.0-dev 实例（php -v 通常
+      显示 PHP 8.1.0-dev）。
+    Solution: |
+      使用官方发布渠道重建/更换 PHP 运行时，弃用该时间窗口内的 git
+      master 构建产物；核对 php -v 与二进制完整性。
+  en:
+    Name: PHP 8.1.0-dev zerodium Backdoor Remote Code Execution
+    Description: |
+      PHP 8.1.0-dev (git master builds between 2021-03-20 and 2021-03-28)
+      contains the zerodium backdoor in zend_eval_string: when the
+      User-Agent starts with zerodium, the rest is eval'd, equivalent to
+      arbitrary code execution.
+      Detection: the probe sends var_dump("ts7f3a9c2e8b1d4p6") via
+      User-Agent; the response contains the fixed var_dump output
+      string(18) "ts7f3a9c2e8b1d4p6" only when the backdoor truly runs -
+      low false positive.
+      Known limitation: only matches instances built from the tainted
+      source (php -v shows PHP 8.1.0-dev).
+    Solution: |
+      Rebuild or replace the PHP runtime from official release channels;
+      avoid builds from the tainted git master window and verify binary
+      integrity.

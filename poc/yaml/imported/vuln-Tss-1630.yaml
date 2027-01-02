@@ -1,0 +1,75 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-1630
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /actpt.data
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测请求：未授权访问敏感接口，按状态码与响应特征判定
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: 0
+    Target: ""
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: 0
+    Target: header
+    Condition: contains
+    Content: HTTPD_ac
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 55
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: AC集中管理平台未授权漏洞
+    Description: |-
+      判定依据：该平台的固定服务指纹是 `Server: HTTPD_ac 1.0`（测绘语句 `header="HTTPD_ac 1.0"`，与本模版 `AffectedProducts` 一致），故判据 = 状态码 200 **且** 响应头含 `HTTPD_ac`。**已知欠债**：`/actpt.data` 的响应体逐字特征（账号口令行格式）在公开复现中被付费墙挡住，本轮用**服务指纹头**替代纯状态码判定；命中后需人工复核是否真读到账号口令。原规则只判状态码 200。
+      命中后仍需人工复核确认（特征匹配只证明“接口可达且回显了预期内容”，不等于可直接利用）。
+    Solution: 为相关接口增加鉴权与访问控制；升级官方修复版本。
+    AffectedProducts: header="HTTPD_ac 1.0"
+  en:
+    Name: AC Unauthorized Access (Status-based)
+    Description: |-
+      Judgment basis: the platform always answers with `Server: HTTPD_ac 1.0` (the fingerprint recorded in this template's `AffectedProducts`), so the rule requires 200 AND `HTTPD_ac` in the response headers. **Known debt**: the byte-exact body shape of `/actpt.data` is paywalled in public write-ups, so a server fingerprint replaces the status-only check; hits need manual review. The previous rule checked status 200 only.
+      A hit still needs manual confirmation (a signature match only shows the endpoint is reachable and returned the expected content, not that it is exploitable).
+    Solution: Add authentication and access control to the affected endpoints; upgrade to the official fixed version.
+    AffectedProducts: AC
+PocType: yaml
+AddTime: 2026-09-29T00:00:00+08:00
+References: https://www.cnvd.org.cn/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

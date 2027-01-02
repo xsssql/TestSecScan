@@ -1,0 +1,107 @@
+Id:
+VulnIde: 'vuln-Tss-6932'
+Name: 'O7-1O2OA-RCE'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: POST
+    Url: '/x_program_center/jaxrs/invoke/abc/execute?v=6.3'
+    Headers: |-
+      Accept: text/html,application/json,*/*
+      X-Requested-With: XMLHttpRequest
+      Authorization: [your authorization]
+      User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.54 Safari/537.36
+      Content-Type: application/json; charset=UTF-8
+      Referer: http://[your target host]/x_desktop/index.html
+      Cookie: 
+    PostData: |-
+    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 65
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】O7-1O2OA-RCE
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EO7-1O2OA-RCE%3C/h1%3E
+  %3Ch3%3E漏洞描述：%3C/h3%3E
+  %3Cp%3EO2OA是一个基于 %3Ca href="https://so.csdn.net/so/search?q=J2EE&spm=1001.2101.3001.7020"%3EJ2EE%3C/a%3E 分布式架构，集成移动办公、智能办公，支持私有化部署，自适应负载能力的，能够很大程度上节约企业软件开发成本，基于AGPL协议开放源代码的企业信息化系统需求定制开发平台解决方案。通过/x_program_center/jaxrs/invoke 发现 020A v6.4.7 包含一个远程代码执行(RCE)漏洞。%3C/p%3E
+  %3Ch3%3E影响版本：%3C/h3%3E
+  %3Cpre class="brush:bash;toolbar:false"%3E 020A v6.4.7 
+  %3C/pre%3E
+  %3Ch3%3E网络测绘:%3C/h3%3E
+  %3Ch3%3E# fofa语法：%3C/h3%3E
+  %3Ch3%3E漏洞复现:%3C/h3%3E
+  %3Cp%3Evulfocus在线靶场环境%3C!-- raw HTML omitted --%3E%3Cimg src="/ueditor/php/upload/image/20240910/1725971908682577.png" alt="image"%3E%3C/p%3E
+  %3Ch3%3E# 5、利用流程%3C/h3%3E
+  %3Cp%3E1、使用默认口令xadmin/o2登录后台，利用某大佬写的POC进行复现%3C!-- raw HTML omitted --%3E项目地址：%3Ca href="https://github.com/wendell1224/O2OA-POC/blob/main/POC.md"%3EO2OA-POC/POC.md at main · wendell1224/O2OA-POC · GitHub%3C/a%3E%3C!-- raw HTML omitted --%3E注意事项：大佬的POC里面应该是打错了，多打了一个 " / " ,所以导致添加的接口无法调用指令，删掉即可。%3C!-- raw HTML omitted --%3E%3Cimg src="/ueditor/php/upload/image/20240910/1725971910273537.png" alt="image"%3E%3C!-- raw HTML omitted --%3Ebp抓包收集 Authorization字段信息%3C!-- raw HTML omitted --%3E%3Cimg src="/ueditor/php/upload/image/20240910/1725971910135
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-17282）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=117282
+  https://so.csdn.net/so/search?q=J2EE&spm=1001.2101.3001.7020
+  https://github.com/wendell1224/O2OA-POC/blob/main/POC.md
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: O7-1O2OA-RCE
+    Description: |
+      【语料描述】O7-1O2OA-RCE
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EO7-1O2OA-RCE%3C/h1%3E
+      %3Ch3%3E漏洞描述：%3C/h3%3E
+      %3Cp%3EO2OA是一个基于 %3Ca href="https://so.csdn.net/so/search?q=J2EE&spm=1001.2101.3001.7020"%3EJ2EE%3C/a%3E 分布式架构，集成移动办公、智能办公，支持私有化部署，自适应负载能力的，能够很大程度上节约企业软件开发成本，基于AGPL协议开放源代码的企业信息化系统需求定制开发平台解决方案。通过/x_program_center/jaxrs/invoke 发现 020A v6.4.7 包含一个远程代码执行(RCE)漏洞。%3C/p%3E
+      %3Ch3%3E影响版本：%3C/h3%3E
+      %3Cpre class="brush:bash;toolbar:false"%3E 020A v6.4.7 
+      %3C/pre%3E
+      %3Ch3%3E网络测绘:%3C/h3%3E
+      %3Ch3%3E# fofa语法：%3C/h3%3E
+      %3Ch3%3E漏洞复现:%3C/h3%3E
+      %3Cp%3Evulfocus在线靶场环境%3C!-- raw HTML omitted --%3E%3Cimg src="/ueditor/php/upload/image/20240910/1725971908682577.png" alt="image"%3E%3C/p%3E
+      %3Ch3%3E# 5、利用流程%3C/h3%3E
+      %3Cp%3E1、使用默认口令xadmin/o2登录后台，利用某大佬写的POC进行复现%3C!-- raw HTML omitted --%3E项目地址：%3Ca href="https://github.com/wendell1224/O2OA-POC/blob/main/POC.md"%3EO2OA-POC/POC.md at main · wendell1224/O2OA-POC · GitHub%3C/a%3E%3C!-- raw HTML omitted --%3E注意事项：大佬的POC里面应该是打错了，多打了一个 " / " ,所以导致添加的接口无法调用指令，删掉即可。%3C!-- raw HTML omitted --%3E%3Cimg src="/ueditor/php/upload/image/20240910/1725971910273537.png" alt="image"%3E%3C!-- raw HTML omitted --%3Ebp抓包收集 Authorization字段信息%3C!-- raw HTML omitted --%3E%3Cimg src="/ueditor/php/upload/image/20240910/1725971910135
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-17282）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-17282)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-17282). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

@@ -1,0 +1,96 @@
+Id:
+VulnIde: 'vuln-Tss-19185'
+Name: '解决nginx 反代 tomcat 应用不能获取到正确域名'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/shop/xxxxxx,%E5%AF%BC%E8%87%B4%E5%87%BA%E7%8E%B0%E4%B8%80%E4%BA%9Bbug%EF%BC%8C%E8%BF%94%E5%9B%9E%E7%9A%84%E8%B7%AF%E5%BE%84%E6%98%AF%E6%9C%AC%E5%9C%B0%E7%9A%84'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/shop/xxxxxx,'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/tpkey/article/details/18550039'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】解决nginx 反代 tomcat 应用不能获取到正确域名
+  
+  【复现要点（语料节选）】
+  %3C!-- raw HTML omitted --%3E
+  <h1>解决nginx 反代 tomcat 应用不能获取到正确域名</h1><div class="line-numbers my-3 article-content markdown">
+                      <p>今天在帮朋友迁移部署tomcat应用得时候遇到了这么个问题：原来是在Windows服务器上直接使用tomcat部署到80端口的，新机器是Linux+宝塔面板，要是直接部署到80端口，其他网站或者nginx这类的就只能换端口，很是不方便，我就建议她使用<a href="https://mrxn.net/tag/nginx" target="_blank">nginx</a>反代tomcat应用，那么问题就来了，我不是第一次使用<a href="https://mrxn.net/tag/nginx" target="_blank">nginx</a>反代，但是之前都是反代后端的网络应用，不存在这些问题，使用宝塔添加了网站后，把应用上传到tomcat的webapps目录下，名称为shop，在网站设置启用tomcat，但是测试的时候就发现后端不能获得网站使用者正确的请求域名，获取的是本地的，<a href="http://127.0.0.1:8080/shop/xxxxxx,%E5%AF%BC%E8%87%B4%E5%87%BA%E7%8E%B0%E4%B8%80%E4%BA%9Bbug%EF%BC%8C%E8%BF%94%E5%9B%9E%E7%9A%84%E8%B7%AF%E5%BE%84%E6%98%AF%E6%9C%AC%E5%9C%B0%E7%9A%84">http://127.0.0.1:8080/shop/xxxxxx,导致出现一些bug，返回的路径是本地的</a>：<br><br>
+  <a target="_blank" href="https://mrxn.net/content/uploadfile/201911/bb841574931153.png" id="ematt:2669"><img src="https://mrxn.net/content/uploadfile/201911/bb841574931153.png" alt="解决nginx 反代 tomcat 应用不能获取到正确域名" title="点击查看原图" border="0" width="632" height="59"></a><br><br>
+  经过初略阅读+搜索应用源代码，找到了关键代码：<br><br>
+  <a target="_blank" href="https://mrxn.net/content/uploadfile/201911/981b1574931153.png"
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-49463）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=149463
+  https://mrxn.net/tag/nginx
+  https://mrxn.net/content/uploadfile/201911/bb841574931153.png
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 解决nginx 反代 tomcat 应用不能获取到正确域名
+    Description: |
+      【语料描述】解决nginx 反代 tomcat 应用不能获取到正确域名
+      
+      【复现要点（语料节选）】
+      %3C!-- raw HTML omitted --%3E
+      <h1>解决nginx 反代 tomcat 应用不能获取到正确域名</h1><div class="line-numbers my-3 article-content markdown">
+                          <p>今天在帮朋友迁移部署tomcat应用得时候遇到了这么个问题：原来是在Windows服务器上直接使用tomcat部署到80端口的，新机器是Linux+宝塔面板，要是直接部署到80端口，其他网站或者nginx这类的就只能换端口，很是不方便，我就建议她使用<a href="https://mrxn.net/tag/nginx" target="_blank">nginx</a>反代tomcat应用，那么问题就来了，我不是第一次使用<a href="https://mrxn.net/tag/nginx" target="_blank">nginx</a>反代，但是之前都是反代后端的网络应用，不存在这些问题，使用宝塔添加了网站后，把应用上传到tomcat的webapps目录下，名称为shop，在网站设置启用tomcat，但是测试的时候就发现后端不能获得网站使用者正确的请求域名，获取的是本地的，<a href="http://127.0.0.1:8080/shop/xxxxxx,%E5%AF%BC%E8%87%B4%E5%87%BA%E7%8E%B0%E4%B8%80%E4%BA%9Bbug%EF%BC%8C%E8%BF%94%E5%9B%9E%E7%9A%84%E8%B7%AF%E5%BE%84%E6%98%AF%E6%9C%AC%E5%9C%B0%E7%9A%84">http://127.0.0.1:8080/shop/xxxxxx,导致出现一些bug，返回的路径是本地的</a>：<br><br>
+      <a target="_blank" href="https://mrxn.net/content/uploadfile/201911/bb841574931153.png" id="ematt:2669"><img src="https://mrxn.net/content/uploadfile/201911/bb841574931153.png" alt="解决nginx 反代 tomcat 应用不能获取到正确域名" title="点击查看原图" border="0" width="632" height="59"></a><br><br>
+      经过初略阅读+搜索应用源代码，找到了关键代码：<br><br>
+      <a target="_blank" href="https://mrxn.net/content/uploadfile/201911/981b1574931153.png"
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-49463）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-49463)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-49463). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

@@ -1,0 +1,71 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-vault
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: HashiCorp Vault 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 HTTP GET /v1/sys/health（Vault 公开健康端点），响应含 sealed/standby/version 字段确认组件并提取版本号（health 端点本身不泄露秘密，仅回密封状态）。
+      识别成功后资产 Service 记为 vault，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——Vault 的价值在秘密管理，暴露面风险取决于是否启用 TLS 与认证方式（health 端点级信息不构成漏洞）；版本已入资产供对照官方安全通告（如 CVE-2025-? 系列）。
+    Solution: 组件识别本身无风险；Vault 8200 不暴露公网，启用 TLS 并按官方指引升级到维护版本。
+    AffectedProducts: HashiCorp Vault
+  en:
+    Name: HashiCorp Vault component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends HTTP GET /v1/sys/health (Vault's public health endpoint); the reply carrying sealed/standby/version confirms the component and the version is extracted (the health endpoint leaks no secrets — only seal state).
+      On success the asset Service is recorded as vault; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — Vault's value is secret management; exposure risk depends on TLS and auth configuration (health-level info is not a vulnerability itself); the version lands on the asset for checking against official advisories (e.g. the CVE-2025-? series).
+    Solution: Identification itself is risk-free; keep Vault's 8200 off the public internet, enable TLS and upgrade to a maintained release per the official guide.
+    AffectedProducts: HashiCorp Vault
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: vault
+  Network: tcp
+  TLSMode: auto
+  Ports: "8200"
+  Steps:
+    - SendHex: 474554202f76312f7379732f6865616c746820485454502f312e310d0a486f73743a206c6f63616c686f73740d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a
+      Wait: ""
+      ReadTimeout: 3
+      DelayMs: 0
+  Identify: '"sealed"'
+  IdentifyStep: 0
+  VersionExtract: '"version":"([0-9][0-9.]+)"'
+  VersionStep: 0

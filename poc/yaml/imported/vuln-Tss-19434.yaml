@@ -1,0 +1,121 @@
+Id:
+VulnIde: 'vuln-Tss-19434'
+Name: 'Azure Functions 上未经身份验证的 SSRF 漏洞'
+CVEId: ''
+PrivilegeVuln: 0
+Enabled: true
+Level: high
+RequestConfigs:
+  - Method: GET
+    Url: '/api/passthrough'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/api/debug%3Cbr%3E'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      dnslog
+      oob
+      lark
+      feishu
+      webhook
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-918'
+CvssScore: '8.6'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Azure Functions 上未经身份验证的 SSRF 漏洞
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EAzure Functions 上未经身份验证的 SSRF 漏洞%3C/h1%3E
+  %3Cp%3E枇杷五星加强版 黑伞安全 2023-06-05 18:02%3C/p%3E
+  %3Ch2%3E关于 Azure 函数%3C/h2%3E
+  %3Cp%3EAzure Functions%3Cbr%3E
+  是一种按需提供的云服务，可提供运行应用程序（无服务器计算）所需的所有不断更新的基础架构和资源。%3Cbr%3E
+  您可以使用 Functions 构建 Web API、响应数据库更改、处理 IoT 流、管理消息队列等。%3C/p%3E
+  %3Ch2%3E我们如何发现 SSRF 漏洞%3C/h2%3E
+  %3Cp%3E我们首先创建一个新的 Function App –%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837347479872.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E应用服务准备就绪后，我们创建了功能代码 –%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837347816867.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E点击功能后，我们到达了以下页面——%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837348223648.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E首先，我们通过提供示例名称和模板来创建函数代码 –%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837349718332.png" alt="image"%3E%3C/p%3E
+  %3Cp%3EFunction App 准备就绪后，我们选择了Code + Test%3Cbr%3E
+  。%3Cbr%3E
+  我们现在可以查看发送的各种请求，包括引起我们注意的两个主要请求：%3C/p%3E
+  %3Cp%3E%3Ca href="https://functions.azure.com/api/passthrough"%3Ehttps://functions.azure.com/api/passthrough%3C/a%3E%3Cbr%3E
+  和https://functions.azure.com/api/debug%3Cbr%3E
+  。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837349
+  
+  【判定依据】目标发起外连或返回探测特征即判定。
+  【语料来源】xsssql（xsssql/aid-50418）
+Solution: |-
+  限制服务端可访问的目标与协议，禁用 file/gopher 等危险协议，出口侧限制主动外连。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=150418
+  https://github.com/gelusus/wxvl
+  https://github.com/Azure/azure-functions-ux/blob/688323e27bdb343c1b6926ac2ef1e69335368eae/client-react/src/ApiHelpers/FunctionsService.ts#L76
+  https://github.com/Azure/azure-functions-ux/blob/688323e27bdb343c1b6926ac2ef1e69335368eae/client-react/src/ApiHelpers/FunctionsService.ts#L76%3C/a%3E%3C/p%3E
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745837347479872.png
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Azure Functions 上未经身份验证的 SSRF 漏洞
+    Description: |
+      【语料描述】Azure Functions 上未经身份验证的 SSRF 漏洞
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EAzure Functions 上未经身份验证的 SSRF 漏洞%3C/h1%3E
+      %3Cp%3E枇杷五星加强版 黑伞安全 2023-06-05 18:02%3C/p%3E
+      %3Ch2%3E关于 Azure 函数%3C/h2%3E
+      %3Cp%3EAzure Functions%3Cbr%3E
+      是一种按需提供的云服务，可提供运行应用程序（无服务器计算）所需的所有不断更新的基础架构和资源。%3Cbr%3E
+      您可以使用 Functions 构建 Web API、响应数据库更改、处理 IoT 流、管理消息队列等。%3C/p%3E
+      %3Ch2%3E我们如何发现 SSRF 漏洞%3C/h2%3E
+      %3Cp%3E我们首先创建一个新的 Function App –%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837347479872.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E应用服务准备就绪后，我们创建了功能代码 –%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837347816867.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E点击功能后，我们到达了以下页面——%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837348223648.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E首先，我们通过提供示例名称和模板来创建函数代码 –%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837349718332.png" alt="image"%3E%3C/p%3E
+      %3Cp%3EFunction App 准备就绪后，我们选择了Code + Test%3Cbr%3E
+      。%3Cbr%3E
+      我们现在可以查看发送的各种请求，包括引起我们注意的两个主要请求：%3C/p%3E
+      %3Cp%3E%3Ca href="https://functions.azure.com/api/passthrough"%3Ehttps://functions.azure.com/api/passthrough%3C/a%3E%3Cbr%3E
+      和https://functions.azure.com/api/debug%3Cbr%3E
+      。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745837349
+      
+      【判定依据】目标发起外连或返回探测特征即判定。
+      【语料来源】xsssql（xsssql/aid-50418）
+    Solution: |
+      限制服务端可访问的目标与协议，禁用 file/gopher 等危险协议，出口侧限制主动外连。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Server-Side Request Forgery (xsssql aid-50418)
+    Description: |
+      [Corpus] Server-Side Request Forgery in the component described by the article (aid-50418). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Restrict server-side destinations and protocols, block dangerous schemes such as file/gopher, and limit outbound egress.
+    AffectedProducts: ""

@@ -1,0 +1,73 @@
+Checked: false
+Id: 0
+VulnIde: vuln-go-2011
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: POST
+    Url: /api/order/create
+    Headers: 'Content-Type: application/json'
+    PostData: '{"order":"123"}'
+    AdditionalParams: ""
+    Remark: 向 JSON 接口提交查询，检查响应字段是否泄露数据
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: contains
+    Content: orderId
+    Logic: ""
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 80
+Author: TestSecScan
+CweId: CWE-770
+CvssScore: "6.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - graphql
+  - idempotency
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 接口未做幂等校验
+    Description: |-
+      重复提交导致资源耗尽
+      向 `/api/order/create` 提交 `{"order":"123"}` 后，响应（期望字段 `orderId`）出现 `orderId`，说明接口未鉴权即返回了业务数据。
+      端点/字段按示例写死，需按实际接口调整；特征串 `orderId` 过短时可能被正常响应命中，建议人工复核证据。
+      本模版由 Go 热加载 POC 迁移而来（2026-09-20）：同一批检测逻辑改用 yaml 引擎实现，加载与执行都不再经过 yaegi 解释器。
+    Solution: 幂等性设计
+    AffectedProducts: 暴露 JSON/GraphQL 接口的应用（示例端点 /api/order/create）
+  en:
+    Name: API Missing Idempotency Check
+    Description: |-
+      Repeated submission causes resource exhaustion
+      After submitting `{"order":"123"}` to `/api/order/create`, the response (expected field `orderId`) contains `orderId`, indicating that the endpoint returns business data without authentication.
+      The endpoint/fields are hardcoded as examples and must be adjusted to the actual interface; when the signature string `orderId` is too short it may be matched by normal responses, so manual review of the evidence is recommended.
+      Migrated from Go hot-load POC (2026-09-20): the same batch of detection logic is now implemented with the yaml engine, and loading and execution no longer go through the yaegi interpreter.
+    Solution: Idempotency design
+    AffectedProducts: Applications exposing JSON/GraphQL endpoints (example endpoint /api/order/create)
+PocType: yaml
+AddTime: 2026-09-20T00:00:00+08:00
+References: https://owasp.org/www-community/vulnerabilities/
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

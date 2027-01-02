@@ -1,0 +1,72 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-dnp3
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+  - ics
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: DNP3 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-27）：主机扫描对开放端口发送 DNP3 数据链路层 STARTDT_CON_REQ（前导 0x05 0x64 + 长度 + 控制字 0xc9 + 源/目的地址），电力 RTU/FTU/SCADA 从站回 STARTDT_CON_FUN（前导 0x05 0x64 + 控制字 0x8b），确认组件。
+      识别成功后资产 Service 记为 dnp3；提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」——DNP3 数据链路层设计上无认证（历史 RSA 安全报告与 S4x 系列研究证实可未授权读/控点位），识别成功即说明电力通信口可达；数据链路响应本身不回显设备版本。
+    Solution: 组件识别本身无风险；DNP3 20000/TCP 属电力关键基础设施通信口，必须隔离在专网/纵向加密装置之后，严禁公网可达。
+    AffectedProducts: 电力 SCADA/RTU/FTU 设备（DNP3 从站）
+  en:
+    Name: DNP3 component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-27): the host scan sends a DNP3 data-link STARTDT_CON_REQ (0x0564 preamble + length + control 0xc9 + src/dst addresses); power RTU/FTU/SCADA outstations answer STARTDT_CON_FUN (0x0564 + control 0x8b), confirming the component.
+      On success the asset Service is recorded as dnp3; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" — the DNP3 data link has no authentication by design (well documented by RSA/S4x research: points can be read/controlled without authorization), so a hit means the power-sector port is reachable; data-link replies carry no device version.
+    Solution: Identification itself is risk-free; DNP3 20000/TCP is critical-infrastructure communication and must sit behind dedicated networks/vertical encryption, never publicly reachable.
+    AffectedProducts: Power SCADA/RTU/FTU devices (DNP3 outstations)
+PocType: yaml
+AddTime: 2026-10-27T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: dnp3
+  Network: tcp
+  TLSMode: plain
+  Ports: "20000"
+  Steps:
+    - SendHex: 056405c90b01
+      Wait: ""
+      ReadTimeout: 2
+      DelayMs: 0
+  Identify: ^\x05\x64
+  IdentifyStep: 0
+  VersionExtract: ""
+  VersionStep: 0

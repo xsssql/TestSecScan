@@ -1,0 +1,67 @@
+Checked: false
+Id: 0
+VulnIde: vuln-host-comp-ceph
+CVEId: ""
+PrivilegeVuln: 1
+ScanCategory: host
+DetectMethod: version-fingerprint
+Enabled: true
+Level: low
+RequestConfigs: []
+MatchRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 90
+Author: TestSecScan
+CweId: ""
+CvssScore: ""
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - host-scan
+  - component-probe
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Ceph 组件探测
+    Description: |-
+      主机组件模板（协议解析 + CVE 版本区间匹配，2026-10-26）：Ceph MON（6789）/OSD（6800）连接后主动下发 banner（"ceph vX.Y.Z (<hash>) <codename> (stable)"），本模板零步纯读 banner——确认组件并提取版本号（主机扫描对该模板直接复用端口 banner，不额外发包）。
+      识别成功后资产 Service 记为 ceph，提取到版本则遍历「CVE 规则」做区间匹配（左闭右开 [MinVer, MaxVer)，版本取不到不命中），命中按规则等级上报漏洞。
+      模板未内置「CVE 规则」（Ceph 历史漏洞多在 dashboard/HTTP 面，由通用 HTTP 模板兜底；版本号已入资产）。
+    Solution: 组件识别本身无风险；Ceph 集群端口请勿暴露公网。
+    AffectedProducts: Ceph (MON/OSD)
+  en:
+    Name: Ceph component probe
+    Description: |-
+      Host component template (protocol parsing + CVE version-range matching, 2026-10-26): Ceph MON (6789) / OSD (6800) push a banner ("ceph vX.Y.Z (<hash>) <codename> (stable)") immediately upon connect; this is a zero-step banner-only template — the component is confirmed and the version extracted (host scan reuses the already-read port banner).
+      On success the asset Service is recorded as ceph; extracted versions are range-matched against the "CVE rules" ([MinVer, MaxVer), no hit when unavailable).
+      No bundled "CVE rules" (most Ceph advisories affect the dashboard/HTTP surface, covered by the generic HTTP template; the version is stored on the asset).
+    Solution: Identification itself is risk-free; do not expose Ceph cluster ports to the public internet.
+    AffectedProducts: Ceph (MON/OSD)
+PocType: yaml
+AddTime: 2026-10-26T00:00:00+08:00
+References: ""
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 0
+SearchText: ""
+Hash: ""
+Vip: 0
+HostProbe:
+  ServiceName: ceph
+  Network: tcp
+  TLSMode: plain
+  Ports: 6789,6800
+  Steps: []
+  Identify: ^ceph v
+  IdentifyStep: 0
+  VersionExtract: ceph v([0-9][0-9.]+)
+  VersionStep: 0

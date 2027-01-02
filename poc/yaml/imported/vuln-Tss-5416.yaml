@@ -1,0 +1,109 @@
+Id:
+VulnIde: 'vuln-Tss-5416'
+Name: 'Jira 身份认证绕过漏洞（CVE-2022-0540）'
+CVEId: 'CVE-2022-0540'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/cve-2022-0540-authentication-bypass-in-seraph/）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/cve-2022-0540-authentication-bypass-in-seraph/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Jira 身份认证绕过漏洞（CVE-2022-0540）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EAtlassian Jira Seraph身份验证绕过RCE（UTE-2022-0540）%3C/h1%3E
+  %3C!-- raw HTML omitted --%3E
+  %3Ch1%3E# 漏洞利用详细信息%3C/h1%3E
+  %3Cp%3E如作者的[博客]（https://blog.viettelcybersecurity.com/cve-2022-0540-authentication-bypass-in-seraph/）中所示，Atlassian提供了一长串受影响的插件（其中绝大多数是误报），作者列出了几个实际受影响的插件%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807727915.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E根据提示条件，结合[Jira的MCB Gantt-Chart]（https://ricksoft-support.atlassian.net/wiki/spaces/WGCE0914/pages/2930802887/Global+job+scheduler+settings+-+aggregating+reflecting+time+tracking+and+calculating+progress+rate）的官方文档%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807650273.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E本质上，它是一个使用作业调度器模块Task的Beanshell脚本的RCE，利用详情如下。%3C/p%3E
+  %3Cp%3E1.对于手动操作，最好使用BurpSuite的替换功能“代理>选项>匹配和替换”，编辑规则。%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807983188.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E2.使用burp作为代理访问易受攻击的Jira软件，打开“http://IP:PORT/secure/WBSGanttManageScheduleJobAction.jspa;`，然后您可以检查“作业调度器配置”%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807241115.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E由于我们的最终Beanshell脚本作为定时任务执行，因此您可以通过单击编辑并根
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9174）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109174
+  https://github.com/Pear1y/CVE-2022-0540-Preauth-RCE
+  https://ricksoft-support.atlassian.net/wiki/spaces/WGCE0914/pages/2930802887/Global+job+scheduler+settings+-+aggregating+reflecting+time+tracking+and+calculating+progress+rate）的官方文档%3C/p%3E
+  http://IP:PORT/secure/WBSGanttManageScheduleJobAction.jspa;`，然后您可以检查“作业调度器配置”%3C/p%3E
+  https://nvd.nist.gov/vuln/detail/CVE-2022-0540
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Jira 身份认证绕过漏洞（CVE-2022-0540）
+    Description: |
+      【语料描述】Jira 身份认证绕过漏洞（CVE-2022-0540）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EAtlassian Jira Seraph身份验证绕过RCE（UTE-2022-0540）%3C/h1%3E
+      %3C!-- raw HTML omitted --%3E
+      %3Ch1%3E# 漏洞利用详细信息%3C/h1%3E
+      %3Cp%3E如作者的[博客]（https://blog.viettelcybersecurity.com/cve-2022-0540-authentication-bypass-in-seraph/）中所示，Atlassian提供了一长串受影响的插件（其中绝大多数是误报），作者列出了几个实际受影响的插件%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807727915.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E根据提示条件，结合[Jira的MCB Gantt-Chart]（https://ricksoft-support.atlassian.net/wiki/spaces/WGCE0914/pages/2930802887/Global+job+scheduler+settings+-+aggregating+reflecting+time+tracking+and+calculating+progress+rate）的官方文档%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807650273.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E本质上，它是一个使用作业调度器模块Task的Beanshell脚本的RCE，利用详情如下。%3C/p%3E
+      %3Cp%3E1.对于手动操作，最好使用BurpSuite的替换功能“代理>选项>匹配和替换”，编辑规则。%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807983188.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E2.使用burp作为代理访问易受攻击的Jira软件，打开“http://IP:PORT/secure/WBSGanttManageScheduleJobAction.jspa;`，然后您可以检查“作业调度器配置”%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240623/1719137807241115.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E由于我们的最终Beanshell脚本作为定时任务执行，因此您可以通过单击编辑并根
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9174）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9174)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9174). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

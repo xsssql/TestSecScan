@@ -1,0 +1,116 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-197
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /jolokia/
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /jolokia/
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /debug
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /debug
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /metrics
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /metrics
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_all
+    Content: |-
+      Jetty
+      MBean
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "5.3"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Jetty 管理或调试信息暴露
+    Description: |-
+      检测 Jetty 管理或调试信息暴露 的未授权访问 / 暴露面。
+
+      判定依据：按测试深度 single-domain（**域名扫描**）直接对站点根目录
+      **逐条请求**下列探测路径（/ / /jolokia/ / /debug / /metrics）；响应状态码为 200 且响应体命中下列特征签名（需同时命中）即判定存在暴露：
+      Jetty / MBean
+      ⚠️ 注意：该端点**本身不代表漏洞**（公开入口 / 设计上本地可达 / 仅指纹特征），命中只说明组件存在或页面可达，是否构成未授权需人工确认。 Jetty 本身**没有统一管理控制台**：命中只代表 Jetty 作为服务器（或附带 Jolokia）可达，需看具体部署是否挂了管理/调试应用。
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: Eclipse Jetty 9-12（视部署是否附带 Jolokia/调试端点）
+  en:
+    Name: Jetty Admin / Debug Exposure
+    Description: |-
+      Detects unauthorized access / exposure of Jetty Admin / Debug Exposure.
+
+      Judgment basis: with TestDepth single-domain (**domain scan**) every probe path below is **requested
+      one by one** against the site root (/ / /jolokia/ / /debug / /metrics);
+      a hit requires HTTP 200 plus the response body matching all of the following signatures:
+      Jetty / MBean
+      ⚠️ Note: this endpoint **is not a vulnerability by itself** (public entry / local-only by design / fingerprint only); a hit only proves the component exists or the page is reachable. Jetty has **no unified admin console**: a hit only shows Jetty (or a bundled Jolokia) is reachable — check whether an admin/debug app is actually deployed.
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: Jetty Admin / Debug Exposure (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 4
+SearchText: ""
+Hash: ""
+Vip: 0

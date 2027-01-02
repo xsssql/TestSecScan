@@ -1,0 +1,122 @@
+Id:
+VulnIde: 'vuln-Tss-5999'
+Name: 'Chromium：CVE-2021-30632 V8 中的写入超出界限'
+CVEId: 'CVE-2021-30632'
+PrivilegeVuln: 0
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: '/blog/2018/08/14/html-smuggling-explained/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      password
+      username
+      database
+      jdbc:
+      mysql://
+      配置
+      password=
+      DB_PASSWORD
+      api_key
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-200'
+CvssScore: '6.5'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Chromium：CVE-2021-30632 V8 中的写入超出界限
+  
+  【复现要点（语料节选）】
+  %3Cp%3E出发地：https://github.com/github/securitylab/tree/main/SecurityExploits/Chrome/v8/CVE-2021-30632%3C/p%3E
+  %3Cp%3E对此错误的分析可以在这里找到。这是一个由匿名研究人员报告的Chrome漏洞，据信在野外被利用。%3C/p%3E
+  %3Cp%3E此处的漏洞在v8版本9.3.345.16（提交632e6e7）上进行了测试，该版本是Chrome 93.0.4577.63随Chrome 93.0.4577.63一起发布的版本，也是漏洞修复之前的版本。我还没有在Chrome本身上测试过它。%3C/p%3E
+  %3Cp%3E要进行测试，请在提交632 e6 e7时检查v8，并使用tools/dev/gm.py x64.release使用默认设置进行编译。然后用d8打开poc.js文件：%3C/p%3E
+  %3Cp%3E./ d8 poc.js%3Cbr%3E
+  在Ubuntu 20.04上，它应该调用execve（“/bin/sh”）来产生一个新进程：%3C/p%3E
+  %3Cp%3E./ d8 poc.js%3Cbr%3E
+  实例：81d42dd%3Cbr%3E
+  元素：804abd9%3Cbr%3E
+  rwx页面地址：22 c70 c88 b000%3Cbr%3E
+  intArray地址：8105d79%3Cbr%3E
+  intBackingStore： 56498ceb25e0%3Cbr%3E
+  $%3Cbr%3E
+  Shell代码可能需要在其他平台上更改。%3C/p%3E
+  %3Cp%3E该漏洞非常可靠，但是，在测试时，我注意到一些补偿似乎对文件中的小变化很敏感（即使添加评论也可能会导致问题），这会导致该漏洞失败。这种情况仅在文件被修改并且通常以地址的一些垃圾值来表现自己时才会发生，例如：%3C/p%3E
+  %3Cp%3E实例：81d42dd%3Cbr%3E
+  元素：800222 d%3Cbr%3E
+  rwx页面地址：3ff 199999999999a%3Cbr%3E
+  intArray 编号 ： 81067e1%3Cbr%3E
+  intBackingStore：3ff 1999999999999a%3Cbr%3E
+  在上面，rwx页面和initBackingStore的地址显然不正确。根本原因似乎是元素存储值不正确。（800222 d不是有效值）通常可以通过更改以下有关元素地址的行来修复此问题：%3C/p%3E
+  %3Cp%3E函数arbRead（LMA）{%3Cbr%3E
+  [elements，addr 1] = ftoi 32（addrs[1]）; //<-将其更改为[addr 1，elements] = ftoi 32（addrs[1]）;%3Cbr%3E
+  oobRead（i32
+  
+  【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+  【语料来源】xsssql（xsssql/aid-11028）
+Solution: |-
+  关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=111028
+  https://github.com/paulsery/CVE-2021-30632
+  https://github.com/github/securitylab/tree/main/SecurityExploits/Chrome/v8/CVE-2021-30632%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Chromium：CVE-2021-30632 V8 中的写入超出界限
+    Description: |
+      【语料描述】Chromium：CVE-2021-30632 V8 中的写入超出界限
+      
+      【复现要点（语料节选）】
+      %3Cp%3E出发地：https://github.com/github/securitylab/tree/main/SecurityExploits/Chrome/v8/CVE-2021-30632%3C/p%3E
+      %3Cp%3E对此错误的分析可以在这里找到。这是一个由匿名研究人员报告的Chrome漏洞，据信在野外被利用。%3C/p%3E
+      %3Cp%3E此处的漏洞在v8版本9.3.345.16（提交632e6e7）上进行了测试，该版本是Chrome 93.0.4577.63随Chrome 93.0.4577.63一起发布的版本，也是漏洞修复之前的版本。我还没有在Chrome本身上测试过它。%3C/p%3E
+      %3Cp%3E要进行测试，请在提交632 e6 e7时检查v8，并使用tools/dev/gm.py x64.release使用默认设置进行编译。然后用d8打开poc.js文件：%3C/p%3E
+      %3Cp%3E./ d8 poc.js%3Cbr%3E
+      在Ubuntu 20.04上，它应该调用execve（“/bin/sh”）来产生一个新进程：%3C/p%3E
+      %3Cp%3E./ d8 poc.js%3Cbr%3E
+      实例：81d42dd%3Cbr%3E
+      元素：804abd9%3Cbr%3E
+      rwx页面地址：22 c70 c88 b000%3Cbr%3E
+      intArray地址：8105d79%3Cbr%3E
+      intBackingStore： 56498ceb25e0%3Cbr%3E
+      $%3Cbr%3E
+      Shell代码可能需要在其他平台上更改。%3C/p%3E
+      %3Cp%3E该漏洞非常可靠，但是，在测试时，我注意到一些补偿似乎对文件中的小变化很敏感（即使添加评论也可能会导致问题），这会导致该漏洞失败。这种情况仅在文件被修改并且通常以地址的一些垃圾值来表现自己时才会发生，例如：%3C/p%3E
+      %3Cp%3E实例：81d42dd%3Cbr%3E
+      元素：800222 d%3Cbr%3E
+      rwx页面地址：3ff 199999999999a%3Cbr%3E
+      intArray 编号 ： 81067e1%3Cbr%3E
+      intBackingStore：3ff 1999999999999a%3Cbr%3E
+      在上面，rwx页面和initBackingStore的地址显然不正确。根本原因似乎是元素存储值不正确。（800222 d不是有效值）通常可以通过更改以下有关元素地址的行来修复此问题：%3C/p%3E
+      %3Cp%3E函数arbRead（LMA）{%3Cbr%3E
+      [elements，addr 1] = ftoi 32（addrs[1]）; //<-将其更改为[addr 1，elements] = ftoi 32（addrs[1]）;%3Cbr%3E
+      oobRead（i32
+      
+      【判定依据】响应体出现敏感信息特征（配置项/密码/连接串）即判定。
+      【语料来源】xsssql（xsssql/aid-11028）
+    Solution: |
+      关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Information Disclosure (xsssql aid-11028)
+    Description: |
+      [Corpus] Information Disclosure in the component described by the article (aid-11028). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Disable debug and verbose errors, remove sensitive config/backup files, and minimize fields returned by APIs.
+    AffectedProducts: ""

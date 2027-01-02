@@ -1,0 +1,111 @@
+Checked: false
+Id: 0
+VulnIde: vuln-unauth-135
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: low
+RequestConfigs:
+  - Method: GET
+    Url: /.well-known/openid-configuration
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /.well-known/openid-configuration
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /.well-known/oauth-authorization-server
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /.well-known/oauth-authorization-server
+    ExecuteCondition: ""
+  - Method: GET
+    Url: /oauth/.well-known/openid-configuration
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 探测路径 /oauth/.well-known/openid-configuration
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -100
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      issuer
+      jwks_uri
+      authorization_endpoint
+      token_endpoint
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 75
+Author: TestSecScan
+CweId: CWE-200
+CvssScore: "3.7"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - auth-bypass
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: OAuth / OpenID Connect 配置暴露
+    Description: |-
+      检测 OAuth / OpenID Connect 配置暴露 的未授权访问 / 暴露面。
+
+      判定依据：按测试深度 single-domain（**域名扫描**）直接对站点根目录
+      **逐条请求**下列探测路径（/.well-known/openid-configuration / /.well-known/oauth-authorization-server / /oauth/.well-known/openid-configuration）；响应状态码为 200 且响应体命中下列任一特征关键字即判定存在暴露：
+      issuer / jwks_uri / authorization_endpoint / token_endpoint
+      ⚠️ 用户口径 + 事实：**公开发现文档通常是正常设计，不应直接判为漏洞**。本模板只用于**资产/指纹梳理**（确认 IdP 端点与 issuer），命中后请人工核对是否存在过度暴露（如 `registration_endpoint` 开放注册、`jwks_uri` 泄露私钥信息等）。
+    Solution: |-
+      对该管理/监控端点做访问控制：仅内网可达（防火墙白名单）、经反向代理/网关加统一认证；
+      为组件启用强认证（禁用默认口令与匿名访问），按最小权限分配账户；
+      关闭不需要的功能模块与匿名接口，及时升级到已修复版本。
+      修复后复测：本模版应不再命中（路径返回 401/403/404 或页面无上述特征）。
+    AffectedProducts: 任意 OAuth2/OIDC 提供方（Keycloak/Auth0/Okta 等）
+  en:
+    Name: OAuth / OpenID Connect Configuration Exposure
+    Description: |-
+      Detects unauthorized access / exposure of OAuth / OpenID Connect Configuration Exposure.
+
+      Judgment basis: with TestDepth single-domain (**domain scan**) every probe path below is **requested
+      one by one** against the site root (/.well-known/openid-configuration / /.well-known/oauth-authorization-server / /oauth/.well-known/openid-configuration);
+      a hit requires HTTP 200 plus the response body matching any of these signatures:
+      issuer / jwks_uri / authorization_endpoint / token_endpoint
+      ⚠️ As the requester noted: **a public discovery document is normal by design and must not be treated as a vulnerability**. This template only supports **asset/fingerprint inventory**; after a hit, manually check for over-exposure (e.g. an open `registration_endpoint`, or `jwks_uri` leaking key material).
+    Solution: |-
+      Enforce access control on this management/monitoring endpoint: keep it internal-only
+      (firewall allowlist) and put authentication in front of it (reverse proxy / gateway);
+      enable strong authentication on the component (disable default credentials and anonymous access) with
+      least-privilege accounts; disable unused modules and anonymous APIs and keep the component patched.
+      Re-test after fixing: this template should no longer hit (paths return 401/403/404 or lack the signatures).
+    AffectedProducts: OAuth / OpenID Connect Configuration Exposure (default configuration without authentication)
+PocType: yaml
+AddTime: 2026-10-14T00:00:00+08:00
+References: https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 3
+SearchText: ""
+Hash: ""
+Vip: 0

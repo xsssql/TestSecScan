@@ -1,0 +1,146 @@
+Id:
+VulnIde: 'vuln-Tss-5169'
+Name: 'Microsoft-ExchangeCVE-2020-16875远程代码执行(Bypass)'
+CVEId: 'CVE-2020-16875'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/security/advisory/exploit/research/2020/12/21/x41-microsoft-exchange-rce-dlp-bypass/'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Microsoft-ExchangeCVE-2020-16875远程代码执行(Bypass)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EMicrosoft-Exchange CVE-2020-16875 远程代码执行(Bypass)%3C/h1%3E
+  %3Cp%3ECVE-2020-16875的补丁代码：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Einternal static void ValidateCmdletParameters(string cmdlet,
+   IEnumerable<KeyValuePair<string, string>> requiredParameters)
+  {
+   if (string.IsNullOrWhiteSpace(cmdlet))
+   {
+   return;
+   }
+   Collection<PSParseError> collection2;
+   Collection<PSToken> collection = PSParser.Tokenize(cmdlet,
+   out collection2);
+   if (collection2 != null && collection2.Count > 0)
+   {
+   throw new DlpPolicyParsingException(
+   Strings.DlpPolicyNotSupportedCmdlet(cmdlet));
+   }
+   if (collection != null)
+   {
+   // #1 CHECKS IF THERE IS MORE THAN ONE COMMAND, BUT DOES NOT
+   // RECOGNIZE .NET FUNCTIONS SUCH AS [Int32]::Parse("12")
+   if ((from token in collection
+   where token.Type == PSTokenType.Command 
+   select token).ToList<PSToken>().Count > 1)
+   {
+   throw new DlpPolicyParsingException(
+   Strings.DlpPolicyMultipleCommandsNotSupported(cmdlet));
+   }
+   }
+   bool flag = false;
+   foreach (KeyValuePair<string, string> keyValuePair in requiredParameters)
+   {
+   // #2 CHECKS IF THE cmdlet STRING(!!) STARTS WITH AN ALLOWED KEY
+   if (cmdlet.StartsWith(keyValuePair.Key,
+   StringComparison.InvariantCultureIgnoreC
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-7419）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=107419
+  https://www.yuque.com/lemonlove7/wiki/megbg19gri8i5boe
+  https://www.yuque.com/lemonlove7/wiki/megbg19gri8i5boe%3C/a%3E%3C/p%3E
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Microsoft-ExchangeCVE-2020-16875远程代码执行(Bypass)
+    Description: |
+      【语料描述】Microsoft-ExchangeCVE-2020-16875远程代码执行(Bypass)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EMicrosoft-Exchange CVE-2020-16875 远程代码执行(Bypass)%3C/h1%3E
+      %3Cp%3ECVE-2020-16875的补丁代码：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Einternal static void ValidateCmdletParameters(string cmdlet,
+       IEnumerable<KeyValuePair<string, string>> requiredParameters)
+      {
+       if (string.IsNullOrWhiteSpace(cmdlet))
+       {
+       return;
+       }
+       Collection<PSParseError> collection2;
+       Collection<PSToken> collection = PSParser.Tokenize(cmdlet,
+       out collection2);
+       if (collection2 != null && collection2.Count > 0)
+       {
+       throw new DlpPolicyParsingException(
+       Strings.DlpPolicyNotSupportedCmdlet(cmdlet));
+       }
+       if (collection != null)
+       {
+       // #1 CHECKS IF THERE IS MORE THAN ONE COMMAND, BUT DOES NOT
+       // RECOGNIZE .NET FUNCTIONS SUCH AS [Int32]::Parse("12")
+       if ((from token in collection
+       where token.Type == PSTokenType.Command 
+       select token).ToList<PSToken>().Count > 1)
+       {
+       throw new DlpPolicyParsingException(
+       Strings.DlpPolicyMultipleCommandsNotSupported(cmdlet));
+       }
+       }
+       bool flag = false;
+       foreach (KeyValuePair<string, string> keyValuePair in requiredParameters)
+       {
+       // #2 CHECKS IF THE cmdlet STRING(!!) STARTS WITH AN ALLOWED KEY
+       if (cmdlet.StartsWith(keyValuePair.Key,
+       StringComparison.InvariantCultureIgnoreC
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-7419）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-7419)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-7419). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

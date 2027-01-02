@@ -1,0 +1,134 @@
+Id:
+VulnIde: 'vuln-Tss-19800'
+Name: '天府杯 2023”Chrome WebAudio 错误条目中的释放后使用漏洞 （CVE-2023-5996 [1497859]）'
+CVEId: 'CVE-2023-5996'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/action/issues/40075943/attachments/52912862?download=true'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】天府杯 2023”Chrome WebAudio 错误条目中的释放后使用漏洞 （CVE-2023-5996 [1497859]）
+  
+  【复现要点（语料节选）】
+  %3Ch1%3E天府杯 2023”Chrome WebAudio 错误条目中的释放后使用漏洞 （CVE-2023-5996 [1497859]）%3C/h1%3E
+  %3Cp%3EOts安全 2024-02-13 19:15%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843775116810.gif" alt="image"%3E%3C/p%3E
+  %3Cp%3E漏洞描述：%3C/p%3E
+  %3Cp%3E在Google Chrome中，发现了一个影响渲染器进程的漏洞，主要涉及到AudioContext的功能。在正常情况下，AudioContext在没有用户交互的情况下不会进行音频渲染，相应的音频渲染线程也会保持非活动状态。然而，一旦触发了此漏洞，将强制在没有用户交互的情况下启用音频渲染进程。负责此行为的关键代码位于RealtimeAudioDestinationHandler类中。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Evoid RealtimeAudioDestinationHandler::SetChannelCount(
+   unsigned channel_count,
+   ExceptionState& exception_state) {
+   ...
+   uint32_t old_channel_count = ChannelCount();
+   AudioHandler::SetChannelCount(channel_count, exception_state);
+   // 停止、重新创建并启动目标以应用新的通道数。
+   if (ChannelCount() != old_channel_count &&
+   !exception_state.HadException()) {
+   StopPlatformDestination();
+   CreatePlatformDestination();
+   StartPlatformDestination();
+   }
+  }
+  %3C/pre%3E
+  %3Cp%3E当channel_count%3Cbr%3E
+  不等于old_channel_count%3Cbr%3E
+  时，它会调用StartPlatformDestination%3Cbr%3E
+  ：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Evoid RealtimeAudioDestinationHandler::StartPlatformDestination() {
+   ...
+   if (platform_destination_->IsPlaying()) {
+   retu
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-51746）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=151746
+  https://github.com/gelusus/wxvl
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745843775116810.gif
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745843776577312.gif
+  https://poc.xsssql.com/ueditor/php/upload/image/20250428/1745843776518933.gif
+PocType: yaml
+PocNum: 1
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: 天府杯 2023”Chrome WebAudio 错误条目中的释放后使用漏洞 （CVE-2023-5996 [1497859]）
+    Description: |
+      【语料描述】天府杯 2023”Chrome WebAudio 错误条目中的释放后使用漏洞 （CVE-2023-5996 [1497859]）
+      
+      【复现要点（语料节选）】
+      %3Ch1%3E天府杯 2023”Chrome WebAudio 错误条目中的释放后使用漏洞 （CVE-2023-5996 [1497859]）%3C/h1%3E
+      %3Cp%3EOts安全 2024-02-13 19:15%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20250428/1745843775116810.gif" alt="image"%3E%3C/p%3E
+      %3Cp%3E漏洞描述：%3C/p%3E
+      %3Cp%3E在Google Chrome中，发现了一个影响渲染器进程的漏洞，主要涉及到AudioContext的功能。在正常情况下，AudioContext在没有用户交互的情况下不会进行音频渲染，相应的音频渲染线程也会保持非活动状态。然而，一旦触发了此漏洞，将强制在没有用户交互的情况下启用音频渲染进程。负责此行为的关键代码位于RealtimeAudioDestinationHandler类中。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Evoid RealtimeAudioDestinationHandler::SetChannelCount(
+       unsigned channel_count,
+       ExceptionState& exception_state) {
+       ...
+       uint32_t old_channel_count = ChannelCount();
+       AudioHandler::SetChannelCount(channel_count, exception_state);
+       // 停止、重新创建并启动目标以应用新的通道数。
+       if (ChannelCount() != old_channel_count &&
+       !exception_state.HadException()) {
+       StopPlatformDestination();
+       CreatePlatformDestination();
+       StartPlatformDestination();
+       }
+      }
+      %3C/pre%3E
+      %3Cp%3E当channel_count%3Cbr%3E
+      不等于old_channel_count%3Cbr%3E
+      时，它会调用StartPlatformDestination%3Cbr%3E
+      ：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Evoid RealtimeAudioDestinationHandler::StartPlatformDestination() {
+       ...
+       if (platform_destination_->IsPlaying()) {
+       retu
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-51746）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-51746)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-51746). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

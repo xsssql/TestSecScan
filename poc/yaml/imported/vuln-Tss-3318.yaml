@@ -1,0 +1,84 @@
+Id:
+VulnIde: 'vuln-Tss-3318'
+Name: '（CVE-2020-24750）FasterXML jackson-databind 远程命令执行漏洞'
+CVEId: 'CVE-2020-24750'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/artifact/com.pastdev.httpcomponents/configuration'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/artifact/javax.transaction/jta'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】（CVE-2020-24750）FasterXML jackson-databind 远程命令执行漏洞
+  
+  【复现要点（语料节选）】
+  %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="78be8946" data-lake-id="28a6d7cad2e72decbafa4e5d7300c42f"%3E（CVE-2020-24750）FasterXML jackson-databind 远程命令执行漏洞%3C/h1%3E%3Cp data-lake-id="f9398a9f93d80f6f78dbce1f3a5c0aaa"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="082aa381d44e581b0a41340641745704"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="fd98cf06a857936ac71e44451347b124"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="002cf23ca4c16153b0da5ebea3926e4f"%3Ecom.pastdev.httpcomponents.configuration.JndiConfiguration类绕过了之前jackson-databind维护的黑名单类，并且JDK版本较低的话，可造成RCE。%3C/p%3E%3Cp data-lake-id="ac2bca634e664983bcee2298c1b5592c"%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="cc4ceff6" data-lake-id="05d608e91e7f3c4651d59248d033d930"%3E利用条件%3C/h3%3E%3Cp data-lake-id="315ed3fd11fdc44e268e64d2cb511f8a"%3E%3Cbr /%3E%3C/p%3E%3Cul data-lake-id="b29ecb3457b50d497bca0d9c90c1dd12"%3E%3Cli data-lake-id="8376fbe0f567efa328d3f94a971a3b48"%3E开启enableDefaultTyping()%3C/li%3E%3Cli data-lake-id="45963f6fa9ded499a8e9ccb22e56f4ab"%3E使用了com.pastdev.httpcomponents.configuration.JndiConfiguration第三方依赖%3C/li%3E%3C/ul%3E%3
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-475）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=100475
+  https://github.com/FasterXML/jackson-databind/issues/2798
+  https://github.com/FasterXML/jackson-databind/issues/2798%3C/a%3E%3C/code%3E%3C/p%3E%3Cp
+  https://github.com/kishorkunal-raj/jackson-databind/blob/5f4148e6c083529a2d12c6dc986b07a03850f503/src/main/java/com/fasterxml/jackson/databind/jsontype/impl/SubTypeValidator.java#L198
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: （CVE-2020-24750）FasterXML jackson-databind 远程命令执行漏洞
+    Description: |
+      【语料描述】（CVE-2020-24750）FasterXML jackson-databind 远程命令执行漏洞
+      
+      【复现要点（语料节选）】
+      %3C!doctype lake%3E%3Cmeta name="doc-version" content="1" /%3E%3Cmeta name="viewport" content="adapt" /%3E%3Cmeta name="typography" content="classic" /%3E%3Ch1 id="78be8946" data-lake-id="28a6d7cad2e72decbafa4e5d7300c42f"%3E（CVE-2020-24750）FasterXML jackson-databind 远程命令执行漏洞%3C/h1%3E%3Cp data-lake-id="f9398a9f93d80f6f78dbce1f3a5c0aaa"%3E%3Cbr /%3E%3C/p%3E%3Ch2 id="772e9434" data-lake-id="082aa381d44e581b0a41340641745704"%3E一、漏洞简介%3C/h2%3E%3Cp data-lake-id="fd98cf06a857936ac71e44451347b124"%3E%3Cbr /%3E%3C/p%3E%3Cp data-lake-id="002cf23ca4c16153b0da5ebea3926e4f"%3Ecom.pastdev.httpcomponents.configuration.JndiConfiguration类绕过了之前jackson-databind维护的黑名单类，并且JDK版本较低的话，可造成RCE。%3C/p%3E%3Cp data-lake-id="ac2bca634e664983bcee2298c1b5592c"%3E%3Cbr /%3E%3C/p%3E%3Ch3 id="cc4ceff6" data-lake-id="05d608e91e7f3c4651d59248d033d930"%3E利用条件%3C/h3%3E%3Cp data-lake-id="315ed3fd11fdc44e268e64d2cb511f8a"%3E%3Cbr /%3E%3C/p%3E%3Cul data-lake-id="b29ecb3457b50d497bca0d9c90c1dd12"%3E%3Cli data-lake-id="8376fbe0f567efa328d3f94a971a3b48"%3E开启enableDefaultTyping()%3C/li%3E%3Cli data-lake-id="45963f6fa9ded499a8e9ccb22e56f4ab"%3E使用了com.pastdev.httpcomponents.configuration.JndiConfiguration第三方依赖%3C/li%3E%3C/ul%3E%3
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-475）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-475)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-475). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

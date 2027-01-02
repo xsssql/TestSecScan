@@ -1,0 +1,128 @@
+Id:
+VulnIde: 'vuln-Tss-5897'
+Name: 'WordPress 限制内容插件 &lt;= 3.2.7 容易遭受敏感数据泄露 (CVE-2023-47668)'
+CVEId: 'CVE-2023-47668'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/plugin/restrict-content'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/threat-intel/vulnerabilities/id/ad2d5070-ddc6-4478-abe5-776e197a4507?source=api-prod'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】WordPress 限制内容插件 &lt;= 3.2.7 容易遭受敏感数据泄露 (CVE-2023-47668)
+  
+  【复现要点（语料节选）】
+  %3Ch1%3EUTE-2023-47668%3C/h1%3E
+  %3Cp%3E限制内容= 3.2.7 -通过遗留日志文件暴露信息%3C/p%3E
+  %3Ch3%3E描述：%3C/h3%3E
+  %3Cp%3E通过遗留日志文件，WordPress的会员插件-限制内容插件在3.2.7（含）之前的所有版本中容易受到敏感信息暴露的影响。这使得未经身份验证的攻击者可以提取包括调试信息在内的敏感数据。%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3ESeverity: medium
+  CVE ID: CVE-2023-47668
+  CVSS Score: 5.3
+  CVSS Metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  Plugin Slug: restrict-content
+  WPScan URL: https://www.wpscan.com/plugin/restrict-content
+  Reference URL: https://www.wordfence.com/threat-intel/vulnerabilities/id/ad2d5070-ddc6-4478-abe5-776e197a4507?source=api-prod
+  %3C/pre%3E
+  %3Ch2%3EPOC%3C/h2%3E
+  %3Cp%3E'/wp-content/uploads/rcp-debug.log '%3C/p%3E
+  %3Cbr%3E%3Cbr%3E%3Cbr%3E
+  # CVE-2023-47668
+  Restrict Content &lt;= 3.2.7 - Information Exposure via legacy log file
+  ### Description:
+  The Membership Plugin – Restrict Content plugin for WordPress is vulnerable to Sensitive Information Exposure in all versions up to, and including, 3.2.7 via the legacy log file. This makes it possible for unauthenticated attackers to extract sensitive data including debug information.
+  ```
+  Severity: medium
+  CVE ID: CVE-2023-47668
+  CVSS Score: 5.3
+  CVSS Metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-10652）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=110652
+  https://github.com/RandomRobbieBF/CVE-2023-47668
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: WordPress 限制内容插件 &lt;= 3.2.7 容易遭受敏感数据泄露 (CVE-2023-47668)
+    Description: |
+      【语料描述】WordPress 限制内容插件 &lt;= 3.2.7 容易遭受敏感数据泄露 (CVE-2023-47668)
+      
+      【复现要点（语料节选）】
+      %3Ch1%3EUTE-2023-47668%3C/h1%3E
+      %3Cp%3E限制内容= 3.2.7 -通过遗留日志文件暴露信息%3C/p%3E
+      %3Ch3%3E描述：%3C/h3%3E
+      %3Cp%3E通过遗留日志文件，WordPress的会员插件-限制内容插件在3.2.7（含）之前的所有版本中容易受到敏感信息暴露的影响。这使得未经身份验证的攻击者可以提取包括调试信息在内的敏感数据。%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3ESeverity: medium
+      CVE ID: CVE-2023-47668
+      CVSS Score: 5.3
+      CVSS Metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+      Plugin Slug: restrict-content
+      WPScan URL: https://www.wpscan.com/plugin/restrict-content
+      Reference URL: https://www.wordfence.com/threat-intel/vulnerabilities/id/ad2d5070-ddc6-4478-abe5-776e197a4507?source=api-prod
+      %3C/pre%3E
+      %3Ch2%3EPOC%3C/h2%3E
+      %3Cp%3E'/wp-content/uploads/rcp-debug.log '%3C/p%3E
+      %3Cbr%3E%3Cbr%3E%3Cbr%3E
+      # CVE-2023-47668
+      Restrict Content &lt;= 3.2.7 - Information Exposure via legacy log file
+      ### Description:
+      The Membership Plugin – Restrict Content plugin for WordPress is vulnerable to Sensitive Information Exposure in all versions up to, and including, 3.2.7 via the legacy log file. This makes it possible for unauthenticated attackers to extract sensitive data including debug information.
+      ```
+      Severity: medium
+      CVE ID: CVE-2023-47668
+      CVSS Score: 5.3
+      CVSS Metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-10652）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-10652)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-10652). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

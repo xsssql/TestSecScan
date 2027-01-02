@@ -1,0 +1,122 @@
+Id:
+VulnIde: 'vuln-Tss-6391'
+Name: 'Microsoft Remote Procedure Call Runtime远程代码执行漏洞（CVE-2022-26809）'
+CVEId: 'CVE-2022-26809'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/trans/pay.video.qq.com/fcgi-bin/payvip?vappid=68106135&vsecret=e667570eb833960cc41051d498df1c233308eb195dba2cc3&getannual=1&geticon=1&getsvip=1&otype=json&callback=jQuery19104991404611435173_1562551736901&uin=a&t=1&getadpass=0&g_tk=a&g_vstk=a&g_actk=&_=15625517369020.4515320024420155'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/user/userinfo?device=pc&_=1584613345023&callback=jcbDNoDtQbW&callback=callback_165893378313192912'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/sfp/mutualTrust/getLoginInfo.htm?callback=getphone'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】Microsoft Remote Procedure Call Runtime远程代码执行漏洞（CVE-2022-26809）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E%3Cstrong%3E这个蜜罐的溯源方式针对使用手机热点的红队人员。蜜罐直接获取攻击者手机号进行溯源。一抓一个准。各位红队人员小心为妙。%3C/strong%3E%3C/p%3E
+  %3Cp%3E首先打开网站，他会监控是否开启了F12控制台，如果开启了调试模式的话，溯源代码会停止加载。%3C/p%3E
+  %3Cp%3E另外，针对使用burp的用户。小心你们的burp版本是否存在chrome的漏洞。%3C/p%3E
+  %3Cp%3E沙箱的特征如下，直接加载js%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803645897290.png" alt="image"%3E%3C/p%3E
+  %3Cp%3Efofa上面可以直接搜索到142多条，看来蜜罐还挺多啊%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803646414973.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E重点获取手机号js代码，可以看到会获取三大运营商的手机信息%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803648397276.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803649301372.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E解密如下%3C/p%3E
+  %3Cp%3E获取联通的接口%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803650952519.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E如果获取到手机号码的话，会将加密的手机号上传%3C/p%3E
+  %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803651424073.png" alt="image"%3E%3C/p%3E
+  %3Cp%3E另外其他溯源接口如下%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3Ehttps://access.video.qq.com/trans/pay.video.qq.com/fcgi-bin/payvip?vappid=68106135&vsecret=e667570eb833960cc41051d498df1c233
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-13202）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=113202
+  https://github.com/fuckjsonp/FuckJsonp-RCE-CVE-2022-26809-SQL-XSS-FuckJsonp
+  https://user-images.githubusercontent.com/110118141/181291990-39d2e173-0fb7-4f19-86dd-d6a79fec65cb.png
+  https://user-images.githubusercontent.com/110118141/181292077-8b3944b8-4e21-459b-8750-0a6dbdf60906.png
+  https://user-images.githubusercontent.com/110118141/181292646-f2a3b539-0c67-4abd-b2a8-1e21a55416b3.png
+PocType: yaml
+PocNum: 3
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: Microsoft Remote Procedure Call Runtime远程代码执行漏洞（CVE-2022-26809）
+    Description: |
+      【语料描述】Microsoft Remote Procedure Call Runtime远程代码执行漏洞（CVE-2022-26809）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E%3Cstrong%3E这个蜜罐的溯源方式针对使用手机热点的红队人员。蜜罐直接获取攻击者手机号进行溯源。一抓一个准。各位红队人员小心为妙。%3C/strong%3E%3C/p%3E
+      %3Cp%3E首先打开网站，他会监控是否开启了F12控制台，如果开启了调试模式的话，溯源代码会停止加载。%3C/p%3E
+      %3Cp%3E另外，针对使用burp的用户。小心你们的burp版本是否存在chrome的漏洞。%3C/p%3E
+      %3Cp%3E沙箱的特征如下，直接加载js%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803645897290.png" alt="image"%3E%3C/p%3E
+      %3Cp%3Efofa上面可以直接搜索到142多条，看来蜜罐还挺多啊%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803646414973.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E重点获取手机号js代码，可以看到会获取三大运营商的手机信息%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803648397276.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803649301372.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E解密如下%3C/p%3E
+      %3Cp%3E获取联通的接口%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803650952519.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E如果获取到手机号码的话，会将加密的手机号上传%3C/p%3E
+      %3Cp%3E%3Cimg src="/ueditor/php/upload/image/20240701/1719803651424073.png" alt="image"%3E%3C/p%3E
+      %3Cp%3E另外其他溯源接口如下%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3Ehttps://access.video.qq.com/trans/pay.video.qq.com/fcgi-bin/payvip?vappid=68106135&vsecret=e667570eb833960cc41051d498df1c233
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-13202）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-13202)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-13202). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""

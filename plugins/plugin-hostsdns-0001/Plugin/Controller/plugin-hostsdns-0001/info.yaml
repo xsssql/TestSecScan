@@ -1,0 +1,97 @@
+pluginUUID: plugin-hostsdns-0001
+author: TEST安全
+website: ""
+version: "2.0.1"
+# 四端齐平（2026-10-13）：本插件在四个端各有一份**独立实现**，都用平台公开的插件接口，
+# 不依赖任何内置 hostsdns 指令 —— 这份是给第三方开发者的四端参考实现。
+installTargets:
+  - gui
+  - controller
+  - scan
+  - aiagent
+mountPoints:
+  gui:
+    - dynamic_plugins
+# targets.<端>.buildMode 可选：显式声明该端的 go -buildmode（"c-shared" / "command"）。
+# 本插件各端源码已用 //tss:buildmode 自声明（见各端源码头注释），此处留空即走默认口径：
+#   scan → c-shared（宿主清空 _start、调 _initialize + 直调 应用_* 导出）
+#   controller / aiagent → command（宿主以 _start 驱动）
+targets:
+  gui:
+    runtime: node
+  controller:
+    runtime: wasm
+  scan:
+    runtime: wasm
+  aiagent:
+    runtime: wasm
+vip: 0
+submitTime: "2026-09-27T23:00:00+08:00"
+injectToVulnList: false
+notes: "四端参考插件：Hosts/DNS 管理工具。gui=Vue 页面插件；controller/scan/aiagent 各为一份 wasm 插件，分别在各自机器上读写本机 hosts（走「插件目录沙箱」按来源端授权）。"
+minGuiVersion: "1.0.1"
+minControllerVersion: "1.0.0"
+minScanVersion: "1.0.0"
+languages:
+  cn:
+    name: "Hosts/DNS 管理工具"
+    description: "四端参考实现：GUI 页面插件 + 控制器/扫描节点/AiAgent 三端 wasm 插件，各自读写本机 Hosts 与 DNS，跨 Windows/Linux/macOS；能力走「插件目录沙箱」按来源端授权。"
+  en:
+    name: "Hosts/DNS Manager"
+    description: "Four-endpoint reference: a GUI page plugin plus controller/scan/AiAgent wasm plugins, each reading/writing the local hosts file and DNS across Windows/Linux/macOS; capabilities are granted per endpoint via the plugin directory sandbox."
+details:
+  cn: |
+    # Hosts/DNS 管理工具（四端参考实现，社区第三方插件）
+
+    本插件是**四端插件形态的完整参考**：同一个插件 id 在四个端各有一份实现，
+    四份都只用平台**公开**的插件接口（不依赖任何内置 hostsdns 指令）：
+
+    | 端 | 形态 | 入口 | 用到的公开接口 |
+    |---|---|---|---|
+    | gui | Vue 页面插件（iframe + tss-sdk） | Plugin/gui/<id>/ | tss.fs（本机）/ tss.hostsdns（远端）/ tss.system.getOnlineNodes |
+    | controller | wasm 插件（订阅式） | Plugin/Controller/<id>/src | ctl_read_file / ctl_write_file |
+    | scan | wasm 应用插件（钩子式） | Plugin/scan/<id>/wasmsrc | app_read_file / app_write_file |
+    | aiagent | wasm 插件（订阅式） | Plugin/aiagent/<id>/src | aia_read_file / aia_write_file |
+
+    **四端各自在"自己机器上"读写本机 hosts** —— 这正是「插件目录沙箱」按来源端（Host）
+    分条登记的设计初衷：同一路径在不同端是两条独立授权。
+
+    **GUI 端可按「目标节点」切换**：本机目标走通用文件能力 `tss.fs`；控制器/扫描节点/AiAgent
+    目标走跨节点能力 `tss.hostsdns`（经控制器转发 HostsDnsOp 到目标端执行），在线清单来自
+    `tss.system.getOnlineNodes`。四端授权仍各按自己那端的注册表条目放行。
+
+    **授权模型（四端一致）**：插件「登记」→ 管理员「授权」→ 宿主「放行」。
+    登记≠放行：首次访问会自动登记条目（权限位默认全关）并拒绝，管理员在
+    「插件商店 > 设置 > 插件目录沙箱」按来源端开启后才放行；危险路径（凭据/私钥/系统根）
+    登记即拒、授权也不放行。
+
+    **重新构建三端 wasm**：`bash build-plugins.sh`（脚本内已写明两个必踩的坑：
+    构建模式与 GOWORK）。
+  en: |
+    # Hosts/DNS Manager (four-endpoint reference, community plugin)
+
+    A complete reference for the four plugin forms — the same plugin id has one
+    implementation per endpoint, all using only **public** plugin interfaces:
+
+    | Endpoint | Form | Entry | Public interface |
+    |---|---|---|---|
+    | gui | Vue page plugin | Plugin/gui/<id>/ | tss.fs (local) / tss.hostsdns (remote) / tss.system.getOnlineNodes |
+    | controller | wasm plugin (subscription) | Plugin/Controller/<id>/src | ctl_read_file / ctl_write_file |
+    | scan | wasm app plugin (hooks) | Plugin/scan/<id>/wasmsrc | app_read_file / app_write_file |
+    | aiagent | wasm plugin (subscription) | Plugin/aiagent/<id>/src | aia_read_file / aia_write_file |
+
+    Each endpoint reads/writes the hosts file on its own machine — which is exactly why
+    the plugin directory sandbox registers entries per source endpoint (Host).
+
+    The GUI endpoint can switch the "Target node": local targets use the generic file
+    capability `tss.fs`, while controller/scan/AiAgent targets use the cross-node
+    capability `tss.hostsdns` (the controller relays HostsDnsOp to the target), with the
+    online list from `tss.system.getOnlineNodes`. Each endpoint is still authorized via
+    its own sandbox entry.
+
+    Authorization model (identical across endpoints): declare → grant → enforce.
+    Registration is NOT permission: the first access auto-registers an entry (all
+    permission bits off) and is denied; the admin enables it per endpoint in
+    "Plugin Store > Settings > Plugin Directory Sandbox".
+
+    Rebuild the three wasm targets: `bash build-plugins.sh`.

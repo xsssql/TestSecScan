@@ -1,0 +1,78 @@
+Checked: false
+Id: 0
+VulnIde: vuln-Tss-2552
+CVEId: ""
+PrivilegeVuln: 0
+ScanCategory: web
+DetectMethod: real-poc
+Enabled: true
+Level: medium
+RequestConfigs:
+  - Method: GET
+    Url: /debug/vars`即可查看一些服务信息，但此时执行SQL语句则会出现401错误：
+    Headers: ""
+    PostData: ""
+    AdditionalParams: ""
+    Remark: 弱判定探测：访问敏感端点，按状态 200 且响应非 HTML 页面判定（软 404 防护）
+    ExecuteCondition: ""
+MatchRules:
+  - MatchType: status
+    ResponseIndex: -1
+    Target: body
+    Condition: equals
+    Content: "200"
+    Logic: ""
+    SpecialRules: []
+  - MatchType: text
+    ResponseIndex: -1
+    Target: body
+    Condition: not_contains
+    Content: <html
+    Logic: and
+    SpecialRules: []
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: CWE-284
+CvssScore: "7.5"
+Fingerprint: ""
+Lang:
+  - all
+Tags:
+  - info-leak
+  - auth-bypass
+  - jwt
+TagStatus: auto
+TagSource: auto
+CvssVector: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: InfluxDB 未授权访问漏洞
+    Description: |-
+      influxdb是一款著名的时序数据库，其使用jwt作为鉴权方式。在用户开启了认证，但未设置参数shared-secret的情况下，jwt的认证密钥为空字符串，此时攻击者可以伪造任意用户身份在influxdb中执行SQL语句。 JWT，全称是JSON Web Token，是一种易于使用、无状态的鉴权方式。简单来说，就是Server端把JSON数据经过加密做成token，以授权给Client端。 参考链接： + https://www.komodosec.com/post/when-all-else-fails-find-a-0-day + https://docs.influxdata.com/influxdb/v1.7/administration/config/#http-endpoints-settings
+      未授权访问/敏感信息探测：端点返回状态 200 且响应体不是 HTML 页面（排除 SPA 兜底与统一错误页）即判定。弱判定规则，命中后必须人工复核。
+      误报率高于其他类型：端点存在但需鉴权时可能仍返回 200 JSON；防护按 UA/来源差异化时漏报。
+    Solution: 升级到官方修复版本；对相关接口增加鉴权与参数校验；命中后按漏洞类型处置。
+    AffectedProducts: InfluxDB 未授权访问漏洞
+  en:
+    Name: InfluxDB Unauthorized Access (Soft-404 Guarded)
+    Description: |-
+      Loose unauthorized-access probe: status 200 with a non-HTML body (soft-404 guarded) suggests the endpoint is exposed. Weak rule — manual review required after a hit.
+      Higher false-positive risk than other rules; misses when the endpoint differentiates by UA/source or returns HTML error pages.
+    Solution: Upgrade to the official fixed version; add authentication and parameter validation; remediate by vulnerability type after a hit.
+    AffectedProducts: InfluxDB
+PocType: yaml
+AddTime: 2026-10-02T00:00:00+08:00
+References: https://www.yuque.com/mstir/xinyue-wiki/d40bc88554b8ae315cb74292c09dea70
+TestConfig:
+  RequestSource: ""
+  ForceHttps: false
+  EngineNode: ""
+  RequestData: ""
+  ResponseData: ""
+PocNum: 1
+SearchText: ""
+Hash: ""
+Vip: 0

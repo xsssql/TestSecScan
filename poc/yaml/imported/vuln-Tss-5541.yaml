@@ -1,0 +1,113 @@
+Id:
+VulnIde: 'vuln-Tss-5541'
+Name: 'CVE-2022-31691-vmware cloudfoundry_manifest_yml_support 对生成代码的控制不恰当（代码注入）'
+CVEId: 'CVE-2022-31691'
+PrivilegeVuln: 0
+Enabled: true
+Level: critical
+RequestConfigs:
+  - Method: GET
+    Url: '/security/cve-2022-31691）'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+  - Method: GET
+    Url: '/archive/p/snakeyaml/wikis/Documentation.wiki#Tutorial.'
+    Headers: |-
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+    Remark: '语料中的漏洞链接（已归一化为路径）'
+MatchRules:
+  - MatchType: text
+    ResponseIndex: -100
+    Target: body
+    Condition: contains_any
+    Content: |-
+      uid=0(root)
+      uid=33(www-data)
+      root:x:0:0
+      root:!:0:0
+      total  
+      <li>total
+      directory listing
+      phpinfo()
+      PHP Version
+      HELLO_RCE
+       System.Runtime
+TestDepth: single-domain
+Verification: unverified
+Confidence: 50
+Author: TestSecScan
+CweId: 'CWE-78'
+CvssScore: '9.8'
+CvssVector: ""
+AffectedProducts: '语料未标注具体版本（见 References 原链接）'
+Description: |-
+  【语料描述】CVE-2022-31691-vmware cloudfoundry_manifest_yml_support 对生成代码的控制不恰当（代码注入）
+  
+  【复现要点（语料节选）】
+  %3Cp%3E#UTE-2022-31691%3Cbr%3E
+  我对UTE-2022-31691的研究（迄今为止尚无定论）的总结。%3C/p%3E
+  %3Cp%3E#背景%3Cbr%3E
+  我经常使用Spring Tools Suite（STS）来初始化新的Spring Boot项目。此漏洞（请参阅https://tanzu.vmware.com/security/cve-2022-31691）是一个RCE，可以通过从yaml配置文件不安全加载内容而引发。%3C/p%3E
+  %3Cp%3ESnakeYaml是一个非常常见的Java yaml解析器和发射器。然而，与任何整理/解整理过程一样，总是存在不需要的内容直接加载到内存中的风险。SnakeYaml也不例外-请参阅https://code.google.com/archive/p/snakeyaml/wikis/Documentation.wiki#Tutorial.%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3ELoading YAML
+  Warning: It is not safe to call Yaml.load() with any data received from an untrusted source!
+  The method Yaml.load() converts a YAML document to a Java object.
+  %3C/pre%3E
+  %3Cp%3E考虑到这一点，项目维护人员添加了一个SafeConstructor方法：%3C/p%3E
+  %3Cpre class="brush:bash;toolbar:false"%3ENote if you want to limit objects to standard Java objects like List or Long you need to use SafeConstructor.
+  Yaml yaml = new Yaml(new SafeConstructor());
+  %3C/pre%3E
+  %3Cp%3E理由很明确，但这个建议显然没有得到很好的重视。您不需要看太远就能看到不安全装载做法的例子。即使是Baeldung（关于Spring的绝佳信息来源）也没有在其指南中提及这一点：https://www.baeldung.com/java-snake-yaml#basic-usage.%3C/p%3E
+  %3Cp%3EIn order to exploit this, I need to get this constructor to unmarshall an object that I have control over. Foruntately, others
+  
+  【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+  【语料来源】xsssql（xsssql/aid-9573）
+Solution: |-
+  禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+AddTime: 2026-11-14T00:00:00+08:00
+References: |-
+  语料原文站内链接 https://poc.xsssql.com/index.php?aid=109573
+  https://github.com/SpindleSec/CVE-2022-31691
+  https://github.com/artsploit/yaml-payload
+  https://github.com/artsploit/yaml-payload%3C/a%3E
+  https://github.com/mbechler/marshalsec
+PocType: yaml
+PocNum: 2
+Hash: ""
+DefaultLanguage: cn
+Languages:
+  cn:
+    Name: CVE-2022-31691-vmware cloudfoundry_manifest_yml_support 对生成代码的控制不恰当（代码注入）
+    Description: |
+      【语料描述】CVE-2022-31691-vmware cloudfoundry_manifest_yml_support 对生成代码的控制不恰当（代码注入）
+      
+      【复现要点（语料节选）】
+      %3Cp%3E#UTE-2022-31691%3Cbr%3E
+      我对UTE-2022-31691的研究（迄今为止尚无定论）的总结。%3C/p%3E
+      %3Cp%3E#背景%3Cbr%3E
+      我经常使用Spring Tools Suite（STS）来初始化新的Spring Boot项目。此漏洞（请参阅https://tanzu.vmware.com/security/cve-2022-31691）是一个RCE，可以通过从yaml配置文件不安全加载内容而引发。%3C/p%3E
+      %3Cp%3ESnakeYaml是一个非常常见的Java yaml解析器和发射器。然而，与任何整理/解整理过程一样，总是存在不需要的内容直接加载到内存中的风险。SnakeYaml也不例外-请参阅https://code.google.com/archive/p/snakeyaml/wikis/Documentation.wiki#Tutorial.%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3ELoading YAML
+      Warning: It is not safe to call Yaml.load() with any data received from an untrusted source!
+      The method Yaml.load() converts a YAML document to a Java object.
+      %3C/pre%3E
+      %3Cp%3E考虑到这一点，项目维护人员添加了一个SafeConstructor方法：%3C/p%3E
+      %3Cpre class="brush:bash;toolbar:false"%3ENote if you want to limit objects to standard Java objects like List or Long you need to use SafeConstructor.
+      Yaml yaml = new Yaml(new SafeConstructor());
+      %3C/pre%3E
+      %3Cp%3E理由很明确，但这个建议显然没有得到很好的重视。您不需要看太远就能看到不安全装载做法的例子。即使是Baeldung（关于Spring的绝佳信息来源）也没有在其指南中提及这一点：https://www.baeldung.com/java-snake-yaml#basic-usage.%3C/p%3E
+      %3Cp%3EIn order to exploit this, I need to get this constructor to unmarshall an object that I have control over. Foruntately, others
+      
+      【判定依据】payload 执行后响应回显命令输出特征（uid=/root:/phpinfo 等）即判定。
+      【语料来源】xsssql（xsssql/aid-9573）
+    Solution: |
+      禁止将不可信输入传入命令/代码执行函数，使用白名单校验；及时升级受影响组件；限制执行账户权限。
+    AffectedProducts: 语料未标注具体版本（见 References 原链接）
+  en:
+    Name: Remote Code Execution (xsssql aid-9573)
+    Description: |
+      [Corpus] Remote Code Execution in the component described by the article (aid-9573). Probe request(s) are normalized from the original PoC in the corpus; a match indicates the vulnerability pattern is reproducible on the target. See the Chinese block for the full corpus excerpt and source.
+    Solution: |
+      Never pass untrusted input to command/code execution functions; validate with allowlists; upgrade affected components promptly; restrict runtime account privileges.
+    AffectedProducts: ""
