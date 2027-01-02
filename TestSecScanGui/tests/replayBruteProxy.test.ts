@@ -45,7 +45,7 @@ test('爆破：节点模式与试跑都把 ProxyUrl 下发（本地/远程同一
 
   const goBrute = read('../../TestSecScanClient/scanFun/HttpBrute.go');
   assert.ok(goBrute.includes('t.cfg.ProxyUrl'), '节点发包必须透传 ProxyUrl');
-  assert.ok(/bruteSend\(reqText, isHttps, t\.cfg\.TimeoutSec, charset, t\.cfg\.ProxyUrl, targetHost\)/.test(goBrute),
+  assert.ok(/bruteSend\((?:reqText|sendText), isHttps, t\.cfg\.TimeoutSec, charset, t\.cfg\.ProxyUrl, targetHost\)/.test(goBrute),
     'sendStep 必须把 ProxyUrl 交给 bruteSend（2026-12-03 起末尾追加 targetHost 覆写参）');
 
   // 远程重放：节点侧曾把代理写死成空串，GUI 传了也不生效

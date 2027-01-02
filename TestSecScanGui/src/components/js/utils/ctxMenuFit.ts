@@ -67,9 +67,25 @@ export function fitCtxMenuToViewport(el: HTMLElement | null | undefined): void {
       el.style.top = `${rect.top + dy}px`
     }
   } else {
+    // 非 fixed/absolute 且是某个滚动框的内容块（祖先 overflow 为 auto/scroll 且确实可滚）：
+    // 平移它只会把内容推出滚动框（底部留白、滚动条错位、顶部内容再也滚不回来），不解决任何截断 ⇒ 跳过。
+    // 典型：BruteCtxMenu 的 .bcm-list（一级在宿主容器里、二级在 .bcm-sub 滚动框里）。
+    if (isScrollContent(el)) return
     // 非 fixed/absolute（罕见）：退化为 transform 平移
     el.style.transform = `translate(${sx}px, ${sy}px)`
   }
+}
+
+/** 元素是否为某个可滚动祖先的"滚动内容"（自身不带定位、无法脱离该滚动框） */
+function isScrollContent(el: HTMLElement): boolean {
+  let p = el.parentElement
+  while (p && p !== document.body && p.nodeType === 1) {
+    const ocs = window.getComputedStyle(p)
+    if (/(auto|scroll)/.test(ocs.overflowY) && p.scrollHeight > p.clientHeight + 1) return true
+    if (/(auto|scroll)/.test(ocs.overflowX) && p.scrollWidth > p.clientWidth + 1) return true
+    p = p.parentElement
+  }
+  return false
 }
 
 /** 对元素内部当前可见的 .submenu 逐个做同口径纠偏（父菜单纠偏后调用） */
@@ -89,11 +105,16 @@ function fitVisibleSubmenus(root: HTMLElement): void {
  * 同时夹带可见 .submenu 的纠偏，保证"批量标记"这类带子菜单的场景也不截断。
  */
 export const ctxFitDirective = {
-  mounted(el: HTMLElement) {
+  // binding.value === false（`v-ctx-fit="false"`）= 该实例不纠偏：递归菜单组件（BruteCtxMenu）
+  // 的子级实例根元素是滚动容器里的静态内容块，纠偏会走"非 fixed/absolute → transform 平移"
+  // 分支把整块内容 translate 出滚动框（表现为二级菜单底部大片空白、滚动条错位、无法滚动）。
+  mounted(el: HTMLElement, binding?: { value?: unknown }) {
+    if (binding && binding.value === false) return
     fitCtxMenuToViewport(el)
     fitVisibleSubmenus(el)
   },
-  updated(el: HTMLElement) {
+  updated(el: HTMLElement, binding?: { value?: unknown }) {
+    if (binding && binding.value === false) return
     fitCtxMenuToViewport(el)
     fitVisibleSubmenus(el)
   }

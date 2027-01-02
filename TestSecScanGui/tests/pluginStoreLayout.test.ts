@@ -133,6 +133,10 @@ test('插件安装器与离线打包脚本都从 info.yaml 取 author（不再�
   assert.ok(/export function extractPluginAuthor/.test(inst), '安装器必须提供 extractPluginAuthor');
   assert.ok(/author: extractPluginAuthor\(infoYaml,/.test(inst), 'manifest.author 必须取 info.yaml 的 author');
   assert.ok(!/author: 'TestSecScan Plugin Store'/.test(inst), '安装器不得再写死 author');
+  // 2027-01-02：version 同理——写死 1.0.0 会让插件页显示的版本与控制器 info.yaml 对不上
+  assert.ok(/export function extractPluginVersion/.test(inst), '安装器必须提供 extractPluginVersion');
+  assert.ok(/version: extractPluginVersion\(infoYaml,/.test(inst), 'manifest.version 必须取 info.yaml 的 version');
+  assert.ok(!/version: '1\.0\.0'/.test(inst), '安装器不得再写死 version');
   // 2026-12-14 修正路径：仓库根的 tools/repack_official_plugins.py 并不存在（本条护栏自加入起一直是 ENOENT 红项）；真实维护脚本是 TestSecScanGui/scripts/repack_plugin_zips.py（GUI 侧包缓存刷新）
   const repack = readRoot('TestSecScanGui/scripts/repack_plugin_zips.py');
   // 2026-12-14：原断言钉的是"字面量 'author': author"——但 repack_plugin_zips.py 是往**已有**

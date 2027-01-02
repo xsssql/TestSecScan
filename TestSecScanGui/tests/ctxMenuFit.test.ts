@@ -184,9 +184,9 @@ const MUST_HAVE_CTX_FIT: Array<{ file: string; why: string }> = [
   // 数据重放
   { file: 'src/components/ReplayModule.vue', why: '数据重放 分组树/数据包右键' },
   { file: 'src/components/subcomponent/Replay/ReplayHTTP.vue', why: '数据重放 编辑器右键' },
-  // 爆破列表
+  // 爆破列表（BruteCtxMenu 本身**不挂** v-ctx-fit：它是递归组件，根是宿主容器 / .bcm-sub 滚动框里的
+  // 静态内容块，见下方专项用例；视口收口由下面两个宿主负责）
   { file: 'src/components/subcomponent/BruteForce/BrutePacketTab.vue', why: '爆破>数据包右键' },
-  { file: 'src/components/subcomponent/BruteForce/BruteCtxMenu.vue', why: '爆破通用数据驱动菜单组件' },
   { file: 'src/components/subcomponent/BruteForce/BruteStressTab.vue', why: '压测行右键' },
   { file: 'src/components/subcomponent/BruteForce/BrutePayloadTab.vue', why: '载荷处理器右键' },
   // 目录扫描
@@ -223,4 +223,20 @@ test('所有自绘右键菜单根元素都挂了 v-ctx-fit（漏挂 = 该页底�
     [],
     '以下文件的右键菜单没有挂 v-ctx-fit，请在菜单根元素开始标签补上'
   )
+})
+
+test('BruteCtxMenu 根元素不得挂 v-ctx-fit（递归组件：静态内容块被 translate 出滚动框 ⇒ 二级菜单留白/滚动条错位）', () => {
+  const src = read('../src/components/subcomponent/BruteForce/BruteCtxMenu.vue')
+  assert.match(src, /<div class="bcm-list" role="menu">/, '.bcm-list 根元素必须是不带指令的纯内容块')
+  assert.ok(!/<div[^>]*class="bcm-(list|sub)"[^>]*v-ctx-fit/.test(src), 'bcm-list / bcm-sub 上不得挂 v-ctx-fit')
+  // 视口收口改由宿主容器 + .bcm-sub 的 clamp 负责
+  for (const host of ['BrutePacketTab.vue', 'BruteStressTab.vue']) {
+    assert.ok(read(`../src/components/subcomponent/BruteForce/${host}`).includes('v-ctx-fit'), `${host} 宿主容器必须挂 v-ctx-fit`)
+  }
+  assert.ok(src.includes('clampFloatMenuInViewport('), '.bcm-sub 必须仍走 clampFloatMenuInViewport 收口')
+})
+
+test('fitCtxMenuToViewport 源码：滚动框内的静态内容块不做 transform 纠偏（兜底）', () => {
+  const src = read('../src/components/js/utils/ctxMenuFit.ts')
+  assert.match(src, /if \(isScrollContent\(el\)\) return/, 'transform 平移分支前必须有滚动内容块判定')
 })

@@ -9,8 +9,18 @@ import {
   buildGuiPluginInstall,
   describeGuiPluginInstallFailure,
   extractPluginName,
+  extractPluginVersion,
   STORE_GUI_DEFAULT_PERMISSIONS,
 } from '../electron/eleMain/plugin/guiPluginInstaller.ts';
+
+test('extractPluginVersion 只认 info.yaml 顶层 version，缺省回退（2027-01-02）', () => {
+  assert.equal(extractPluginVersion('version: "1.5.0"\nlanguages:\n  cn:\n    version: "9.9.9"\n', '0.0.0'), '1.5.0');
+  assert.equal(extractPluginVersion("version: '2.3.4' # 注释", '0.0.0'), '2.3.4');
+  // 只有 languages 块内有 version（不是插件版本）/ 非语义化值 / 没有 info.yaml → 回退
+  assert.equal(extractPluginVersion('languages:\n  cn:\n    version: "9.9.9"\n', '0.0.0'), '0.0.0');
+  assert.equal(extractPluginVersion('version: "next"', '0.0.0'), '0.0.0');
+  assert.equal(extractPluginVersion(undefined, '0.0.0'), '0.0.0');
+});
 
 function makeStoreZip(pluginId: string): Buffer {
   return createZip([
@@ -24,7 +34,7 @@ function makeStoreZip(pluginId: string): Buffer {
     },
     {
       name: `Plugin/Controller/${pluginId}/info.yaml`,
-      content: Buffer.from('pluginUUID: ' + pluginId + '\nlanguages:\n  cn:\n    name: 示例插件\n'),
+      content: Buffer.from('pluginUUID: ' + pluginId + '\nversion: "1.2.0"\nauthor: 测试作者\nlanguages:\n  cn:\n    name: 示例插件\n'),
     },
     {
       name: `Plugin/scan/${pluginId}/build/scan.wasm`,
@@ -50,6 +60,9 @@ test('builds index.html wrapper and manifest with flattened build files', () => 
 
   const manifest = JSON.parse(result.files.find((f) => f.path === 'plugin.json')!.content.toString());
   assert.equal(manifest.id, pluginId);
+  // 2027-01-02：version 取 info.yaml 顶层 version（此前写死 1.0.0，插件页显示的版本与控制器对不上）
+  assert.equal(manifest.version, '1.2.0');
+  assert.equal(manifest.author, '测试作者');
   assert.deepEqual(manifest.permissions, STORE_GUI_DEFAULT_PERMISSIONS);
   const index = result.files.find((f) => f.path === 'index.html')!.content.toString();
   assert.ok(index.includes('tss-sdk.js'));

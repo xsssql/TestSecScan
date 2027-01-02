@@ -233,7 +233,8 @@ test('B7 AiAgent：会话注册 + 出站编码 + 入站解码 + POC 链路 + 独
 
   // POC 链路（用户点名的场景：POC 里的非英文字符）
   assert.match(aiCaVerifyPoc, /cs\s*:=\s*taskcharset\.Get\(vt\.TaskIde\)/, 'POC 链路要取本任务字符集');
-  assert.match(aiCaVerifyPoc, /T\.HttpUrl\(pocURL,\s*method,\s*cs\.Encode\(body\)/,
+  // 2027-01-02 更新字面：URL 先过 httpToolEncodeSemicolons（%3B 还原），请求体仍按站点编码出站
+  assert.match(aiCaVerifyPoc, /T\.HttpUrl\((?:httpToolEncodeSemicolons\(pocURL\)|pocURL),\s*method,\s*cs\.Encode\(body\)/,
     'POC 出站必须按站点编码（含中文的 POC 对 GBK 站点按 UTF-8 发就是乱码）');
   assert.match(aiCaVerifyPoc, /buildPocResponseTextWith\(hr,\s*cs\)/,
     '喂给判定 LLM 的响应报文必须解码（否则证据里的中文是乱码，判成"未验证成功"）');

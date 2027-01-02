@@ -25,14 +25,14 @@ test('GUI 的复测请求带 Mode=retest，与控制器常量一致；历史查�
 
 test('三个出口都接了复测收尾，且收尾先于验证的写库（否则复测会改漏洞状态）', () => {
   const verify = ctl('dispatch/ScanVulnResult.go');
-  assert.equal((verify.match(/if vulnRetestFinish\((res|result), (guiUUID|tcpData\.Command4Str)\) \{\s*return\s*\}/g) || []).length, 3,
-    '收尾钩子应为 3 处：节点回传 / SCA 本地复检 / 失败出口');
+  // 2027-01-02 更新字面：失败出口（sendVerifyErrorToGui）改为内联构造结果体的多行写法，三处按「调用点」计
+  assert.equal((verify.match(/vulnRetestFinish\(/g) || []).length, 3, '收尾钩子应为 3 处：节点回传 / SCA 本地复检 / 失败出口');
   // 节点回传路径：收尾必须在 UpdateVulnVerifyResult 之前
   const finishAt = verify.indexOf('if vulnRetestFinish(result, tcpData.Command4Str)')
   const updateAt = verify.indexOf('DbService.UpdateVulnVerifyResult(result)')
-  assert.ok(finishAt > 0 && updateAt > finishAt, '节点回传路径的收尾晚于写库')
+  assert.ok(finishAt > 0 && updateAt > finishAt, '节点回传路径的收尾晚于写库');
   // 失败出口没有 GUI 关联 ID 时也要落记录
-  assert.ok(verify.includes('if vulnRetestFinish(res, guiUUID) {\n\t\treturn') || verify.includes('if vulnRetestFinish(res, guiUUID) {'), '失败出口未接收尾');
+  assert.ok(/func sendVerifyErrorToGui\([\s\S]{0,700}?vulnRetestFinish\(conf\.VulnVerifyResult\{/.test(verify), '失败出口未接收尾');
   // 无在途复测时收尾返回 false，验证路径不受影响（见 VulnRetest_test.go）
 });
 
@@ -45,8 +45,8 @@ test('复测表在三方言与建表清单里都有（漏登记 = 表从未被�
   }
   const init = ctl('DBSQL/DbService/DBInit.go');
   assert.ok(init.includes('{Table: "vuln_retest", SQLID: "create.vulnRetest"}'), '建表清单未登记 vuln_retest');
-  // 重启后遗留的 running 复测要置为 stopped
-  assert.ok(init.includes('StopStaleVulnRetests(ctx)'), '启动时未清理遗留复测');
+  // 重启后遗留的 running 复测要置为 stopped（2026-12-30 起在控制器启动流程 dispatch/InitStart.go 里调用）
+  assert.ok(init.includes('StopStaleVulnRetests(') || ctl('dispatch/InitStart.go').includes('StopStaleVulnRetests('), '启动时未清理遗留复测');
   assert.ok(ctl('DBSQL/DbService/VulnRetest.go').includes('"update.vulnRetestStopStale"'), '缺 stop-stale 更新');
 });
 

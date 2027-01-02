@@ -94,36 +94,27 @@ func buildVite(guiDir string) error {
 var guiDepsOnce bool
 
 // ensureGuiDeps 构建 GUI 前的依赖自愈（2026-11-18）：仓库目录不再固定（开发者拉取/拷贝的
-// 路径任意），node_modules 可能整体缺失，或 pnpm 的符号链接在目录拷贝时断裂——实测事故：
-// pnpm-workspace.yaml 的安全压制把 inflight/picomatch 指到仓库根 vendor/（link:../vendor/*），
-// 拷贝仓库时 vendor/inflight 丢失 → glob@7 的 inflight 链接悬空 → electron-builder 打包阶段
-// 报 "Cannot find module 'inflight'"。因此每次构建统一自愈：
-//  ① vendor/ 压制目录完整性预检（inflight / picomatch 缺失时给出明确指引，而不是等
-//     electron-builder 在深处报 MODULE_NOT_FOUND——那两条 link: override 是硬依赖）；
-//  ② 本机无 pnpm → 用 npm 全局补装（npm 随 Node 提供，无需预装）；
-//  ③ 无条件跑一次 pnpm install：全新目录=正常安装；已有目录=校验并修复断链（无变化时秒级空跑）。
+// 路径任意），node_modules 可能整体缺失，或 pnpm 的符号链接在目录拷贝时断裂。因此每次构建统一自愈：
+//
+//	① 本机无 pnpm → 用 npm 全局补装（npm 随 Node 提供，无需预装）；
+//	② 无条件跑一次 pnpm install：全新目录=正常安装；已有目录=校验并修复断链（无变化时秒级空跑）。
+//
 // 同时 package.json 已声明 packageManager=pnpm，双锁文件时代 electron-builder 误判成 npm
 // 按扁平布局收集模块的问题一并消除（package-lock.json 已删除，只保留 pnpm-lock.yaml）。
+// 2027-01-02：inflight / picomatch 不再用仓库内 vendor/ 分支压制（vendor/ 已删除，直接用远程包），
+// 原第 ① 步「vendor/ 完整性预检」随之移除。
 func ensureGuiDeps(repoRoot, guiDir string) error {
 	if guiDepsOnce {
 		return nil
 	}
-	// ① vendor 压制目录完整性（pnpm-workspace.yaml overrides 的 link: 指向仓库根 vendor/）
-	for _, vend := range []string{"inflight", "picomatch"} {
-		if !fileExists(filepath.Join(repoRoot, "vendor", vend, "package.json")) {
-			return fmt.Errorf("仓库 vendor/ 目录不完整，缺少 vendor/%s —— pnpm-workspace.yaml 的安全压制 "+
-				"inflight/picomatch 用 link:../vendor/* 指向它，目录拷贝/检出时必须带上；"+
-				"请从完整仓库补齐 vendor/%s（含 index.js 与 package.json）后重试", vend, vend)
-		}
-	}
-	// ② pnpm 缺失 → npm 全局补装
+	// ① pnpm 缺失 → npm 全局补装
 	if _, err := exec.LookPath("pnpm"); err != nil {
 		fmt.Println("  [gui] 未检测到 pnpm，npm 全局安装 pnpm ...")
 		if err := runTool(guiDir, "npm", "install", "-g", "pnpm"); err != nil {
 			return fmt.Errorf("npm 全局安装 pnpm 失败（请检查网络/registry 配置）: %w", err)
 		}
 	}
-	// ③ 依赖安装/自愈（幂等：已有 node_modules 且锁文件未变时为秒级空跑）。
+	// ② 依赖安装/自愈（幂等：已有 node_modules 且锁文件未变时为秒级空跑）。
 	// CI=true：无 TTY 场景（TestSecBuild 被 bat/CI 拉起）自动确认 pnpm 的模块目录重建提示；
 	// CI 模式下 pnpm 固定 --frozen-lockfile —— 发布构建按 pnpm-lock.yaml 可复现，锁文件与
 	// package.json 不同步时直接报错（那应该先在开发目录正常 pnpm install 更新锁文件）。

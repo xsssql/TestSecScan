@@ -96,8 +96,10 @@ test('tcpmon 插件页：状态芯片 = 插件启用状态 + 断链仅作告警�
 });
 
 test('sqlmap 插件页：状态芯片 = 插件启用状态（原运行态汇总改由运行状态表承担）', () => {
-  const idx = read(join(GUI, 'GuiConfig', 'plugins', 'plugin-sqlmap', 'index.html'));
-  const app = read(join(GUI, 'GuiConfig', 'plugins', 'plugin-sqlmap', 'app.js'));
+  // 2027-01-02：读 dev 副本（git 跟踪的事实源）。GuiConfig/plugins 是本机安装缓存，
+  // GUI 对账清理（plugin:reconcile-ghosts）会整目录删掉，不能当断言依据。
+  const idx = read(join(GUI, 'plugins', 'plugin-sqlmap', 'index.html'));
+  const app = read(join(GUI, 'plugins', 'plugin-sqlmap', 'app.js'));
   assert.ok(/pluginEnabled \? i18n\.stateOn : i18n\.stateOff/.test(idx), 'hero 芯片需渲染 stateOn/stateOff');
   assert.ok(!/i18n\.stale : i18n\.idle/.test(idx), 'hero 芯片不得再渲染运行态汇总（运行中/空闲/离线）');
   assert.ok(app.includes('getPluginState'), 'app.js 需接 tss.system.getPluginState');

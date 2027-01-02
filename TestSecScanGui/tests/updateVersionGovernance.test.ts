@@ -16,7 +16,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseVersion } from '../electron/eleMain/update/semver.ts';
 
 const p = (rel: string) => new URL(rel, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -28,7 +28,7 @@ const scanVersionGo = read('../../TestSecScanClient/scanFun/Init.go');
 const aiVersionGo = read('../../TestSecScanAiAgent/confType/Version.go');
 const aiRegisterGo = read('../../TestSecScanAiAgent/aiFun/Register.go');
 const aiHeartbeatGo = read('../../TestSecScanAiAgent/aiAgent/heartbeat.go');
-const buildReleaseBat = read('../../build-release.bat');
+const buildReleaseBat = existsSync(p('../../build-release.bat')) ? read('../../build-release.bat') : '';
 
 /** 从 Go 源码里抓 `var X = "值"`（同时能判定是否为 var —— const 无法被 -ldflags 注入） */
 function goVersionVar(src: string, name: string): { kind: string; value: string } {
@@ -78,24 +78,47 @@ test('四端默认版本号一致（发布脚本用同一个 VERSION 注入，�
   assert.match(uniq[0], /^\d+\.\d+\.\d+$/, '默认版本应为纯 x.y.z（预发布号只在发布时出现）');
 });
 
-test('发布脚本把同一个 VERSION 交给构建矩阵（四端 -X 注入路径齐全）', () => {
-  // 2026-10-13 修正：注入实现已从 `build-release.bat` 内联改为「bat 只传版本号 → TestSecBuild 矩阵执行」
-  // （见 TestSecBuild/matrix.go 的 goComponents / VersionVar）。早先这里直接 grep bat 里的 -X 表达式，
-  // 脚本重构后该断言**恒假**（守卫退化成噪音，而不是真的发现了缺陷），故改为核对当前机制。
+test('构建矩阵的 -X 注入路径与各模块 go.mod 的 module 名一致（写错时 -X 静默失效，发版带的是默认版本）', () => {
+  // 2027-01-02：此前这里核对的是一张写死的路径表，而三个模块在 2026-12-07 已改名为
+  // github.com/TestSecController / github.com/TestSecScanClient / github.com/AiAgent——表和矩阵一起
+  // 留在旧名上，护栏恒绿、注入实际失效。改为**从 go.mod 读 module 名**再拼变量路径，改名即红。
+  const matrix = read('../../TestSecBuild/matrix.go');
+  // [模块目录, 包路径, 变量名] → 期望的 -X 路径 = <module 名>/<包路径>.<变量名>
+  const expects: Array<[string, string, string]> = [
+    ['TestSecController', 'common', 'ProductVersion'],
+    ['TestSecScanClient', 'scanFun', 'NodeVersion'],
+    ['TestSecScanAiAgent', 'confType', 'Version'],
+  ];
+  for (const [mod, pkg, symbol] of expects) {
+    const goMod = read(`../../${mod}/go.mod`);
+    const m = goMod.match(/^module\s+(\S+)/m);
+    assert.ok(m, `${mod}/go.mod 缺 module 声明`);
+    const full = `${m![1]}/${pkg}.${symbol}`;
+    assert.ok(matrix.includes(`"${full}"`), `TestSecBuild 构建矩阵的 -X 路径应为 ${full}（与 ${mod}/go.mod 的 module 名不一致则注入静默失效）`);
+  }
+  // 被注入的变量在三端源码里必须真实存在且是包级 var
+  const decls: Array<[string, string, string]> = [
+    ['TestSecController', ctlVersionGo, 'ProductVersion'],
+    ['TestSecScanClient', scanVersionGo, 'NodeVersion'],
+    ['TestSecScanAiAgent', aiVersionGo, 'Version'],
+  ];
+  for (const [name, src, sym] of decls) {
+    assert.equal(goVersionVar(src, sym).kind, 'var', `${name} 的 ${sym} 必须是 var（-X 只能覆盖 var）`);
+  }
+});
+
+test('发布脚本把同一个 VERSION 交给构建矩阵（build-release.bat 存在时）', (t) => {
+  // 2026-10-13 修正：注入实现已从 `build-release.bat` 内联改为「bat 只传版本号 → TestSecBuild 矩阵执行」。
+  // 2027-01-02：该 bat 不在仓库里（从未被跟踪，本机也没有），顶层 read 直接 ENOENT 让整个文件红；
+  // 改为存在才校验，缺失明确跳过——构建入口现在是直接 go run ./TestSecBuild --version X.Y.Z。
+  if (!buildReleaseBat) {
+    t.skip('仓库无 build-release.bat（构建入口已是 TestSecBuild），跳过脚本核对');
+    return;
+  }
   assert.ok(
     /go run \.\/TestSecBuild --version %VERSION%/.test(buildReleaseBat),
     'build-release.bat 必须把 VERSION 交给 TestSecBuild 构建矩阵（不得再各自内联注入）',
   );
-  const matrix = read('../../TestSecBuild/matrix.go');
-  // 模块路径必须与各自 go.mod 的 module 名一致，写错的话 -X 静默失效（go 不报错，版本不会变）
-  const expects = [
-    'github.com/xsssql/TestSecScan/TestSecController/common.ProductVersion',
-    'github.com/xsssql/TestSecScan/TestSecScanClient/scanFun.NodeVersion',
-    'github.com/xsssql/TestSecScan/AiAgent/confType.Version',
-  ];
-  for (const e of expects) {
-    assert.ok(matrix.includes(e), `TestSecBuild 构建矩阵缺少 -X 注入路径：${e}`);
-  }
   // GUI 版本走 package.json（electron-builder 打进 app.getVersion()），脚本里必须做一致性校验
   assert.ok(/--version %VERSION%/.test(buildReleaseBat), '免安装版打包必须传入 VERSION（否则 zip 里的 install.json 版本不对）');
 });

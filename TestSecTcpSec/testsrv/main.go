@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xsssql/TestSecScan/TestSecTcpSec/tcpsec"
+	"github.com/TestSecTcpSec/tcpsec"
 )
 
 const sep = "<!|!>"

@@ -198,11 +198,12 @@ test('接线：下拉框旁边的开关绑定当前变量；预览面板显示�
   const at = payload.indexOf('class="bfs-select"')
   const sw = payload.indexOf("$t('Brute.Payload.JsonEscape')")
   assert.ok(at > 0 && sw > at, '开关必须排在变量下拉框之后')
-  assert.match(payload, /const jsonEscapeOn = computed\(\(\) => !!props\.jsonVars\[props\.activeVar\]\)/,
+  // 2027-01-02 更新字面：activeVar 现在是本组件的 ref（仍由父模块的 activeVar 驱动），取值用 .value
+  assert.match(payload, /const jsonEscapeOn = computed\(\(\) => !!props\.jsonVars\[(?:props\.activeVar|activeVar\.value)\]\)/,
     '开关取值必须绑定当前变量')
   assert.match(payload, /emit\('set-json-escape', activeVar,/, '开关改动必须回传变量名')
   // 「处理后」预览要显示**转义后**的值（所见即所发）
-  assert.match(payload, /const previewFinal = computed\([\s\S]{0,220}?jsonEscapeOn\.value \? p\.final\.map\(\(v\) => jsonEscapeValue\(v\)\) : p\.final/,
+  assert.match(payload, /const previewFinal = computed\([\s\S]{0,260}?jsonEscapeOn\.value \? p\.final\.map\(\(v\) => jsonEscapeValue\(v\)\) : p\.final/,
     '预览必须用转义后的值')
   assert.match(payload, /v-for="\(v, i\) in previewFinal"/, '预览模板必须渲染 previewFinal')
   // 父模块把两个 prop 传下去

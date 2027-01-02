@@ -25,10 +25,12 @@ test('GUI 发出的三条指令在控制器都有常量与处理分支（否则�
 
 test('通知配置随整份 AI 配置下发并在整份保存时写回（否则 tab 读不到现状）', () => {
   const ctlType = read('../../TestSecController/config/AiAgent.go');
-  assert.ok(ctlType.includes('Notify AiNotifyConfig `json:"notify,omitempty" yaml:"-"`'), '控制器 AiConfig 缺 Notify 字段');
+  // 2027-01-02：改为正则——字段列经 gofmt 对齐后是多个空格；tag 是 json:"notify"（struct 上 omitempty 无意义，代码侧有意不带）
+  assert.ok(/Notify\s+AiNotifyConfig\s+`json:"notify(?:,omitempty)?" yaml:"-"`/.test(ctlType), '控制器 AiConfig 缺 Notify 字段');
   const svc = read('../../TestSecController/service/AiConfig.go');
-  assert.ok(svc.includes('cfg.Notify = n'), 'GetAiConfig 未解出 notifyJson');
-  assert.ok(svc.includes('common.SetYaml("ai.notifyJson", aiEncodeNotifyConfig(cfg.Notify))'), 'SaveAiConfig 未写回 notifyJson');
+  assert.ok(/cfg\.Notify = \w+/.test(svc), 'GetAiConfig 未解出 notifyJson');
+  // 2027-01-02 更新字面：notifyJson 不再在整份保存里原样回写，而是只经 SaveAiConfigPatch 的严格校验入口写（下一行断言）
+  assert.ok(/if raw, ok := patch\["notifyJson"\]; ok \{/.test(svc), 'SaveAiConfigPatch 未接 notifyJson 写入口');
   // 写入口严格校验
   assert.ok(svc.includes('aiValidateNotifyPatch(raw)'), 'SaveAiConfigPatch 未校验 notifyJson');
 });

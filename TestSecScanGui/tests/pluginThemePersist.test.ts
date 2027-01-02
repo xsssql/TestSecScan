@@ -61,7 +61,10 @@ test('两个主题插件都不得在挂载时自动激活主题（重启不许�
 test('科技高级蓝构建产物与三处副本一致，且产物里挂载段不含 activate', () => {
   const a = bundleJs(BUILD);
   assert.equal(a, bundleJs(GUI_DEV), 'GUI dev 副本与控制器包 build 不一致（需重跑 sync_plugin_techblue.py）');
-  assert.equal(a, bundleJs(GUI_INST), 'GuiConfig 安装副本与控制器包 build 不一致（需重跑 sync_plugin_techblue.py）');
+  // GuiConfig 是本机安装缓存（GUI 对账清理会整目录删掉），存在时才比
+  if (existsSync(GUI_INST)) {
+    assert.equal(a, bundleJs(GUI_INST), 'GuiConfig 安装副本与控制器包 build 不一致（需重跑 sync_plugin_techblue.py）');
+  }
   // 挂载段：从 theme.register 到 onChange 之间不得出现 theme.activate
   const i = a.indexOf('theme.register');
   assert.ok(i > 0, '产物里找不到 theme.register');
@@ -72,7 +75,9 @@ test('科技高级蓝构建产物与三处副本一致，且产物里挂载段�
 test('版本与清单同步（techblue info.yaml / 两份 plugin.json 均为 1.5.0）', () => {
   assert.ok(read(join(PKG, 'Plugin', 'Controller', 'plugin-techblue-0001', 'info.yaml')).includes('version: "1.5.0"'));
   assert.ok(read(join(GUI_DEV, 'plugin.json')).includes('"1.5.0"'));
-  assert.ok(read(join(GUI_INST, 'plugin.json')).includes('"1.5.0"'));
+  if (existsSync(join(GUI_INST, 'plugin.json'))) {
+    assert.ok(read(join(GUI_INST, 'plugin.json')).includes('"1.5.0"'));
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

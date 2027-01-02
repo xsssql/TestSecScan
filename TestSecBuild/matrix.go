@@ -58,12 +58,12 @@ var goComponents = []goComponent{
 	//   - no_skill_pack  → service 的出厂技能 seed（31 条）返回空
 	// 三者都只影响控制器组件；恢复内置就是删掉对应标签（见各替身文件顶部注释）。
 	{CompController, "TestSecController", "./cmd/TestSecController", "TestSecController",
-		"github.com/xsssql/TestSecScan/TestSecController/common.ProductVersion",
+		"github.com/TestSecController/common.ProductVersion",
 		[]string{"no_audit_pack", "no_prompt_pack", "no_skill_pack"}},
 	{CompScanner, "TestSecScanClient", "./cmd", "TestSecScanClient",
-		"github.com/xsssql/TestSecScan/TestSecScanClient/scanFun.NodeVersion", nil},
+		"github.com/TestSecScanClient/scanFun.NodeVersion", nil},
 	{CompAiAgent, "TestSecScanAiAgent", "./cmd", "TestSecScanAiAgent",
-		"github.com/xsssql/TestSecScan/AiAgent/confType.Version", nil},
+		"github.com/AiAgent/confType.Version", nil},
 	{CompUpdater, "TestSecScanUpdater", ".", "TestSecScanUpdater", "", nil},
 }
 

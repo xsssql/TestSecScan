@@ -124,12 +124,15 @@ function bundleOfZip(zipPath: string): { js: string; html: string } {
   };
 }
 
-test('三处副本产物一致（控制器包 build / GUI dev / GuiConfig 安装副本）', () => {
+test('三处副本产物一致（控制器包 build / GUI dev / GuiConfig 安装副本）', (t) => {
   const a = bundleOf(BUILD);
   const b = bundleOf(GUI_DEV);
   assert.equal(a.js, b.js, 'GUI dev 副本 bundle 与控制器包 build 不一致（需重拷 dist）');
   assert.equal(a.html, b.html);
-  // GuiConfig 安装副本现为 package.zip 缓存（ipcPlugin.ts 安装源），比对 zip 内的 build 产物
+  // GuiConfig 安装副本现为 package.zip 缓存（ipcPlugin.ts 安装源），比对 zip 内的 build 产物；
+  // 缓存是本机状态（GUI 对账清理会删），缺失时只比前两处
+  const ZIP = join(WS, 'TestSecScanGui', 'GuiConfig', 'plugins', 'plugin-tcpmon-0001', 'package.zip');
+  if (!existsSync(ZIP)) { t.skip('本机无 GuiConfig package.zip 缓存，跳过安装副本比对'); return }
   const c = bundleOfZip(join(WS, 'TestSecScanGui', 'GuiConfig', 'plugins', 'plugin-tcpmon-0001', 'package.zip'));
   assert.equal(a.js, c.js, 'GuiConfig package.zip 内 bundle 与控制器包 build 不一致（需重打包）');
   assert.equal(a.html, c.html);
@@ -201,10 +204,14 @@ test('指令发送可选「发送来源」（GUI / 控制器 / 扫描节点 / Ai
   assert.ok(i18nT.includes('sendSource') && i18nT.includes('srcToScanWarn'), '缺少发送来源文案/告警文案');
 });
 
-test('版本与清单同步（info.yaml / GUI dev plugin.json / GuiConfig 包内 info.yaml 均为 1.2.0）', () => {
+test('版本与清单同步（info.yaml / GUI dev plugin.json / GuiConfig 包内 info.yaml 均为 1.2.0）', (t) => {
   assert.ok(read(join(PKG, 'Plugin', 'Controller', 'plugin-tcpmon-0001', 'info.yaml')).includes('version: "1.2.0"'));
   assert.ok(read(join(GUI_DEV, 'plugin.json')).includes('"version": "1.2.0"'));
-  // GuiConfig 安装副本现为 package.zip 缓存，包内 info.yaml 即安装清单
+  // GuiConfig 安装副本现为 package.zip 缓存，包内 info.yaml 即安装清单（缓存缺失时跳过——它是本机状态）
+  if (!existsSync(join(WS, 'TestSecScanGui', 'GuiConfig', 'plugins', 'plugin-tcpmon-0001', 'package.zip'))) {
+    t.skip('本机无 GuiConfig package.zip 缓存，跳过包内 info.yaml 校验')
+    return
+  }
   const info = zipReadEntry(
     join(WS, 'TestSecScanGui', 'GuiConfig', 'plugins', 'plugin-tcpmon-0001', 'package.zip'),
     'Plugin/Controller/plugin-tcpmon-0001/info.yaml',

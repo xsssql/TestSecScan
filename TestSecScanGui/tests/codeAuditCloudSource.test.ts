@@ -191,7 +191,8 @@ test('③ 控制器装饰器必须回填三个只读标记，且列表 = 本地 
   assert.match(body, /it\.CloudSame\s*=\s*true/, '必须标 CloudSame')
   assert.match(body, /cloudCaRuleToGuiItem\(rules\[ide\]\)/, '云端独有行必须走 cloudCaRuleToGuiItem 组装')
   assert.match(body, /sort\.Strings\(onlyIdes\)/, '云端独有行必须排序（否则每次刷新顺序抖动）')
-  assert.match(body, /common\.CaRuleContentKey\(caRuleToCloud\(r, ideById\)\)/,
+  // 2027-01-02 更新字面：内容键升级为 CaRuleCanonKey（先规范化再 CaRuleContentKey，与 CaRuleSync.go 分享/归档侧同口径）
+  assert.match(body, /common\.CaRuleCanonKey\(caRuleToCloud\(r, ideById\)\)/,
     '一致性判定必须用与分享/归档同一套内容键（口径不一致会永远判不出"一致"）')
   // 仅云端行构造器里必须标 CloudOnly（否则界面会把它当本地行）
   const mk = blockOf(ctlCa, 'func cloudCaRuleToGuiItem(')

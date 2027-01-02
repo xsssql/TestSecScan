@@ -65,21 +65,35 @@ export function extractPluginName(infoYaml: string | undefined, fallback: string
   return langs.names.cn || Object.values(langs.names)[0] || fallback
 }
 
-/** 从 info.yaml 文本提取顶层 author（2026-09-28）：此前安装器写死 "TestSecScan Plugin Store"，
- *  与插件包真实作者不一致；改为优先取 info.yaml.author，取不到才回退默认值。 */
-export function extractPluginAuthor(infoYaml: string | undefined, fallback: string): string {
-  if (!infoYaml) return fallback
+/** 从 info.yaml 文本提取**顶层**标量键（author / version 等）：只认零缩进的 `key: value`，
+ *  languages 块内的同名字段（漏洞 author）不算。 */
+function extractPluginTopLevel(infoYaml: string | undefined, key: string): string | undefined {
+  if (!infoYaml) return undefined
+  const re = new RegExp(`^${key}\\s*:\\s*(.*)$`)
   for (const raw of infoYaml.replace(/\r\n?/g, '\n').split('\n')) {
     const text = raw.trim()
     if (!text || text.startsWith('#')) continue
-    if (raw.length - raw.trimStart().length !== 0) continue // 只认顶层 author（languages 块内的是漏洞 author）
-    const m = text.match(/^author\s*:\s*(.*)$/)
+    if (raw.length - raw.trimStart().length !== 0) continue
+    const m = text.match(re)
     if (m) {
       const v = stripYamlScalar(m[1])
       if (v) return v
     }
   }
-  return fallback
+  return undefined
+}
+
+/** 从 info.yaml 文本提取顶层 author（2026-09-28）：此前安装器写死 "TestSecScan Plugin Store"，
+ *  与插件包真实作者不一致；改为优先取 info.yaml.author，取不到才回退默认值。 */
+export function extractPluginAuthor(infoYaml: string | undefined, fallback: string): string {
+  return extractPluginTopLevel(infoYaml, 'author') ?? fallback
+}
+
+/** 从 info.yaml 文本提取顶层 version（2027-01-02）：此前 manifest 写死 "1.0.0"，插件页显示的版本
+ *  与控制器 info.yaml（真正的版本事实源）对不上，升级插件后版本号也不变。取不到才回退默认值。 */
+export function extractPluginVersion(infoYaml: string | undefined, fallback: string): string {
+  const v = extractPluginTopLevel(infoYaml, 'version')
+  return v && /^\d+\.\d+\.\d+/.test(v) ? v : fallback
 }
 
 /** 插件多语言元数据（键=语言代码） */
@@ -166,6 +180,11 @@ function stripYamlScalar(raw: string): string {
   if (v === '' || v === '|' || v === '>' || v === '|-' || v === '>-') return ''
   if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
     return v.slice(1, -1).trim()
+  }
+  // 带引号的值后面跟行尾注释（`version: "1.2.0" # 发版说明`，2027-01-02）：只取引号里的部分
+  if (v.startsWith('"') || v.startsWith("'")) {
+    const close = v.indexOf(v[0], 1)
+    if (close > 0) return v.slice(1, close).trim()
   }
   // 未加引号时的行尾注释（`name: 外部工具 # 说明`）
   const hash = v.indexOf(' #')
@@ -299,7 +318,7 @@ export function buildGuiPluginInstall(
     description: '来自插件商店的 GUI 插件（自动安装）',
     names: Object.keys(langs.names).length > 0 ? langs.names : undefined,
     descriptions: Object.keys(langs.descriptions).length > 0 ? langs.descriptions : undefined,
-    version: '1.0.0',
+    version: extractPluginVersion(infoYaml, '1.0.0'),
     author: extractPluginAuthor(infoYaml, 'TestSecScan Plugin Store'),
     entry: 'index.html',
     apiVersion: 1,

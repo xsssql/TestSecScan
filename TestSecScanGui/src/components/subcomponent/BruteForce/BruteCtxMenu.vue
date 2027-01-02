@@ -62,6 +62,17 @@ const emit = defineEmits<{ (e: 'pick', item: CtxMenuItem): void }>()
 /** 当前展开子菜单的项（本层级同时只开一个） */
 const openKey = ref('')
 
+/*
+ * ★ 根元素 .bcm-list **不要**挂 v-ctx-fit（2027-01-02 用户反馈，两次回归后定论）：
+ *   本组件是递归组件，根元素上的指令会落到每一层实例 ——
+ *   · 子级实例的根是 .bcm-sub 滚动框里的静态内容块，纠偏走"transform 平移"分支会把整块
+ *     内容 translate 出滚动框 ⇒ 二级菜单底部大片空白、滚动条错位、滚不动；
+ *   · 一级实例的根是宿主容器（.bfp-ctx / .st-ctx）里的静态内容块，且子元素的 mounted
+ *     钩子先于宿主执行 ⇒ 它先把自己平移进视口，宿主随后测得"已在内"不再纠偏 ⇒
+ *     一级菜单底部同样留白、顶部被截。
+ *   视口收口统一交给两层：宿主容器（已挂 v-ctx-fit + 显式 clamp）、.bcm-sub（onEnter 里 clamp）。
+ */
+
 function onEnter(e: MouseEvent, it: CtxMenuItem) {
     if (it.children && it.children.length && !it.disabled) {
         openKey.value = it.key
@@ -96,7 +107,7 @@ function iconOf(it: CtxMenuItem): string {
 </script>
 
 <template>
-  <div class="bcm-list" role="menu" v-ctx-fit>
+  <div class="bcm-list" role="menu">
     <template v-for="it in items" :key="it.key">
       <!-- 分组分隔线 -->
       <div v-if="it.divider" class="bcm-div" role="separator"></div>

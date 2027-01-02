@@ -49,7 +49,9 @@ test('PAYLOAD_KINDS 就是 17 种（与 ②下拉一致；新增类型时两个�
 })
 
 test('②Payload 设置的「载荷源」下拉：选项 = PAYLOAD_KINDS，文案 = Brute.Kind.*（事实源）', () => {
-  assert.match(payloadVue, /const kinds = PAYLOAD_KINDS/, '下拉的 kinds 必须直接取自 PAYLOAD_KINDS')
+  // 2026-12-27「按分隔符拆分」模式：拆分时载荷类型锁定 file，其余情况仍是完整的 PAYLOAD_KINDS（2027-01-02 更新字面）
+  assert.match(payloadVue, /const kinds = computed<PayloadKind\[\]>\(\(\) => \(props\.split \? \['file'\] : PAYLOAD_KINDS\)\)/,
+    '下拉的 kinds 必须直接取自 PAYLOAD_KINDS（仅拆分模式锁定 file）')
   assert.match(
     payloadVue,
     /<option v-for="k in kinds" :key="k" :value="k">\{\{ \$t\('Brute\.Kind\.' \+ k\) \}\}<\/option>/,
