@@ -240,6 +240,10 @@ func buildToolRegistry() []*Tool {
 	// ---------- 系统融合工具（2026-09-01） ----------
 	// 让 AI 直接调用扫描节点/审计规则/漏洞库，跟整套系统打通（不再「裸奔」发 HTTP）
 	tools = append(tools, systemTools()...)
+	// 流量拦截监控开启时注册只读的流水查看工具（2027-01-01，traffic_guard.go）
+	if trafficGuardEnabled() {
+		tools = append(tools, trafficLogTool())
+	}
 
 	// ---------- 外部工具（2026-09-19 新增） ----------
 	// 用户经 GUI 下发、由控制器签名验证通过后才加载的扩展技能。

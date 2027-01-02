@@ -191,17 +191,23 @@ test('splitByteLines / splitViewLines 行数始终一致', () => {
 // ───────────────────────────────────────────────────────────────
 // ⑥ 复用连接发送前自动修正（2026-12-28，默认开）
 // ───────────────────────────────────────────────────────────────
-test('复用连接修正 Connection: close → keep-alive（含夹带 GET 的 Connection: close）', () => {
+test('复用连接修正 Connection: close → keep-alive：只改请求头块，body（夹带走私请求）原样保留', () => {
   const body = '0\r\n\r\nGET /api/base/zzsmug123456 HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nConnection: close\r\n\r\n'
-  const req = 'POST / HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nContent-Length: 88\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n' + body
+  const req = 'POST / HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nContent-Length: 88\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n' + body
   const bytes = u8(...enc.encode(req))
   const out = fixReuseConnectionClose(bytes)
   assert.equal(out.changed, true)
   const text = latin1Text(out.bytes)
-  assert.ok(!/^\s*connection:\s*close\s*$/im.test(text), '不应残留 Connection: close')
-  assert.ok(text.includes('Host: bas.cninfo.com.cn\r\nConnection: keep-alive\r\n\r\n'), '夹带 GET 的 Connection: close 也必须改成 keep-alive')
-  // 其余字节不变（只改 close → keep-alive 那一处）
-  assert.equal(out.bytes.length, bytes.length + 'keep-alive'.length - 'close'.length)
+  assert.ok(text.includes('Connection: keep-alive\r\n\r\n0\r\n\r\n'), '请求头块的 close 改成 keep-alive')
+  // 2027-01-01 修复：夹带请求的 Connection: close 是走私验证信号（后端处理完走私请求即关连接），
+  // 改掉就验不出来 —— body 必须逐字节不变
+  assert.ok(text.endsWith(body), 'body（含夹带 GET 的 Connection: close）必须逐字节保留')
+  assert.equal(out.bytes.length, bytes.length + 'keep-alive'.length - 'close'.length, '只改头块那一处')
+  // 用户实测包（CL 67）：请求头本就是 keep-alive，夹带 GET 带 close ⇒ 完全不动（脚本同字节）
+  const user = u8(...enc.encode('POST / HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nContent-Length: 67\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n0\r\n\r\nGET / HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nConnection: close\r\n\r\n'))
+  const untouched = fixReuseConnectionClose(user)
+  assert.equal(untouched.changed, false)
+  assert.equal(untouched.bytes, user)
 })
 
 test('Connection: keep-alive / 大小写混合 / 无 Connection 时不动', () => {
@@ -223,14 +229,15 @@ test('Content-Length 按 header 后实际 body 长度重算（body 改了忘改 
   assert.equal(fixReuseContentLength(good).changed, false)
 })
 
-test('复用连接合并修正：两个开关都开时先修 close 再重算 CL；无 CL 头则只修 close', () => {
-  // 走私包：body 长度 88 与 CL 一致，但夹带请求带 Connection: close
+test('复用连接合并修正：两个开关都开时先修头块 close 再按 body 重算 CL；无 CL 头则只修 close', () => {
+  // 走私包：请求头写 close，body 长度 88 与 CL 一致，夹带请求也带 Connection: close
   const body = '0\r\n\r\nGET /api/base/zzsmug123456 HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nConnection: close\r\n\r\n'
-  const req = 'POST / HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nContent-Length: 88\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n' + body
+  const req = 'POST / HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nContent-Length: 88\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n' + body
   const out = fixReusePacketBytes(u8(...enc.encode(req)), { connClose: true, contentLength: true })
   const text = latin1Text(out)
-  // close → keep-alive 让 body 变长 5 字节（88 → 93），CL 必须跟着重算，否则网关按 CL 截断
-  assert.ok(text.includes('Content-Length: 93\r\n'), 'CL 按修正后的 body 长度重算')
+  // 只有头块变了（+5 字节），body 没动 ⇒ CL 仍是 88（此前连 body 的 close 也改，88→93，夹带请求被改写）
+  assert.ok(text.includes('Content-Length: 88\r\n'), 'body 未变，CL 不变')
+  assert.ok(text.endsWith(body) && text.includes('Connection: keep-alive\r\n\r\n0\r\n\r\n'))
   // 两个开关都关 ⇒ 原字节不动
   const same = fixReusePacketBytes(u8(...enc.encode(req)), { connClose: false, contentLength: false })
   assert.equal(latin1Text(same), req)

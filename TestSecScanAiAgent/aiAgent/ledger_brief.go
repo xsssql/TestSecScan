@@ -48,12 +48,9 @@ func (s *Session) renderLedgerBrief(step int) string {
 			open = append(open, h)
 		}
 	}
-	var blind []ledgerFact
-	for i := len(snap.Facts) - 1; i >= 0 && len(blind) < ledgerBriefMaxBlind; i-- {
-		if isBlindSpot(snap.Facts[i]) {
-			blind = append(blind, snap.Facts[i])
-		}
-	}
+	// 盲点按演化语义算（2027-01-01，见 ledger_blindspot.go）：同作用域已有新结论的旧盲点不再列出，
+	// 没写作用域的否定事实单列——它们同样不能被当成「没问题」。
+	blindView := collectBlindSpots(snap.Facts, ledgerBriefMaxBlind)
 	unverified := 0
 	for _, f := range snap.Facts {
 		if len(f.Evidence) > 0 && !f.Verified {
@@ -61,8 +58,9 @@ func (s *Session) renderLedgerBrief(step int) string {
 		}
 	}
 	uncovered := s.ledgerUncoveredSurfaces(snap.Coverage)
+	chains := s.perceiveChainsForBrief()
 
-	if len(open) == 0 && len(blind) == 0 && unverified == 0 && len(uncovered) == 0 && snap.FactCount == 0 {
+	if len(open) == 0 && len(blindView.StillOpen) == 0 && len(blindView.Unscoped) == 0 && unverified == 0 && len(uncovered) == 0 && len(chains) == 0 && snap.FactCount == 0 {
 		return ""
 	}
 
@@ -84,17 +82,17 @@ func (s *Session) renderLedgerBrief(step int) string {
 			sb.WriteString("\n")
 		}
 	}
-	if len(blind) > 0 {
-		sb.WriteString("- 否定结论的盲区（这些维度还没测，不要当成「没问题」）：\n")
-		for _, f := range blind {
-			sb.WriteString("  - " + f.ID + " " + truncateRunes(f.Summary, 60) + " → 未测：" + strings.Join(f.Scope.Untested, "、") + "\n")
-		}
+	if lines := renderBlindSpotLines(blindView); lines != "" {
+		sb.WriteString(lines)
 	}
 	if len(uncovered) > 0 {
 		sb.WriteString("- 访问过但尚未登记任何覆盖结论的端点（测完请用 ledger action=coverage 登记）：\n")
 		for _, u := range uncovered {
 			sb.WriteString("  - " + u + "\n")
 		}
+	}
+	if lines := renderChainLines(chains); lines != "" {
+		sb.WriteString(lines)
 	}
 	if unverified > 0 {
 		fmt.Fprintf(&sb, "- 有 %d 条事实的证据未能通过服务端核验（已按推断记录）；证据请逐字复制工具输出。\n", unverified)

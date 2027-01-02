@@ -316,6 +316,8 @@ type BrowserSession struct {
 	// 注册 CDP 监听自动点掉，并把弹窗内容作为 XSS 证据回传（见 browser_dialog.go）。
 	dialogs  *dialogRecorder
 	onDialog func(BrowserDialog)
+	// traffic（2027-01-01）：流量监控钩子（见 browser_traffic.go）；nil = 不监控
+	traffic *browserTrafficHooks
 }
 
 // effectiveHeadless 计算本会话浏览器是否以无头运行（2026-09-13 重定义）。
@@ -429,6 +431,8 @@ func (s *Session) acquireBrowser(ctx context.Context) (*BrowserSession, error) {
 			s.SendProgress(conf.AiEventObservation, formatDialogObservation(d), "", "", d.URL, "", "")
 		},
 	}
+	// 流量拦截监控钩子（2027-01-01，browser_traffic.go）：页面自己发起的请求入流水 / 网络层阻断
+	s.attachBrowserTraffic(s.Browser)
 	return s.Browser, nil
 }
 
@@ -479,6 +483,8 @@ func (bs *BrowserSession) addTabLocked() *browserTab {
 		bs.dialogs = newDialogRecorder()
 	}
 	installDialogAutoDismiss(t.ctx, t.idx, bs.dialogs, bs.onDialog)
+	// 2027-01-01：流量监控 +（开关开启时）网络层拦截，必须早于该标签页的首次导航
+	installTrafficMonitor(t.ctx, t.idx, bs.traffic)
 	return t
 }
 

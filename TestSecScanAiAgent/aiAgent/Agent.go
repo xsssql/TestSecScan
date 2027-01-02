@@ -8,7 +8,6 @@ import (
 	"time"
 
 	conf "github.com/AiAgent/confType"
-	"github.com/TestSecTcpSec/scanfilter"
 )
 
 // ============================================================================
@@ -122,7 +121,7 @@ func (s *Session) injectPlanRuleOnce() {
 func (s *Session) planModeGate(toolName, argsJson, url string) *ToolResult {
 	if s.Task.Unattended {
 		msg := "变更前确认模式禁止无人值守执行变更类动作（没有人能选择方案）。请调整思路：换用只读方式继续验证，或调用 finish 总结已有发现。"
-		s.SendProgress(conf.AiEventInfo, "变更前确认模式拒绝变更动作（无人值守）: "+toolName, toolName, "", "", "", "")
+		s.SendProgress(conf.AiEventInfo, conf.LangStr("ai.AgentEv-20", "变更前确认模式拒绝变更动作（无人值守）: ")+toolName, toolName, "", "", "", "")
 		s.addStep(s.riskStep(map[string]any{"step": "plan_mode_unattended_deny", "tool": toolName, "args": argsJson,
 			"time": time.Now().Format("15:04:05")}, toolName, argsJson))
 		return &ToolResult{Success: false, Output: msg}
@@ -130,13 +129,13 @@ func (s *Session) planModeGate(toolName, argsJson, url string) *ToolResult {
 	if !s.TakePlanGrant() {
 		msg := "变更前确认模式：变更类动作 [" + toolName + "] 在用户选定方案前不能执行。" +
 			"请先调用 propose_plan 给出 2~4 个真正不同的方案（推荐的排第一，写清做法、影响范围与风险），等用户选择后再按所选方案执行。"
-		s.SendProgress(conf.AiEventInfo, "变更前确认模式拦截: "+toolName+"（尚未选定方案）", toolName, argsJson, "", "", "")
+		s.SendProgress(conf.AiEventInfo, fmt.Sprintf(conf.LangStr("ai.AgentEv-21", "变更前确认模式拦截: %s（尚未选定方案）"), toolName), toolName, argsJson, "", "", "")
 		s.addStep(s.riskStep(map[string]any{"step": "plan_required", "tool": toolName, "args": argsJson,
 			"time": time.Now().Format("15:04:05")}, toolName, argsJson))
 		return &ToolResult{Success: false, Output: msg}
 	}
 	s.SendProgress(conf.AiEventWarn,
-		"变更前确认模式：变更动作 ["+toolName+"] 已按用户选定的方案放行（留痕）", toolName, argsJson, url, "", "")
+		fmt.Sprintf(conf.LangStr("ai.AgentEv-22", "变更前确认模式：变更动作 [%s] 已按用户选定的方案放行（留痕）"), toolName), toolName, argsJson, url, "", "")
 	s.addStep(s.riskStep(map[string]any{"step": "plan_mode_allow", "tool": toolName, "args": argsJson,
 		"time": time.Now().Format("15:04:05")}, toolName, argsJson))
 	return nil
@@ -309,7 +308,7 @@ loop:
 		// 轮次收尾（2026-12-19，见 wrapup.go）：最后一轮明确告知"不要再探测，立即上报并 finish"。
 		// 与上面"发现即上报"的周期提醒互补：那条只管上报，这条管收尾。
 		if maxSteps > 8 && maxSteps < unlimitedAgentSteps && step == maxSteps {
-			s.appendUserMessage(wrapupFinalTurnNudge)
+			s.appendUserMessage(wrapupFinalTurnNudge + s.chainWrapupNote())
 		}
 
 		// 预算态势块（2026-12-19，见 budget_brief.go）：每轮告知剩余步数/时间/token，
@@ -613,49 +612,54 @@ func (s *Session) executeToolCall(call llmToolCall) ToolResult {
 		}
 	}
 
-	// ── 全局扫描过滤规则门禁（2026-09-21）───────────────────
+	// ── 全局扫描过滤规则门禁（2026-09-21）+ 已学到的写链接门禁 ───────────
 	// 与"禁止技能"同层、同样在权限分级之前：命中写操作/文件上传/SQL 类规则的请求【不发送】。
 	// 这是用户要求的"扫描前门禁"在 AI 侧的同构落点——AI 会自主枚举路径与参数，
 	// 一次任务可能发出成百上千个请求，风险面与扫描节点一致。
-	if rule, blocked := GateToolCall(toolName, args); blocked {
-		desc := scanfilter.Describe(rule)
-		msg := "工具 [" + toolName + "] 被全局扫描过滤规则拦截（规则：" + desc +
-			"）。该请求可能导致目标数据被写入/删除/导入/修改，已跳过未发送。" +
-			"请改用只读方式验证，或调用 finish 总结已有发现。"
-		s.SendProgress(conf.AiEventWarn,
-			conf.LangStr("ai.ScanFilter-05", "全局扫描过滤规则拦截: ")+toolName+" - "+desc,
-			toolName, argsJson, argsGetString(args, "url"), "", "")
-		s.addStep(map[string]any{
-			"step": "scan_filter_block", "tool": toolName, "args": argsJson,
-			"rule": desc, "time": time.Now().Format("15:04:05"),
-		})
-		return ToolResult{Success: false, Output: msg}
+	//
+	// 2027-01-01 流量拦截监控（traffic_guard.go）：两段判定收口到 trafficGate。
+	//   开关关（默认）：行为与此前完全一致——命中即硬拒绝；
+	//   开关开：命中 → 待审批（人工确认弹窗），批准后继续并跳过后面的沙盒二次确认（preApproved）。
+	// 写链接规则只覆盖"本次请求的 URL/体"，而页面上的写按钮链接往往还没被请求过；
+	// 第二段检查本次要访问的地址是否命中（或**相似于**）之前从响应页面里枚举出的写链接。
+	preApproved := false
+	if res, pre, handled := s.trafficGate(toolName, args, argsJson, call.ID); handled {
+		return *res
+	} else if pre {
+		preApproved = true
 	}
 
-	// ── 已学到的写链接门禁（2026-09-21 增补）───────────────
-	// 与上一条同层：规则只覆盖"本次请求的 URL/体"，而页面上的写按钮链接往往还没被请求过。
-	// 这里检查本次要访问的地址是否命中（或**相似于**）之前从响应页面里枚举出的写链接，
-	// 命中即拦下——这就是"枚举写链接 → 在整个任务里找相似链接 → 剔除"在 AI 侧的同构实现。
-	for _, ctx := range toolCallContexts(toolName, args) {
-		src, blocked := s.LearnedLinkBlocked(ctx.URL)
-		if !blocked {
-			continue
+	// ── LLM 安全审查器（2027-01-01，见 llm_judge.go；默认关）──────────────
+	// 确定性规则是关键字，AI 换个写法就识别不出来；开关开启时对风险分 > 0 的发包/改状态类调用
+	// 做一次模型审查：deny → 拒绝；ask → 人工确认（批准后同样跳过沙盒二次确认）；allow → 继续。
+	if llmJudgeEnabled() {
+		score, _ := riskAssess(toolName, argsJson)
+		verdict := s.judgeToolCall(toolName, argsJson, score)
+		switch verdict.Verdict {
+		case judgeDeny:
+			s.recordTraffic(trafficEntry{Source: "tool", Tool: toolName, URL: argsGetString(args, "url"), Verdict: trafficDenied, Comment: truncateRunes(verdict.Comment, 200)})
+			s.addStep(s.riskStep(map[string]any{"step": "llm_judge_denied", "tool": toolName, "args": argsJson, "comment": verdict.Comment, "time": time.Now().Format("15:04:05")}, toolName, argsJson))
+			return judgeDenyResult(toolName, verdict)
+		case judgeAsk:
+			s.recordTraffic(trafficEntry{Source: "tool", Tool: toolName, URL: argsGetString(args, "url"), Verdict: trafficJudgeAsk, Comment: truncateRunes(verdict.Comment, 200)})
+			askMsg := fmt.Sprintf(conf.LangStr("ai.Judge-04", "安全审查器请求人工确认 [%s]"), toolName) + "：" + verdict.Comment
+			score2, reasons2 := riskAssess(toolName, argsJson)
+			if !s.askApproval(fmt.Sprintf("%s-lj-%s", s.Task.SessionId, call.ID), askMsg, toolName, argsJson, argsGetString(args, "url"), score2, reasons2, "llm_judge") {
+				msg := fmt.Sprintf(conf.LangStr("ai.Judge-05", "请求被拦截：安全审查器要求人工确认，未获批准（或等待超时）。理由：%s。该请求未发送。请改用只读方式验证，或调用 finish 总结已有发现。"), verdict.Comment)
+				return ToolResult{Success: false, Output: msg}
+			}
+			s.addStep(s.riskStep(map[string]any{"step": "llm_judge_approved", "tool": toolName, "args": argsJson, "comment": verdict.Comment, "time": time.Now().Format("15:04:05")}, toolName, argsJson))
+			preApproved = true
 		}
-		msg := "工具 [" + toolName + "] 被全局扫描过滤规则拦截：目标地址 " + ctx.URL +
-			" 与此前从页面里枚举出的写操作链接相似（来源：" + src + "）。" +
-			"访问它可能改动/清空目标数据，已跳过未发送。请改用只读方式验证，或调用 finish 总结已有发现。"
-		s.SendProgress(conf.AiEventWarn,
-			conf.LangStr("ai.ScanFilter-06", "全局扫描过滤规则拦截(相似写链接): ")+toolName+" - "+ctx.URL,
-			toolName, argsJson, ctx.URL, "", "")
-		s.addStep(map[string]any{
-			"step": "scan_filter_link_block", "tool": toolName, "args": argsJson,
-			"url": ctx.URL, "source": src, "time": time.Now().Format("15:04:05"),
-		})
-		return ToolResult{Success: false, Output: msg}
 	}
 
 	// ── 沙盒权限分级处理（2026-09-01 三档）───────────────────
 	perm := classifyToolPerm(tool, args)
+	// 已由人批准（流量拦截审批 / LLM 审查确认）的调用不再弹第二次沙盒确认
+	if preApproved && perm == PermConfirm {
+		s.addStep(map[string]any{"step": "sandbox_confirm_skipped", "tool": toolName, "args": argsJson, "time": time.Now().Format("15:04:05")})
+		perm = PermSafe
+	}
 	// 权限裁决留痕（2026-09-18）：把"这一档是多少、当时沙盒是什么模式"写进日志。
 	// 排查"AI 声称执行了、目标却没收到请求"时，先看这一行就知道是不是被权限挡了 ——
 	// 这是原先最缺的一环（只有拒绝时才有提示，放行时无痕迹）。
@@ -779,6 +783,10 @@ func (s *Session) executeToolCall(call llmToolCall) ToolResult {
 	result := runToolWithCtx(s.Ctx, func() ToolResult {
 		return tool.Execute(s.Ctx, args, s)
 	})
+	// 流水补记（2027-01-01，traffic_guard.go）：放行的请求也要入账——发了什么、成功与否、回了多少。
+	if cs := toolCallContexts(toolName, args); len(cs) > 0 {
+		s.recordToolTraffic(toolName, cs[0].Method, cs[0].URL, result.Success, len(result.Output))
+	}
 
 	// 观察结果事件（含截图则单独发一条，保证 GUI 能内联展示）
 	s.SendProgress(conf.AiEventObservation, result.Output, toolName, "", result.URL, "", "")

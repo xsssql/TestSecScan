@@ -84,6 +84,9 @@ func buildSystemMessage(task conf.AiPentestTask) chatMessage {
 	// ── 渗透思维链（2026-12-19，借鉴 ARTEX 的规划决策步骤 / 对抗自查 / 质量门）──────────
 	// 放在模式说明之后、各项能力说明之前：这是"怎么想"，后面是"能用什么"。
 	sb.WriteString(pentestMethodologyBlock)
+	// 发现质量与测试边界（2027-01-01，借鉴 ARTEX 第四轮 F1）：什么不算洞、PoC 要证明到哪一步、
+	// 改状态的请求何时允许。紧跟思维链：思维链讲"怎么想"，这里讲"什么才算数"。
+	sb.WriteString(pentestQualityBlock)
 
 	// 【能力可用性】反连（OOB）平台状态必须显式告知模型（2026-09-17）
 	// 控制器对反连平台做过**端到端自检**（申请通配域名 → 随机替换前缀里的 `*` → 解析域名 →

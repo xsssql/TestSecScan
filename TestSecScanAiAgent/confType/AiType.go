@@ -277,6 +277,10 @@ type AiHardeningConfig struct {
 	SideQuestion string `json:"sideQuestion,omitempty" yaml:"sideQuestion,omitempty"`
 	// RiskScore 危险动作确认弹窗显示风险分与命中理由。默认开（"0" 关）
 	RiskScore string `json:"riskScore,omitempty" yaml:"riskScore,omitempty"`
+	// LlmJudge LLM 安全审查器：发包/改状态类工具调用执行前由模型做 DENY / ALLOW / ASK 判定。默认关
+	LlmJudge string `json:"llmJudge,omitempty" yaml:"llmJudge,omitempty"`
+	// TrafficGuard 流量拦截监控：全部请求入流水；规则命中改为"拦截待审批"；浏览器页面级请求网络层阻断。默认关
+	TrafficGuard string `json:"trafficGuard,omitempty" yaml:"trafficGuard,omitempty"`
 }
 
 // AiAgentRunConfig Agent 运行限制（防失控兜底）

@@ -293,18 +293,26 @@ export function cursorToByteOffset(
 //     重算值仍等于 body 总长，不破坏载荷）。
 // 纯函数、latin1 视角（1 字符 = 1 字节），不改换行符与其余字节。
 
-/** 把报文里所有 `Connection: close` 头行改成 keep-alive（不改其余字节） */
+/** 把请求头块里的 `Connection: close` 头行改成 keep-alive（不改其余字节，不碰 body） */
 export function fixReuseConnectionClose(bytes: Uint8Array): { bytes: Uint8Array; changed: boolean } {
     const text: string = latin1Text(bytes)
-    // 行首的 Connection: close（允许前后空白与 CRLF/LF）；不大小写敏感；不碰 `Connection: close, ...` 以外的形式
+    // 只改请求头块（2027-01-01 修复）：头块结束符之后是 body，原样保留。CL.TE 走私包的 body 里
+    // 夹带一个完整请求，其 `Connection: close` 是验证信号本身 —— 后端处理完走私请求即关连接，
+    // 脚本靠「同一连接回 2 个响应后连接被关」判定漏洞。之前连 body 里的 close 一起改成
+    // keep-alive，夹带请求被改写、信号消失，复用连接发送就验不出来（而脚本可以）。
+    const sepIdx: number = text.indexOf('\r\n\r\n')
+    const sepLen: number = sepIdx >= 0 ? 4 : (text.indexOf('\n\n') >= 0 ? 2 : -1)
+    const sepPos: number = sepIdx >= 0 ? sepIdx : text.indexOf('\n\n')
+    const header: string = sepLen < 0 ? text : text.slice(0, sepPos)
+    // 行首的 Connection: close（允许前后空白与 CRLF/LF）；不大小写敏感
     const re: RegExp = /(^|\n)([ \t]*connection[ \t]*:[ \t]*)close([ \t]*)(?=\r?$|\r?\n)/gim
     let changed: boolean = false
-    const out: string = text.replace(re, (_all: string, pre: string, head: string, tail: string) => {
+    const fixedHeader: string = header.replace(re, (_all: string, pre: string, head: string, tail: string) => {
         changed = true
         return `${pre}${head}keep-alive${tail}`
     })
     if (!changed) return { bytes, changed: false }
-    return { bytes: latin1Bytes(out), changed: true }
+    return { bytes: latin1Bytes(sepLen < 0 ? fixedHeader : fixedHeader + text.slice(sepPos)), changed: true }
 }
 
 /**

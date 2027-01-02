@@ -37,6 +37,14 @@ var promptSeedMarkers = []struct{ rule, marker string }{
 	{"约束块·被拒不换路径重试", "换 IP 字面量"},
 	{"约束块·域外目标跳过", "范围外的新域名"},
 	{"白名单锚点在最后", "## 本次任务目标白名单"},
+	{"质量段标题", "## 发现质量与测试边界"},
+}
+
+func init() {
+	// 第四轮 F1：发现质量与测试边界的六条纪律（表定义在 prompt_quality.go，这里并入统一断言）
+	for _, m := range qualityBlockMarkers {
+		promptSeedMarkers = append(promptSeedMarkers, struct{ rule, marker string }{m.rule, m.marker})
+	}
 }
 
 func TestPromptSeedRulesPresent(t *testing.T) {

@@ -114,6 +114,14 @@ type Session struct {
 	// LearnWriteLinksFromBody / LearnedLinkBlocked）。
 	learnedWriteLinks map[string]string
 
+	// 流量拦截监控（2027-01-01，见 traffic_guard.go）：本会话请求流水（环形 trafficLogMax 条）、
+	// 已批准的请求指纹（同会话相同请求不再重复问）、LLM 审查器结论缓存（同调用只审一次）。由 mu 保护。
+	trafficLog      []trafficEntry
+	trafficSeq      int
+	trafficApproved map[string]bool
+	judgeCache      map[string]llmJudgeVerdict
+	browserReqSeq   map[string]int // 浏览器 CDP RequestID → 流水序号（回填状态码用）
+
 	// 会话沙盒权限（2026-09-05 新增，GUI 交互引导切换，运行时可变）：
 	// full=完全访问（危险动作自动放行留痕）/ safe=安全模式（强制危险动作确认）/
 	// readonly=只读模式（拒绝非只读工具）；空=未设置，跟随全局 Agent.DangerConfirm。
@@ -269,6 +277,9 @@ func filterToolsByWhitelist(tools []*Tool, whitelist []string) []*Tool {
 		}
 	}
 	allowed["finish"] = struct{}{} // 收尾工具永远可用
+	// traffic_log 是流量拦截监控的只读出口（2027-01-01）：模型回答"刚才发了哪些请求、哪些被拦"要用，
+	// 内置技能库不含该工具名——不强制保留就会被白名单裁掉。只在 hardening.trafficGuard 开启时注册。
+	allowed["traffic_log"] = struct{}{}
 	// report_vuln 是「AI 新发现漏洞 → 本任务扫描结果库」的唯一写入通道，与 finish 同属任务收尾必需能力：
 	// 技能白名单由各技能绑定的工具并集生成（控制器 aiCollectSkillTools），而内置技能均早于本工具存在、
 	// 不含该工具名——若不强制保留，任何启用技能的任务都会把它过滤掉，AI 在工具表里看不到它，
@@ -894,6 +905,9 @@ func (s *Session) reportedVulnsSnapshot() []conf.AiFindingReport {
 func (s *Session) AwaitConfirm(pendingId string) bool {
 	ch := make(chan bool, 1)
 	s.mu.Lock()
+	if s.confirmers == nil {
+		s.confirmers = make(map[string]chan bool) // 单测 / 直接构造的 Session 没走 NewSession
+	}
 	s.confirmers[pendingId] = ch
 	s.mu.Unlock()
 

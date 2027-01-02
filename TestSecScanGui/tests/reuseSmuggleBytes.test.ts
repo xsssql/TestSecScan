@@ -13,8 +13,10 @@
 //   3. ensureReplayRequestTerminated（补全末尾终止空行；实现在 ReplayHTTP.vue 内、位于
 //      文本→字节补丁阶段，先于上面两步 —— 本测试按同一语义复刻）
 //
-// 已实测数字（close→keep-alive 是 +5 字节不是 +3）：CL 88 → ensure 补终止空行后 88
-// → connClose 改写夹带头 93 → contentLength 重算 93。
+// 2026-12-29 实测数字（旧）：connClose 连夹带头的 close 也改写，CL 88 → 93。
+// 2027-01-01 修复：connClose 只改请求头块，body（夹带请求）逐字节保留 —— 夹带请求的
+// Connection: close 是走私验证信号（实测 bas.cninfo.com.cn：close 版同连接回 2 个响应后连接
+// 即被关；keep-alive 版信号消失）。此前 GUI 把它改成 keep-alive，脚本验得出而 GUI 验不出。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fixReusePacketBytes, normalizeReuseWireCRLF, latin1Text, latin1Bytes } from '../src/components/js/utils/packetByteView.ts'
@@ -51,7 +53,7 @@ const USER_PACKET_CRLF = [
   'Connection: close',
 ].join('\r\n')
 
-const SMUGGLED_KEEPALIVE = 'GET /api/base/zzsmug123456 HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nConnection: keep-alive\r\n\r\n'
+const SMUGGLED_INTACT = 'GET /api/base/zzsmug123456 HTTP/1.1\r\nHost: bas.cninfo.com.cn\r\nConnection: close\r\n\r\n'
 
 /** 模拟"存在 CL.TE 去同步的链路"：前端按 CL 截 body 整体转发，后端按 chunked 提前结束，
  *  剩余字节被当作第二个请求。返回第二个请求（走私载荷），解析失败返回 null。 */
@@ -95,22 +97,22 @@ function runPipeline(rawText: string, opts: { requestBinary?: boolean } = {}): {
   return { wire, smuggled: backendSmuggledRequest(wireBytes) }
 }
 
-test('CRLF 包：管线修正后仍是完整 CL.TE 走私载荷（CL 自动重算 88→93）', () => {
+test('CRLF 包：管线修正后仍是完整 CL.TE 走私载荷，夹带请求逐字节不变（CL 88 不变）', () => {
   const { wire, smuggled } = runPipeline(USER_PACKET_CRLF)
-  // 修正链：补终止空行（body 84→88）→ 夹带头 Connection: close→keep-alive（88→93）→ CL 重算 93
-  assert.match(wire, /Content-Length: 93\r\n/i)
+  // 修正链：补终止空行（body 84→88）；请求头本就是 keep-alive、CL 与 body 一致 ⇒ 其余不动
+  assert.match(wire, /Content-Length: 88\r\n/i)
   assert.match(wire, /0\r\n\r\nGET \/api\/base\/zzsmug123456 HTTP\/1\.1\r\n/i)
   assert.ok(smuggled !== null, '后端视角必须解析出被走私的第二个请求')
-  // 走私请求本身必须完整（请求行 + Host + 空行结尾），网关才能独立处理它
-  assert.equal(smuggled, SMUGGLED_KEEPALIVE)
+  // 走私请求必须与用户写的逐字节相同（含 Connection: close 验证信号），网关才能独立处理它
+  assert.equal(smuggled, SMUGGLED_INTACT)
 })
 
-test('CRLF 包（来自抓包、末尾已带终止空行）：管线只改 CL/Connection，走私载荷不破坏', () => {
+test('CRLF 包（来自抓包、末尾已带终止空行）：管线不改任何字节', () => {
   const captured = USER_PACKET_CRLF + '\r\n\r\n' // 抓包来的包末尾已有完整终止空行
   const { wire, smuggled } = runPipeline(captured)
-  assert.match(wire, /Content-Length: 93\r\n/i)
+  assert.match(wire, /Content-Length: 88\r\n/i)
   assert.ok(smuggled !== null && smuggled.endsWith('\r\n\r\n'), '走私请求必须以空行完整结尾')
-  assert.equal(smuggled, SMUGGLED_KEEPALIVE)
+  assert.equal(smuggled, SMUGGLED_INTACT)
 })
 
 test('★LF 包（粘贴创建，换行是 \\n）：发送前必须归一成 CRLF，否则严格后端解析不出走私请求', () => {
@@ -120,7 +122,7 @@ test('★LF 包（粘贴创建，换行是 \\n）：发送前必须归一成 CRL
   // 解析不出第二个请求（本测试修复前为红，已实测）——与"GUI 复现不出走私、脚本可以"吻合。
   assert.ok(wire.includes('\r\n'), 'LF 包必须被归一成 CRLF 再发送')
   assert.ok(!wire.replace(/\r\n/g, '').includes('\n'), '归一后不得残留裸 LF')
-  assert.equal(smuggled, SMUGGLED_KEEPALIVE, '归一后走私载荷必须完整可解析')
+  assert.equal(smuggled, SMUGGLED_INTACT, '归一后走私载荷必须完整可解析且内容不变')
 })
 
 test('二进制报文（含 NUL）：行尾归一必须跳过，原样保留字节', () => {

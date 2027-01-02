@@ -244,13 +244,21 @@
                     <span v-if="r.isBuiltin === 1" class="aa-tag-muted">{{ $t('ScanSetting.ApiAuth.Builtin') }}</span>
                   </span>
                   <div class="aa-chips aa-chips-sub">
-                    <span class="aa-chip" v-for="c in r.permCodes.slice(0, 4)" :key="c">{{ c }}</span>
-                    <span v-if="r.permCodes.length > 4" class="aa-chip more">+{{ r.permCodes.length - 4 }}</span>
-                    <span v-if="r.permCodes.length === 0" class="aa-cell-dim">-</span>
+                    <template v-if="isSuperAdminRole(r)">
+                      <span class="aa-tag-muted api-auth-builtin-badge">{{ $t('ScanSetting.ApiAuth.AllPerms') }}</span>
+                    </template>
+                    <template v-else>
+                      <span class="aa-chip" v-for="c in r.permCodes.slice(0, 4)" :key="c">{{ c }}</span>
+                      <span v-if="r.permCodes.length > 4" class="aa-chip more">+{{ r.permCodes.length - 4 }}</span>
+                      <span v-if="r.permCodes.length === 0" class="aa-cell-dim">-</span>
+                    </template>
                   </div>
                 </td>
                 <td class="aa-cell-dim">{{ r.description || '-' }}</td>
-                <td><span class="aa-count-num">{{ r.permCodes.length }}</span></td>
+                <td>
+                  <span v-if="isSuperAdminRole(r)" class="aa-tag-muted api-auth-builtin-badge">{{ $t('ScanSetting.ApiAuth.AllPerms') }}</span>
+                  <span v-else class="aa-count-num">{{ r.permCodes.length }}</span>
+                </td>
                 <td class="aa-col-actions">
                   <div class="aa-row-actions">
                     <button type="button" class="aa-link" @click="openRoleForm(r)">{{ $t('common.edit') }}</button>
@@ -544,7 +552,10 @@
                 <span v-if="r.isBuiltin === 1" class="aa-tag-muted api-auth-builtin-badge">{{ $t('ScanSetting.ApiAuth.Builtin') }}</span>
               </span>
               <span class="key-role-desc">{{ r.description || '-' }}</span>
-              <span class="key-role-meta">{{ $t('ScanSetting.ApiAuth.KeyPermCount', { n: (r.permCodes || []).length }) }}</span>
+              <span class="key-role-meta">
+                <template v-if="isSuperAdminRole(r)">{{ $t('ScanSetting.ApiAuth.AllPerms') }}</template>
+                <template v-else>{{ $t('ScanSetting.ApiAuth.KeyPermCount', { n: (r.permCodes || []).length }) }}</template>
+              </span>
             </button>
           </div>
         </div>
@@ -604,7 +615,10 @@
                 <span v-if="r.isBuiltin === 1" class="aa-tag-muted api-auth-builtin-badge">{{ $t('ScanSetting.ApiAuth.Builtin') }}</span>
               </span>
               <span class="key-role-desc">{{ r.description || '-' }}</span>
-              <span class="key-role-meta">{{ $t('ScanSetting.ApiAuth.KeyPermCount', { n: (r.permCodes || []).length }) }}</span>
+              <span class="key-role-meta">
+                <template v-if="isSuperAdminRole(r)">{{ $t('ScanSetting.ApiAuth.AllPerms') }}</template>
+                <template v-else>{{ $t('ScanSetting.ApiAuth.KeyPermCount', { n: (r.permCodes || []).length }) }}</template>
+              </span>
             </button>
           </div>
         </div>
@@ -679,6 +693,10 @@ const permTreeRef = ref<InstanceType<typeof ElTree>>()
 const treeSearch = ref('')
 // 编辑内置 admin（只读）时整树禁勾
 const treeDisabled = computed(() => roleForm.isBuiltin === 1 && roleForm.name === 'admin')
+// 内置 admin 角色走角色名短路（控制器 Checker.go：HasRole("admin") 全通过），
+// 其 PermCodes 恒为 "[]"（空）——UI 上凡显示权限码数量/列表处一律改显「全部权限」徽标，
+// 避免"0 个权限码 = 什么都没有"的误导（2026-12-31）。
+const isSuperAdminRole = (r: any): boolean => r?.isBuiltin === 1 && r?.name === 'admin'
 const treeProps = {
   label: 'title',
   children: 'children',
@@ -830,7 +848,16 @@ const roleForm = reactive<any>({ show: false, id: 0, name: "", description: "", 
 const keyForm = reactive<any>({ show: false, id: 0, name: "", description: "", roles: [] })
 
 // ── TCP 请求/回执匹配（Action 维度；同一时刻每 Action 至多一个在途请求）──
-const pending = new Map<string, { resolve: (v: any) => void; reject: (e: any) => void; timer: ReturnType<typeof setTimeout> | 0 }>()
+// PendingApiAuth 在途项：attempt 记录读类指令已自动重发的次数（重试是同一项的重发续期，
+// Busy 语义全程不变，见 sendApiAuth 上方注释）
+const pending = new Map<string, PendingApiAuth>()
+
+interface PendingApiAuth {
+  resolve: (v: any) => void
+  reject: (e: any) => void
+  timer: ReturnType<typeof setTimeout> | 0
+  attempt: number
+}
 let unsubscribeTcp: (() => void) | null = null
 // TCP 连接状态：null=未知（如浏览器直开无 Electron）——超时文案据此区分提示
 const tcpConnected = ref<boolean | null>(null)
@@ -844,6 +871,16 @@ let unsubscribeTcpStatus: (() => void) | null = null
 //   · 写（create/update/delete/set/resetPassword）：5s —— 越短越早把控制权还给用户
 // 两者当前同值，保留分档是为后续按需微调（如控制器真繁忙时可单独放宽读超时）。
 const API_AUTH_TIMEOUT_MS = 5000
+
+// 读类指令在控制器繁忙（首次启动初始化窗口/节点分发高峰）时自动重试（2026-12-31）。
+// 动机（用户实测）：整个项目首次启动时控制器忙于 POC 分发/初始化，GUI 请求排队超过 5s
+// 超时后界面直接报"控制器响应超时"，用户重试又撞 Busy 互斥——"根本加载不出来"。
+// 只重试**幂等只读**指令（列表/树/配置读取），写操作绝不自动重试（防重复创建）。
+// 实现口径：重试是**同一在途项的重发续期**（attempt 计数挂在 item 上， Busy 语义全程
+// 不变），不是新调用递归——新调用递归会在延迟窗口里静默覆盖接管者的 pending 项
+// （重蹈 3.413 修过的"pending.set 静默覆盖"坑）。
+const API_AUTH_RETRY_MAX = 2
+const API_AUTH_READ_ONLY_ACTIONS = new Set(["tree.get", "user.list", "role.list", "apikey.list", "config.get"])
 
 function sendApiAuth(action: string, data: any = {}): Promise<any> {
   return new Promise((resolve, reject) => {
@@ -861,26 +898,38 @@ function sendApiAuth(action: string, data: any = {}): Promise<any> {
       reject(new Error(t("ScanSetting.ApiAuth.Busy")))
       return
     }
-    pending.set(action, { resolve, reject, timer: 0 })
+    const item: PendingApiAuth = { resolve, reject, timer: 0, attempt: 0 }
+    pending.set(action, item)
     window.api.TcpSend("MainGui", "apiAuthManage", "", "", JSON.stringify({
       CommandA: "apiAuthManage",
       Data: { Action: action, Data: data },
     }))
-    const timer = setTimeout(() => {
-      if (pending.has(action)) {
-        const p = pending.get(action)!
-        pending.delete(action)
-        // 超时文案按 TCP 连接状态区分：未连接 vs 已连接但无回执（控制器过旧需更新）
-        const msg = tcpConnected.value === false
-          ? t("ScanSetting.ApiAuth.TimeoutNotConnected")
-          : t("ScanSetting.ApiAuth.TimeoutOldCtl")
-        p.reject(new Error(msg))
-      }
-    }, API_AUTH_TIMEOUT_MS)
-    // 把 timer 存回在途项：回执到达时 clearTimeout，避免定时器空转整整 5 秒
-    const item = pending.get(action)
-    if (item) item.timer = timer
+    armApiAuthTimer(action, data, item)
   })
+}
+
+/** armApiAuthTimer 装超时定时器；读类指令超时后原地重发（不回Busy、不换 promise）。 */
+function armApiAuthTimer(action: string, data: any, item: PendingApiAuth): void {
+  item.timer = setTimeout(() => {
+    const p = pending.get(action)
+    if (p !== item) return // 已被回执结算或被接管
+    if (API_AUTH_READ_ONLY_ACTIONS.has(action) && item.attempt < API_AUTH_RETRY_MAX) {
+      item.attempt += 1
+      console.warn(`[ApiAuth] ${action} 超时，自动重发 ${item.attempt}/${API_AUTH_RETRY_MAX}`)
+      window.api.TcpSend("MainGui", "apiAuthManage", "", "", JSON.stringify({
+        CommandA: "apiAuthManage",
+        Data: { Action: action, Data: data },
+      }))
+      armApiAuthTimer(action, data, item)
+      return
+    }
+    pending.delete(action)
+    // 超时文案按 TCP 连接状态区分：未连接 vs 已连接但无回执（控制器过旧需更新）
+    const msg = tcpConnected.value === false
+      ? t("ScanSetting.ApiAuth.TimeoutNotConnected")
+      : t("ScanSetting.ApiAuth.TimeoutOldCtl")
+    item.reject(new Error(msg))
+  }, API_AUTH_TIMEOUT_MS)
 }
 
 function onTcpMessage(_c1: string, _c2: string, _c3: string, _c4: string, _source: string, data: unknown): void {

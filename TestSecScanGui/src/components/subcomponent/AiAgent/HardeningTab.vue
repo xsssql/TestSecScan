@@ -62,11 +62,13 @@ const switches = [
   { key: 'llmFailover', defaultOn: false, title: 'AiHardening.Switch.LlmFailover.Title', desc: 'AiHardening.Switch.LlmFailover.Desc' },
   { key: 'sideQuestion', defaultOn: true, title: 'AiHardening.Switch.SideQuestion.Title', desc: 'AiHardening.Switch.SideQuestion.Desc' },
   { key: 'riskScore', defaultOn: true, title: 'AiHardening.Switch.RiskScore.Title', desc: 'AiHardening.Switch.RiskScore.Desc' },
+  { key: 'llmJudge', defaultOn: false, title: 'AiHardening.Switch.LlmJudge.Title', desc: 'AiHardening.Switch.LlmJudge.Desc' },
+  { key: 'trafficGuard', defaultOn: false, title: 'AiHardening.Switch.TrafficGuard.Title', desc: 'AiHardening.Switch.TrafficGuard.Desc' },
 ]
 const egressModes = ['off', 'quiet', 'balanced', 'aggressive']
 
 const state = reactive<Record<string, any>>({
-  pinDial: true, resolveCheck: true, assessUa: false, llmFailover: false, sideQuestion: true, riskScore: true,
+  pinDial: true, resolveCheck: true, assessUa: false, llmFailover: false, sideQuestion: true, riskScore: true, llmJudge: false, trafficGuard: false,
   egressMode: 'off', fallbacksJson: '',
 })
 const saving = ref(false)

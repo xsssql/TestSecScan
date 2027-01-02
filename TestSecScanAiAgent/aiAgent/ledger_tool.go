@@ -215,6 +215,8 @@ func ledgerDoFact(l *reasoningLedger, args map[string]any, step int, s *Session)
 		f.Scope = sc
 	}
 	stored, msg := l.addFact(f, step, s.ledgerVerifier())
+	// 否定结论作用域不完整时追加警告（2027-01-01，见 ledger_blindspot.go）：不拒绝，但明确告诉模型缺什么
+	msg += unscopedNegativeWarning(stored)
 	s.addStep(map[string]any{
 		"step": "ledger_fact", "id": stored.ID, "outcome": stored.Outcome,
 		"verified": stored.Verified, "summary": truncateRunes(stored.Summary, 200), "hypothesis_id": stored.HypothesisID, "time": ledgerNow(),
