@@ -228,6 +228,36 @@ func TestRequireValueGateKeywordWithoutValueMustNotFire(t *testing.T) {
 	}
 }
 
+// TestRequireValueGateRejectsJsCode 登录页内联 JS 的变量声明/DOM 取值表达式不算泄露（t-37d08cac 实测，2027-01-02）
+func TestRequireValueGateRejectsJsCode(t *testing.T) {
+	rule := conf.SpecialRule{"match": "keyword", "location": "body", "describe": "账号, 密码, IP",
+		"requireValue": "true", "keyword": "username\npassword\njdbc:"}
+	js := `<script>
+        function handleLogin(event) {
+            const username = document.getElementById('login-username').value;
+            const cap_code = document.getElementById('login-captcha-input').value;
+            const password = document.getElementById('login-password').value;
+            let remember = window.localStorage.getItem('remember');
+        }</script>`
+	if res := matchSpecialRule(rule, js); res.matched {
+		t.Fatalf("JS 变量声明/DOM 取值不该判为账号密码泄露，命中词=%v", res.keywords)
+	}
+	if sensitiveKeywordHasValue("var password = document.getElementById('pwd').value;", "password") {
+		t.Fatal("var 声明 + DOM 取值应视为代码")
+	}
+	if sensitiveKeywordHasValue("pwd = window.form.password.value", "pwd") {
+		t.Fatal("取值为 window./DOM 表达式应视为代码")
+	}
+	// 真实泄露不受影响（单关键字规则，阈值 1）
+	leakRule := conf.SpecialRule{"match": "keyword", "location": "body", "describe": "密码信息",
+		"requireValue": "true", "keyword": "password"}
+	for _, body := range []string{`{"username":"zhangsan","password":"P@ssw0rd123"}`, "password=Sup3rSecret1"} {
+		if res := matchSpecialRule(leakRule, body); !res.matched {
+			t.Fatalf("真实取值必须仍命中: %s", body)
+		}
+	}
+}
+
 // TestRequireValueGateRejectsPlaceholders 取值是占位符/类型名时不算泄露
 func TestRequireValueGateRejectsPlaceholders(t *testing.T) {
 	rule := conf.SpecialRule{"match": "keyword", "location": "body", "describe": "密码信息",

@@ -7,35 +7,32 @@ Enabled: true
 Level: medium
 RequestConfigs:
   - Method: GET
-    Url: '/api/v1/device/channeltree?serial=&pcode'
+    Url: /api/v1/device/channeltree?serial=&pcode
     Headers: |-
-      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
-    PostData: |-
-    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
-  - Method: GET
-    Url: '/#/screen'
-    Headers: |-
-      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
-    PostData: |-
-    Remark: '语料原始请求（已归一化：去掉硬编码主机与浏览器噪声头）'
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36
+    Remark: LiveNVR 设备通道树接口，未认证直接返回通道列表即未授权访问（原模板的第二步 /#/screen 无判定意义，已移除）
 MatchRules:
-  - MatchType: text
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
     ResponseIndex: -100
     Target: body
-    Condition: contains_any
-    Content: |-
-      password
-      username
-      database
-      jdbc:
-      mysql://
-      配置
-      password=
-      DB_PASSWORD
-      api_key
+    Condition: match
+    Content: '"LiveQing"\s*:\s*\{[^}]{0,200}"Code"\s*:\s*200'
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -100
+    Target: body
+    Condition: match
+    Content: '"ChannelTree"'
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
-Confidence: 65
+Confidence: 70
 Author: TestSecScan
 CweId: 'CWE-200'
 CvssScore: '6.5'
@@ -78,9 +75,11 @@ Solution: |-
   关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
 AddTime: 2026-11-14T00:00:00+08:00
 References: |-
+  https://github.com/eeeeeeeeee-code/POC/blob/main/wpoc/LiveNVR流媒体服务软件/LiveNVR流媒体服务软件接口存在未授权访问漏洞.md
+  判定依据：状态码 200 且响应体为 LiveQing 包裹的 Code=200 JSON 并含 ChannelTree 字段（请求 URL 中不含这些串）
   语料原文站内链接 https://poc.xsssql.com/index.php?aid=117220
 PocType: yaml
-PocNum: 2
+PocNum: 1
 Hash: ""
 DefaultLanguage: cn
 Languages:

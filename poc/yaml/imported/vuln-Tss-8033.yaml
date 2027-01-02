@@ -6,49 +6,32 @@ PrivilegeVuln: 0
 Enabled: true
 Level: medium
 RequestConfigs:
-  - Method: GET
-    Url: '/graphql'
+  - Method: POST
+    Url: /graphql
     Headers: |-
-      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
-    Remark: 'nuclei 语料路径请求（已归一化）'
-  - Method: GET
-    Url: '/graphql/'
-    Headers: |-
-      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
-    Remark: 'nuclei 语料路径请求（已归一化）'
+      Content-Type: application/json
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36
+    PostData: '{"query":"{ __typename }"}'
+    Remark: 向 /graphql 提交内省查询 __typename，真实 GraphQL 服务返回 data.__typename 或 errors 结构（原规则按路径回显词 graphql 判定，已移除 Swagger/OpenAPI 关键字）
 MatchRules:
-  - MatchType: text
-    ResponseIndex: -1
-    Target: body
-    Condition: contains_any
-    Content: |-
-      graphql
-      GraphQL Playground
-      GraphiQL
-      API Documentation
-      Swagger UI
-      swagger
-      openapi
-      OpenAPI
-      api-docs
-      API Explorer
-      API Schema
   - MatchType: status
-    ResponseIndex: -1
+    ResponseIndex: -100
     Target: status
-    Condition: contains_any
-    Content: |-
-      200
-    Logic: or
-  - MatchType: text
-    ResponseIndex: -1
-    Target: header
-    Condition: contains_any
-    Content: |-
-      application/json
-      application/vnd.oai.openapi+json
-      application/graphql
-    Logic: or
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -100
+    Target: body
+    Condition: match
+    Content: '"(data|errors)"\s*:\s*\{'
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -100
+    Target: body
+    Condition: match
+    Content: '"__typename"'
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
 Confidence: 75
@@ -68,9 +51,10 @@ Solution: |-
   关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
 AddTime: 2026-11-14T00:00:00+08:00
 References: |-
+  判定依据：状态码 200 且响应体为含 data/errors 对象并回显 __typename 字段的 JSON（请求路径 /graphql 的 404 回显无法满足）
   语料原文站内链接 https://poc.xsssql.com/index.php?aid=119819
 PocType: yaml
-PocNum: 2
+PocNum: 1
 Hash: ""
 DefaultLanguage: cn
 Languages:

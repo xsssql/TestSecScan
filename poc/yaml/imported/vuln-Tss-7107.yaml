@@ -30,15 +30,21 @@ RequestConfigs:
       Accept-Language: zh-CN,zh;q=0.9
     Remark: 'nuclei 语料原始请求（已归一化）'
 MatchRules:
-  - MatchType: text
-    ResponseIndex: -1
+  - MatchType: status
+    ResponseIndex: 1
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: 1
     Target: body
-    Condition: contains_any
-    Content: |-
-      test
+    Condition: match
+    Content: '(?im)^(test|<\?php\s+echo\s+''test''\s*;?\s*\?>)\s*$'
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
-Confidence: 75
+Confidence: 80
 Author: TestSecScan
 CweId: 'CWE-434'
 CvssScore: '8.6'
@@ -55,6 +61,7 @@ Solution: |-
   上传文件重命名并隔离存储，校验类型/内容白名单，上传目录禁止执行权限。
 AddTime: 2026-11-14T00:00:00+08:00
 References: |-
+  判定依据：第二步 GET /images/scene/test.php 状态码 200 且响应体为上传文件的内容（被执行输出 test，或原样回显 PHP 源码）；404 页回显的 /images/scene/test.php 不满足行首锚定
   语料原文站内链接 https://poc.xsssql.com/index.php?aid=118398
 PocType: yaml
 PocNum: 2

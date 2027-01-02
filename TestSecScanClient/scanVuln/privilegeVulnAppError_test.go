@@ -90,6 +90,33 @@ func TestMatchAppError_CleanHomepage(t *testing.T) {
 	}
 }
 
+// TestMatchAppError_404PathEchoRejected 404 页回显请求路径不得判为应用错误（t-37d08cac 实测三类误报，2027-01-02）
+func TestMatchAppError_404PathEchoRejected(t *testing.T) {
+	paths := []string{
+		"/data/mysqli_error_trace.php",
+		"/thinkphp5-x远程命令执行漏洞分析/",
+		"/smarttimeplus/|99F97D9159E5E5154B6415791EF65C43|com.novachron.smarttimeplus.client.DBConn|addProject|java.lang.String/2004016611|java.lang.String/2004016611|java.lang.String/2004016611|java.lang.String/2004016611|x|0|x|password",
+	}
+	for _, p := range paths {
+		body := "<title>404 · 页面不存在</title><style>:root{--bg:#f3f6fc}</style><code class=\"path\">" + p + "</code><div class=\"brand\">TestSecScan</div>"
+		if sig, _, _ := matchAppError(body, 404); sig != "" {
+			t.Fatalf("404 回显路径不应判定 [%s]: sig=%q", p, sig)
+		}
+	}
+	// 真实报错形态仍须命中
+	real := []struct{ body, want string }{
+		{"Fatal error: Uncaught mysqli_error(): Couldn't fetch mysqli in /app/db.php on line 3", "mysqli_error("},
+		{"ThinkPHP V5.0.24 { 十年磨一剑-为API开发设计的高性能框架 }", "thinkphp v"},
+		{"root cause: Caused by: java.lang.IllegalStateException: bad state", "caused by: java"},
+	}
+	for _, c := range real {
+		sig, _, _ := matchAppError(c.body, 500)
+		if !strings.EqualFold(sig, c.want) {
+			t.Fatalf("真实报错应命中 %q, got %q", c.want, sig)
+		}
+	}
+}
+
 // TestNormalizeVulnURL URL 尾斜杠归一化
 func TestNormalizeVulnURL(t *testing.T) {
 	cases := map[string]string{

@@ -12,23 +12,21 @@ RequestConfigs:
       User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
     Remark: '语料中的漏洞链接（已归一化为路径）'
 MatchRules:
-  - MatchType: text
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
     ResponseIndex: -100
     Target: body
-    Condition: contains_any
-    Content: |-
-      root:x:0:0:root:
-      root:!:0:0:
-      root:*:0:0:
-      daemon:x:1:1
-      [boot loader]
-      [extensions]
-      ; for 16-bit app support
-      WINDOWS=
-      /etc/passwd
+    Condition: match
+    Content: '(?m)^root:[^:\s]+:\d{1,5}:\d{1,5}:'
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
-Confidence: 50
+Confidence: 85
 Author: TestSecScan
 CweId: 'CWE-22'
 CvssScore: '8.6'
@@ -72,10 +70,9 @@ Solution: |-
   对文件路径做规范化与白名单校验，禁止 .. 穿越与绝对路径读取；限制 Web 服务账户文件系统权限。
 AddTime: 2026-11-14T00:00:00+08:00
 References: |-
+  https://github.com/advisories/GHSA-x8xm-wrjq-5g54
+  判定依据：状态码 200 且响应体出现行首锚定的 passwd 账户行
   语料原文站内链接 https://poc.xsssql.com/index.php?aid=110021
-  https://github.com/sahar042/CVE-2023-40297
-  https://github.com/stakater/Forecastle/releases
-  https://github.com/stakater/Forecastle/releases%3C/a%3E%3C/p%3E
 PocType: yaml
 PocNum: 1
 Hash: ""

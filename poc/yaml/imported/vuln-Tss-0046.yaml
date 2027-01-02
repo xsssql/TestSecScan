@@ -16,18 +16,27 @@ RequestConfigs:
     Remark: 探测请求（已归一化：去掉硬编码主机与浏览器噪声头）
     ExecuteCondition: ""
 MatchRules:
-  - MatchType: text
-    ResponseIndex: -1
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -100
     Target: body
-    Condition: contains_any
-    Content: |-
-      =
-      \u
-    Logic: ""
-    SpecialRules: []
+    Condition: match
+    Content: 'mushroom\.db\.(driver|user|pass)\s*='
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -100
+    Target: body
+    Condition: match
+    Content: 'mushroom\.db\.host\s*='
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
-Confidence: 80
+Confidence: 85
 Author: TestSecScan
 CweId: CWE-22
 CvssScore: "7.5"
@@ -58,7 +67,9 @@ Languages:
     AffectedProducts: The corpus does not specify a concrete version (see the original References link)
 PocType: yaml
 AddTime: 2026-09-20T00:00:00+08:00
-References: https://github.com/dontian122/POC
+References: |-
+  https://gitee.com/marker/MRCMS/blob/master/src/main/resources/config.properties
+  判定依据：状态码 200 且响应体含 mushroom.db.driver/user/pass 与 mushroom.db.host 配置项（请求 URL 中不含这些串）
 TestConfig:
   RequestSource: ""
   ForceHttps: false

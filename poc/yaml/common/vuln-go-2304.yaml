@@ -10,17 +10,23 @@ Level: low
 RequestConfigs:
   - Method: GET
     Url: /
-    Headers: ""
+    Headers: 'Origin: https://cors-probe.tss.example'
     PostData: ""
     AdditionalParams: ""
-    Remark: 请求首页，逐条检查安全响应头是否缺失
+    Remark: 携带可控 Origin 请求首页，检查 Access-Control-Allow-Origin 是否原样反射该 Origin 且允许携带凭据（原规则"头不存在即报"逻辑写反，已修正）
     ExecuteCondition: ""
 MatchRules:
   - MatchType: regex
     ResponseIndex: -1
     Target: header
-    Condition: not_match
-    Content: (?i)access\-control\-allow\-origin
+    Condition: match
+    Content: (?im)^access-control-allow-origin:[ \t]*https://cors-probe\.tss\.example\r?$
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -1
+    Target: header
+    Condition: match
+    Content: (?im)^access-control-allow-credentials:[ \t]*true\r?$
     Logic: and
     SpecialRules: []
 TestDepth: single-domain

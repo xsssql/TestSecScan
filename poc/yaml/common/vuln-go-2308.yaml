@@ -13,15 +13,21 @@ RequestConfigs:
     Headers: ""
     PostData: ""
     AdditionalParams: ""
-    Remark: 请求首页，逐条检查安全响应头是否缺失
+    Remark: 请求首页，检查引用了外部脚本却未启用子资源完整性（SRI）校验（原规则误写成 CSP 头缺失，已修正）
     ExecuteCondition: ""
 MatchRules:
   - MatchType: regex
     ResponseIndex: -1
-    Target: header
+    Target: body
+    Condition: match
+    Content: (?is)<script[^>]+src=["']?https?://[^>]+>
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -1
+    Target: body
     Condition: not_match
-    Content: (?i)content\-security\-policy
-    Logic: ""
+    Content: (?is)<script[^>]+[ \t]integrity=
+    Logic: and
     SpecialRules: []
 TestDepth: single-domain
 Verification: unverified

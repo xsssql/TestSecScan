@@ -16,15 +16,21 @@ RequestConfigs:
       Upgrade-Insecure-Requests: 1
     Remark: 'nuclei 语料原始请求（已归一化）'
 MatchRules:
-  - MatchType: text
-    ResponseIndex: -1
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
+    ResponseIndex: -100
     Target: body
-    Condition: contains_any
-    Content: |-
-      SealData
+    Condition: match
+    Content: '(?i)Microsoft SQL Server[^<>"\n]{0,80}?\d{2}\.\d{1,2}\.\d{1,5}\.\d{1,5}'
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
-Confidence: 75
+Confidence: 85
 Author: TestSecScan
 CweId: 'CWE-89'
 CvssScore: '8.6'
@@ -41,6 +47,9 @@ Solution: |-
   使用参数化查询/预编译语句，严格过滤拼接输入；最小化数据库账户权限；关闭详细错误回显。
 AddTime: 2026-11-14T00:00:00+08:00
 References: |-
+  https://lmboke.com/archives/zhi-bang-guo-ji-erpxi-tong-sheng-chan-ban-getpersonalsealdata-sqlzhu-ru
+  http://cn-sec.com/archives/2794884.html
+  判定依据：状态码 200 且响应体出现带版本号的 Microsoft SQL Server @@version 字符串（原关键字 SealData 为路径回显）
   语料原文站内链接 https://poc.xsssql.com/index.php?aid=118453
 PocType: yaml
 PocNum: 1

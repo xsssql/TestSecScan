@@ -12,23 +12,21 @@ RequestConfigs:
       User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
     Remark: '语料中的漏洞链接（已归一化为路径）'
 MatchRules:
-  - MatchType: text
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
     ResponseIndex: -100
     Target: body
-    Condition: contains_any
-    Content: |-
-      password
-      username
-      database
-      jdbc:
-      mysql://
-      配置
-      password=
-      DB_PASSWORD
-      api_key
+    Condition: match
+    Content: 'dopost=getpasswd(&|&amp;)id=\d+(&|&amp;)key=[A-Za-z0-9]{6,10}'
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
-Confidence: 50
+Confidence: 85
 Author: TestSecScan
 CweId: 'CWE-200'
 CvssScore: '6.5'
@@ -47,6 +45,10 @@ Solution: |-
   关闭调试与详细错误输出，移除敏感配置/备份文件，最小化接口返回字段。
 AddTime: 2026-11-14T00:00:00+08:00
 References: |-
+  https://cloud.tencent.com/developer/article/1850730
+  https://xz.aliyun.com/news/1644
+  https://github.com/DedeCMS/DedeCMS/blob/master/member/resetpassword.php
+  判定依据：响应体出现 dopost=getpasswd&id=N&key=<8位明文> 的跳转链接（请求 URL 为 dopost=safequestion，404 回显无法满足）
   语料原文站内链接 https://poc.xsssql.com/index.php?aid=141791
 PocType: yaml
 PocNum: 1

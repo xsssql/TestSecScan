@@ -563,10 +563,43 @@ func sensitiveKeywordHasValue(target, kw string) bool {
 				continue
 			}
 		}
-		if v, ok := sensitiveValueAfterKeyword(lower[after:]); ok && !sensitivePlaceholderValue(v) {
+		if sensitiveKeywordIsCodeDeclaration(lower, i) {
+			from = after
+			continue
+		}
+		v, ok := sensitiveValueAfterKeyword(lower[after:])
+		if ok && !sensitivePlaceholderValue(v) && !sensitiveValueIsCode(v) {
 			return true
 		}
 		from = after
+	}
+	return false
+}
+
+// sensitiveKeywordIsCodeDeclaration 关键字前面紧挨 JS 变量声明符（const/var/let）时，这是**代码**而不是
+// 键值对（登录页常见 `const password = document.getElementById('login-password').value;`，
+// t-37d08cac 实测被 requireValue 规则判成"账号密码泄露"）。
+func sensitiveKeywordIsCodeDeclaration(lower string, kwIdx int) bool {
+	head := lower[max(0, kwIdx-6):kwIdx]
+	for _, decl := range []string{"const ", "var ", "let "} {
+		if strings.HasSuffix(head, decl) {
+			return true
+		}
+	}
+	return false
+}
+
+// sensitiveCodeValuePrefixes 取值若是 DOM/JS 访问表达式的开头，说明是代码而非凭据。
+var sensitiveCodeValuePrefixes = []string{
+	"document.", "window.", "this.", "event.", "e.target", "jquery.", "$(", "$.", "ref.", "form.", "event",
+}
+
+func sensitiveValueIsCode(v string) bool {
+	lv := strings.ToLower(strings.TrimSpace(v))
+	for _, p := range sensitiveCodeValuePrefixes {
+		if strings.HasPrefix(lv, p) {
+			return true
+		}
 	}
 	return false
 }

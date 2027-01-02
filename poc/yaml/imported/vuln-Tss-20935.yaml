@@ -16,18 +16,21 @@ RequestConfigs:
     PayloadVar: payload
     Remark: '同 URL 结构多参数变体合并（2 个 payload 枚举，命中即停）'
 MatchRules:
-  - MatchType: text
+  - MatchType: status
+    ResponseIndex: -100
+    Target: status
+    Condition: equals
+    Content: '200'
+    Logic: and
+  - MatchType: regex
     ResponseIndex: -100
     Target: body
-    Condition: contains_any
-    Content: |-
-      root:$
-      root:!:
-      root
-      root:x:0:0
+    Condition: match
+    Content: '(?m)^root:[^:\s]+:\d{1,5}:\d{1,5}:'
+    Logic: and
 TestDepth: single-domain
 Verification: unverified
-Confidence: 50
+Confidence: 85
 Author: TestSecScan
 CweId: 'CWE-22'
 CvssScore: '7.5'
@@ -45,7 +48,8 @@ Solution: |-
   对文件路径参数做白名单校验并规范化（拒绝 `..`）；不要用用户输入直接拼接文件路径；Web 进程以最小权限运行、限制可读目录。
 AddTime: 2026-11-15T00:00:00+08:00
 References: |-
-  https://www.yuque.com/xiaokp7/ocvun2/soa7px4tqz4enpdm
+  https://github.com/eeeeeeeeee-code/POC/blob/main/wpoc/海康威视/海康威视综合安防download存在任意文件读取漏洞.md
+  判定依据：状态码 200 且响应体出现行首锚定的 root 账户行（passwd/shadow 字段形态）
 PocType: yaml
 PocNum: 1
 Hash: ""

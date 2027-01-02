@@ -41,17 +41,21 @@ var appErrorStrongSignatures = []string{
 	"at com.", "at org.", "at java.", "at sun.",
 	"at org.springframework.", "at com.mysql.", "at org.hibernate.", "at org.apache.struts.",
 	// PHP 报错（专有函数/格式）
+	// 2027-01-02 收紧为函数调用形态：裸 "mysqli_error" 会被 404 页回显的探测路径
+	// （/data/mysqli_error_trace.php）命中（t-37d08cac 实测）；真实报错必带 "("。
 	"uncaught exception", "php fatal error", "php parse error",
-	"syntax error, unexpected", "php_network_getaddresses", "mysqli_error",
+	"syntax error, unexpected", "php_network_getaddresses", "mysqli_error(", "mysqli_connect(",
 	"pdoexception",
 	// ThinkPHP / 中文框架报错
-	"think\\exception", "thinkphp", "模板不存在", "系统发生错误",
+	// 2027-01-02 收紧：裸 "thinkphp" 被 404 页回显路径（/thinkphp5-x远程命令执行漏洞分析/）命中；
+	// 真实报错页带 "ThinkPHP V5.0.24 { 十年磨一剑… }" 版权行。
+	"think\\exception", "thinkphp v", "十年磨一剑", "模板不存在", "系统发生错误",
 	// Python
 	"traceback (most recent call last)", "django.db.utils", "flask.app",
 	// Node.js（模块加载错误）
 	"internal/modules", "unhandledpromiserejection",
 	// 数据库 / 框架通用
-	"jdbc exception", "database exception", "stack trace:",
+	"jdbc exception", "database exception", "stack trace:", "caused by: java",
 }
 
 // appErrorWeakSignatures 弱特征签名（通用词，单独出现不判定，需确认条件，见 appErrorMatch）
@@ -60,10 +64,13 @@ var appErrorStrongSignatures = []string{
 // 500 页的自带文案（"500 Internal Server Error" 标题 + 正文），叠加弱特征确认条件
 // "状态码 ≥500" 后**必然**命中服务器的默认错误页（实测 t-b740fad7 误报）。真实应用层
 // 500 由强特征兜住（Java 栈帧 / PHP 错误标记 / traceback 等），不需要这条泛词。
+// 2027-01-02 删除 "java.lang."：404 页回显的探测路径里可含 4 个 "java.lang.String"
+// （/smarttimeplus/|…|java.lang.String/…），叠加"同一弱特征≥3次"确认条件必然误报；
+// 真实 Java 堆栈由 "at java." 强特征与新增强特征 "caused by: java" 兜住。
 var appErrorWeakSignatures = []string{
 	"warning:", "notice:", "deprecated:", "typeerror:", "valueerror:", "keyerror:",
 	"error report", "stacktrace", "stack overflow",
-	"java.lang.", "at node:", "python stack",
+	"at node:", "python stack",
 	"undefined variable", "undefined index", "undefined offset",
 }
 
